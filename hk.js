@@ -24,7 +24,8 @@ const fmtAcct = a => String(a).length === 10 ? a.replace(/^(\d{3})(\d)(\d{5})(\d
 async function copyText(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg || 'คัดลอกแล้ว'); } catch (e) { prompt('คัดลอกจากช่องนี้', t); } }
 
 let Q = new URLSearchParams(location.search);
-let IDT = '', LIFF = false, G = '';
+let IDT = '', LIFF = false, G = '', HKEY = '';
+const LIFF_ID = '2012774388-IyXrJ3Zn';   // ไอดีแอปเล็ก (ไม่ใช่ความลับ) · ใส่ไว้ตรงนี้ ไม่ต้องถามหลังบ้านก่อน = เปิดเร็วขึ้น 1 รอบ
 let home = null, view = null, stack = [];
 
 /* ---------- ต่อระบบ ---------- */
@@ -51,9 +52,10 @@ async function boot() {
     if (Q.get('dev')) IDT = 'dev:' + Q.get('dev');
     else {
       if (!window.liff) throw new Error('เปิดหน้านี้จากในไลน์ครับ');
-      const cfg = await call('hk_cfg');
-      if (!cfg.liffId) throw new Error('ยังไม่ได้ตั้งค่าแอปหารกัน');
-      await liff.init({ liffId: cfg.liffId });
+      let id = LIFF_ID;
+      if (!id) { const cfg = await call('hk_cfg'); id = cfg.liffId; }
+      if (!id) throw new Error('ยังไม่ได้ตั้งค่าแอปหารกัน');
+      await liff.init({ liffId: id });
       LIFF = true;
       if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
       IDT = liff.getIDToken();
@@ -61,14 +63,34 @@ async function boot() {
     }
     G = Q.get('g') || '';
     try { if (location.search && !Q.get('dev')) history.replaceState(history.state, '', location.pathname); } catch (e) {}   // ซ่อนลิงก์ยาว ?liff.state=… (จำค่าไว้ใน Q แล้ว)
-    await loadHome();
+    let sub = IDT.startsWith('dev:') ? IDT.slice(4) : '';
+    try { if (!sub) sub = (liff.getDecodedIDToken() || {}).sub || ''; } catch (e) {}
+    HKEY = sub ? 'hk:home:' + sub.slice(-12) + ':' + G : '';
+    // ⚡ เคยเปิดแล้ว = โชว์ของเดิมทันที แล้วค่อยอัปเดตเบื้องหลัง (ไม่ต้องดูวงหมุน)
+    let cached = null;
+    try { cached = HKEY && JSON.parse(localStorage.getItem(HKEY) || 'null'); } catch (e) {}
+    if (cached && cached.me) {
+      home = cached;
+      refreshing(true);
+      loadHome().then(() => { refreshing(false); if (view && view.name === 'home' && !$('#dlg').open && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) drawHome(); })
+        .catch(e => { refreshing(false); toast('อัปเดตไม่สำเร็จ: ' + e.message); });
+    } else await loadHome();
     if (Q.get('b')) await openBill(Q.get('b'), true);
     else if (Q.get('p')) await openPool(Q.get('p'), true);
     else if (Q.get('v') === 'new' && home.group) openCreate(null, true);
     else show('home', true);
   } catch (e) { $('#app').innerHTML = `<div class="sec msg">${esc(e.message)}</div>`; }
 }
-async function loadHome() { home = await call('hk_home'); }
+async function loadHome() {
+  home = await call('hk_home');
+  try { if (HKEY) localStorage.setItem(HKEY, JSON.stringify(home)); } catch (e) {}
+}
+/** ป้ายเล็กบนหัว "กำลังอัปเดต" ตอนโชว์ของเดิมแล้วดึงของใหม่อยู่ */
+function refreshing(on) {
+  let el = $('#upd');
+  if (on && !el) { el = document.createElement('span'); el.id = 'upd'; el.className = 'upd'; el.setAttribute('role', 'status'); el.textContent = 'กำลังอัปเดต…'; $('.top').insertBefore(el, $('#meBtn')); }
+  if (!on && el) el.remove();
+}
 
 /* ---------- เปลี่ยนหน้า ---------- */
 function show(v, root) {
@@ -252,7 +274,7 @@ function openCreate(bill, root) {
     cs = { fx: null, edit: null, title: '', total: '', touched: false, mode: 'equal', unit: 'ชม.', selfUnits: true, cat: '', calc: false, rate: '', qty: '', parts: null, cur: 0, billTitle: '', rcpt: '', rcptImg: '', hadRcpt: false, items: [], people: [me].concat(mem.map(m => ({ key: m.uid, uid: m.uid, name: m.name, on: false, units: 2, custom: '' }))) };
   } else {
     const rows = bill.rows || [];
-    cs = { edit: bill.id, title: bill.title, total: plain(bill.totalS), touched: true, mode: bill.mode, unit: bill.unit || 'ชม.', selfUnits: !!bill.selfUnits, cat: bill.cat || '', rcpt: '', rcptImg: '', hadRcpt: !!bill.rcpt,
+    cs = { edit: bill.id, title: bill.title, total: plain(bill.totalS), touched: true, mode: bill.mode, unit: bill.unit || 'ชม.', selfUnits: !!bill.selfUnits, hideOthers: !!bill.hideOthers, cat: bill.cat || '', rcpt: '', rcptImg: '', hadRcpt: !!bill.rcpt,
       items: (bill.items || []).map(it => ({ name: it.name, price: plain(it.priceS), who: it.who.map(k => k) })), people: [] };
     me.on = bill.payerIn; me.units = bill.payerUnits || 2; me.share = bill.mode === 'share' ? bill.payerUnits || 1 : 1; me.custom = plain(bill.payerShareS);
     cs.people.push(me);
@@ -434,12 +456,14 @@ function drawCreate() {
     </div>
     ${mem.length ? '<div class="lbl" style="padding:0 4px">ไม่เห็นชื่อใคร ให้คนนั้นแตะ "✋ ฉันอยู่ในกลุ่มนี้" ในการ์ดของแมวกวัก หรือเพิ่มเป็นคนนอกกลุ่มไปก่อน</div>' : '<div class="lbl" style="padding:0 4px">ยังไม่มีชื่อเพื่อนในกลุ่ม ให้เพื่อนแตะ "✋ ฉันอยู่ในกลุ่มนี้" ในการ์ดของแมวกวัก (พิมพ์ แมวกวัก ในกลุ่มเพื่อเรียกการ์ด) แล้วกลับมาที่หน้านี้ใหม่</div>'}`}
     ${cs.poolEq ? '' : cs.parts ? '<div class="sec list" id="allSum"></div>' : `<button type="button" class="row-btn item" id="partAdd" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit"><span class="mid" style="display:flex;flex-direction:column;gap:2px"><span class="nm">+ เพิ่มรายการในบิลนี้</span><span class="lbl">เช่น ค่าคอร์ท + ค่าลูก + ข้าว + ค่ารถ แต่ละรายการเลือกหมวดและวิธีหารเองได้</span></span></button>`}
+    ${cs.pool ? '' : `<label class="lbl" style="display:flex;gap:8px;align-items:center;margin:0 4px"><input type="checkbox" id="cHide" ${cs.hideOthers ? 'checked' : ''} style="width:18px;height:18px"> ซ่อนยอดรวมและยอดของคนอื่น (เพื่อนเห็นแค่ยอดตัวเอง)</label>`}
     ${cs.pool || cs.edit ? '' : `<label class="sec" style="padding:12px 14px;display:flex;gap:10px;align-items:center"><input type="checkbox" id="cRep" ${cs.repeat ? 'checked' : ''} style="width:20px;height:20px;flex:none"><span class="mid"><span class="nm">🔁 ทำซ้ำทุกเดือน</span><span class="lbl" style="display:block">แมวกวักสร้างบิลนี้ใหม่และส่งเข้ากลุ่มให้ทุกเดือน วันที่ <input id="cRepDay" class="num" type="number" min="1" max="28" value="${cs.repeatDay || Math.min(28, new Date().getDate())}" style="width:3.2em;border:0;border-bottom:1px solid var(--line);background:transparent;font:inherit;color:inherit;text-align:center"></span></span></label>`}
     ${cs.pool ? '' : payBlock()}`;
   bindCreate();
   const rp = $('#cRep'); if (rp) { rp.onchange = () => { cs.repeat = rp.checked; }; $('#cRepDay').oninput = e => { cs.repeatDay = Math.min(28, Math.max(1, Number(e.target.value) || 1)); }; }
   if (again) { const cr = $('#catRow'); if (cr) cr.scrollLeft = keepX; window.scrollTo(0, keepY); }
   const su = $('#selfU'); if (su) su.onchange = () => { cs.selfUnits = su.checked; };
+  const ho = $('#cHide'); if (ho) ho.onchange = () => { cs.hideOthers = ho.checked; };
   foot(`<div class="sum"><span class="lbl" id="fl"></span><span id="fr" style="font-weight:600"></span></div><button class="btn ink" type="button" id="send">${cs.pool ? 'บันทึกบิลจากกอง' : cs.edit ? 'บันทึกและส่งบิลเข้ากลุ่ม' : 'ส่งบิลเข้ากลุ่ม'}</button>`);
   const cr = $('#catRow'); if (cr && !again) { const on = cr.querySelector('[aria-pressed="true"]'); if (on) cr.scrollLeft = Math.max(0, on.offsetLeft - 14); }
   $('#send').onclick = submitCreate;
@@ -696,7 +720,7 @@ async function submitCreate() {
     const all = computeAll();
     if (all.bad > -1) { partGo(all.bad); toast('รายการที่ ' + (all.bad + 1) + ' ยอดยังไม่ครบ'); return; }
     const big = cs.parts.map((pt, i) => [pt, all.list[i].T]).sort((x, y) => y[1] - x[1])[0][0];
-    const payload = { fx: cs.fx ? { code: cs.fx.code, rate: cs.fx.rate, origS: cs.parts.reduce((a, pt) => a + toS(pt.total), 0) } : null, repeatDay: cs.repeat ? cs.repeatDay || Math.min(28, new Date().getDate()) : 0, b: cs.edit || '', pool: cs.pool || '', title: (cs.billTitle.trim() || autoTitle()), totalS: all.T, mode: 'custom', unit: '', selfUnits: false, cat: big.cat || '', rcpt: cs.rcpt, keepRcpt: cs.hadRcpt && !cs.rcpt,
+    const payload = { fx: cs.fx ? { code: cs.fx.code, rate: cs.fx.rate, origS: cs.parts.reduce((a, pt) => a + toS(pt.total), 0) } : null, repeatDay: cs.repeat ? cs.repeatDay || Math.min(28, new Date().getDate()) : 0, hideOthers: !!cs.hideOthers, b: cs.edit || '', pool: cs.pool || '', title: (cs.billTitle.trim() || autoTitle()), totalS: all.T, mode: 'custom', unit: '', selfUnits: false, cat: big.cat || '', rcpt: cs.rcpt, keepRcpt: cs.hadRcpt && !cs.rcpt,
       payerIn: (all.amt.me || 0) > 0, payerShareS: all.amt.me || 0, payerUnits: 0, payerItems: [], items: [],
       members: cs.people.filter(p => !p.me && (all.amt[p.key] || 0) > 0).map(p => ({ uid: p.uid, name: p.name, byUid: p.out ? p.byUid : '', amtS: all.amt[p.key], units: 0, items: [] })),
       parts: cs.parts.map((pt, i) => {
@@ -711,7 +735,7 @@ async function submitCreate() {
   }
   const payload = {
     fx: cs.fx ? { code: cs.fx.code, rate: cs.fx.rate, origS: toS(cs.total) } : null,
-    rateS: cs.calc ? toS(cs.rate) : 0, qty: cs.calc ? calcQty() : 0, calcUnit: cs.unit, repeatDay: cs.repeat ? cs.repeatDay || Math.min(28, new Date().getDate()) : 0,
+    rateS: cs.calc ? toS(cs.rate) : 0, qty: cs.calc ? calcQty() : 0, calcUnit: cs.unit, hideOthers: !!cs.hideOthers, repeatDay: cs.repeat ? cs.repeatDay || Math.min(28, new Date().getDate()) : 0,
     b: cs.edit || '', pool: cs.pool || '', title: cs.title.trim(), totalS: r.T, mode: cs.mode, unit: cs.mode === 'share' ? 'ส่วน' : cs.unit, selfUnits: cs.mode === 'hours' && cs.selfUnits, cat: cs.cat, rcpt: cs.rcpt, keepRcpt: cs.hadRcpt && !cs.rcpt, payerIn: me.on, payerShareS: me.on ? r.amt.me || 0 : 0, payerUnits: cs.mode === 'share' ? me.share || 1 : me.units, payerItems: itemsFor('me'),
     members: cs.people.filter(p => p.on && !p.me).map(p => ({ uid: p.uid, name: p.name, byUid: p.out ? p.byUid : '', amtS: r.amt[p.key] || 0, units: cs.mode === 'hours' ? p.units : cs.mode === 'share' ? p.share || 1 : 0, items: itemsFor(p.key) })),
     items: cs.mode === 'items' ? cs.items.map(it => ({ name: it.name || 'เมนู', priceS: toS(it.price), who: it.who })) : [],
@@ -934,6 +958,29 @@ function groupsOf(bill) {   // รวมแถวตามคนที่ต้�
 }
 /** 🧩 รายการในบิล + 🧮 ราคาต่อหน่วย (คนจ่ายก่อนเห็นยอดรายการ · เพื่อนเห็นส่วนของตัวเองในแต่ละรายการ) */
 function calcTxt(x) { return x && x.rateS ? esc(x.unit || 'หน่วย') + 'ละ ' + baht(x.rateS) + (x.qty ? ' × ' + x.qty + ' ' + esc(x.unit || '') : '') : ''; }
+/** 🔎 ยอดรวมบิล (ตัวเลข) + ดูเพิ่มเติม = ที่มาของยอด + ยอดของทุกคน · คนในบิลเท่านั้น (หลังบ้านส่ง b.full มาให้) */
+function fullView(b) {
+  const F = b.full;
+  if (!F) return '';
+  const open = !!view.more;
+  const n = F.rows.length;
+  let src = '';
+  if (open) {
+    const ln = (nm, sub, amt) => `<div class="item" style="padding:8px 14px"><div class="mid"><div class="nm">${nm}</div>${sub ? `<div class="lbl">${sub}</div>` : ''}</div>${amt != null ? `<div class="amt">${baht(amt)}</div>` : ''}</div>`;
+    if (F.parts.length) src = F.parts.map(pt => { const c = catOf(pt.cat); return ln((c ? c[1] + ' ' : '') + esc(pt.name), calcTxt(pt), pt.totalS); }).join('');
+    else if (F.items.length) src = F.items.map(it => ln(esc(it.name), it.n ? 'แบ่ง ' + it.n + ' คน' : '', it.priceS)).join('');
+    else if (b.calc && b.calc.rateS) src = ln(esc(b.title), calcTxt(Object.assign({}, b.calc, { unit: b.calc.unit || b.unit })), b.totalS);
+    else { const md = MODES.find(x => x[0] === F.mode); src = ln(esc(b.title), md ? 'หารแบบ' + md[1] + ' · ' + n + ' คน' : n + ' คน', b.totalS); }
+    if (b.fx) src += `<div class="lbl" style="padding:6px 14px">💱 ยอดเดิม ${esc(fxTxt(b.fx, b.fx.origS))}</div>`;
+  }
+  const det = r => [r.units ? r.units + ' ' + esc(F.unit || b.unit || '') : '', r.items && r.items.length ? esc(r.items.join(', ')) : '', r.by ? esc(r.by) + 'จ่ายแทน' : ''].filter(Boolean).join(' · ');
+  const pill = r => r.payer ? '<span class="pill soft">จ่ายก่อน</span>' : `<span class="pill ${r.st === 'wait' ? 'warn' : 'ok'}">${r.st === 'wait' ? 'ยังไม่จ่าย' : r.st === 'ok' ? 'ได้รับแล้ว' : 'จ่ายแล้ว'}</span>`;
+  const rows = open ? F.rows.map(r => `<div class="item" style="padding:8px 14px${r.me ? ';background:var(--ok-bg)' : ''}"><div class="mid"><div class="nm">${esc(r.name)}${r.me ? ' <span class="lbl">(ฉัน)</span>' : ''}</div>${det(r) ? `<div class="lbl">${det(r)}</div>` : ''}</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="amt">${baht(r.amtS)}</span>${pill(r)}</div></div>`).join('') : '';
+  return `<div class="sec list">
+    <button type="button" class="row-btn item" id="moreBtn" aria-expanded="${open}" style="width:100%"><div class="mid"><div class="lbl">ยอดรวมบิล · ${n} คน</div><div class="h num" style="font-size:20px;font-weight:700">${baht(b.totalS)}</div></div><span class="lnk" style="padding:0">${open ? 'ซ่อน' : 'ดูเพิ่มเติม'}</span></button>
+    ${open ? `<div class="sec-h">ที่มาของยอด</div>${src}<div class="sec-h">ทุกคนในบิล</div>${rows}` : ''}
+  </div>`;
+}
 function partsView(b) {
   if (b.parts && b.parts.length) return (b.fx ? `<div class="lbl">💱 ยอดเดิม ${esc(fxTxt(b.fx, b.fx.origS))} · แปลงเป็นบาทแล้ว</div>` : '') + `<div class="sec list"><div class="sec-h">รายการในบิลนี้${b.isPayer ? '' : ' (ส่วนของฉัน)'}</div>${b.parts.map(pt => { const c = catOf(pt.cat); const ct = calcTxt(pt);
     return `<div class="item"><span class="pl-ic" aria-hidden="true">${c ? c[1] : '🧾'}</span><div class="mid"><div class="nm">${esc(pt.name)}</div><div class="lbl">${[ct, !b.isPayer && pt.units ? pt.units + ' ' + esc(pt.unit) : ''].filter(Boolean).join(' · ') || (c ? esc(c[2]) : '')}</div></div><div class="amt">${baht(b.isPayer ? pt.totalS : pt.mineS)}</div></div>`; }).join('')}</div>`;
@@ -1057,8 +1104,9 @@ function drawPay() {
     </div>` : '';
   const others = (b.others || []).map(o => `<div class="item" style="padding:8px 14px"><div class="mid">${esc(o.name)}</div><span class="pill ${o.st === 'wait' ? 'warn' : 'ok'}">${o.st === 'wait' ? 'ยังไม่จ่าย' : o.st === 'ok' ? 'ได้รับแล้ว' : 'จ่ายแล้ว'}</span></div>`).join('');
   $('#app').innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="lbl">${esc([b.title, b.group].filter(Boolean).join(' · '))} · เห็นเฉพาะยอดของคุณ</div><span class="pill soft">คนที่ต้องจ่าย</span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="lbl">${esc([b.title, b.group].filter(Boolean).join(' · '))}${b.full ? '' : ' · เห็นเฉพาะยอดของคุณ'}</div><span class="pill soft">คนที่ต้องจ่าย</span></div>
     ${partsView(b)}
+    ${fullView(b)}
     ${b.rcpt ? '<button type="button" class="lnk" id="seeRc" style="align-self:flex-start;padding:0">🧾 ดูรูปใบเสร็จ</button>' : ''}
     <div class="sec qrbox">
       ${st !== 'wait' ? '<img src="jod-cheer.png?v=100" alt="" style="width:88px;height:88px;image-rendering:auto">' : ''}
@@ -1074,7 +1122,8 @@ function drawPay() {
     ${st === 'wait' && !cash ? `<div class="row2">${payCanvas ? '<button class="btn" type="button" id="saveQr">บันทึกรูป QR</button>' : ''}<button class="btn" type="button" id="slip">แนบสลิป</button></div>
       <div class="lbl" id="slipOk" style="text-align:center">แนบสลิปแล้วแมวกวักตรวจให้ ยอดตรงติ๊กจ่ายให้เลย ไม่ต้องรอ ${esc(b.payer)} ยืนยัน</div>` : ''}
     ${st === 'told' && !b.mine.some(m => m.via === 'cash') ? `<button class="btn" type="button" id="slip2">ส่งสลิปให้แมวกวักตรวจ</button>` : ''}
-    ${others ? `<div class="sec list"><div class="sec-h">คนอื่นในบิล</div>${others}</div>` : ''}`;
+    ${others && !b.full ? `<div class="sec list"><div class="sec-h">คนอื่นในบิล</div>${others}</div>` : ''}`;
+  const mb = $('#moreBtn'); if (mb) mb.onclick = () => { view.more = !view.more; const y = scrollY; drawPay(); scrollTo(0, y); };
   if (st === 'wait') {
     foot(`<button class="btn ink" type="button" id="paid">${cash ? 'ฉันจ่ายเงินสดแล้ว' : 'ฉันจ่ายแล้ว'}</button>`);
     $('#paid').onclick = () => markPaid();
