@@ -28,6 +28,20 @@ let IDT = '', LIFF = false, G = '', HKEY = '';
 const LIFF_ID = '2012774388-IyXrJ3Zn';   // ไอดีแอปเล็ก (ไม่ใช่ความลับ) · ใส่ไว้ตรงนี้ ไม่ต้องถามหลังบ้านก่อน = เปิดเร็วขึ้น 1 รอบ
 let home = null, view = null, stack = [];
 
+/* ---------- 🐱 หน้ารอโหลด (CSS ใน hk.html) · ก a = เปิดเว็บ · ข b = กองกลาง · ค c = บิล/สรุป ---------- */
+const LD_SAY = { a: ['แมวกวักกำลังนับเหรียญ…', 'กวักเงินกลับมาให้อยู่…', 'เปิดสมุดหนี้แป๊บนึง…'], b: ['กำลังยกยอดให้…', 'ทวงแล้วมีคนคืน…', 'เบ่งอีกนิด ใกล้เสร็จแล้ว…'], c: ['นับเหรียญทีละบาท…', 'ใครยังไม่จ่าย แมวรู้นะ…', 'กำลังรวมยอดของบิล…'] };
+function loader(k, small) {
+  const img = { a: 'jod.png?v=2', b: 'jod-flex.png?v=2', c: 'jod-cheer.png?v=100' }[k];
+  const extra = k === 'a' ? '<span class="co">฿</span><span class="co">฿</span><span class="co">฿</span>' : k === 'b' ? '<span class="sw"></span><span class="sw"></span>' : '<div class="stk"><i></i><i></i><i></i><i></i><i></i></div>';
+  return `<div class="ld ${k}${small ? ' sm' : ''}" role="status" data-k="${k}" data-t0="${Date.now()}"><div class="cat"><img src="${img}" alt="">${extra}<span class="sh"></span></div><div class="say"><span>${LD_SAY[k][0]}</span></div></div>`;
+}
+setInterval(() => document.querySelectorAll('.ld').forEach(el => {
+  const L = LD_SAY[el.dataset.k] || LD_SAY.a, t0 = Number(el.dataset.t0) || (el.dataset.t0 = Date.now());
+  const i = (Number(el.dataset.i) || 0) + 1; el.dataset.i = i;
+  const say = el.querySelector('.say');
+  if (say) say.innerHTML = '<span>' + (Date.now() - t0 > 8000 ? 'เน็ตช้านิดนึง รอแป๊บนะ…' : L[i % L.length]) + '</span>';
+}), 1600);
+
 /* ---------- ต่อระบบ ---------- */
 async function call(action, payload) {
   const res = await fetch(window.HK_API || API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, idt: IDT, g: G }, payload || {})), redirect: 'follow' });
@@ -170,7 +184,7 @@ function recMenu(x) {
 const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const ymOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 async function openGsum(ym) {
-  $('#app').innerHTML = '<div class="msg"><div class="spin" role="status" aria-label="กำลังโหลด"></div></div>';
+  $('#app').innerHTML = loader('c', true);
   try { const d = await call('hk_gsum', { ym: ym || ymOf(new Date()) }); if (view && view.name === 'gsum') { view.sum = d.sum; draw(); } else show({ name: 'gsum', sum: d.sum }); }
   catch (e) { toast(e.message); draw(); }
 }
@@ -240,7 +254,7 @@ function drawNet() {
   };
 }
 async function openBill(id, root) {
-  $('#app').innerHTML = '<div class="msg"><div class="spin" role="status" aria-label="กำลังโหลด"></div></div>';
+  $('#app').innerHTML = loader('c', true);
   try {
     const d = await call('hk_bill', { b: id });
     show({ name: d.bill.isPayer ? 'track' : 'pay', bill: d.bill }, root);
@@ -840,7 +854,7 @@ function poolDash(P) {
     ${days.length > 1 ? `<div class="sec pl-dash"><div class="sec-h" style="padding:0 0 4px">ใช้รายวัน</div>${days.map(([d, v]) => bar(thDate(d), v, dMax)).join('')}</div>` : ''}`;
 }
 async function openPool(id, root) {
-  $('#app').innerHTML = '<div class="msg"><div class="spin" role="status" aria-label="กำลังโหลด"></div></div>';
+  $('#app').innerHTML = loader('b', true);
   try { const d = await call('hk_pool', { p: id }); show({ name: 'pool', pool: d.pool }, root); }
   catch (e) { toast(e.message); if (root) show('home', true); else draw(); }
 }
@@ -958,6 +972,14 @@ function groupsOf(bill) {   // รวมแถวตามคนที่ต้�
 }
 /** 🧩 รายการในบิล + 🧮 ราคาต่อหน่วย (คนจ่ายก่อนเห็นยอดรายการ · เพื่อนเห็นส่วนของตัวเองในแต่ละรายการ) */
 function calcTxt(x) { return x && x.rateS ? esc(x.unit || 'หน่วย') + 'ละ ' + baht(x.rateS) + (x.qty ? ' × ' + x.qty + ' ' + esc(x.unit || '') : '') : ''; }
+/** 💢 ค้างนาน: 3 วัน = แมวเบ่ง · 5 วันขึ้นไป = แมวโกรธหน้าแดงควันออกหู */
+function madBanner(b, st) {
+  if (st !== 'wait' || !b.date) return '';
+  const days = Math.round((Date.parse(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) - Date.parse(b.date)) / 864e5);
+  if (days < 3) return '';
+  const lv3 = days >= 5;
+  return `<div class="mad${lv3 ? ' lv3' : ''}" role="status"><img src="${lv3 ? 'jod-angry.png?v=1' : 'jod-flex.png?v=2'}" alt=""><div><b>${lv3 ? '💢 แมวกวักโกรธแล้ว!' : '😾 ผ่านมา ' + days + ' วันแล้วนะ'}</b><span>ค้าง ${esc(b.payer)} มา ${days} วัน${lv3 ? ' จ่ายด่วนเลย' : ' จ่ายหน่อยนะ'}</span></div></div>`;
+}
 /** 🔎 ยอดรวมบิล (ตัวเลข) + ดูเพิ่มเติม = ที่มาของยอด + ยอดของทุกคน · คนในบิลเท่านั้น (หลังบ้านส่ง b.full มาให้) */
 function fullView(b) {
   const F = b.full;
@@ -1105,6 +1127,7 @@ function drawPay() {
   const others = (b.others || []).map(o => `<div class="item" style="padding:8px 14px"><div class="mid">${esc(o.name)}</div><span class="pill ${o.st === 'wait' ? 'warn' : 'ok'}">${o.st === 'wait' ? 'ยังไม่จ่าย' : o.st === 'ok' ? 'ได้รับแล้ว' : 'จ่ายแล้ว'}</span></div>`).join('');
   $('#app').innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="lbl">${esc([b.title, b.group].filter(Boolean).join(' · '))}${b.full ? '' : ' · เห็นเฉพาะยอดของคุณ'}</div><span class="pill soft">คนที่ต้องจ่าย</span></div>
+    ${madBanner(b, st)}
     ${partsView(b)}
     ${fullView(b)}
     ${b.rcpt ? '<button type="button" class="lnk" id="seeRc" style="align-self:flex-start;padding:0">🧾 ดูรูปใบเสร็จ</button>' : ''}
