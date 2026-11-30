@@ -13,7 +13,7 @@
  *   - ในกลุ่มไม่โชว์ยอดของใคร (การ์ด/ทวง โชว์แค่ชื่อและสถานะ) ยอดดูในแอปได้เฉพาะของตัวเอง คนจ่ายก่อนเห็นทุกคน
  *   - แอปยืนยันตัวตนด้วย ID token ของ LINE (ตรวจกับ LINE แคช ≤50 นาที) ไม่มี key ใดอยู่ในหน้าเว็บ
  * ตอบด้วย reply (ไม่กินโควตา) · การ์ดบิล/ข้อความโอนแล้ว ส่งจากแอปในชื่อผู้ใช้เอง (liff.sendMessages ไม่กินโควตา)
- * เตือนทุกวัน 10:00 เปิดเองต่อกลุ่ม (push = นับโควตาตามจำนวนคนในกลุ่ม)
+ * ทวงอัตโนมัติ 09:00 ทุกกลุ่ม (ปิดได้: เตือนทุกวัน ปิด) · ระดับตามวันที่ค้าง 1 / 3 / 5,7 แล้วทุก 7 วัน (push = นับโควตาตามจำนวนคนในกลุ่ม)
  *
  * Script Properties: LIFF_ID, LIFF_CHANNEL (Channel ID ของ LINE Login ใน provider เดียวกับบอท), LINE_GROUPS, HK_FOLDER_ID, GRP_DAILY_SENT
  * แท็บ: Group (id, gid, token, data, updated) · HkUsers (uid, name, nick, pp, qr, qrFile, updated)
@@ -243,7 +243,7 @@ function hkCardFlex_(b, label) {
     contents: { type: 'bubble', size: 'kilo',
       body: { type: 'box', layout: 'vertical', spacing: 'sm', contents: [
         { type: 'box', layout: 'horizontal', alignItems: 'center', contents: [
-          { type: 'text', text: label || 'บิล', size: 'xs', color: '#3a3f39', flex: 1 }, hkMascot_('34px', b.members.every(m => m.st !== 'wait') ? 'cheer' : '')] },
+          { type: 'text', text: label || 'บิล', size: 'xs', color: '#3a3f39', flex: 1 }, hkMascot_('34px', b.members.every(m => m.st !== 'wait') ? 'cheer' : grpAge_(b) >= 5 ? 'angry' : grpAge_(b) >= 3 ? 'flex' : '')] },
         { type: 'text', text: b.title || 'หารกัน', weight: 'bold', size: 'lg', wrap: true, color: HK_INK },
         ...(b.parts ? [{ type: 'text', text: cut_(b.parts.map(pt => pt.name).join(' + '), 120), size: 'xs', color: HK_INK, wrap: true }] : []),
         ...(b.fx ? [{ type: 'text', text: '💱 ' + b.fx.code + ' ' + (b.fx.origS / 100).toLocaleString('en-US') + ' · 1 ' + b.fx.code + ' = ' + b.fx.rate + ' บาท', size: 'xs', color: HK_MUTE, wrap: true }] : []),
@@ -348,7 +348,7 @@ function grpHandle_(ev) {
     else if (/^ชื่อ/.test(text)) out = grpSetNick_(ev, gid, g2, uid, name, ment, uid === owner);
     else if (/^เตือนทุกวัน/.test(text)) {
       if (uid !== owner) out = 'เฉพาะเจ้าของบอทตั้งได้ครับ';
-      else { g2.daily = !/ปิด/.test(text); out = g2.daily ? '⏰ เปิดเตือนคนที่ยังไม่จ่ายทุกวัน 10:00 แล้ว (ส่งเฉพาะวันที่มีคนค้าง)\nเลิก: เตือนทุกวัน ปิด' : 'ปิดเตือนทุกวันแล้ว'; }
+      else { g2.nag = !/ปิด/.test(text); out = g2.nag ? '⏰ เปิดทวงอัตโนมัติ 09:00 แล้ว\nทวงตอนค้างครบ 1 วัน 🐾 · 3 วัน 😾 · 5 และ 7 วัน 💢 แล้วทุก 7 วัน (ส่งเฉพาะวันที่ถึงรอบ)\nเลิก: เตือนทุกวัน ปิด' : 'ปิดทวงอัตโนมัติแล้ว'; }
     }
     grpCfgSave_(c2);
     if (out) grpReplyMsgs_(ev.replyToken, typeof out === 'string' ? grpText_(out) : out);
@@ -466,10 +466,87 @@ function grpSetSt_(b, list, st) {
   list.forEach(m => {
     const was = m.st;
     m.st = st; m.at = stamp_();
-    if (was === 'wait' && st !== 'wait') { try { grpOwePay_(b, m); } catch (e) { console.warn('grpOwePay: ' + e); } }
+    if (was === 'wait' && st !== 'wait') { if (!m.paidAt) m.paidAt = m.at; try { grpOwePay_(b, m); } catch (e) { console.warn('grpOwePay: ' + e); } }
+    if (st === 'wait') delete m.paidAt;
   });
   b.status = b.members.every(x => x.st === 'ok') ? 'done' : 'open';
+  const podium = b.status === 'done' && !b.poolRole && !b.podium;
+  if (podium) b.podium = stamp_();
   grpSave_(b);
+  if (podium) { try { grpPodiumPush_(b); } catch (e) { console.warn('podium: ' + e); } }
+}
+
+/* ===================== 🏆 โพเดียม: จ่ายครบแล้วใครจ่ายก่อน (รอบนี้ + ตลอดการหารของกลุ่ม) ===================== */
+function grpTs_(t) { return t ? Date.parse(String(t).slice(0, 19) + '+07:00') : NaN; }
+function grpDur_(ms) {
+  if (!(ms >= 0)) return '';
+  const m = Math.round(ms / 60000);
+  return m < 1 ? 'ทันที' : m < 60 ? m + ' นาที' : m < 1440 ? Math.round(m / 6) / 10 + ' ชม.' : Math.round(m / 144) / 10 + ' วัน';
+}
+/** ลำดับคนจ่ายของบิลนี้ (นับเป็นคน คนจ่ายแทนรวมกับคนนั้น · เวลา = ตอนแจ้งจ่ายครบของคนนั้น) */
+function grpRank_(b) {
+  const by = {}, t0 = grpTs_(b.created);
+  b.members.forEach(m => {
+    const k = grpResp_(m) || m.k;
+    if (k === b.payer.uid) return;
+    const t = m.paidAt || m.at || '';
+    const x = by[k] = by[k] || { k: k, name: m.by ? m.by.name : m.name, t: '' };
+    if (t > x.t) x.t = t;
+  });
+  return Object.values(by).filter(x => x.t).sort((x, y) => x.t.localeCompare(y.t)).map(x => Object.assign(x, { ms: grpTs_(x.t) - t0 }));
+}
+/** ตลอดการหารของกลุ่ม: ได้ที่ 1 กี่ครั้ง + เวลาจ่ายเฉลี่ย (บิลที่จ่ายครบแล้ว ไม่รวมกองกลาง) */
+function grpHall_(gid) {
+  const per = {};
+  grpRows_().filter(b => b.gid === gid && b.status === 'done' && !b.poolRole).forEach(b => {
+    grpRank_(b).forEach((x, i) => {
+      const p = per[x.k] = per[x.k] || { name: x.name, n: 0, first: 0, sum: 0 };
+      p.name = x.name; p.n++; if (i === 0) p.first++;
+      if (x.ms >= 0) p.sum += x.ms;
+    });
+  });
+  return Object.values(per).map(p => Object.assign(p, { avg: p.n ? p.sum / p.n : 0 })).sort((x, y) => y.first - x.first || x.avg - y.avg);
+}
+function grpPodiumFlex_(b, rank, hall) {
+  const MED = ['🥇', '🥈', '🥉'], COL = ['#e0a63a', '#b9bcb8', '#c98a5a'], H = ['64px', '44px', '30px'];
+  const tok = grpEnsureTok_(b.gid) || '';
+  const col = i => {
+    const x = rank[i];
+    return { type: 'box', layout: 'vertical', flex: 1, justifyContent: 'flex-end', spacing: 'xs', contents: x ? [
+      { type: 'text', text: MED[i], size: 'xl', align: 'center' },
+      { type: 'text', text: cut_(x.name, 14), size: 'xs', weight: 'bold', align: 'center', color: HK_INK, wrap: true },
+      { type: 'text', text: grpDur_(x.ms), size: 'xxs', align: 'center', color: HK_MUTE },
+      { type: 'box', layout: 'vertical', height: H[i], backgroundColor: COL[i], cornerRadius: '6px', justifyContent: 'center', contents: [{ type: 'text', text: String(i + 1), align: 'center', weight: 'bold', color: '#ffffff', size: 'lg' }] }]
+      : [{ type: 'filler' }] };
+  };
+  const rest = rank.slice(3).map((x, i) => ({ type: 'box', layout: 'horizontal', contents: [
+    { type: 'text', text: (i + 4) + '. ' + x.name, size: 'xs', color: HK_INK, flex: 5, wrap: true },
+    { type: 'text', text: grpDur_(x.ms), size: 'xxs', color: HK_MUTE, align: 'end', flex: 2 }] }));
+  const hallRows = hall.filter(p => p.first > 0 || p.n > 1).slice(0, 3).map((p, i) => ({ type: 'box', layout: 'horizontal', contents: [
+    { type: 'text', text: MED[i] + ' ' + p.name, size: 'xs', color: HK_INK, flex: 5, wrap: true },
+    { type: 'text', text: 'ที่ 1 × ' + p.first + ' · เฉลี่ย ' + grpDur_(p.avg), size: 'xxs', color: HK_MUTE, align: 'end', flex: 5 }] }));
+  return { type: 'flex', altText: '🎉 ' + cut_(b.title, 40) + ' จ่ายครบแล้ว · ' + (rank[0] ? '🥇 ' + rank[0].name + ' จ่ายเร็วสุด' : ''),
+    contents: { type: 'bubble', size: 'kilo',
+      body: { type: 'box', layout: 'vertical', spacing: 'md', contents: [
+        { type: 'box', layout: 'horizontal', alignItems: 'center', spacing: 'md', contents: [hkMascot_('44px', 'cheer'),
+          { type: 'box', layout: 'vertical', contents: [
+            { type: 'text', text: '🎉 จ่ายครบแล้ว!', weight: 'bold', size: 'md', color: HK_INK },
+            { type: 'text', text: cut_(b.title, 40) + ' · ' + b.payer.name + ' จ่ายก่อน', size: 'xs', color: HK_MUTE, wrap: true }] }] },
+        { type: 'text', text: '🏆 ใครจ่ายไวสุดรอบนี้', size: 'xs', weight: 'bold', color: HK_INK },
+        { type: 'box', layout: 'horizontal', spacing: 'sm', alignItems: 'flex-end', height: '150px', contents: [col(1), col(0), col(2)] },
+        ...(rest.length ? [{ type: 'box', layout: 'vertical', spacing: 'xs', contents: rest.slice(0, 8) }] : []),
+        ...(hallRows.length ? [{ type: 'separator' }, { type: 'text', text: '👑 ตลอดการหารในกลุ่มนี้', size: 'xs', weight: 'bold', color: HK_INK },
+          { type: 'box', layout: 'vertical', spacing: 'xs', contents: hallRows }] : [])] },
+      footer: { type: 'box', layout: 'vertical', contents: [
+        { type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: 'ดูสรุปกลุ่ม', uri: hkUrl_(tok) } }] } } };
+}
+function grpPodiumPush_(b) {
+  const cfg = grpCfg_()[b.gid];
+  if (!cfg || !cfg.on || cfg.podium === false) return;
+  const rank = grpRank_(b);
+  if (!rank.length) return;
+  LINE_SENDER = HK_SENDER;
+  try { line_('push', { to: b.gid, messages: [grpPodiumFlex_(b, rank, grpHall_(b.gid))] }); } finally { LINE_SENDER = null; }
 }
 function grpLeftNames_(b) {
   const left = {};
@@ -534,7 +611,49 @@ function grpNag_(gid, q) {
   const parts = ['🔔 ทวงหน่อยนะ\n'];
   Object.values(per).forEach(p => { parts.push({ uid: p.uid, name: p.name }, ' ' + Object.keys(p.bills).join(', ') + '\n'); });
   parts.push('\nแตะ ยอดของฉัน ดูยอดและสแกนจ่าย · จ่ายแล้วส่งสลิปในกลุ่มได้เลย');
-  return [grpMention_(parts), hkSummonFlex_(gid, 'flex')];
+  const oldest = Math.max.apply(null, open.map(b => grpAge_(b)));
+  return [grpMention_(parts), grpNagFlex_(gid, oldest >= 5 ? 3 : oldest >= 3 ? 2 : 1)];
+}
+/** ค้างมากี่วัน (นับจากวันที่ของบิล) */
+function grpAge_(b) { return Math.max(0, daysBetween_(String(b.date || b.created || todayStr_()).slice(0, 10), todayStr_())); }
+/** ทวงวันนี้ไหม: ครบ 1 วัน = 1 · 3 วัน = 2 · 5, 7 วัน แล้วทุก 7 วัน = 3 · วันอื่น = 0 (ไม่ทวง ประหยัดโควตา) */
+function grpNagLevel_(days) { return days === 1 ? 1 : days === 3 ? 2 : (days === 5 || days === 7 || (days > 7 && days % 7 === 0)) ? 3 : 0; }
+const GRP_NAG = [null,
+  { mood: '', head: '🐾 แมวกวักมาสะกิดเบาๆ', sub: 'มีบิลที่ยังไม่ได้จ่ายนะ แตะดูยอดแล้วสแกนจ่ายได้เลย', color: '#5f645e' },
+  { mood: 'flex', head: '😾 ผ่านมา 3 วันแล้วนะ', sub: 'แมวเริ่มเบ่งกล้ามแล้ว จ่ายหน่อยนะ', color: '#8a4b1f' },
+  { mood: 'angry', head: '💢 แมวกวักโกรธแล้ว!', sub: 'ค้างนานแล้ว จ่ายด่วนเลย คนจ่ายก่อนรออยู่', color: '#b3261e' }];
+/** การ์ดทวงตามระดับ: แมวตัวใหญ่ + หัวข้อ + ปุ่มเปิดยอดของฉัน */
+function grpNagFlex_(gid, lv) {
+  const L = GRP_NAG[lv] || GRP_NAG[1], tok = grpEnsureTok_(gid);
+  return { type: 'flex', altText: L.head + ' ' + L.sub,
+    contents: { type: 'bubble', size: 'kilo',
+      body: { type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', contents: [hkMascot_('72px', L.mood),
+        { type: 'box', layout: 'vertical', spacing: 'xs', contents: [
+          { type: 'text', text: L.head, weight: 'bold', size: 'md', color: L.color, wrap: true },
+          { type: 'text', text: L.sub, size: 'xs', color: HK_MUTE, wrap: true }] }] },
+      footer: { type: 'box', layout: 'vertical', contents: [
+        { type: 'button', style: 'primary', color: lv === 3 ? '#b3261e' : HK_INK, height: 'sm', action: { type: 'uri', label: 'ดูยอดของฉัน และจ่าย', uri: hkUrl_(tok) } }] } } };
+}
+/** ทวงอัตโนมัติของกลุ่มวันนี้: เฉพาะคนที่มีบิลถึงรอบ · แท็กชื่อ + บอกค้างกี่วัน · ระดับ = สูงสุดของวันนั้น */
+function grpAutoNag_(gid) {
+  const per = {};
+  let top = 0;
+  grpBills_(gid).filter(b => !b.poolRole).forEach(b => {
+    const age = grpAge_(b), lv = grpNagLevel_(age);
+    if (!lv) return;
+    b.members.filter(m => m.st === 'wait').forEach(m => {
+      const who = m.by ? m.by : { uid: m.uid, name: m.name };
+      const k = who.uid || 'n:' + who.name;
+      const p = per[k] = per[k] || { uid: who.uid, name: who.name, bills: {} };
+      p.bills[b.title + ' → ' + b.payer.name + ' (' + age + ' วัน)'] = 1;
+      top = Math.max(top, lv);
+    });
+  });
+  if (!top) return null;
+  const parts = [GRP_NAG[top].head + '\n'];
+  Object.values(per).forEach(p => { parts.push(p.uid ? { uid: p.uid, name: p.name } : p.name, ' ' + Object.keys(p.bills).join(', ') + '\n'); });
+  parts.push('\nจ่ายแล้วกด ฉันจ่ายแล้ว ในเว็บ หรือส่งสลิปในกลุ่มได้เลย');
+  return [grpMention_(parts), grpNagFlex_(gid, top)];
 }
 
 function grpVoid_(gid, uid, isOwner) {
@@ -1696,19 +1815,20 @@ function grpSlipImage_(ev, gid, uid, src) {
   });
 }
 
-/* ===================== เตือนทุกวัน 10:00 (เฉพาะกลุ่มที่เปิด และวันที่มีคนค้าง) ===================== */
+/* ===================== ทวงอัตโนมัติ 09:00 (ระดับตามวันที่ค้าง) ===================== */
 function grpDaily_() {
   const now = new Date(), ymd = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
-  if (Number(Utilities.formatDate(now, TZ, 'H')) < 10 || props.getProperty('GRP_DAILY_SENT') === ymd) return;
+  if (Number(Utilities.formatDate(now, TZ, 'H')) < 9 || props.getProperty('GRP_DAILY_SENT') === ymd) return;
   props.setProperty('GRP_DAILY_SENT', ymd);
   const cfg = grpCfg_();
   Object.keys(cfg).forEach(gid => {
     const g = cfg[gid];
-    if (!g.on || !g.daily) return;
+    if (!g.on || g.nag === false) return;   // ทวงอัตโนมัติเปิดอยู่ทุกกลุ่ม เว้นแต่สั่งปิด
     try {
-      if (!grpBills_(gid).some(b => b.members.some(m => m.st === 'wait'))) return;
+      const msgs = grpAutoNag_(gid);
+      if (!msgs) return;
       LINE_SENDER = HK_SENDER;
-      line_('push', { to: gid, messages: [].concat(grpNag_(gid, '')).slice(0, 2) });
+      line_('push', { to: gid, messages: msgs.slice(0, 2) });
     } catch (e) { console.warn('grpDaily ' + gid + ': ' + e); }
   });
   LINE_SENDER = null;
