@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 19;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 20;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 // ปฏิทินที่ดึงผ่านสะพาน (Bridge.gs ในบัญชีอื่น) ตั้งค่าใน Script properties: BRIDGE_URL, BRIDGE_KEY
 const BRIDGE_LABEL = 'พี่วุฒิ';
@@ -228,7 +228,8 @@ function checkReminders() {
   if (!lock.tryLock(10000)) return;
   try {
     props.setProperty('LAST_TICK', stamp_());   // หน้าสถานะระบบ: รอบเตือนล่าสุด
-    try { grpDaily_(); } catch (e) { console.warn('grpDaily: ' + e); }        // 👥 เตือนคนที่ยังไม่จ่ายในกลุ่ม 10:00
+    try { grpYearly_(); } catch (e) { console.warn('grpYearly: ' + e); }      // 🎊 สรุปปีของกลุ่ม คืน 31 ธ.ค.
+    try { grpDaily_(); } catch (e) { console.warn('grpDaily: ' + e); }        // 👥 ทวงคนที่ยังไม่จ่ายในกลุ่ม 09:00 (วันที่ 1 3 5 7 แล้วทุก 7 วัน)
     try { weeklyBackup_(); } catch (e) { console.warn('backup: ' + e); }     // 💾 สำรองชีตทุกวันอาทิตย์
     try { splitMonthly_(); } catch (e) { console.warn('splitMonthly: ' + e); }  // 🗓 ชุดที่หารทุกเดือน
     try { grpRecurring_(); } catch (e) { console.warn('grpRec: ' + e); }      // 🔁 บิลประจำเดือนในกลุ่ม LINE
