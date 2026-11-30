@@ -95,11 +95,9 @@
     .spin { width: 22px; height: 22px; border: 2.5px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: sp .8s linear infinite; margin: 0 auto; }
     @keyframes sp { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
-    /* 🐱 หน้ารอโหลด: แมวขยับด้วย CSS · ก กวักเรียกเงิน (เปิดเว็บ) · ข ยกยอด (กองกลาง) · ค นับเหรียญ (บิล/สรุป) */
+    /* 🐱 หน้ารอโหลด (ทุกแบบขนาดเดียวกัน อยู่กลางจอ): แมวขยับด้วย CSS · ก กวักเรียกเงิน (เปิดเว็บ) · ข ยกยอด (กองกลาง) · ค นับเหรียญ (บิล/สรุป) */
     .ld { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: calc(100vh - 140px); min-height: calc(100dvh - 140px); padding: 24px 0; }
-    .ld.sm { min-height: 0; padding: 48px 0 24px; }
     .ld .cat { position: relative; width: min(220px, 58vw); height: min(220px, 58vw); }
-    .ld.sm .cat { width: min(160px, 44vw); height: min(160px, 44vw); }
     .ld .cat img { width: 100%; height: 100%; display: block; }
     .ld .say { font: 500 17px Anuphan, sans-serif; color: var(--mute); min-height: 22px; text-align: center; padding: 0 20px; }
     .ld .say span { display: inline-block; animation: ldSay .4s ease-out; }
@@ -116,7 +114,7 @@
     .ld.b .sw { position: absolute; width: 6%; height: 10%; border-radius: 50% 50% 50% 50%/60% 60% 40% 40%; background: #8fc4e8; border: 1.5px solid var(--ink); opacity: 0; animation: ldSweat 1s infinite; }
     .ld.b .sw:nth-of-type(1) { top: 22%; left: 4%; --x: -10px; } .ld.b .sw:nth-of-type(2) { top: 18%; right: 4%; --x: 10px; animation-delay: .5s; }
     @keyframes ldSweat { 0%, 40% { opacity: 0; transform: none; } 55% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), 14px); } }
-    .ld.c .cat { margin-right: 56px; }
+    .ld.c .cat { margin: 0 56px; }
     .ld.c .cat img { transform-origin: 50% 100%; animation: ldNod 1.8s ease-in-out infinite; }
     @keyframes ldNod { 0%, 100% { transform: none; } 20% { transform: rotate(-3deg) translateY(-3px); } 40% { transform: none; } }
     .ld.c .stk { position: absolute; right: -56px; bottom: 2px; width: 46px; height: 80%; }
@@ -164,7 +162,7 @@
 <body>
   <header class="top">
     <button class="ib hide" id="back" type="button" aria-label="ย้อนกลับ"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="t"><img src="jod.png?v=130" alt=""><span id="ttl">หารกัน</span></div>
+    <div class="t"><img src="jod.png?v=131" alt=""><span id="ttl">หารกัน</span></div>
     <button class="ib" id="meBtn" type="button" aria-label="ชื่อและช่องทางรับเงินของฉัน"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </header>
   <main id="app"><div class="ld a" role="status" data-k="a" data-t0=""><div class="cat"><img src="jod.png?v=2" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>แมวกวักกำลังนับเหรียญ…</span></div></div></main>
@@ -172,7 +170,7 @@
   <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
   <input type="file" id="file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="qrcode.js?v=130"></script>
-  <script src="hk.js?v=130"></script>
+  <script src="qrcode.js?v=131"></script>
+  <script src="hk.js?v=131"></script>
 </body>
 </html>
