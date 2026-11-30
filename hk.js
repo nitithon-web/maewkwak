@@ -9,6 +9,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const toS = v => Math.round(Number(String(v == null ? '' : v).replace(/[,\s฿]/g, '')) * 100) || 0;
 const baht = s => '฿' + (s / 100).toLocaleString('th-TH', { minimumFractionDigits: s % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const plain = s => (s / 100).toFixed(2).replace(/\.00$/, '');
+const fmtDur = ms => { const m = Math.round((ms || 0) / 6e4); return m < 1 ? 'ทันที' : m < 60 ? m + ' นาที' : m < 1440 ? Math.round(m / 6) / 10 + ' ชม.' : Math.round(m / 144) / 10 + ' วัน'; };
+const todayTH = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const thDate = d => { try { return new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
 const CHECK = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.3l2.6 2.6L11 4.2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
 
@@ -139,6 +141,7 @@ function drawHome() {
       <div class="sec"><div class="lbl">ต้องจ่าย</div><div class="big">${baht(due)}</div><div class="lbl">${home.owe.filter(x => x.st === 'wait').length} บิล</div></div>
       <div class="dark"><div class="lbl">รอรับคืน</div><div class="big">${baht(get)}</div><div class="lbl">${home.get.filter(x => x.leftS).length} บิล · ฉันจ่ายก่อน</div></div>
     </div>
+    ${home.badge && home.badge.n ? `<div class="sec" style="padding:12px 14px;display:flex;gap:12px;align-items:center"><img src="${home.badge.first ? 'jod-gold.png?v=1' : 'jod.png?v=2'}" alt="" width="52" height="52"><div class="mid"><div class="nm" style="font-weight:600">🏅 เหรียญของฉันในกลุ่มนี้ ${home.badge.s ? esc(home.badge.s) : ''}</div><div class="lbl">ที่ 1 × ${home.badge.first} · จ่ายเฉลี่ย ${fmtDur(home.badge.avg)} · จ่ายไวติดกัน ${home.badge.streak} บิล</div><div class="lbl" style="font-size:11.5px">${esc(home.badgeHelp || '')}</div></div></div>` : ''}
     ${netBlock()}
     ${(home.unclaimed || []).length ? `<div class="sec list"><div class="sec-h">✋ ชื่อในบิลที่ยังไม่มีเจ้าของ</div><div class="lbl" style="padding:2px 16px 8px">คนจ่ายก่อนพิมพ์ชื่อไว้ ถ้าเป็นคุณ กด "นี่คือฉัน" ยอดจะย้ายมาเป็นของคุณ</div>${home.unclaimed.map((x, i) => `<div class="item"><div class="mid"><div class="nm">${esc(x.name)} · ${baht(x.amtS)}</div><div class="lbl">${esc(x.title)} · ${esc(x.payer)}จ่ายก่อน${x.date ? ' · ' + thDate(x.date) : ''}</div></div><button type="button" class="btn sm" data-claim="${i}">นี่คือฉัน</button></div>`).join('')}</div>` : ''}
     <div class="sec list"><div class="sec-h">ต้องจ่าย</div>${oweRows || '<div class="empty">ไม่มียอดที่ต้องจ่าย</div>'}</div>
@@ -185,7 +188,7 @@ const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.'
 const ymOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 async function openGsum(ym) {
   $('#app').innerHTML = loader('c', true);
-  try { const d = await call('hk_gsum', { ym: ym || ymOf(new Date()) }); if (view && view.name === 'gsum') { view.sum = d.sum; draw(); } else show({ name: 'gsum', sum: d.sum }); }
+  try { const d = await call('hk_gsum', { ym: ym || ymOf(new Date()) }); if (view && view.name === 'gsum') { view.sum = d.sum; view.hall = d.hall; draw(); } else show({ name: 'gsum', sum: d.sum, hall: d.hall }); }
   catch (e) { toast(e.message); draw(); }
 }
 function drawGsum() {
@@ -204,6 +207,11 @@ function drawGsum() {
     <div class="sec pl-dash"><div class="sec-h" style="padding:0 0 4px">ใครออกก่อน</div>${m.payers.map(([k, v]) => bar(k, v, pMax)).join('')}</div>
     ${m.days.length > 1 ? `<div class="sec pl-dash"><div class="sec-h" style="padding:0 0 4px">รายวัน</div>${m.days.map(([d, v]) => bar(thDate(d), v, dMax)).join('')}</div>` : ''}` : '<div class="sec"><div class="empty">เดือนนี้กลุ่มยังไม่มีบิล</div></div>'}
     <div class="lbl" style="padding:0 4px">ไม่รวมเงินลงกอง/เติมกอง · ยอดของแต่ละคนดูได้เฉพาะตัวเองที่หน้าแรก · พิมพ์ สรุปกลุ่ม ในแชทได้เหมือนกัน</div>`;
+  const H = view.hall;
+  if (H && (H.top.length || H.sleepy)) $('#app').insertAdjacentHTML('beforeend', `<div class="sec list"><div class="sec-h">🏆 ทำเนียบแมวกวักของกลุ่ม</div>
+    ${H.top.map((p, i) => `<div class="item"><span class="pl-ic" aria-hidden="true">${['👑', '🥈', '🥉'][i]}</span><div class="mid"><div class="nm">${esc(p.name)} ${p.badge ? `<span class="lbl">${esc(p.badge)}</span>` : ''}</div><div class="lbl">แมวทองคำ ${p.first} ครั้ง · จ่ายเฉลี่ย ${fmtDur(p.avg)}${i === 0 ? ' · แมวโอนไว' : ''}</div></div></div>`).join('')}
+    ${H.sleepy ? `<div class="item" style="background:#eaf2fb"><img src="jod-sleep.png?v=1" alt="" width="44" height="44"><div class="mid"><div class="nm">😴 แมวหลับประจำกลุ่ม · ${esc(H.sleepy.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.sleepy.avg)} (${H.sleepy.n} บิล)</div></div></div>` : ''}
+    <div class="lbl" style="padding:6px 14px 10px">${esc(H.help)}</div></div>`);
   $('#foot').classList.add('hide');
   const shift = k => { const d = new Date(y, mo - 1 + k, 1); openGsum(ymOf(d)); };
   $('#gPrev').onclick = () => shift(-1);
@@ -972,9 +980,34 @@ function groupsOf(bill) {   // รวมแถวตามคนที่ต้�
 }
 /** 🧩 รายการในบิล + 🧮 ราคาต่อหน่วย (คนจ่ายก่อนเห็นยอดรายการ · เพื่อนเห็นส่วนของตัวเองในแต่ละรายการ) */
 function calcTxt(x) { return x && x.rateS ? esc(x.unit || 'หน่วย') + 'ละ ' + baht(x.rateS) + (x.qty ? ' × ' + x.qty + ' ' + esc(x.unit || '') : '') : ''; }
+/** 🙏 ขอเลื่อนจ่าย: เลือกวัน (พรุ่งนี้ ถึง 14 วัน) → ไม่ถูกทวง ไม่นับว่าช้า · แจ้งในกลุ่มจากบัญชีเรา */
+function askDefer(b) {
+  const day = n => new Date(Date.now() + 7 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+  const dow = new Date(todayTH() + 'T00:00:00').getDay(), toFri = ((5 - dow + 7) % 7) || 7;
+  const opts = [['พรุ่งนี้', day(1)], ['ศุกร์นี้', day(toFri)], ['อีก 7 วัน', day(7)], ['อีก 14 วัน', day(14)]].filter((x, i, a) => a.findIndex(y => y[1] === x[1]) === i);
+  dlg(`<h1 style="font-size:18px">🙏 ขอเลื่อนจ่าย ${esc(b.title)}</h1>
+    <div class="lbl">แมวกวักจะไม่ทวงในกลุ่ม และไม่นับว่าจ่ายช้า จนถึงวันที่เลือก · ${esc(b.payer)} จะเห็นในกลุ่มว่าขอเลื่อน</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${opts.map(([t, d]) => `<button type="button" class="btn sm" data-d="${d}">${t} · ${esc(thDate(d))}</button>`).join('')}</div>
+    <label class="field"><span class="lbl">หรือเลือกวัน</span><input id="dfDate" type="date" min="${day(1)}" max="${day(14)}"></label>
+    <button type="button" class="btn ink" id="dfGo" disabled>ขอเลื่อน</button><button type="button" class="btn" id="dfX">ยกเลิก</button>`, d => {
+    let pick = '';
+    const go = d.querySelector('#dfGo');
+    const set = v => { pick = v; go.disabled = !v; go.textContent = v ? 'ขอเลื่อนถึง ' + thDate(v) : 'ขอเลื่อน'; d.querySelectorAll('[data-d]').forEach(x => x.classList.toggle('ink', x.dataset.d === v)); };
+    d.querySelectorAll('[data-d]').forEach(x => x.onclick = () => set(x.dataset.d));
+    d.querySelector('#dfDate').onchange = e => set(e.target.value);
+    d.querySelector('#dfX').onclick = () => d.close();
+    go.onclick = async () => {
+      busy(go, true);
+      try { const r = await call('hk_defer', { b: b.id, until: pick }); view.bill = r.bill; await postToChat(r.msg); d.close(); toast('ขอเลื่อนถึง ' + thDate(pick) + ' แล้ว'); loadHome().catch(() => {}); drawPay(); }
+      catch (e) { toast(e.message); busy(go, false); }
+    };
+  });
+}
 /** 💢 ค้างนาน: 3 วัน = แมวเบ่ง · 5 วันขึ้นไป = แมวโกรธหน้าแดงควันออกหู */
 function madBanner(b, st) {
   if (st !== 'wait' || !b.date) return '';
+  const df = (b.mine || []).map(m => m.defer || '').filter(d => d >= todayTH()).sort()[0];
+  if (df) return `<div class="mad" style="background:#eaf2fb;color:#2b4f7a" role="status"><img src="jod-sleep.png?v=1" alt=""><div><b>🙏 ขอเลื่อนไว้ถึง ${esc(thDate(df))}</b><span>แมวกวักจะไม่ทวง และไม่นับว่าจ่ายช้าจนถึงวันนั้น</span></div></div>`;
   const days = Math.round((Date.parse(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) - Date.parse(b.date)) / 864e5);
   if (days < 3) return '';
   const lv3 = days >= 5;
@@ -995,9 +1028,9 @@ function fullView(b) {
     else { const md = MODES.find(x => x[0] === F.mode); src = ln(esc(b.title), md ? 'หารแบบ' + md[1] + ' · ' + n + ' คน' : n + ' คน', b.totalS); }
     if (b.fx) src += `<div class="lbl" style="padding:6px 14px">💱 ยอดเดิม ${esc(fxTxt(b.fx, b.fx.origS))}</div>`;
   }
-  const det = r => [r.units ? r.units + ' ' + esc(F.unit || b.unit || '') : '', r.items && r.items.length ? esc(r.items.join(', ')) : '', r.by ? esc(r.by) + 'จ่ายแทน' : ''].filter(Boolean).join(' · ');
+  const det = r => [r.units ? r.units + ' ' + esc(F.unit || b.unit || '') : '', r.items && r.items.length ? esc(r.items.join(', ')) : '', r.by ? esc(r.by) + 'จ่ายแทน' : '', r.defer && r.defer >= todayTH() ? '🙏 ขอเลื่อนถึง ' + esc(thDate(r.defer)) : ''].filter(Boolean).join(' · ');
   const pill = r => r.payer ? '<span class="pill soft">จ่ายก่อน</span>' : `<span class="pill ${r.st === 'wait' ? 'warn' : 'ok'}">${r.st === 'wait' ? 'ยังไม่จ่าย' : r.st === 'ok' ? 'ได้รับแล้ว' : 'จ่ายแล้ว'}</span>`;
-  const rows = open ? F.rows.map(r => `<div class="item" style="padding:8px 14px${r.me ? ';background:var(--ok-bg)' : ''}"><div class="mid"><div class="nm">${esc(r.name)}${r.me ? ' <span class="lbl">(ฉัน)</span>' : ''}</div>${det(r) ? `<div class="lbl">${det(r)}</div>` : ''}</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="amt">${baht(r.amtS)}</span>${pill(r)}</div></div>`).join('') : '';
+  const rows = open ? F.rows.map(r => `<div class="item" style="padding:8px 14px${r.me ? ';background:var(--ok-bg)' : ''}"><div class="mid"><div class="nm">${esc(r.name)}${r.me ? ' <span class="lbl">(ฉัน)</span>' : ''}${r.badge ? ` <span class="lbl">${esc(r.badge)}</span>` : ''}</div>${det(r) ? `<div class="lbl">${det(r)}</div>` : ''}</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span class="amt">${baht(r.amtS)}</span>${pill(r)}</div></div>`).join('') : '';
   return `<div class="sec list">
     <button type="button" class="row-btn item" id="moreBtn" aria-expanded="${open}" style="width:100%"><div class="mid"><div class="lbl">ยอดรวมบิล · ${n} คน</div><div class="h num" style="font-size:20px;font-weight:700">${baht(b.totalS)}</div></div><span class="lnk" style="padding:0">${open ? 'ซ่อน' : 'ดูเพิ่มเติม'}</span></button>
     ${open ? `<div class="sec-h">ที่มาของยอด</div>${src}<div class="sec-h">ทุกคนในบิล</div>${rows}` : ''}
@@ -1015,7 +1048,7 @@ function drawTrack() {
   const total = gs.reduce((s, x) => s + x.sumS, 0), got = gs.filter(x => x.st === 'ok').reduce((s, x) => s + x.sumS, 0);
   const row = x => `<div class="item">
     <div class="mid"><div class="nm">${esc(x.name)} <span class="num h">${baht(x.sumS)}</span></div>
-      <div class="lbl">${x.extra.length ? 'รวมของ' + esc(x.extra.join(', ')) + ' · ' : ''}${x.st === 'ok' ? (x.rows.some(r => r.auto) ? 'แมวกวักตรวจสลิปแล้ว' : 'ยืนยันแล้ว') : x.st === 'told' ? (x.rows.some(r => r.via === 'cash') ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : 'แจ้งจ่ายแล้ว · เช็กยอดในแอปธนาคารก่อนกด') : 'ยังไม่จ่าย'}
+      <div class="lbl">${x.extra.length ? 'รวมของ' + esc(x.extra.join(', ')) + ' · ' : ''}${x.st === 'ok' ? (x.rows.some(r => r.auto) ? 'แมวกวักตรวจสลิปแล้ว' : 'ยืนยันแล้ว') : x.st === 'told' ? (x.rows.some(r => r.via === 'cash') ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : 'แจ้งจ่ายแล้ว · เช็กยอดในแอปธนาคารก่อนกด') : (x.rows.find(r => r.defer && r.defer >= todayTH()) ? '🙏 ขอเลื่อนจ่ายถึง ' + esc(thDate(x.rows.find(r => r.defer && r.defer >= todayTH()).defer)) : 'ยังไม่จ่าย')}
       ${x.slip ? ` · <button type="button" class="lnk" data-slip="${esc(x.k)}" style="padding:0;font-size:12.5px">ดูสลิป</button>` : ''}</div></div>
     ${x.st === 'ok' ? `<button type="button" class="pill ok" data-undo="${esc(x.k)}" style="border:0;cursor:pointer" aria-label="ยกเลิกการยืนยันของ ${esc(x.name)}">ได้เงินแล้ว</button>` : `<button type="button" class="btn sm ${x.st === 'told' ? 'ink' : ''}" data-ok="${esc(x.k)}">ได้เงินแล้ว</button>`}
   </div>`;
@@ -1145,7 +1178,9 @@ function drawPay() {
     ${st === 'wait' && !cash ? `<div class="row2">${payCanvas ? '<button class="btn" type="button" id="saveQr">บันทึกรูป QR</button>' : ''}<button class="btn" type="button" id="slip">แนบสลิป</button></div>
       <div class="lbl" id="slipOk" style="text-align:center">แนบสลิปแล้วแมวกวักตรวจให้ ยอดตรงติ๊กจ่ายให้เลย ไม่ต้องรอ ${esc(b.payer)} ยืนยัน</div>` : ''}
     ${st === 'told' && !b.mine.some(m => m.via === 'cash') ? `<button class="btn" type="button" id="slip2">ส่งสลิปให้แมวกวักตรวจ</button>` : ''}
+    ${st === 'wait' && !(b.mine || []).some(m => m.defer && m.defer >= todayTH()) ? '<button type="button" class="btn" id="defer">🙏 ขอเลื่อนจ่าย</button>' : ''}
     ${others && !b.full ? `<div class="sec list"><div class="sec-h">คนอื่นในบิล</div>${others}</div>` : ''}`;
+  const dfb = $('#defer'); if (dfb) dfb.onclick = () => askDefer(b);
   const mb = $('#moreBtn'); if (mb) mb.onclick = () => { view.more = !view.more; const y = scrollY; drawPay(); scrollTo(0, y); };
   if (st === 'wait') {
     foot(`<button class="btn ink" type="button" id="paid">${cash ? 'ฉันจ่ายเงินสดแล้ว' : 'ฉันจ่ายแล้ว'}</button>`);
@@ -1205,7 +1240,7 @@ async function markPaid(b2) {
     const d = await call('hk_paid', { b: view.bill.id, slip: cash ? '' : slipData || '', via: cash ? 'cash' : 'transfer' });
     slipData = '';
     view.bill = d.bill;
-    if (d.text) await postToChat({ type: 'text', text: d.text });
+    if (d.msg || d.text) await postToChat(d.msg || { type: 'text', text: d.text });
     toast(d.auto ? 'แมวกวักตรวจสลิปแล้ว ติ๊กจ่ายให้เรียบร้อย' : d.why ? d.why + ' · แจ้ง ' + view.bill.payer + ' ให้ยืนยันแทน' : 'แจ้ง ' + view.bill.payer + ' แล้ว');
     loadHome().catch(() => {});
     drawPay();
