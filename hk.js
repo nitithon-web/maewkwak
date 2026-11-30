@@ -978,7 +978,7 @@ function madBanner(b, st) {
   const days = Math.round((Date.parse(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) - Date.parse(b.date)) / 864e5);
   if (days < 3) return '';
   const lv3 = days >= 5;
-  return `<div class="mad${lv3 ? ' lv3' : ''}" role="status"><img src="${lv3 ? 'jod-angry.png?v=1' : 'jod-flex.png?v=2'}" alt=""><div><b>${lv3 ? '💢 แมวกวักโกรธแล้ว!' : '😾 ผ่านมา ' + days + ' วันแล้วนะ'}</b><span>ค้าง ${esc(b.payer)} มา ${days} วัน${lv3 ? ' จ่ายด่วนเลย' : ' จ่ายหน่อยนะ'}</span></div></div>`;
+  return `<div class="mad${lv3 ? ' lv3' : ''}" role="status">${lv3 ? '<span class="mcat"><img src="jod-mad.png?v=1" alt=""><span class="st l"><i></i><i></i><i></i></span><span class="st r"><i></i><i></i><i></i></span></span>' : '<img src="jod-flex.png?v=2" alt="">'}<div><b>${lv3 ? '💢 แมวกวักโกรธแล้ว!' : '😾 ผ่านมา ' + days + ' วันแล้วนะ'}</b><span>ค้าง ${esc(b.payer)} มา ${days} วัน${lv3 ? ' จ่ายด่วนเลย' : ' จ่ายหน่อยนะ'}</span></div></div>`;
 }
 /** 🔎 ยอดรวมบิล (ตัวเลข) + ดูเพิ่มเติม = ที่มาของยอด + ยอดของทุกคน · คนในบิลเท่านั้น (หลังบ้านส่ง b.full มาให้) */
 function fullView(b) {
