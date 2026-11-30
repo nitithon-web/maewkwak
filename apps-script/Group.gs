@@ -631,9 +631,9 @@ function hkClaimOne_(me, grp, p) {
   return { claimed: '👌 ยอด ' + grpB_(m.amtS) + ' ของ "' + was + '" ในบิล ' + b.title + ' เป็นของคุณแล้ว', home: hkHome_(me, grp) };
 }
 /** ชื่อที่พิมพ์ไว้ในบิลที่ยังเปิดของกลุ่มนี้ ที่คนเปิดเว็บรับเป็นของตัวเองได้ */
-function hkUnclaimed_(gid, uid) {
+function hkUnclaimed_(gid, uid, rows) {
   const out = [];
-  grpBills_(gid).forEach(b => b.members.forEach(m => { if (hkCanBind_(b, m, uid) && m.st === 'wait') out.push({ b: b.id, k: m.k, name: m.name, amtS: m.amtS, title: b.title, payer: b.payer.name, date: b.date || '' }); }));
+  (rows ? rows.filter(b => b.gid === gid && b.status === 'open') : grpBills_(gid)).forEach(b => b.members.forEach(m => { if (hkCanBind_(b, m, uid) && m.st === 'wait') out.push({ b: b.id, k: m.k, name: m.name, amtS: m.amtS, title: b.title, payer: b.payer.name, date: b.date || '' }); }));
   return out.slice(0, 12);
 }
 
@@ -782,6 +782,13 @@ function hkApi_(body) {
   }
   let more = null;   // รายชื่อทั้งกลุ่ม (ดึงนอกล็อก)
   if (grp && a === 'hk_home') more = grpMemberNames_(grp.gid, grp.g.type, grp.g.seen);
+  // ⚡ อ่านอย่างเดียว + ไม่มีอะไรต้องบันทึก (ชื่อ/รายชื่อกลุ่มเหมือนเดิม) → ไม่ต้องรอล็อกรวม (รอบเตือน/คำขออื่นถือล็อกอยู่ก็เปิดได้ทันที)
+  if (!more && /^hk_(home|bill|pool|gsum|net)$/.test(a)) {
+    const u0 = hkUsers_()[me.uid];
+    const ln = me.name || (grp && grp.lineName) || (u0 && u0.name) || '';
+    const disp = (u0 && u0.nick) || ln || 'เพื่อน';
+    if (u0 && u0.name === ln && (!grp || (grp.g.seen || {})[me.uid] === disp)) { me.disp = disp; return hkRoute_(a, me, grp, body); }
+  }
   return grpLocked_(null, () => {
     const users = hkUsers_();
     const meU = users[me.uid] || {};
@@ -794,6 +801,10 @@ function hkApi_(body) {
       if (g && ((g.seen || {})[me.uid] !== me.disp || more)) { g.seen = Object.assign(g.seen || {}, more || {}); g.seen[me.uid] = me.disp; grpCfgSave_(c); grp.g = g; }
       if (isNew) { try { hkClaim_(grp.gid, me.uid, me.disp, lineName); } catch (e) { console.warn('claim: ' + e); } }
     }
+    return hkRoute_(a, me, grp, body);
+  });
+}
+function hkRoute_(a, me, grp, body) {
     switch (a) {
       case 'hk_home':   return hkHome_(me, grp);
       case 'hk_bill':   return { bill: hkView_(hkGet_(body.b, grp), me) };
@@ -829,7 +840,6 @@ function hkApi_(body) {
       case 'hk_card':   { const b = hkGet_(body.b, grp); if (b.payer.uid !== me.uid) throw new Error('เฉพาะคนจ่ายก่อน'); return { msg: hkCardFlex_(b, 'บิล') }; }
       default: throw new Error('unknown action');
     }
-  });
 }
 
 function hkGet_(id, grp) {
@@ -847,7 +857,7 @@ function hkView_(b, me) {
   const g = grpCfg_()[b.gid] || {};
   const row = m => ({ k: m.k, uid: m.uid || '', name: m.name, out: !!m.out, by: m.by ? m.by.name : '', byUid: m.by ? m.by.uid : '', byMe: !!(m.by && m.by.uid === me.uid), amtS: m.amtS, units: m.units || 0, items: m.items || [], st: m.st, at: m.at || '', slip: !!m.slip, auto: !!m.auto, via: m.via || '' });
   const v = { id: b.id, title: b.title, date: b.date, mode: b.mode || 'equal', unit: b.unit || 'ชม.', status: b.status, group: g.name || '', payer: b.payer.name, isPayer: isPayer, created: b.created, totalS: b.totalS,
-    cat: b.cat || '', rcpt: !!b.rcpt, selfUnits: !!b.selfUnits, canUnits: hkUnitsOpen_(b) && !isPayer && mine.some(m => !m.by), calc: b.calc || null, fx: b.fx || null };
+    cat: b.cat || '', rcpt: !!b.rcpt, selfUnits: !!b.selfUnits, hideOthers: !!b.hideOthers, canUnits: hkUnitsOpen_(b) && !isPayer && mine.some(m => !m.by), calc: b.calc || null, fx: b.fx || null };
   if (b.parts) v.parts = isPayer ? b.parts : b.parts.map(pt => ({ name: pt.name, cat: pt.cat, mode: pt.mode, unit: pt.unit, rateS: pt.rateS, qty: pt.qty,
     mineS: mine.reduce((a, m) => a + ((pt.sh || {})[m.k] || 0), 0), units: mine.reduce((a, m) => a + ((pt.u || {})[m.k] || 0), 0) })).filter(pt => pt.mineS > 0);
   if (isPayer) {
@@ -858,10 +868,21 @@ function hkView_(b, me) {
       const n = m.by ? m.by.name : m.name, cur = others[n];
       others[n] = !cur ? m.st : (cur === 'wait' || m.st === 'wait') ? 'wait' : (cur === 'ok' && m.st === 'ok') ? 'ok' : 'told';
     });
-    delete v.totalS;   // ไม่บอกยอดรวมบิล คนอื่นจะคำนวณยอดเพื่อนได้
+    if (b.hideOthers) delete v.totalS;   // คนจ่ายก่อนเลือกซ่อน = ไม่บอกยอดรวม (คำนวณยอดเพื่อนได้)
+    else v.full = hkFull_(b, mine);      // 🔎 ดูเพิ่มเติม: ที่มาของยอด + ทุกคนในบิล (เฉพาะคนในบิล)
     Object.assign(v, { mine: mine.map(row), dueS: grpSum_(mine.filter(m => m.st === 'wait')), sumS: grpSum_(mine), others: Object.keys(others).map(n => ({ name: n, st: others[n] })), pay: hkPayInfo_(b.payer.uid) });
   }
   return v;
+}
+
+/** รายละเอียดทั้งบิลให้คนในบิลดู: ที่มาของยอด (รายการ × ราคาต่อหน่วย, เมนู) + ยอดของทุกคน */
+function hkFull_(b, mine) {
+  const parts = (b.parts || []).map(pt => ({ name: pt.name, cat: pt.cat || '', mode: pt.mode, unit: pt.unit || '', rateS: pt.rateS || 0, qty: pt.qty || 0, totalS: pt.totalS || 0 }));
+  const items = (b.mode === 'items' ? b.items || [] : []).map(it => ({ name: it.name, priceS: it.priceS, n: (it.who || []).length }));
+  const rows = [];
+  if (b.payerIn !== false) rows.push({ name: b.payer.name, payer: true, amtS: b.payer.shareS || 0, units: b.payer.units || 0, items: b.payer.items || [] });
+  b.members.forEach(m => rows.push({ name: m.name, by: m.by ? m.by.name : '', amtS: m.amtS, units: m.units || 0, items: m.items || [], st: m.st, me: mine.indexOf(m) >= 0 }));
+  return { parts: parts, items: items, rows: rows, mode: b.mode || 'equal', unit: b.unit || '' };
 }
 
 function hkHome_(me, grp) {
@@ -893,7 +914,7 @@ function hkHome_(me, grp) {
     res.group = { name: grp.g.name || '', members: Object.keys(seen).filter(u => u !== me.uid).map(u => ({ uid: u, name: seen[u] })) };
     res.hist = grpHistList_(grp.gid, all);
     res.recs = grpRecList_(grp.gid, me.uid, all);
-    res.unclaimed = hkUnclaimed_(grp.gid, me.uid);
+    res.unclaimed = hkUnclaimed_(grp.gid, me.uid, rows);
     res.net = grpNet_(grp.gid, me.uid, rows, seen).map(x => Object.assign(x, x.netS > 0 ? { pay: hkPayInfo_(x.uid) } : {}));
     res.pools = poolList_(grp.gid, all).filter(x => poolIn_(x, me.uid) && (x.status === 'open' || daysBetween_(String(x.closed || x.created).slice(0, 10), today) <= 14)).map(x => poolBrief_(x, me, rows));
   }
@@ -1016,7 +1037,7 @@ function hkCreate_(me, grp, p, old) {
   if (old) { try { grpOweVoid_(b); } catch (e) {} }
   Object.assign(b, {
     title: String(p.title || '').trim().slice(0, 60) || 'หารกัน', date: /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) ? p.date : (old ? old.date : todayStr_()),
-    totalS: totalS, mode: mode, unit: String(p.unit || 'ชม.').slice(0, 10), items: items, payerIn: payerIn, selfUnits: mode === 'hours' && !!p.selfUnits, cat: cat, rcpt: rcpt,
+    totalS: totalS, mode: mode, unit: String(p.unit || 'ชม.').slice(0, 10), items: items, payerIn: payerIn, selfUnits: mode === 'hours' && !!p.selfUnits, hideOthers: !!p.hideOthers, cat: cat, rcpt: rcpt,
     payer: { uid: me.uid, name: me.disp, shareS: shareS, units: Number(p.payerUnits) || 0, items: (p.payerItems || []).map(String).slice(0, 30) },
     members: members, edited: old ? stamp_() : '',
   });
