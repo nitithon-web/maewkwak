@@ -233,10 +233,12 @@ function renderChart(mm) {
   const tools = document.createElement('section');
   tools.className = 's-card mo-tools';
   const nb = Object.keys(mcfg.budgets || {}).length, nr = (mcfg.recur || []).length;
-  tools.innerHTML = `<button type="button" id="goBud">🎯 งบรายหมวด<small>${nb ? 'ตั้งไว้ ' + nb + ' หมวด' : 'ยังไม่ได้ตั้ง'}</small></button><button type="button" id="goRec">🔁 รายการประจำ<small>${nr ? nr + ' รายการ' : 'เช่น ค่าเน็ต ค่าโทรศัพท์'}</small></button><button type="button" id="goExp" class="wide">📤 ส่งออกข้อมูล<small>ไฟล์ CSV เปิดใน Excel / Google Sheets ได้</small></button>`;
+  tools.innerHTML = `<button type="button" id="goBud">🎯 งบรายหมวด<small>${nb ? 'ตั้งไว้ ' + nb + ' หมวด' : 'ยังไม่ได้ตั้ง'}</small></button><button type="button" id="goRec">🔁 รายการประจำ<small>${nr ? nr + ' รายการ' : 'เช่น ค่าเน็ต ค่าโทรศัพท์'}</small></button><button type="button" id="goCard">🖼 การ์ดสรุปเดือน<small>ทำรูปไว้แชร์ลงสตอรี่</small></button><button type="button" id="goExp">📤 ส่งออกข้อมูล<small>ไฟล์ CSV เปิดใน Excel ได้</small></button>${window.JK_ROLE === 'user' ? '<button type="button" id="goBills" class="wide">📥 ดึงรายจ่ายจากบิลหาร<small>ส่วนที่คุณจ่ายในบิลกลุ่ม LINE จดเข้าแอปได้เลย ไม่ต้องจดซ้ำ</small></button>' : ''}`;
   tools.querySelector('#goBud').onclick = openBud;
   tools.querySelector('#goRec').onclick = openRec;
   tools.querySelector('#goExp').onclick = openExport;
+  tools.querySelector('#goCard').onclick = () => openMonthCard(mm);
+  const gb = tools.querySelector('#goBills'); if (gb) gb.onclick = openBillImport;
   box.appendChild(tools);
   const bud = budCard(mm);
   if (bud) box.appendChild(bud);
@@ -357,10 +359,25 @@ function renderTodo() {
   const ym = today().slice(0, 7), d = +today().slice(8, 10);
   const due = view === 'owe' || month !== ym ? [] : (mcfg.recur || []).filter(r => !r.auto && String(r.last || '').slice(0, 7) !== ym && r.day - d <= 3)
     .filter(r => !items.some(x => inMonth(x, ym) && x.type === (r.type || 'out') && Number(x.amount) === Number(r.amount) && String(x.note || '').includes(String(r.note || '').slice(0, 6))));
-  box.hidden = !due.length;
-  if (!due.length) { box.innerHTML = ''; return; }
-  box.innerHTML = `<h3>ต้องจัดการ</h3>` + due.map((r, i) => `<button type="button" class="todo-r" data-i="${i}"><span><b>${esc(r.note)} ${baht(r.amount)}</b><small>รายการประจำ · ${r.day < d ? 'เลยกำหนดวันที่ ' + r.day : r.day === d ? 'ครบกำหนดวันนี้' : 'ครบกำหนดอีก ' + (r.day - d) + ' วัน'}</small></span><em>จดเลย</em></button>`).join('');
+  const dues = view === 'owe' || month !== ym ? [] : dueDebts();
+  box.hidden = !due.length && !dues.length;
+  if (!due.length && !dues.length) { box.innerHTML = ''; return; }
+  const when = s => { const n = Math.round((new Date(s + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5); return n < 0 ? 'เลยนัดมา ' + (-n) + ' วัน' : n === 0 ? 'นัดคืนวันนี้' : 'นัดคืนพรุ่งนี้'; };
+  box.innerHTML = `<h3>ต้องจัดการ</h3>` + due.map((r, i) => `<button type="button" class="todo-r" data-i="${i}"><span><b>${esc(r.note)} ${baht(r.amount)}</b><small>รายการประจำ · ${r.day < d ? 'เลยกำหนดวันที่ ' + r.day : r.day === d ? 'ครบกำหนดวันนี้' : 'ครบกำหนดอีก ' + (r.day - d) + ' วัน'}</small></span><em>จดเลย</em></button>`).join('')
+    + dues.map((x, i) => `<button type="button" class="todo-r" data-d="${i}"><span><b>${esc(x.they ? x.name + ' ค้างเรา' : 'เราค้าง ' + x.name)} ${baht(x.left)}</b><small>${esc([x.title, when(x.due)].filter(Boolean).join(' · '))}</small></span><em>${x.they ? 'ทวง' : 'ดู'}</em></button>`).join('');
   box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const r = due[+b.dataset.i]; qType = r.type || 'out'; qCat = r.cat || ''; render(); openJod(`${r.amount} ${r.note}`); });
+  box.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const x = dues[+b.dataset.d]; location.hash = 'owe'; setTimeout(() => { if (x.person && typeof openPerson === 'function') openPerson(x.person, false, x.they); }, 60); });
+}
+/** ⏰ ยืม-คืนที่ถึงวันนัด (วันนี้ / พรุ่งนี้ / เลยมาแล้ว) ทั้งค้างกันในแอปและที่ลิงก์กับเพื่อน · ไม่ส่ง LINE */
+function dueDebts() {
+  const lim = ymd(new Date(Date.now() + 864e5)), out = [];
+  try {
+    if (typeof owe !== 'undefined' && typeof leftS === 'function') owe.filter(x => x.kind === 'debt' && x.due && x.due <= lim && x.status !== 'forgiven' && leftS(x) > 0)
+      .forEach(x => out.push({ they: x.dir === 'they', name: x.person, person: x.person, title: x.title || '', due: x.due, left: leftS(x) / 100 }));
+    if (typeof FRD !== 'undefined' && FRD) FRD.debts.filter(x => x.status === 'open' && x.due && x.due <= lim && x.leftS > 0)
+      .forEach(x => out.push({ they: x.dir === 'they', name: x.with.name, title: x.title || '', due: x.due, left: x.leftS / 100 }));
+  } catch (e) {}
+  return out.sort((a, b) => a.due.localeCompare(b.due)).slice(0, 6);
 }
 async function saveGoals() {
   LS.set('moneyCfg', mcfg); render();
@@ -763,4 +780,87 @@ function openExport() {
     <button class="exp-x">ปิด</button></form>`;
   d.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const s = b.dataset.s; d.close(); s === 'owe' ? exportOwe() : exportMoney(s); });
   d.showModal();
+}
+
+
+/* ---------- 🖼 การ์ดสรุปเดือน (รูป 1080×1350 ไว้แชร์) · ทำในเครื่อง · เลือกซ่อนตัวเลขได้ ---------- */
+async function monthCardCanvas(mm, hide) {
+  try { await Promise.all(['700 64px Anuphan', '600 40px Anuphan', '500 32px Anuphan'].map(f => document.fonts.load(f))); } catch (e) {}
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), F = (w, s) => `${w} ${s}px Anuphan, "IBM Plex Sans Thai Looped", sans-serif`;
+  const outS = sum(mm.filter(x => x.type === 'out')), inS = sum(mm.filter(x => x.type === 'in'));
+  const saved = (mcfg.goals || []).flatMap(x => x.log || []).filter(x => String(x.d).slice(0, 7) === month).reduce((s, x) => s + (Number(x.a) || 0), 0);
+  const cats = {}; mm.filter(x => x.type === 'out').forEach(x => { const k = x.cat || 'อื่นๆ'; cats[k] = (cats[k] || 0) + Number(x.amount || 0); });
+  const top = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const money = v => hide ? '' : '฿' + Math.round(v).toLocaleString('th-TH');
+  g.fillStyle = '#eff2ee'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#1c1f1c'; g.beginPath(); g.roundRect ? g.roundRect(60, 60, W - 120, 430, 48) : g.rect(60, 60, W - 120, 430); g.fill();
+  g.fillStyle = '#c9cec7'; g.font = F(600, 40); g.fillText('สรุปเดือน ' + monthName(month), 120, 150);
+  g.fillStyle = '#ffffff'; g.font = F(700, 104);
+  g.fillText(hide ? (inS ? Math.round(outS / inS * 100) + '% ของรายรับ' : 'เดือนนี้ใช้ไป') : 'ใช้ไป ' + money(outS), 120, 290);
+  g.font = F(500, 38); g.fillStyle = '#c9cec7';
+  g.fillText(hide ? (mm.length + ' รายการ · ' + top.length + ' หมวดหลัก') : 'รับ ' + money(inS) + '  ·  เหลือ ' + money(inS - outS), 120, 370);
+  if (saved > 0) { g.fillStyle = '#e8c062'; g.font = F(600, 38); g.fillText('🐷 ออมได้ ' + (hide ? 'ตามเป้า' : money(saved)), 120, 440); }
+  g.fillStyle = '#1c1f1c'; g.font = F(700, 46); g.fillText('ใช้ไปกับอะไรบ้าง', 80, 600);
+  const COL = ['#2b4fbf', '#0f766e', '#d97706', '#db2777', '#7c3aed'];
+  top.forEach(([k, v], i) => {
+    const y = 660 + i * 112, pct = outS ? v / outS : 0;
+    g.fillStyle = '#1c1f1c'; g.font = F(600, 38); g.fillText(k, 80, y + 34);
+    g.textAlign = 'right'; g.fillText(Math.round(pct * 100) + '%' + (hide ? '' : '  ' + money(v)), W - 80, y + 34); g.textAlign = 'left';
+    g.fillStyle = '#dce2db'; g.fillRect(80, y + 54, W - 160, 18);
+    g.fillStyle = COL[i]; g.fillRect(80, y + 54, Math.max(8, (W - 160) * pct), 18);
+  });
+  if (!top.length) { g.fillStyle = '#5a665f'; g.font = F(500, 38); g.fillText('ยังไม่มีรายจ่ายเดือนนี้', 80, 680); }
+  try { const img = new Image(); img.src = 'jod.png?v=2'; await img.decode(); g.drawImage(img, W - 300, H - 300, 220, 220); } catch (e) {}
+  g.fillStyle = '#1c1f1c'; g.font = F(700, 44); g.fillText('แมวกวัก', 80, H - 120);
+  g.fillStyle = '#5a665f'; g.font = F(500, 30); g.fillText('จดเงิน หารบิล ยืม-คืนกับเพื่อน', 80, H - 72);
+  return c;
+}
+function openMonthCard(mm) {
+  let d = document.getElementById('cardDlg');
+  if (!d) { d = document.createElement('dialog'); d.id = 'cardDlg'; d.className = 'exp-dlg card-dlg'; document.body.appendChild(d); }
+  let hide = false, cv = null;
+  const paint = async () => {
+    d.innerHTML = `<form method="dialog"><h3>🖼 การ์ดสรุป${esc(monthName(month))}</h3><p class="exp-mute">กำลังทำรูป…</p><button class="exp-x">ปิด</button></form>`;
+    cv = await monthCardCanvas(mm, hide);
+    d.innerHTML = `<form method="dialog"><h3>🖼 การ์ดสรุป${esc(monthName(month))}</h3>
+      <img class="card-pv" alt="ตัวอย่างการ์ดสรุปเดือน" src="${cv.toDataURL('image/png')}">
+      <div class="seg"><button type="button" data-h="0" class="${hide ? '' : 'on'}">แสดงยอดเงิน</button><button type="button" data-h="1" class="${hide ? 'on' : ''}">ซ่อนตัวเลข</button></div>
+      <button type="button" data-k="share">📤 แชร์รูป</button><button class="exp-x">ปิด</button></form>`;
+    d.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { hide = b.dataset.h === '1'; paint(); });
+    d.querySelector('[data-k="share"]').onclick = () => cv.toBlob(async b => {
+      const f = new File([b], 'maewkwak-' + month + '.png', { type: 'image/png' });
+      try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }, 'image/png');
+  };
+  if (!d.open) d.showModal();
+  paint();
+}
+
+/* ---------- 📥 ดึงรายจ่ายจากบิลหาร (บัญชีผู้ใช้) · id = hkb<บิล> จดซ้ำไม่ได้ ---------- */
+async function openBillImport() {
+  let d = document.getElementById('billDlg');
+  if (!d) { d = document.createElement('dialog'); d.id = 'billDlg'; d.className = 'exp-dlg'; document.body.appendChild(d); }
+  d.innerHTML = '<form method="dialog"><h3>📥 ดึงรายจ่ายจากบิลหาร</h3><p class="exp-mute">กำลังโหลดบิล…</p><button class="exp-x">ปิด</button></form>';
+  if (!d.open) d.showModal();
+  let bills = [];
+  try { bills = (await api('app_bills')).bills || []; } catch (e) { d.querySelector('.exp-mute').textContent = 'โหลดไม่ได้: ' + e.message; return; }
+  const fresh = bills.filter(b => !items.some(x => x.id === 'hkb' + b.id));
+  d.innerHTML = `<form method="dialog"><h3>📥 ดึงรายจ่ายจากบิลหาร</h3>
+    <p class="exp-mute">${fresh.length ? 'ติ๊กบิลที่จะจดเป็นรายจ่ายของคุณ (เฉพาะส่วนของคุณ)' : 'ไม่มีบิลใหม่ จดครบทุกบิลแล้ว'}</p>
+    <div class="bi-list">${fresh.map((b, i) => `<label class="bi-r"><input type="checkbox" data-i="${i}" checked><span><b>${esc(b.title)}</b><small>${esc([b.group, b.date, b.payer ? 'คุณจ่ายก่อน' : ''].filter(Boolean).join(' · '))}</small></span><em>${baht(b.amount)}</em></label>`).join('')}</div>
+    ${fresh.length ? '<button type="button" data-k="go">จดรายการที่ติ๊กไว้</button>' : ''}<button class="exp-x">ปิด</button></form>`;
+  const go = d.querySelector('[data-k="go"]');
+  if (go) go.onclick = async () => {
+    const pick = [...d.querySelectorAll('[data-i]:checked')].map(x => fresh[+x.dataset.i]);
+    if (!pick.length) return;
+    go.disabled = true; go.textContent = 'กำลังจด…';
+    let n = 0;
+    for (const b of pick) {
+      const x = { id: 'hkb' + b.id, type: 'out', date: b.date, amount: String(b.amount), note: b.title + ' (หาร)', cat: b.cat || guessCat('out', b.title) || 'อื่นๆ', pay: '', file: null, created: new Date().toISOString() };
+      try { const r = await api('money_save', { item: x }); upsert(r.item); n++; } catch (e) { showStatus(e.message); break; }
+    }
+    d.close(); render(); toast('📥 จดจากบิลหารแล้ว ' + n + ' รายการ');
+  };
 }

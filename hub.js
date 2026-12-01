@@ -326,7 +326,7 @@ document.addEventListener('DOMContentLoaded', () => {
   pill.type = 'button'; pill.className = 'sync-pill';
   pill.title = 'สถานะการซิงก์กับระบบ · กดเพื่อดึงใหม่';
   if (host) host.appendChild(pill);
-  pill.addEventListener('click', () => { if (get('hubOutbox', []).length) { window.hubFlush && window.hubFlush(); return; } const b = document.getElementById('btnSync') || document.getElementById('btnReload'); if (b) b.click(); else location.reload(); });
+  pill.addEventListener('click', () => { if (window.acctPending && window.acctPending()) { window.acctDriveConnect && window.acctDriveConnect(); return; } if (get('hubOutbox', []).length) { window.hubFlush && window.hubFlush(); return; } const b = document.getElementById('btnSync') || document.getElementById('btnReload'); if (b) b.click(); else location.reload(); });
   // หลอดโหลดบางๆ ชิดขอบบนจอ: ขึ้นเมื่อซิงก์นานเกิน 150 ms · เสร็จแล้ววิ่งเต็มหลอดแล้วจางหาย
   const bar = document.createElement('div');
   bar.className = 'sync-bar'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'กำลังซิงก์');
@@ -346,7 +346,7 @@ document.addEventListener('DOMContentLoaded', () => {
     barPaint();
     if (!host) return;
     let cls = 'ok', txt;
-    const nq = get('hubOutbox', []).length;
+    const nq = get('hubOutbox', []).length + (window.acctPending ? window.acctPending() : 0);   // + รอส่งขึ้นไดรฟ์ (บัญชีผู้ใช้)
     if (!navigator.onLine) { cls = 'warn'; txt = '📴 ออฟไลน์ · จดไว้ในเครื่อง' + (nq ? ` (รอส่ง ${nq})` : ''); }
     else if (nq && !inflight) { cls = 'warn'; txt = `⏳ รอส่ง ${nq} รายการ · แตะเพื่อส่ง`; }
     else if (inflight) { cls = 'syncing'; txt = 'กำลังซิงก์…'; }
@@ -396,6 +396,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return flushing;
   }
   window.hubFlush = flush;
+  window.hubRepaint = paint;
   window.fetch = function (input, init) {
     if (!isApi(input)) return realFetch(input, init);
     let b = null; try { b = JSON.parse(init && init.body || 'null'); } catch (e) {}
@@ -405,7 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const go = () => {
       inflight++; paint();
       return realFetch(input, init).then(res => {
-        res.clone().json().then(d => { lastErr = d && d.ok === false ? (d.error || 'error') : ''; if (/API key/.test(lastErr) && window.hubConnect) window.hubConnect('ลิงก์ที่เครื่องนี้ใช้อยู่หมดอายุแล้ว ขอลิงก์ใหม่ได้เลย'); if (!lastErr) { lastOk = Date.now(); put('hubLastSync', lastOk); } })
+        res.clone().json().then(d => { if (b && window.hubLoaded) window.hubLoaded(b.action); lastErr = d && d.ok === false ? (d.error || 'error') : ''; if (/API key/.test(lastErr) && window.hubConnect) window.hubConnect('ลิงก์ที่เครื่องนี้ใช้อยู่หมดอายุแล้ว ขอลิงก์ใหม่ได้เลย'); if (!lastErr) { lastOk = Date.now(); put('hubLastSync', lastOk); } })
           .catch(() => { lastErr = 'ตอบกลับไม่ถูกต้อง'; }).finally(() => { inflight = Math.max(0, inflight - 1); paint(); });
         return res;
       }, err => {
@@ -532,3 +533,60 @@ function hubStatus() {
 }
 window.hubStatus = hubStatus;
 
+
+/* ===================== 🐱 หน้ารอโหลดครั้งแรก + โครงร่าง · 📲 ชวนติดตั้งแอป (แอปเงิน) ===================== */
+if (window.JK_APP === 'money') (() => {
+  const pg = (location.pathname.split('/').pop() || 'money.html');
+  let cfgK = '';
+  try { cfgK = (JSON.parse(localStorage.getItem('cfg') || '{}') || {}).key || ''; } catch (e) {}
+  const cacheKey = { 'money.html': 'money', '': 'money', 'index.html': 'money', 'split.html': 'owe' }[pg];
+  const noCache = cacheKey && !localStorage.getItem(cacheKey);
+  const SAY = ['แมวกวักกำลังนับเหรียญ…', 'กวักเงินกลับมาให้อยู่…', 'เปิดสมุดบัญชีแป๊บนึง…'];
+  let el = null, t1 = 0, t2 = 0;
+  const want = cacheKey === 'owe' ? 'owe_list' : 'money_list';   // หน้านี้รอข้อมูลหลักอันไหน
+  window.hubLoaded = a => {
+    if (a && a !== want) return;
+    clearTimeout(t1); clearInterval(t2);
+    document.body && document.body.classList.remove('mk-skel');
+    if (el) { el.classList.add('out'); const x = el; el = null; setTimeout(() => x.remove(), 350); }
+    window.hubLoaded = () => {};
+  };
+  if (cfgK && noCache) {
+    const show = () => {
+      document.body.classList.add('mk-skel');
+      el = document.createElement('div');
+      el.className = 'mk-load'; el.setAttribute('role', 'status');
+      el.innerHTML = '<div class="ld a"><div class="cat"><img src="jod.png?v=2" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>' + SAY[0] + '</span></div></div>';
+      document.body.appendChild(el);
+      let i = 0;
+      t2 = setInterval(() => { const s = el && el.querySelector('.say'); if (s) s.innerHTML = '<span>' + SAY[++i % SAY.length] + '</span>'; }, 1600);
+      t1 = setTimeout(() => { if (el) { el.classList.add('out'); const x = el; el = null; setTimeout(() => x.remove(), 350); } clearInterval(t2); }, 9000);   // ช้ากว่า 9 วิ = เหลือโครงร่างไว้จนข้อมูลมา
+    };
+    if (document.body) show(); else document.addEventListener('DOMContentLoaded', show, { once: true });
+  }
+
+  /* 📲 ชวนเพิ่มไปหน้าจอโฮม: เปิดวันที่ 2 ขึ้นไป · ยังไม่ได้ติดตั้ง · ไม่ชวนซ้ำ 30 วันหลังกดไว้ทีหลัง */
+  let bip = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; });
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), inLine = /\bLine\//i.test(navigator.userAgent);
+  const today = new Date().toISOString().slice(0, 10);
+  let v = {};
+  try { v = JSON.parse(localStorage.getItem('m:visits') || '{}'); } catch (e) {}
+  if (v.last !== today) { v.days = (v.days || 0) + 1; v.last = today; try { localStorage.setItem('m:visits', JSON.stringify(v)); } catch (e) {} }
+  if (!cfgK || standalone || inLine || v.days < 2 || (v.no && Date.now() - v.no < 30 * 864e5)) return;
+  setTimeout(() => {
+    if (!bip && !ios) return;
+    if (document.querySelector('dialog[open]')) return;
+    const c = document.createElement('div');
+    c.className = 'mk-inst'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', 'เพิ่มแมวกวักไว้หน้าจอโฮม');
+    c.innerHTML = '<img src="icon-192.png" alt="" width="44" height="44"><div><b>เพิ่มแมวกวักไว้หน้าจอโฮม</b><small>' + (ios && !bip ? 'แตะปุ่มแชร์ ⬆︎ ของ Safari แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"' : 'เปิดเร็วกว่า และไม่หลุดการเข้าสู่ระบบ') + '</small></div>' + (bip ? '<button type="button" data-k="go">เพิ่มเลย</button>' : '') + '<button type="button" data-k="no" aria-label="ไว้ทีหลัง">✕</button>';
+    document.body.appendChild(c);
+    c.addEventListener('click', async e => {
+      const k = (e.target.closest('[data-k]') || {}).dataset; if (!k) return;
+      if (k.k === 'go' && bip) { bip.prompt(); try { await bip.userChoice; } catch (x) {} bip = null; }
+      else { v.no = Date.now(); try { localStorage.setItem('m:visits', JSON.stringify(v)); } catch (x) {} }
+      c.remove();
+    });
+  }, 4000);
+})();

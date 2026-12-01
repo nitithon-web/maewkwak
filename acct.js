@@ -90,8 +90,14 @@ function gisLoad() {
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = res; s.onerror = () => rej(new Error('โหลดหน้าเชื่อม Google ไม่ได้')); document.head.appendChild(s); });
 }
 let tokClient = null;
+const tokLeft = () => { const t = L.get('gtok', null); return t ? t.exp - Date.now() : 0; };
+function saveTok(r) { tok = r.access_token; L.set('gtok', { t: tok, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 }); }
 async function askToken(first) {
   await gisLoad();
+  return askTokenNow(first);
+}
+/* เรียกตรงในจังหวะที่ผู้ใช้แตะ (ต้องโหลดสคริปต์ Google ไว้แล้ว) ไม่งั้นเบราว์เซอร์บล็อกหน้าต่าง */
+function askTokenNow(first) {
   return new Promise((res, rej) => {
     tokClient = google.accounts.oauth2.initTokenClient({ client_id: CID, scope: SCOPE, include_granted_scopes: false,
       callback: r => { if (r.error || !r.access_token) return rej(new Error(r.error === 'access_denied' ? 'ไม่ได้อนุญาตไดรฟ์' : 'เชื่อมไดรฟ์ไม่สำเร็จ')); if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return rej(new Error('ต้องติ๊กอนุญาตไดรฟ์ด้วย')); res(r); },
@@ -135,7 +141,7 @@ async function ensureSheet() {
 let DB = L.get('dcache', null) || { Money: {}, Owe: {}, Vault: {}, Cfg: {} };
 let ROWS = null;
 const saveDB = () => L.set('dcache', DB);
-function markDirty(tab, id) { const d = L.get('dirty', []); if (!d.some(x => x[0] === tab && x[1] === id)) d.push([tab, id]); L.set('dirty', d); }
+function markDirty(tab, id) { const d = L.get('dirty', []); if (!d.some(x => x[0] === tab && x[1] === id)) d.push([tab, id]); L.set('dirty', d); window.hubRepaint && window.hubRepaint(); }
 async function pull() {
   const dv = L.get('drive', null);
   const r = await g(SH(dv.id) + '/values:batchGet?' + TABS.map(t => 'ranges=' + encodeURIComponent(t + '!A2:C')).join('&'));
@@ -168,10 +174,28 @@ function sync() {
     if (data.length) await g(SH(dv.id) + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data }) });
     const left = L.get('dirty', []).filter(x => !list.some(y => y[0] === x[0] && y[1] === x[1]));
     L.set('dirty', left);
+    window.hubRepaint && window.hubRepaint();
     banner();
+    weeklyBackup();
   })().catch(e => { if (e.auth) banner(); else console.warn(e); }).finally(() => { syncing = null; });
   return syncing;
 }
+/* 💾 สำรองไฟล์ข้อมูลในไดรฟ์ของผู้ใช้ สัปดาห์ละครั้ง เก็บ 4 ฉบับล่าสุด (สำเนาอยู่ในไดรฟ์ของเขาเอง) */
+let bakBusy = false;
+async function weeklyBackup() {
+  const dv = L.get('drive', null), last = L.get('bak', '');
+  if (bakBusy || !dv || !tok || (last && Date.now() - new Date(last).getTime() < 7 * 864e5)) return;
+  bakBusy = true;
+  try {
+    const q = encodeURIComponent("appProperties has { key='maewkwak' and value='bak' } and trashed=false");
+    await g('https://www.googleapis.com/drive/v3/files/' + dv.id + '/copy', { method: 'POST', body: JSON.stringify({ name: 'แมวกวัก - สำรอง ' + today(), appProperties: { maewkwak: 'bak' } }) });
+    const list = ((await g('https://www.googleapis.com/drive/v3/files?q=' + q + '&orderBy=createdTime desc&fields=files(id,createdTime)&spaces=drive')).files || []);
+    for (const f of list.slice(4)) { try { await g('https://www.googleapis.com/drive/v3/files/' + f.id, { method: 'PATCH', body: JSON.stringify({ trashed: true }) }); } catch (e) {} }
+    L.set('bak', new Date().toISOString());
+  } catch (e) { console.warn('backup', e); } finally { bakBusy = false; }
+}
+window.acctPending = () => L.get('dirty', []).length;
+
 let ready = null;
 function boot() {
   if (!ready) ready = (async () => { if (tok && L.get('drive', null)) { try { await pull(); await sync(); } catch (e) { if (!e.auth) console.warn(e); } } banner(); })();
@@ -182,8 +206,7 @@ async function driveConnect() {
   try {
     const first = !L.get('drive', null);
     const r = await askToken(first);
-    tok = r.access_token;
-    L.set('gtok', { t: tok, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 });
+    saveTok(r);
     const had = !!L.get('drive', null);
     await ensureSheet();
     ROWS = null;
@@ -192,11 +215,26 @@ async function driveConnect() {
     setTimeout(() => location.reload(), 600);
   } catch (e) { toastA(e.message); }
 }
+/* 🔄 ต่อไดรฟ์อัตโนมัติ: แตะครั้งแรกในแอป (หมดอายุแล้ว หรือเหลือไม่ถึง 5 นาที) → ขอ token ใหม่เงียบๆ (เคยอนุญาตแล้ว หน้าต่าง Google วาบแล้วปิดเอง) */
+let renewAt = 0;
+function autoRenew(e) {
+  if (!L.get('drive', null) || /\bLine\//i.test(navigator.userAgent)) return;
+  if (tok && tokLeft() > 5 * 60e3) return;
+  if (Date.now() - renewAt < 60e3 || !(window.google && google.accounts && google.accounts.oauth2)) return;
+  if (e && e.target && e.target.closest && e.target.closest('#acBar, #acIntro, [data-acct]')) return;   // ปุ่มที่ทำเองอยู่แล้ว
+  renewAt = Date.now();
+  askTokenNow(false).then(r => { saveTok(r); ROWS = null; return pull().then(sync); }).then(() => { banner(); window.dispatchEvent(new Event('mk:drive')); }).catch(() => banner());
+}
+gisLoad().catch(() => {});   // โหลดไว้ก่อน ให้ปุ่มเชื่อมไดรฟ์เปิดหน้าต่างได้ทันทีในจังหวะที่แตะ
+if (L.get('drive', null)) { ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, autoRenew, true)); }
+setInterval(() => { if (tok && tokLeft() < 60e3) { tok = ''; banner(); } }, 30e3);
+
 function toastA(t) { if (typeof window.toast === 'function') { try { window.toast(t); return; } catch (e) {} } alert(t); }
 window.acctDriveConnect = driveConnect;
 
 /* แถบเตือนบนสุด */
 function banner() {
+  if (!L.get('intro', false)) { intro(); return; }
   const dv = L.get('drive', null), dirty = L.get('dirty', []).length;
   let el = document.getElementById('acBar');
   const need = !dv ? 'none' : !tok ? 'expired' : '';
@@ -204,10 +242,50 @@ function banner() {
   if (!document.body) return document.addEventListener('DOMContentLoaded', banner, { once: true });
   if (!el) { el = document.createElement('div'); el.id = 'acBar'; el.className = 'ac-bar'; el.setAttribute('role', 'status'); document.body.prepend(el); }
   el.innerHTML = need === 'none'
-    ? `<span>📁 ยังไม่ได้เชื่อมไดรฟ์ จดไม่ได้จนกว่าจะเชื่อม ข้อมูลจะเก็บในไดรฟ์ของคุณเอง</span><button type="button">เชื่อมไดรฟ์</button>`
-    : `<span>🔄 ไดรฟ์หมดเวลาเชื่อมต่อ${dirty ? ` · รอบันทึก ${dirty} รายการ` : ''}</span><button type="button">แตะเพื่อเชื่อมต่อ</button>`;
+    ? `<span>📁 อีกขั้นเดียว: เชื่อมไดรฟ์เพื่อเริ่มจด ข้อมูลเก็บในไดรฟ์ของคุณเอง</span><button type="button">เชื่อมไดรฟ์</button>`
+    : `<span>🔄 แตะที่ไหนก็ได้เพื่อเชื่อมไดรฟ์ต่อ${dirty ? ` · รอส่ง ${dirty} รายการ` : ''}</span><button type="button">เชื่อมต่อ</button>`;
+  el.classList.toggle('soft', need === 'expired');
   el.querySelector('button').onclick = driveConnect;
 }
+
+/* 👋 หน้าแนะนำผู้ใช้ใหม่ (ครั้งแรกหลังเข้าสู่ระบบ) 3 แผ่น แล้วพาไปเชื่อมไดรฟ์ */
+const INTRO = [
+  ['jod.png?v=2', 'จดเงินง่ายๆ', 'พิมพ์ "120 ข้าวมันไก่" หรือถ่ายสลิป แมวกวักอ่านยอดให้เอง ดูสรุปรายเดือน ตั้งงบ และออมเงินเป็นเป้า'],
+  ['jod-cheer.png?v=100', 'หารบิลกับเพื่อน', 'หารค่าข้าว ค่าตีแบด ค่าทริปในกลุ่ม LINE ใครจ่ายแล้ว ใครยังไม่จ่าย แมวกวักจำและทวงให้'],
+  ['jod-gold.png?v=1', 'ยืม-คืนเห็นทั้งสองฝั่ง', 'จดยืมกับเพื่อนในแมวกวัก ยอดขึ้นทั้งสองฝั่ง แจ้งคืนและยืนยันได้เอง ไม่ต้องจำ'],
+];
+function intro() {
+  if (document.getElementById('acIntro')) return;
+  if (!document.body) return document.addEventListener('DOMContentLoaded', intro, { once: true });
+  let i = 0;
+  const u = L.get('user', {});
+  const d = document.createElement('dialog');
+  d.id = 'acIntro'; d.className = 'ac-intro';
+  const paint = () => {
+    const last = i === INTRO.length;
+    d.innerHTML = last
+      ? `<div class="ai-in"><img src="jod.png?v=2" alt="" width="132" height="132"><h2>เก็บข้อมูลไว้ที่ไหน?</h2><p>ข้อมูลเงินของคุณเก็บในไดรฟ์ Google ของคุณเอง แมวกวักเห็นเฉพาะไฟล์ที่สร้างให้ ไม่เห็นไฟล์อื่น</p>
+        <button type="button" class="ai-go" data-k="drive">เชื่อมไดรฟ์ แล้วเริ่มจด</button><button type="button" class="ai-skip" data-k="later">ไว้ทีหลัง</button>
+        <div class="ai-dots">${INTRO.concat([0]).map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div></div>`
+      : `<div class="ai-in"><img src="${INTRO[i][0]}" alt="" width="132" height="132"><h2>${i === 0 && u.name ? 'สวัสดี ' + esc(u.name) + ' · ' : ''}${INTRO[i][1]}</h2><p>${INTRO[i][2]}</p>
+        <button type="button" class="ai-go" data-k="next">ถัดไป</button><button type="button" class="ai-skip" data-k="end">ข้าม</button>
+        <div class="ai-dots">${INTRO.concat([0]).map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div></div>`;
+  };
+  paint();
+  d.addEventListener('click', e => {
+    const k = (e.target.closest('[data-k]') || {}).dataset; if (!k) return;
+    if (k.k === 'next') { i++; paint(); }
+    else if (k.k === 'end') { i = INTRO.length; paint(); }
+    else { L.set('intro', true); d.close(); d.remove(); if (k.k === 'drive') driveConnect(); else banner(); }
+  });
+  let x0 = null;
+  d.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  d.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (dx < -50 && i < INTRO.length) { i++; paint(); } else if (dx > 50 && i > 0) { i--; paint(); } });
+  d.addEventListener('cancel', e => e.preventDefault());
+  document.body.appendChild(d);
+  try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
+}
+window.acctIntro = () => { L.del('intro'); intro(); };
 
 /* ===================== คำสั่งของหน้า → ข้อมูลในไดรฟ์ ===================== */
 const NOT_OWNER = 'ใช้ได้เฉพาะเจ้าของระบบ';
@@ -239,9 +317,10 @@ function cfgSet(p) {
 const VID = id => /^[A-Za-z0-9]{8,64}$/.test(String(id || ''));
 async function handle(b) {
   const a = String(b.action || '');
-  if (/^(money_list|money_cfg|owe_list|vault_list)$/.test(a)) await boot();
+  if (/^(money_list|money_cfg|owe_list|vault_list)$/.test(a)) { await boot(); setTimeout(() => window.hubLoaded && window.hubLoaded(a), 0); }
   switch (a) {
     case 'money_list': return { items: list('Money') };
+    case 'app_bills': return remote(b);
     case 'money_save': { canWrite(); const id = b.item && b.item.id; const m = moneyNorm(b.item || {}, id && DB.Money[id]); put('Money', m.id, m); return { item: m }; }
     case 'money_delete': canWrite(); del('Money', String(b.id)); return {};
     case 'money_cfg': return cfgGet();

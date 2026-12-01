@@ -75,6 +75,7 @@ function draw() {
   <section class="ad-sec"><h2>ตั้งค่า</h2>
     <label class="ad-f">เพื่อนใช้ AI อ่านใบเสร็จได้คนละ (รูป/วัน, 0 = ปิด) <input id="sDay" type="number" min="0" max="100" inputmode="numeric" value="${set.aiDay}"></label>
     <label class="ad-f">โควตา AI ต่อวันของโปรเจกต์ (ดูจาก AI Studio) <input id="sRpd" type="number" min="1" inputmode="numeric" value="${set.aiRpd}"></label>
+    <label class="ad-f">กันโควตา AI ไว้ให้คุณ (ครั้ง/วัน · ผู้ใช้อื่นใช้ได้ไม่เกินโควตา − ส่วนนี้) <input id="sRes" type="number" min="0" inputmode="numeric" value="${set.aiReserve}"></label>
     <label class="ad-f ad-chk"><input id="sNot" type="checkbox" ${set.frNotify ? 'checked' : ''}> แจ้งเตือนเพื่อนทาง LINE เมื่อจดยืม-คืน (ใช้โควตา)</label>
     <div class="ad-btns"><button type="button" class="mini pri" id="sSave">บันทึกตั้งค่า</button></div>
   </section>`;
@@ -91,7 +92,7 @@ function draw() {
   });
   $('#sSave').onclick = async e => {
     e.target.disabled = true;
-    try { D = await api('money_admin_set', { aiDay: Number($('#sDay').value), aiRpd: Number($('#sRpd').value), frNotify: $('#sNot').checked }); draw(); $('#adMsg') && ($('#adMsg').textContent = 'บันทึกตั้งค่าแล้ว'); }
+    try { D = await api('money_admin_set', { aiDay: Number($('#sDay').value), aiRpd: Number($('#sRpd').value), aiReserve: Number($('#sRes').value), frNotify: $('#sNot').checked }); draw(); $('#adMsg') && ($('#adMsg').textContent = 'บันทึกตั้งค่าแล้ว'); }
     catch (x) { alert(x.message); e.target.disabled = false; }
   };
 }
