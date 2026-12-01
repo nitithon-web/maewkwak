@@ -209,13 +209,13 @@ const HK_INK = '#1c1f1c', HK_MUTE = '#5f645e';
 function grpCatMsg_(mood, title, sub) {
   return { type: 'flex', altText: cut_(title + (sub ? ' · ' + sub : ''), 380),
     contents: { type: 'bubble', size: 'kilo', body: { type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', paddingAll: '12px', contents: [
-      { type: 'image', url: HK_WEB + (mood ? 'jod-' + mood : 'jod') + '.png?v=' + (mood === 'cheer' ? '100' : mood === 'sleep' || mood === 'gold' ? '1' : '2'), size: '56px', aspectRatio: '1:1', flex: 0 },
+      { type: 'image', url: HK_WEB + (mood ? 'jod-' + mood : 'jod') + '.png?v=3', size: '56px', aspectRatio: '1:1', flex: 0 },
       { type: 'box', layout: 'vertical', contents: [
         { type: 'text', text: cut_(title, 80), weight: 'bold', size: 'sm', color: HK_INK, wrap: true },
         ...(sub ? [{ type: 'text', text: cut_(sub, 300), size: 'xs', color: HK_MUTE, wrap: true }] : [])] }] } } };
 }
 /** มาสคอตแมวกวักกล้ามใหญ่: wave = ปกติ, flex = ตอนทวง, cheer = จ่ายครบ */
-function hkMascot_(size, mood) { return { type: 'image', url: HK_WEB + (mood ? 'jod-' + mood : 'jod') + '.png?v=2', size: size || '40px', aspectRatio: '1:1', flex: 0 }; }
+function hkMascot_(size, mood) { return { type: 'image', url: HK_WEB + (mood ? 'jod-' + mood : 'jod') + '.png?v=3', size: size || '40px', aspectRatio: '1:1', flex: 0 }; }
 
 /** การ์ดเรียกใช้ (ตอบเมื่อพิมพ์ หาร / แท็กบอท) */
 function hkSummonFlex_(gid, mood) {
@@ -266,7 +266,7 @@ function hkCardFlex_(b, label) {
 }
 
 /* ===================== webhook ในกลุ่ม ===================== */
-const HK_SENDER = { name: 'แมวกวัก', iconUrl: HK_WEB + 'jod.png?v=2' };
+const HK_SENDER = { name: 'แมวกวัก', iconUrl: HK_WEB + 'jod.png?v=3' };
 function grpHandle_(ev) {
   const src = ev.source || {}, gid = src.groupId || src.roomId, uid = src.userId || '';
   if (!gid) return;
@@ -540,13 +540,24 @@ function grpHall_(gid, rows) {
       if (x.ms >= 0) p.sum += x.ms;
       p.streak = x.ms >= 0 && x.ms <= 864e5 ? p.streak + 1 : 0;
     }));
-  return Object.values(per).map(p => Object.assign(p, { avg: p.n ? p.sum / p.n : 0, badge: grpBadge_(p) })).sort((x, y) => y.first - x.first || x.avg - y.avg);
+  return Object.values(per).map(p => { p.avg = p.n ? p.sum / p.n : 0; p.tier = grpTier_(p); p.badge = grpBadge_(p); return p; }).sort((x, y) => y.first - x.first || x.avg - y.avg);
 }
 /** 🏅 เหรียญสะสม: 🥇×ครั้งที่ได้ที่ 1 · ⭐ แมวทองคำ 5 ดาว (ที่ 1 ครบ 5) · 🐾 แมวขยัน (จ่ายภายใน 1 วัน 10 บิลติด) */
 function grpBadge_(p) {
-  return [p.first ? '🥇×' + p.first : '', p.first >= 5 ? '⭐' : '', p.streak >= 10 ? '🐾' : ''].filter(Boolean).join(' ');
+  return [p.tier ? p.tier.e : '', p.first ? '🥇×' + p.first : '', p.first >= 5 ? '⭐' : '', p.streak >= 10 ? '🐾' : ''].filter(Boolean).join(' ');
 }
-const GRP_BADGE_HELP = '🥇×N = ได้ที่ 1 (จ่ายไวสุด) กี่ครั้ง · ⭐ แมวทองคำ 5 ดาว = ได้ที่ 1 ครบ 5 ครั้ง · 🐾 แมวขยัน = จ่ายภายใน 1 วัน 10 บิลติด';
+/** ⚡🐢 ระดับความไวตามเวลาจ่ายเฉลี่ย (อย่างน้อย 2 บิล) · ช้าเกิน = ยศล้อเลียน · รูปแมวของระดับ (ถ้ามี) */
+const GRP_TIERS = [[36e5, '⚡', 'แมวสายฟ้า', 'flash'], [216e5, '💨', 'แมวสปีด', 'flash'], [864e5, '🐆', 'แมวทันใจ', ''], [2592e5, '🐱', 'แมวชิล', ''],
+  [4320e5, '🐢', 'แมวเต่า', 'turtle'], [6048e5, '🐌', 'แมวหอยทาก', 'snail'], [Infinity, '💤', 'แมวจำศีล', 'sloth']];   // เจ้าของกำหนด: 3 วัน เต่า · 5 วัน หอยทาก · 7 วัน จำศีล
+const GRP_IMG_V = '?v=3';   // เปลี่ยนเลขเมื่อวาดรูปแมวใหม่ (LINE จำรูปตามลิงก์)
+function grpTier_(p) {
+  if (!p || p.n < 2) return null;
+  const t = GRP_TIERS.find(x => p.avg < x[0]);
+  return { e: t[1], name: t[2], img: t[3] ? 'jod-' + t[3] + '.png' + GRP_IMG_V : '' };
+}
+const GRP_BADGE_HELP = 'ระดับตามเวลาจ่ายเฉลี่ย: ⚡ แมวสายฟ้า ไม่ถึง 1 ชม. · 💨 แมวสปีด ไม่ถึง 6 ชม. · 🐆 แมวทันใจ ไม่ถึง 1 วัน · 🐱 แมวชิล ไม่ถึง 3 วัน · 🐢 แมวเต่า 3 วันขึ้นไป · 🐌 แมวหอยทาก 5 วันขึ้นไป · 💤 แมวจำศีล 7 วันขึ้นไป · 🥇×N = ได้ที่ 1 กี่ครั้ง · ⭐ ที่ 1 ครบ 5 · 🐾 จ่ายภายใน 1 วัน 10 บิลติด';
+/** ⚡ แมวไวประจำกลุ่ม: เฉลี่ยเร็วสุด (≥2 บิล ไม่ถึง 6 ชม.) */
+function grpFast_(hall) { return hall.filter(p => p.n >= 2 && p.avg < 216e5).sort((x, y) => x.avg - y.avg)[0] || null; }
 /** 😴 แมวหลับประจำกลุ่ม: เฉลี่ยช้าสุด (อยู่ในบิลอย่างน้อย 3 บิล และเฉลี่ยเกิน 12 ชม.) · กลุ่มปิดทำเนียบได้ */
 function grpSleepy_(hall) { return hall.filter(p => p.n >= 3 && p.avg >= 432e5).sort((x, y) => y.avg - x.avg)[0] || null; }
 /** 🏆 การ์ดรางวัลจ่ายครบ (แบบ ข ใบประกาศแมวทอง · เจ้าของเลือก): ใบประกาศให้ที่ 1 + รายชื่อที่เหลือพร้อมยศ + ทำเนียบกลุ่ม + 😴 แมวหลับ · ไม่โชว์ยอดเงิน */
@@ -555,32 +566,43 @@ function grpPodiumFlex_(b, rank, hall, gname, showHall) {
   const tok = grpEnsureTok_(b.gid) || '', badge = {};
   hall.forEach(p => { badge[p.k] = p.badge; });
   const win = rank[0], last = rank.length > 2 ? rank.length - 1 : -1;
-  const tagged = (x, i) => (i < 3 ? MED[i] : '🐾 ' + (i + 1) + '.') + ' ' + x.name + (i < 3 ? ' · ' + TTL[i] : '') + (i === last ? ' · 🐌 รั้งท้าย' : '') + (badge[x.k] ? '  ' + badge[x.k] : '');
-  const list = rank.slice(1, 9).map((x, j) => ({ type: 'box', layout: 'horizontal', contents: [
-    { type: 'text', text: tagged(x, j + 1), size: 'xs', color: HK_INK, flex: 7, wrap: true },
+  const tagged = (x, i) => (i < 3 ? MED[i] : '🐾 ' + (i + 1) + '.') + ' ' + x.name + (i < 3 ? ' · ' + TTL[i] : '') + (i === last ? ' · 🏁 รั้งท้าย' : '') + (badge[x.k] ? '  ' + badge[x.k] : '');
+  const list = rank.slice(3, 10).map((x, j) => ({ type: 'box', layout: 'horizontal', spacing: 'sm', alignItems: 'center', contents: [
+    { type: 'text', text: tagged(x, j + 3), size: 'xs', color: HK_INK, flex: 7, wrap: true },
     { type: 'text', text: grpDur_(x.ms), size: 'xxs', color: MUTE, align: 'end', flex: 3 }] }));
-  const top = hall.filter(p => p.first > 0).slice(0, 3), sleepy = grpSleepy_(hall);
-  const hallBox = showHall && (top.length || sleepy) ? [{ type: 'separator', color: '#f1e6c9', margin: 'md' }, { type: 'box', layout: 'vertical', spacing: 'xs', margin: 'md', contents: [
+  /* 🏆 แท่นรางวัล: เงิน | ทอง (สูงสุด) | ทองแดง */
+  const STEP = [{ img: 'jod-gold.png', sz: '96px', h: '70px', c1: '#f7d76a', c2: '#d9a531', fg: '#5a3d00' },
+    { img: 'jod-silver.png', sz: '68px', h: '48px', c1: '#eef2f6', c2: '#b8c2cc', fg: '#3c4650' },
+    { img: 'jod-bronze.png', sz: '62px', h: '34px', c1: '#f1b98a', c2: '#c0773f', fg: '#4a2a10' }];
+  const col = i => { const x = rank[i], S = STEP[i]; return { type: 'box', layout: 'vertical', alignItems: 'center', justifyContent: 'flex-end', flex: i === 0 ? 5 : 4, spacing: 'xs', contents: [
+    { type: 'image', url: HK_WEB + S.img + GRP_IMG_V, size: S.sz, aspectRatio: '1:1' },
+    { type: 'text', text: x.name, size: i === 0 ? 'sm' : 'xs', weight: 'bold', color: HK_INK, align: 'center', wrap: true, maxLines: 2 },
+    { type: 'text', text: grpDur_(x.ms), size: 'xxs', color: MUTE, align: 'center' },
+    { type: 'box', layout: 'vertical', height: S.h, width: '100%', cornerRadius: '6px', justifyContent: 'center', background: { type: 'linearGradient', angle: '0deg', startColor: S.c2, endColor: S.c1 }, contents: [
+      { type: 'text', text: MED[i] + ' ' + (i + 1), size: i === 0 ? 'lg' : 'md', weight: 'bold', color: S.fg, align: 'center' },
+      { type: 'text', text: TTL[i], size: 'xxs', color: S.fg, align: 'center' }] }] }; };
+  const podium = { type: 'box', layout: 'horizontal', alignItems: 'flex-end', spacing: 'sm', margin: 'md', contents: (rank.length >= 3 ? [1, 0, 2] : rank.length === 2 ? [1, 0] : [0]).map(col) };
+  const top = hall.filter(p => p.first > 0).slice(0, 3), sleepy = grpSleepy_(hall), fast = grpFast_(hall);
+  const spot = (p, title, bg, fg, img) => ({ type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', margin: 'md', paddingAll: '8px', cornerRadius: '10px', backgroundColor: bg, contents: [
+    { type: 'image', url: HK_WEB + img, size: '48px', aspectRatio: '1:1', flex: 0 },
+    { type: 'box', layout: 'vertical', contents: [
+      { type: 'text', text: title, size: 'xs', weight: 'bold', color: fg },
+      { type: 'text', text: p.name + ' · จ่ายเฉลี่ย ' + grpDur_(p.avg) + ' (' + p.n + ' บิล)', size: 'xxs', color: fg, wrap: true }] }] });
+  const hallBox = showHall && (top.length || sleepy || fast) ? [{ type: 'separator', color: '#f1e6c9', margin: 'md' }, { type: 'box', layout: 'vertical', spacing: 'xs', margin: 'md', contents: [
     { type: 'text', text: '🏆 ทำเนียบแมวกวัก' + (gname ? ' · ' + cut_(gname, 18) : 'ของกลุ่ม'), size: 'xs', weight: 'bold', color: BROWN },
     ...top.map((p, i) => ({ type: 'box', layout: 'horizontal', contents: [
       { type: 'text', text: (i === 0 ? '👑' : MED[i]) + ' ' + p.name + (p.badge ? '  ' + p.badge : ''), size: 'xs', color: HK_INK, flex: 6, wrap: true },
       { type: 'text', text: 'แมวทองคำ ' + p.first + ' ครั้ง', size: 'xxs', color: MUTE, align: 'end', flex: 4 }] })),
-    ...(sleepy ? [{ type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', margin: 'md', paddingAll: '8px', cornerRadius: '10px', backgroundColor: '#eaf2fb', contents: [
-      { type: 'image', url: HK_WEB + 'jod-sleep.png?v=1', size: '40px', aspectRatio: '1:1', flex: 0 },
-      { type: 'box', layout: 'vertical', contents: [
-        { type: 'text', text: '😴 แมวหลับประจำกลุ่ม', size: 'xs', weight: 'bold', color: '#2b4f7a' },
-        { type: 'text', text: sleepy.name + ' · จ่ายเฉลี่ย ' + grpDur_(sleepy.avg) + ' (' + sleepy.n + ' บิล)', size: 'xxs', color: '#2b4f7a', wrap: true }] }] }] : [])] }] : [];
+    ...(fast ? [spot(fast, fast.tier.e + ' ' + fast.tier.name + 'ประจำกลุ่ม', '#fff4d6', '#7a5a12', fast.tier.img || 'jod-flash.png' + GRP_IMG_V)] : []),
+    ...(sleepy ? [spot(sleepy, (sleepy.tier ? sleepy.tier.e + ' ' + sleepy.tier.name : '😴 แมวหลับ') + 'ประจำกลุ่ม', '#eaf2fb', '#2b4f7a', (sleepy.tier && sleepy.tier.img) || 'jod-sleep.png' + GRP_IMG_V)] : [])] }] : [];
   return { type: 'flex', altText: '🎉 ' + cut_(b.title, 40) + ' จ่ายครบแล้ว · 🥇 แมวทองคำ: ' + win.name,
     contents: { type: 'bubble', size: 'kilo',
       body: { type: 'box', layout: 'vertical', spacing: 'sm', backgroundColor: '#fffaf0', contents: [
-        { type: 'box', layout: 'vertical', alignItems: 'center', spacing: 'xs', paddingAll: '12px', cornerRadius: '12px', borderWidth: '2px', borderColor: GOLD, backgroundColor: '#fff6e2', contents: [
-          { type: 'text', text: 'ใบประกาศเกียรติคุณ', weight: 'bold', size: 'md', color: BROWN, align: 'center' },
-          { type: 'text', text: '🎉 ' + cut_(b.title, 30) + ' จ่ายครบแล้ว · แมวกวักขอมอบให้แก่', size: 'xxs', color: MUTE, align: 'center', wrap: true },
-          { type: 'image', url: HK_WEB + 'jod-gold.png?v=1', size: '120px', aspectRatio: '1:1' },
-          { type: 'text', text: win.name, weight: 'bold', size: 'xxl', color: HK_INK, align: 'center', wrap: true },
-          { type: 'box', layout: 'vertical', cornerRadius: 'xxl', backgroundColor: GOLD, paddingStart: '12px', paddingEnd: '12px', paddingTop: '3px', paddingBottom: '3px', contents: [
-            { type: 'text', text: '🥇 แมวทองคำ · จ่ายไวสุดรอบนี้', size: 'xs', weight: 'bold', color: HK_INK, align: 'center' }] },
-          { type: 'text', text: 'จ่ายภายใน ' + grpDur_(win.ms) + (badge[win.k] ? ' · ' + badge[win.k] : ''), size: 'xxs', color: MUTE, align: 'center', wrap: true }] },
+        { type: 'box', layout: 'vertical', paddingAll: '12px', cornerRadius: '14px', borderWidth: '2px', borderColor: GOLD, background: { type: 'linearGradient', angle: '180deg', startColor: '#fff3d0', endColor: '#fffdf6' }, contents: [
+          { type: 'text', text: '🏆 ใบประกาศเกียรติคุณ', weight: 'bold', size: 'md', color: BROWN, align: 'center' },
+          { type: 'text', text: '🎉 ' + cut_(b.title, 30) + ' จ่ายครบแล้ว', size: 'xxs', color: MUTE, align: 'center', wrap: true },
+          podium,
+          { type: 'text', text: '👑 ' + win.name + ' จ่ายไวสุดรอบนี้' + (badge[win.k] ? ' · ' + badge[win.k] : ''), size: 'xxs', color: BROWN, align: 'center', wrap: true, margin: 'md' }] },
         ...(list.length ? [{ type: 'box', layout: 'vertical', spacing: 'xs', margin: 'md', contents: list }] : []),
         ...hallBox] },
       footer: { type: 'box', layout: 'vertical', backgroundColor: '#fffaf0', contents: [
@@ -989,7 +1011,7 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_pool_card': return poolCard_(me, poolGet_(body.p, grp));
       case 'hk_settle': return hkSettle_(me, grp, body);
       case 'hk_rec_set': return hkRecSet_(me, grp, body);
-      case 'hk_gsum': { if (!grp) throw new Error('เปิดหน้านี้จากในกลุ่มก่อน'); const ym = /^\d{4}-\d{2}$/.test(String(body.ym || '')) ? body.ym : Utilities.formatDate(new Date(), TZ, 'yyyy-MM'); const hall = grpHall_(grp.gid), sl = grpSleepy_(hall); return { sum: grpMonthSum_(grp.gid, ym), group: grp.g.name || '', hall: grp.g.hall === false ? null : { top: hall.filter(p => p.first > 0).slice(0, 3).map(p => ({ name: p.name, first: p.first, avg: p.avg, badge: p.badge })), sleepy: sl ? { name: sl.name, avg: sl.avg, n: sl.n } : null, help: GRP_BADGE_HELP } }; }
+      case 'hk_gsum': { if (!grp) throw new Error('เปิดหน้านี้จากในกลุ่มก่อน'); const ym = /^\d{4}-\d{2}$/.test(String(body.ym || '')) ? body.ym : Utilities.formatDate(new Date(), TZ, 'yyyy-MM'); const hall = grpHall_(grp.gid), sl = grpSleepy_(hall), fa = grpFast_(hall); const brief = p => p ? { name: p.name, avg: p.avg, n: p.n, tier: p.tier } : null; return { sum: grpMonthSum_(grp.gid, ym), group: grp.g.name || '', hall: grp.g.hall === false ? null : { top: hall.filter(p => p.first > 0).slice(0, 3).map(p => ({ name: p.name, first: p.first, avg: p.avg, badge: p.badge, tier: p.tier })), sleepy: brief(sl), fast: brief(fa), help: GRP_BADGE_HELP } }; }
       case 'hk_settle_ok': return hkSettleOk_(me, grp, body);
       case 'hk_claim':  return hkClaimOne_(me, grp, body);
       case 'hk_defer':  return hkDefer_(me, hkGet_(body.b, grp), body);
@@ -1088,7 +1110,7 @@ function hkHome_(me, grp) {
     res.hist = grpHistList_(grp.gid, all);
     res.recs = grpRecList_(grp.gid, me.uid, all);
     res.unclaimed = hkUnclaimed_(grp.gid, me.uid, rows);
-    try { const hall = grpHall_(grp.gid, rows), mine = hall.find(p => p.k === me.uid); res.badge = mine ? { s: mine.badge, first: mine.first, n: mine.n, avg: mine.avg, streak: mine.streak } : null; res.badgeHelp = GRP_BADGE_HELP; } catch (e) {}
+    try { const hall = grpHall_(grp.gid, rows), mine = hall.find(p => p.k === me.uid); res.badge = mine ? { s: mine.badge, first: mine.first, n: mine.n, avg: mine.avg, streak: mine.streak, tier: mine.tier } : null; res.badgeHelp = GRP_BADGE_HELP; } catch (e) {}
     res.net = grpNet_(grp.gid, me.uid, rows, seen).map(x => Object.assign(x, x.netS > 0 ? { pay: hkPayInfo_(x.uid) } : {}));
     res.pools = poolList_(grp.gid, all).filter(x => poolIn_(x, me.uid) && (x.status === 'open' || daysBetween_(String(x.closed || x.created).slice(0, 10), today) <= 14)).map(x => poolBrief_(x, me, rows));
   }
@@ -1919,10 +1941,10 @@ function grpYearFlex_(gid, y, gname, showHall) {
   if (S.spender) rows.push(line('💳 สายเปย์ (ออกก่อนบ่อยสุด)', S.spender.name + ' ' + S.spender.n + ' ครั้ง'));
   const awards = [];
   if (showHall && S.gold) awards.push({ type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', paddingAll: '8px', cornerRadius: '10px', backgroundColor: '#fff6e2', contents: [
-    { type: 'image', url: HK_WEB + 'jod-gold.png?v=1', size: '48px', aspectRatio: '1:1', flex: 0 },
+    { type: 'image', url: HK_WEB + 'jod-gold.png?v=3', size: '48px', aspectRatio: '1:1', flex: 0 },
     { type: 'box', layout: 'vertical', contents: [{ type: 'text', text: '🥇 แมวทองคำแห่งปี', size: 'xs', weight: 'bold', color: '#8a6a2a' }, { type: 'text', text: S.gold.name + ' · ที่ 1 ' + S.gold.first + ' ครั้ง' + (S.gold.badge ? ' · ' + S.gold.badge : ''), size: 'xxs', color: HK_INK, wrap: true }] }] });
   if (showHall && S.sleepy) awards.push({ type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', paddingAll: '8px', cornerRadius: '10px', backgroundColor: '#eaf2fb', contents: [
-    { type: 'image', url: HK_WEB + 'jod-sleep.png?v=1', size: '48px', aspectRatio: '1:1', flex: 0 },
+    { type: 'image', url: HK_WEB + 'jod-sleep.png?v=3', size: '48px', aspectRatio: '1:1', flex: 0 },
     { type: 'box', layout: 'vertical', contents: [{ type: 'text', text: '😴 แมวหลับแห่งปี', size: 'xs', weight: 'bold', color: '#2b4f7a' }, { type: 'text', text: S.sleepy.name + ' · จ่ายเฉลี่ย ' + grpDur_(S.sleepy.avg), size: 'xxs', color: '#2b4f7a', wrap: true }] }] });
   return { type: 'flex', altText: '🎊 สรุปปี ' + (y + 543) + ' ของ ' + (gname || 'กลุ่ม') + ': หารกัน ' + S.n + ' บิล',
     contents: { type: 'bubble', size: 'kilo',
