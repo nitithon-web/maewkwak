@@ -1848,6 +1848,14 @@ i.neg { font-style: normal; color: var(--save); font-weight: 600; }
 .bud-card h3 small { font-weight: 400; color: var(--muted, #6b7280); font-size: calc(13px * var(--fs, 1)); }
 .mo-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; }
 .mo-tools button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(127,127,127,.2); background: transparent; color: inherit; font: inherit; font-weight: 600; text-align: left; }
+.mo-tools .wide { grid-column: 1 / -1; }
+.exp-dlg { border: 1px solid rgba(127,127,127,.25); border-radius: 16px; padding: 16px; width: min(360px, 92vw); background: var(--card, #fff); color: inherit; }
+.exp-dlg::backdrop { background: rgba(0,0,0,.35); }
+.exp-dlg h3 { margin: 0 0 4px; font-size: calc(17px * var(--fs, 1)); }
+.exp-dlg form { display: flex; flex-direction: column; gap: 8px; }
+.exp-mute { margin: 0 0 6px; font-size: calc(13px * var(--fs, 1)); color: var(--muted, #6b7280); }
+.exp-dlg button { padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(127,127,127,.25); background: transparent; color: inherit; font: inherit; text-align: left; }
+.exp-dlg .exp-x { text-align: center; border: 0; color: var(--muted, #6b7280); }
 .mo-tools small { font-weight: 400; font-size: calc(12px * var(--fs, 1)); color: var(--muted, #6b7280); }
 .bud-rows { display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow: auto; }
 .bud-in { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -1978,6 +1986,8 @@ a.icon-btn.lab { text-decoration: none; color: inherit; }
 .ov-rows.st li b { text-align: right; font-weight: 600; font-size: calc(13px * var(--fs, 1)); }
 .ov-rows.st li.st-bad b { color: #dc2626; }
 .ov-rows.st li.st-warn b { color: #c2410c; }
+.st-btn { margin-top: 8px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(127,127,127,.3); background: transparent; color: inherit; font: inherit; font-size: calc(13px * var(--fs, 1)); }
+.st-btn:disabled { opacity: .5; }
 .st-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 a.btn-link { display: block; text-align: center; text-decoration: none; color: inherit; }
 

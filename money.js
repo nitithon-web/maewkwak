@@ -233,9 +233,10 @@ function renderChart(mm) {
   const tools = document.createElement('section');
   tools.className = 's-card mo-tools';
   const nb = Object.keys(mcfg.budgets || {}).length, nr = (mcfg.recur || []).length;
-  tools.innerHTML = `<button type="button" id="goBud">🎯 งบรายหมวด<small>${nb ? 'ตั้งไว้ ' + nb + ' หมวด' : 'ยังไม่ได้ตั้ง'}</small></button><button type="button" id="goRec">🔁 รายการประจำ<small>${nr ? nr + ' รายการ' : 'เช่น ค่าเน็ต ค่าโทรศัพท์'}</small></button>`;
+  tools.innerHTML = `<button type="button" id="goBud">🎯 งบรายหมวด<small>${nb ? 'ตั้งไว้ ' + nb + ' หมวด' : 'ยังไม่ได้ตั้ง'}</small></button><button type="button" id="goRec">🔁 รายการประจำ<small>${nr ? nr + ' รายการ' : 'เช่น ค่าเน็ต ค่าโทรศัพท์'}</small></button><button type="button" id="goExp" class="wide">📤 ส่งออกข้อมูล<small>ไฟล์ CSV เปิดใน Excel / Google Sheets ได้</small></button>`;
   tools.querySelector('#goBud').onclick = openBud;
   tools.querySelector('#goRec').onclick = openRec;
+  tools.querySelector('#goExp').onclick = openExport;
   box.appendChild(tools);
   const bud = budCard(mm);
   if (bud) box.appendChild(bud);
@@ -711,3 +712,55 @@ $('#btnSync').onclick = sync;
 render();
 sync();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+
+
+/* ---------- 📤 ส่งออก CSV (UTF-8 + BOM ให้ Excel อ่านภาษาไทยได้) ---------- */
+const csvCell = v => { if (typeof v === 'number') return String(v); const s = String(v ?? ''); return /[",\n\r]/.test(s) || /^[=+\-@]/.test(s) ? '"' + (/^[=+\-@]/.test(s) ? "'" : '') + s.replace(/"/g, '""') + '"' : s; };
+function csvDownload(name, rows) {
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+const TYPE_TH = { in: 'รายรับ', out: 'รายจ่าย' };
+function exportMoney(scope) {
+  const y = month.slice(0, 4);
+  const list = items.filter(x => scope === 'all' ? true : scope === 'year' ? (x.date || '').slice(0, 4) === y : inMonth(x, month))
+    .sort((a, b) => (a.date || '').localeCompare(b.date || '') || String(a.created || '').localeCompare(String(b.created || '')));
+  if (!list.length) { toast('ช่วงนี้ยังไม่มีรายการ'); return; }
+  const rows = [['วันที่', 'ประเภท', 'หมวด', 'รายการ', 'ยอด (บาท)', 'ช่องทาง', 'มีสลิป']];
+  list.forEach(x => rows.push([x.date || '', TYPE_TH[x.type] || x.type || '', x.cat || '', x.note || '', Number(x.amount || 0), x.pay || '', x.file ? 'มี' : '']));
+  const inS = sum(list.filter(x => x.type === 'in')), outS = sum(list.filter(x => x.type === 'out'));
+  rows.push([], ['รวมรายรับ', '', '', '', inS], ['รวมรายจ่าย', '', '', '', outS], ['คงเหลือ', '', '', '', inS - outS]);
+  csvDownload('แมวกวัก-เงิน-' + (scope === 'all' ? 'ทั้งหมด' : scope === 'year' ? y : month) + '.csv', rows);
+  toast('📤 ส่งออก ' + list.length + ' รายการแล้ว');
+}
+async function exportOwe() {
+  let docs = LS.get('owe', []);
+  try { docs = (await api('owe_list')).docs || docs; } catch (e) {}
+  const S = v => Number(v || 0);
+  const list = docs.filter(d => d.kind === 'debt').sort((a, b) => (a.date || a.created || '').localeCompare(b.date || b.created || ''));
+  if (!list.length) { toast('ยังไม่มีรายการค้างกัน'); return; }
+  const rows = [['วันที่', 'คน', 'ใครค้าง', 'เรื่อง', 'ยอด (บาท)', 'จ่ายแล้ว', 'เหลือ', 'สถานะ', 'นัดคืน']];
+  list.forEach(d => {
+    const paid = (d.payments || []).reduce((s, p) => s + S(p.amount), 0), left = d.status === 'forgiven' ? 0 : Math.max(0, S(d.amount) - paid);
+    rows.push([d.date || d.created || '', d.person || '', d.dir === 'they' ? 'เขาค้างเรา' : 'เราค้างเขา', d.title || '', S(d.amount), paid, left,
+      d.status === 'forgiven' ? 'ไม่ทวงแล้ว' : left ? 'ค้างอยู่' : 'จบแล้ว', d.due || '']);
+  });
+  csvDownload('แมวกวัก-ค้างกัน-' + today() + '.csv', rows);
+  toast('📤 ส่งออก ' + list.length + ' รายการแล้ว');
+}
+function openExport() {
+  let d = document.getElementById('expDlg');
+  if (!d) { d = document.createElement('dialog'); d.id = 'expDlg'; d.className = 'exp-dlg'; document.body.appendChild(d); }
+  d.innerHTML = `<form method="dialog"><h3>📤 ส่งออกข้อมูล</h3>
+    <p class="exp-mute">ได้ไฟล์ CSV เปิดด้วย Excel, Numbers หรืออัปขึ้น Google Sheets ได้</p>
+    <button type="button" data-s="month">💸 รายรับรายจ่าย ${esc(monthName(month))}</button>
+    <button type="button" data-s="year">💸 รายรับรายจ่าย ทั้งปี ${Number(month.slice(0, 4)) + 543}</button>
+    <button type="button" data-s="all">💸 รายรับรายจ่าย ทั้งหมด</button>
+    <button type="button" data-s="owe">🤝 ค้างกัน ทั้งหมด</button>
+    <button class="exp-x">ปิด</button></form>`;
+  d.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const s = b.dataset.s; d.close(); s === 'owe' ? exportOwe() : exportMoney(s); });
+  d.showModal();
+}

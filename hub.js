@@ -510,8 +510,22 @@ function hubStatus() {
       ${s.groupsCfg != null ? bar('ตั้งค่ากลุ่ม LINE', s.groupsCfg, 9000, n(s.groupsCfg) + ' / 9,000', 'เก็บรายชื่อคนในกลุ่มละไม่เกิน 40 คน') : ''}
       <h3>รอบทำงาน</h3>
       <div class="st-row"><div class="st-top"><span>รอบเตือน (ทุก 15 นาที)</span><b class="${tick}">${when(s.lastTick)}</b></div><div class="st-mute">ตัวตั้งเวลา: ${esc2((s.triggers || []).join(', ') || 'ไม่มี')} · Apps Script ให้ตัวตั้งเวลารันรวมวันละ 90 นาที</div></div>
-      <div class="st-row"><div class="st-top"><span>สำรองชีตล่าสุด</span><b>${esc2(s.backup || 'ยังไม่เคย')}</b></div></div>
+      <div class="st-row"><div class="st-top"><span>สำรองชีตล่าสุด</span><b>${esc2(s.backup || 'ยังไม่เคย')}</b></div>
+        <div class="st-mute" id="bkRes">${s.backupCheck ? 'ทดสอบกู้ล่าสุด ' + esc2(String(s.backupCheck.at || '').replace('T', ' ').slice(0, 16)) + ' · ' + (s.backupCheck.ok ? '✅ อ่านได้ครบ' : '<b class="bad">⚠️ มีปัญหา</b>') : 'ยังไม่เคยทดสอบกู้'}</div>
+        <button type="button" class="st-btn" id="bkChk">🧪 ทดสอบกู้ข้อมูลสำรอง</button></div>
       <p class="st-mute">หลังบ้านเวอร์ชัน ${esc2(s.ver)} · ${esc2(s.account || '')} · ข้อมูล ${esc2(s.now || '')}</p></div>`;
+    const bk = d.querySelector('#bkChk');
+    if (bk) bk.onclick = async () => {
+      const out = d.querySelector('#bkRes');
+      bk.disabled = true; out.textContent = 'กำลังเปิดไฟล์สำรองล่าสุดและอ่านทุกแท็บ…';
+      try {
+        const c = (await api('backup_check')).check || {};
+        if (!c.file) { out.innerHTML = '<b class="bad">' + esc2(c.why || 'ทดสอบไม่ได้') + '</b>'; return; }
+        out.innerHTML = (c.ok ? '✅ ไฟล์สำรองอ่านได้ครบ กู้กลับได้' : '<b class="bad">⚠️ บางแท็บไม่ตรง</b>') + '<br>' + esc2(c.file) + ' · เก็บไว้ ' + n(c.copies) + ' ฉบับ<br>' +
+          (c.tabs || []).map(t => (t.ok ? '✓ ' : '✗ ') + esc2(t.name) + ' ' + (t.backup == null ? 'ไม่มีในไฟล์สำรอง' : n(t.backup) + ' แถว (ตอนนี้ ' + n(t.live) + ')' + (t.head === false ? ' หัวตารางต่าง' : ''))).join('<br>');
+      } catch (e) { out.innerHTML = '<b class="bad">ทดสอบไม่ได้: ' + esc2(e.message) + '</b>'; }
+      finally { bk.disabled = false; }
+    };
   }).catch(e => { d.innerHTML = `<div class="st-in"><div class="st-head"><h2>สถานะระบบและโควตา</h2><button type="button" class="st-x" data-x aria-label="ปิด">✕</button></div><p class="st-mute">โหลดไม่ได้: ${esc2(e.message)}</p></div>`; });
 }
 window.hubStatus = hubStatus;
