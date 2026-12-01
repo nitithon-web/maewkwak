@@ -1,0 +1,92 @@
+/**
+ * แมวกวัก — 🔐 บัญชีผู้ใช้ (ขั้นที่ 2 ของแยกบัญชี)
+ * app_login {idt}: ล็อกอินด้วย LINE (ผ่านแอปเล็ก hk.html?login=1)
+ *   เจ้าของ (LINE_USER_ID) = คืน key เดิม → ใช้ชีตหลักเหมือนเดิม
+ *   คนอื่น = คืน session (sess) → แอปเก็บข้อมูลส่วนตัวในไดรฟ์ของเขาเอง (acct.js) ใช้หลังบ้านเฉพาะของที่ใช้ร่วมกัน + AI
+ * session เก็บแค่ค่า hash ในแท็บ Link (kind 'sess', a = uid)
+ */
+function sessHash_(tok) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(tok))).slice(0, 43); }
+
+function appLogin_(body) {
+  const me = hkAuth_(body.idt);
+  adminSeen_(me.uid);
+  const owner = props.getProperty('LINE_USER_ID');
+  if (owner && me.uid === owner) return { role: 'owner', key: props.getProperty('API_KEY'), name: me.name || '' };
+  return grpLocked_(null, () => {
+    const users = hkUsers_();
+    if (!users[me.uid] || users[me.uid].name !== me.name) hkUserSave_(me.uid, { name: me.name || (users[me.uid] || {}).name || '' });
+    const tok = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    const rows = lnkRows_(), mine = rows.filter(r => r.kind === 'sess' && r.a === me.uid);
+    if (mine.length >= 10) mine.sort((x, y) => String(x.d.at).localeCompare(String(y.d.at))).slice(0, mine.length - 9).reverse().forEach(r => lnkDel_(r));   // เก็บ 10 เครื่องล่าสุด
+    lnkSave_({ kind: 'sess', a: me.uid, b: '', d: { h: sessHash_(tok), at: stamp_() } });
+    const u = hkUser_(me.uid);
+    return { role: 'user', sess: tok, uid: me.uid, name: u.nick || u.name || me.name || '' };
+  });
+}
+
+/** session → {uid, name} (แคช 6 ชม.) */
+function sessUser_(tok) {
+  tok = String(tok || '');
+  if (!/^[a-f0-9]{64}$/.test(tok)) throw new Error('กรุณาเข้าสู่ระบบใหม่');
+  const h = sessHash_(tok), cache = CacheService.getScriptCache(), hit = cache.get('sess:' + h);
+  if (hit) return JSON.parse(hit);
+  const r = lnkRows_().find(x => x.kind === 'sess' && x.d.h === h);
+  if (!r) throw new Error('กรุณาเข้าสู่ระบบใหม่');
+  const u = hkUser_(r.a), me = { uid: r.a, name: u.nick || u.name || '' };
+  cache.put('sess:' + h, JSON.stringify(me), 21600);
+  return me;
+}
+
+/** โควตา AI ต่อคนต่อวัน (ใช้ตัวนับเดียวกับเว็บ) */
+function aiQuota_(uid) {
+  const cache = CacheService.getScriptCache(), ck = 'hkr:' + uid.slice(-16) + todayStr_();
+  const n = Number(cache.get(ck) || 0), lim = adminAiDay_();
+  if (!lim) throw new Error('ตอนนี้ปิดอ่านด้วย AI ไว้ ใส่ยอดเองได้เลย');
+  if (n >= lim) throw new Error('วันนี้ใช้ AI ครบ ' + lim + ' ครั้งแล้ว ใส่เองได้เลย');
+  cache.put(ck, String(n + 1), 86400);
+  adminAiCount_(uid);
+}
+
+/** อ่านสลิป/ใบเสร็จให้ผู้ใช้ (ไม่เก็บรูป) → ข้อมูลไว้จดเอง · เหมือน moneySnap_ แต่ไม่บันทึก */
+function appSnap_(me, p) {
+  const list = Array.isArray(p.files) && p.files.length ? p.files.slice(0, 10) : [{ data: p.data, mime: p.mime }];
+  const type = p.type === 'in' ? 'in' : 'out', cats = moneyCatList_(type);
+  const os = list.map(f => {
+    const mime = String(f.mime || 'image/jpeg');
+    if (!/^(image\/|application\/pdf)/.test(mime)) throw new Error('รองรับเฉพาะรูปและ PDF');
+    const bytes = Utilities.base64Decode(String(f.data || ''));
+    if (bytes.length > 8 * 1024 * 1024) throw new Error('ไฟล์ใหญ่เกิน 8MB');
+    aiQuota_(me.uid);
+    return aiRead_(Utilities.newBlob(bytes, mime, 'upload'), { cats: cats }) || {};
+  });
+  const sum = sumDocs_(os), dates = os.map(o => o.date).filter(Boolean).sort();
+  const notes = [...new Set(os.map(o => docNote_(o)).filter(Boolean))];
+  const first = k => (os.find(o => o[k]) || {})[k] || '';
+  const text = os.map(o => [o.desc || '', o.vendor || '', (o.items || []).map(i => i.name).join(' ')].join(' ')).join(' ');
+  const note = notes.length > 3 ? notes.slice(0, 3).join(' + ') + ' +' + (notes.length - 3) : notes.join(' + ');
+  return { read: { type: type, date: dates[dates.length - 1] || '', amount: sum ? Math.round(sum * 100) / 100 : '', note: note, cat: first('cat') || moneyGuessCat_(type, note + ' ' + text.slice(0, 400), []),
+    pay: first('pay') || (/โอน|พร้อมเพย์|promptpay|transfer/i.test(text) ? 'โอน' : '') },
+    ocr: Object.assign({}, os[0] || {}, { amount: sum ? String(sum) : '', vendor: notes.join(' + ') }),
+    parts: os.map(o => ({ amount: o.amount || '', date: o.date || '', note: docNote_(o), via: o.via || '' })) };
+}
+
+/** คำขอจากแอปของผู้ใช้ (มี sess ไม่มี key) */
+function appApi_(body) {
+  const a = String(body.action || '');
+  const me = sessUser_(body.sess);
+  adminSeen_(me.uid);
+  switch (a) {
+    case 'app_me':    return { me: me };
+    case 'app_snap':  return appSnap_(me, body);                          // AI นอกล็อก
+    case 'ai_read':   aiQuota_(me.uid); return { ocr: aiRead_(Utilities.newBlob(Utilities.base64Decode(String(body.data || '')), String(body.mime || 'image/jpeg'), 'r'), { cats: [], multi: 3 }) || {}, file: null, ai: true };
+    case 'ai_voice':  aiQuota_(me.uid); return aiVoice_(body);
+    case 'money_fr':  return grpLocked_(null, () => frRoute_(String(body.op || ''), me, body));
+    case 'app_logout': return grpLocked_(null, () => {
+      const h = sessHash_(body.sess), r = lnkRows_().find(x => x.kind === 'sess' && x.d.h === h);
+      if (r) lnkDel_(r);
+      CacheService.getScriptCache().remove('sess:' + h);
+      return {};
+    });
+    default: throw new Error('บัญชีผู้ใช้ยังใช้คำสั่งนี้ไม่ได้');
+  }
+}

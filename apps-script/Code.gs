@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 25;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 26;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 // ปฏิทินที่ดึงผ่านสะพาน (Bridge.gs ในบัญชีอื่น) ตั้งค่าใน Script properties: BRIDGE_URL, BRIDGE_KEY
 const BRIDGE_LABEL = 'พี่วุฒิ';
@@ -85,6 +85,12 @@ function doPost(e) {
   if (body.action === 'hk_cfg') return json_({ ok: true, liffId: props.getProperty('LIFF_ID') || '' });
   if (/^hk_/.test(String(body.action || '')) && body.action !== 'hk_setup') {   // hk_setup = ของเจ้าของ ต้องมี key
     try { return json_(Object.assign({ ok: true }, hkApi_(body))); }
+    catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); }
+  }
+
+  // 🔐 บัญชีผู้ใช้ (Account.gs): ล็อกอินด้วย LINE · ผู้ใช้ที่ไม่ใช่เจ้าของใช้ sess แทน key
+  if (body.action === 'app_login' || (body.sess && !body.key)) {
+    try { return json_(Object.assign({ ok: true }, body.action === 'app_login' ? appLogin_(body) : appApi_(body))); }
     catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); }
   }
 
