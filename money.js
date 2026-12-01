@@ -311,8 +311,10 @@ function goalCard(mm) {
     const v = prompt(`เก็บเข้า "${g.name}" เพิ่มเท่าไหร่ (ใส่ติดลบ = ถอนออก)`, '');
     const a = Number(String(v || '').replace(/[,\s฿]/g, ''));
     if (!a) return;
-    g.saved = Math.max(0, (Number(g.saved) || 0) + a); g.log = [...(g.log || []), { d: today(), a }];
+    const was = Number(g.saved) || 0;
+    g.saved = Math.max(0, was + a); g.log = [...(g.log || []), { d: today(), a }];
     saveGoals(); toast(`🐷 ${g.name} ${a > 0 ? '+' : ''}${baht(a)} → ${baht(g.saved)}`);
+    if (window.MKCat) { if (was < g.target && g.saved >= g.target) { MKCat.rain(); toast(`🎉 ครบเป้า "${g.name}" แล้ว! แมวกวักโปรยเหรียญฉลองให้`); } else if (a > 0) MKCat.ding(); }
   });
   return c;
 }
@@ -345,6 +347,11 @@ function renderSave(mm) {
     h.className = 's-card sv-sum';
     h.innerHTML = `<div><small>ออมไว้รวม</small><b class="in">${baht(saved)}</b></div><div><small>เดือนนี้ควรเก็บ</small><b>${baht(need)}</b>${need && month === today().slice(0, 7) ? `<small>${net >= need ? 'คงเหลือเดือนนี้พอ' : 'คงเหลือเดือนนี้ ' + baht(Math.max(0, net))}</small>` : ''}</div>`;
     box.appendChild(h);
+  }
+  if (window.MKCat) {   // 🐷 แมวหยอดกระปุก (ตกแต่ง ไม่เพิ่มพลัง)
+    const pig = document.createElement('div'); pig.className = 'sv-pig';
+    pig.innerHTML = MKCat.raw('piggy', { xs: true, calm: true, acc: '', say: goals.length ? 'หยอดทีละนิด เดี๋ยวก็ถึงเป้า' : 'ตั้งเป้าแรก แล้วมาหยอดกระปุกกัน' });
+    box.appendChild(pig);
   }
   box.appendChild(goalCard(mm));
   const p = document.createElement('p');
@@ -504,6 +511,7 @@ $('#mQuick').addEventListener('submit', async e => {
   if (!inMonth(x, month)) month = x.date.slice(0, 7);
   render();
   toast(`${x.type === 'in' ? '💰 รับ' : '💸 จ่าย'} ${baht(x.amount)} · ${x.note}${x.cat ? ' [' + x.cat + ']' : ''}`, () => del(x.id), () => openDlg(x));
+  if (window.MKCat) MKCat.ding();
   try { upsert((await api('money_save', { item: x })).item); render(); }
   catch (err) { showStatus('บันทึกไม่สำเร็จ: ' + err.message); }
 });
@@ -620,6 +628,7 @@ $('#mFile').addEventListener('change', async e => {
   try { res = await api('money_snap', { item, type: qType, ...prep }); }
   catch (err) { busyEnd(); showStatus('อ่านสลิปไม่สำเร็จ: ' + err.message); return; }
   busyEnd();
+  if (window.MKCat) MKCat.ding();
   $('#mInput').value = ''; qCat = '';
   const x = res.item, o = res.ocr || {};
   upsert(x);

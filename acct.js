@@ -208,9 +208,8 @@ async function driveConnect() {
     const r = await askToken(first);
     saveTok(r);
     const had = !!L.get('drive', null);
-    await ensureSheet();
-    ROWS = null;
-    await pull(); await sync();
+    const close = window.MKCat ? MKCat.overlay('rocket', had ? 'ต่อไดรฟ์ของคุณ…' : 'สร้างสมุดเงินในไดรฟ์ของคุณ…', 300) : () => {};   // 🚀
+    try { await ensureSheet(); ROWS = null; await pull(); await sync(); } finally { close(); }
     toastA(had ? 'เชื่อมไดรฟ์ต่อแล้ว' : 'เชื่อมไดรฟ์แล้ว เริ่มจดได้เลย');
     setTimeout(() => location.reload(), 600);
   } catch (e) { toastA(e.message); }

@@ -80,8 +80,15 @@ function guessCat(type, note) {
 }
 
 let busyTick = null;
-function busyStart(img) {
+function busyStart(img, pose) {
   const t0 = Date.now();
+  const card = document.querySelector('#busy .busy-card');
+  if (window.MKCat && card) {   // 🐱 แมวนักสืบส่องใบเสร็จ (หรือท่าที่ส่งมา)
+    let c = card.querySelector('.busy-cat');
+    if (!c) { c = document.createElement('div'); c.className = 'busy-cat'; card.insertBefore(c, card.firstChild); }
+    c.innerHTML = MKCat.raw(pose || 'detective', { small: true });
+    card.classList.add('has-cat');
+  }
   $('#busyImg').hidden = !img;
   if (img) $('#busyImg').src = img;
   const steps = [[0, 'กำลังส่งรูป…'], [2, 'กำลังอ่านสลิป…'], [6, 'กำลังหายอดเงิน วันที่…'], [14, 'ใกล้เสร็จแล้ว…']];

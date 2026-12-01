@@ -325,6 +325,7 @@ $('#pSave').onclick = async () => {
   const changed = applyPay(pName, Math.min(a, left), $('#pDate').value || today(), $('#pVia').value, file);
   btn.disabled = false; btn.textContent = 'บันทึก';
   pSlip = null; $('#pSlipBtn').textContent = '📷 แนบ';
+  if (window.MKCat) MKCat.ding();
   await saveDocs(changed);
   paintPerson();
   toast(`💵 ${pName} ${p.they >= p.me ? 'คืน' : 'รับเงินจากเรา'} ${bahtS(Math.min(a, left))}`);
@@ -1093,7 +1094,7 @@ if ($('#dDlg')) {
     const f = e.target.files[0]; e.target.value = '';
     if (!f || !dSlipFor) return;
     let p; try { p = await prepare(f); } catch (err) { alert(err.message); return; }
-    busyStart(p.thumb); $('#busyMsg').textContent = 'กำลังเก็บสลิป…';
+    busyStart(p.thumb, 'rocket'); $('#busyMsg').textContent = 'กำลังเก็บสลิป…';
     try { const r = await api('owe_slip', { ...p, date: today(), label: 'หาร' }); await dSlipFor(r.file); }
     catch (err) { showStatus('แนบสลิปไม่สำเร็จ: ' + err.message); }
     finally { busyEnd(); dSlipFor = null; }

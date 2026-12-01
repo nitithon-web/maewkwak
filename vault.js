@@ -182,13 +182,16 @@ $('#vUnlock').addEventListener('submit', async e => {
   e.preventDefault();
   const pw = e.target.elements.pw;
   showStatus('กำลังปลดล็อก…', true);
+  const close = window.MKCat ? MKCat.overlay('magic', 'ร่ายมนต์เปิดตู้…', 350) : () => {};   // 🎩 ขึ้นเฉพาะตอนช้า
   try {
     const k = await deriveKey(pw.value, vault.salt);
     const c = JSON.parse(vault.check);
     const v = await decryptJSON(k, c.iv, c.ct);
     if (v.t !== CHECK_TEXT) throw new Error();
     key = k;
+    close();
   } catch {
+    close();
     showStatus('รหัสหลักไม่ถูกต้อง');
     pw.select();
     return;

@@ -2601,3 +2601,9 @@ body.mk-skel #sBal, body.mk-skel #sIn, body.mk-skel #sOut, body.mk-skel #owThey,
 .bi-list { display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
 .bi-r { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
 .bi-r input { width: 20px; height: 20px; flex: none; } .bi-r span { flex: 1; display: grid; } .bi-r small { color: var(--muted); } .bi-r em { font-style: normal; font-weight: 700; }
+
+/* 🐱 แมวโหลด (mkcat.js) ในกล่องรออ่านสลิป + กระปุกในแท็บออม */
+.busy-card.has-cat .spin, .busy-card.has-cat #busyImg { display: none; }
+.busy-card .busy-cat .mkc .say { display: none; }
+.busy-card .busy-cat .mkc svg { width: min(190px, 52vw); }
+.sv-pig { display: grid; place-items: center; padding: 2px 0 4px; }

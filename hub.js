@@ -160,6 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
     dlg.querySelector('#uiBody').innerHTML = `${window.acctHtml ? window.acctHtml() : ''}
       <h3>โหมดสี</h3>${seg('theme', [['auto', 'อัตโนมัติ'], ['light', 'กลางวัน'], ['dark', 'กลางคืน']], window.hubTheme ? hubTheme.get() : 'auto')}
       <h3>ขนาดตัวอักษร</h3>${seg('scale', [[1, 'ปกติ'], [1.1, 'ใหญ่'], [1.2, 'ใหญ่มาก']], get('fontScale', 1))}
+      ${window.MKCat ? `<h3>เสียงและการสั่น</h3>${seg('sound', [['1', '🔊 เปิด (เสียงเหรียญตอนจด)'], ['0', 'ปิด']], MKCat.soundOn() ? '1' : '0')}` : ''}
       <h3>ลายพื้นหลัง</h3>
       <div class="ui-sw" data-k="bg">${BGS.map(([v, l]) => `<button type="button" aria-pressed="${v === hubBg.get()}" data-v="${v}"><i class="pv" data-bg="${v}" data-tint="${hubBg.tint()}"></i><span>${l}</span></button>`).join('')}
         <button type="button" aria-pressed="${hubBg.get() === 'photo'}" data-v="photo"><i class="pv pv-photo" data-bg="${get('bgPhoto', '') ? 'photo' : 'plain'}" data-tint="${hubBg.tint()}">${get('bgPhoto', '') ? '' : ICO.cam}</i><span>รูปของฉัน</span></button></div>
@@ -188,6 +189,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const v = b.dataset.v, k = box.dataset.k;
           if (k === 'theme' && window.hubTheme) hubTheme.set(v);
           if (k === 'scale') hubScale.set(Number(v));
+          if (k === 'sound') { try { localStorage.setItem('m:sound', v); } catch (x) {} if (v === '1' && window.MKCat) MKCat.ding(); }
           if (k === 'bg' && v === 'photo' && !get('bgPhoto', '')) { pickPhoto().then(() => uiPaint(dlg)); return; }
           if (k === 'bg') hubBg.set(v);
           if (k === 'soft') { put('bgSoft', v === '1'); applyBg(); }
@@ -556,10 +558,11 @@ if (window.JK_APP === 'money') (() => {
       document.body.classList.add('mk-skel');
       el = document.createElement('div');
       el.className = 'mk-load'; el.setAttribute('role', 'status');
-      el.innerHTML = '<div class="ld a"><div class="cat"><img src="jod.png?v=2" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>' + SAY[0] + '</span></div></div>';
+      if (window.MKCat) el.innerHTML = MKCat.html(cacheKey === 'owe' ? 'calc' : 'fish');   // 🐱 หาร = เครื่องคิดเลข · เงิน = ตกปลา (mkcat.js)
+      else el.innerHTML = '<div class="ld a"><div class="cat"><img src="jod.png?v=2" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>' + SAY[0] + '</span></div></div>';
       document.body.appendChild(el);
       let i = 0;
-      t2 = setInterval(() => { const s = el && el.querySelector('.say'); if (s) s.innerHTML = '<span>' + SAY[++i % SAY.length] + '</span>'; }, 1600);
+      if (!window.MKCat) t2 = setInterval(() => { const s = el && el.querySelector('.say'); if (s) s.innerHTML = '<span>' + SAY[++i % SAY.length] + '</span>'; }, 1600);
       t1 = setTimeout(() => { if (el) { el.classList.add('out'); const x = el; el = null; setTimeout(() => x.remove(), 350); } clearInterval(t2); }, 9000);   // ช้ากว่า 9 วิ = เหลือโครงร่างไว้จนข้อมูลมา
     };
     if (document.body) show(); else document.addEventListener('DOMContentLoaded', show, { once: true });

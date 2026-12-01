@@ -33,6 +33,7 @@ let home = null, view = null, stack = [];
 /* ---------- 🐱 หน้ารอโหลด (CSS ใน hk.html) · ก a = เปิดเว็บ · ข b = กองกลาง · ค c = บิล/สรุป ---------- */
 const LD_SAY = { a: ['แมวกวักกำลังนับเหรียญ…', 'กวักเงินกลับมาให้อยู่…', 'เปิดสมุดหนี้แป๊บนึง…'], b: ['กำลังยกยอดให้…', 'ทวงแล้วมีคนคืน…', 'เบ่งอีกนิด ใกล้เสร็จแล้ว…'], c: ['นับเหรียญทีละบาท…', 'ใครยังไม่จ่าย แมวรู้นะ…', 'กำลังรวมยอดของบิล…'] };
 function loader(k, small) {
+  if (window.MKCat) return MKCat.html(k === 'f' ? 'friends' : k === 'b' ? 'piggy' : k === 'c' ? 'calc' : 'wave', { small });   // 🐱 mkcat.js
   const img = { a: 'jod.png?v=2', b: 'jod-flex.png?v=2', c: 'jod-cheer.png?v=100' }[k];
   const extra = k === 'a' ? '<span class="co">฿</span><span class="co">฿</span><span class="co">฿</span>' : k === 'b' ? '<span class="sw"></span><span class="sw"></span>' : '<div class="stk"><i></i><i></i><i></i><i></i><i></i></div>';
   return `<div class="ld ${k}${small ? ' sm' : ''}" role="status" data-k="${k}" data-t0="${Date.now()}"><div class="cat"><img src="${img}" alt="">${extra}<span class="sh"></span></div><div class="say"><span>${LD_SAY[k][0]}</span></div></div>`;
@@ -263,7 +264,7 @@ function drawNet() {
   $('#netGo').onclick = async () => {
     if (!confirm(net > 0 ? 'โอน ' + baht(net) + ' ให้ ' + x.name + ' แล้ว?' : net < 0 ? 'ได้รับ ' + baht(-net) + ' จาก ' + x.name + ' แล้ว?' : 'หักลบยอดกับ ' + x.name + ' ทั้งหมด?')) return;
     const b = $('#netGo'); busy(b, true);
-    try { const d = await call('hk_settle', { with: x.uid }); await postToChat(d.msg); await loadHome(); toast('ปิดยอดกับ ' + x.name + ' แล้ว'); show('home', true); }
+    try { const d = await call('hk_settle', { with: x.uid }); if (window.MKCat) MKCat.ding(true); await postToChat(d.msg); await loadHome(); toast('ปิดยอดกับ ' + x.name + ' แล้ว'); show('home', true); }
     catch (e) { toast(e.message); busy(b, false); }
   };
 }
@@ -774,6 +775,7 @@ async function sendCreate(payload, btn) {
   busy(btn, true);
   try {
     const d = await call(cs.edit ? 'hk_edit' : 'hk_create', payload);
+    if (window.MKCat) MKCat.ding();
     if (d.pool) {   // 🏦 บิลจากกอง: แจ้งกลุ่ม แล้วกลับหน้ากอง (ส่งไม่ออก = มีปุ่มส่งอีกครั้ง)
       const sent = await postToChat(d.msg);
       toast(cs.edit ? 'แก้บิลจากกองแล้ว' : 'บันทึกบิลจากกองแล้ว');
@@ -1245,6 +1247,7 @@ async function markPaid(b2) {
     const cash = view.method === 'cash';
     const d = await call('hk_paid', { b: view.bill.id, slip: cash ? '' : slipData || '', via: cash ? 'cash' : 'transfer' });
     slipData = '';
+    if (window.MKCat) MKCat.ding(!!d.auto);
     view.bill = d.bill;
     if (d.msg || d.text) await postToChat(d.msg || { type: 'text', text: d.text });
     toast(d.auto ? 'แมวกวักตรวจสลิปแล้ว ติ๊กจ่ายให้เรียบร้อย' : d.why ? d.why + ' · แจ้ง ' + view.bill.payer + ' ให้ยืนยันแทน' : 'แจ้ง ' + view.bill.payer + ' แล้ว');
@@ -1321,7 +1324,7 @@ async function frCall(op, body, btn) {
   finally { busy(btn, false); }
 }
 async function openFriends(root, code) {
-  if (!FR) { $('#app').innerHTML = loader('a'); await frCall('friends'); show({ name: 'friends' }, root); }
+  if (!FR) { $('#app').innerHTML = loader('f'); await frCall('friends'); show({ name: 'friends' }, root); }
   else { show({ name: 'friends' }, root); frCall('friends').then(() => { if (view && view.name === 'friends' && !$('#dlg').open) draw(); }).catch(() => {}); }
   if (code) {
     try {
