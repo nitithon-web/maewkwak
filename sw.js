@@ -1,22 +1,28 @@
-/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v143)
+/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v144)
  * เปิดจากเครื่องทันที (ไม่รอเน็ต) · ติดตั้งเวอร์ชันใหม่เบื้องหลัง: ดึงทุกไฟล์สด แล้วเช็กลายนิ้วมือ (SHA-1) ต้องตรงชุดทุกไฟล์ ไม่ตรง = ไม่ติดตั้ง (กันไฟล์เก่า/ใหม่ปนกัน)
  * ติดตั้งเสร็จแล้วรอ (หน้าแอปขึ้นแถบ "มีเวอร์ชันใหม่" → แตะ = ข้อความ skip) · hk.html/hk.js (แอปเล็กใน LINE) ใช้เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง
  * ไฟล์นี้สร้างด้วย build_sw.py (อย่าแก้ HASH เอง) */
-const VER = '143';
+const VER = '144';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
- "money.html": "ae0f2b321aad",
- "split.html": "322dd90d30e2",
- "vault.html": "f5383394f84e",
- "hk.html": "81bc01c7ce80",
- "hk.js": "13606d6e9c29",
- "jod.png": "8817909bb7c3",
- "jod-flex.png": "21d739f0518e",
- "jod-cheer.png": "a9a52b51e276",
- "jod-angry.png": "702891bf8050",
- "jod-mad.png": "9f390ae0faf6",
- "jod-sleep.png": "6cb819194221",
- "jod-gold.png": "13a1c42b94fe",
+ "money.html": "7de8a7dedc96",
+ "split.html": "55253821ff13",
+ "vault.html": "e66671aa2554",
+ "hk.html": "dff030af70b4",
+ "hk.js": "6d57780002f9",
+ "jod.png": "71ef6400d87f",
+ "jod-flex.png": "1910a4299331",
+ "jod-cheer.png": "fca26bd56cc5",
+ "jod-angry.png": "166e16ea4c51",
+ "jod-mad.png": "edf71e4335ca",
+ "jod-sleep.png": "5bd418a6d470",
+ "jod-gold.png": "9789d9f69ec7",
+ "jod-silver.png": "f3b36ef5be51",
+ "jod-bronze.png": "b87588cafab9",
+ "jod-flash.png": "58120c52e52c",
+ "jod-turtle.png": "39b74050bb7b",
+ "jod-snail.png": "86deaff59ef6",
+ "jod-sloth.png": "b3ee213a8729",
  "manifest.json": "9bd7b3b4ea31",
  "style.css": "91d01baae416",
  "hub.js": "eaf35323bf60",
@@ -26,10 +32,10 @@ const HASH = {
  "scat.js": "af401954b3f5",
  "qrcode.js": "e84be42f244b",
  "vault.js": "d5470d1096a5",
- "admin.html": "a9f6b2698a36",
+ "admin.html": "b183f68c482f",
  "admin.js": "e1ed126aee7b",
  "acct.js": "d50be840913a",
- "mkcat.js": "faaacb942c6f",
+ "mkcat.js": "a787fa701462",
  "icon-192.png": "ff9b9b11a836",
  "icon-512.png": "9a24e3a2b937",
  "icon-180.png": "0992d0e67e43"

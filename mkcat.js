@@ -86,6 +86,30 @@ function catSVG(o) {
   if (H && L && !/^(grip|hang)$/.test(H.m)) H = null;              // มือซ้ายถือของกิจกรรมอยู่ → ของเทศกาลที่ต้องใช้มือซ้ายไม่แสดง (ถือเหรียญแทน)
   if (H && /^(raise|shoulder)$/.test(H.m)) { L = H; H = null; }    // ของที่ยกชู → มือซ้าย · มือขวาถือเหรียญ
   const two = H && /^(palm2|fist2)$/.test(H.m);
+  /* หน้าตาแบบอื่น (รูปนิ่งการ์ด LINE) · ไม่ใส่ = หน้าเดิม */
+  const vein = (x, y, k) => `<path d="M${x - 6 * k} ${y - 2 * k} q${3 * k} ${-1 * k} ${4 * k} ${-4 * k} M${x + 2 * k} ${y - 6 * k} q${1 * k} ${3 * k} ${4 * k} ${4 * k} M${x + 6 * k} ${y + 2 * k} q${-3 * k} ${1 * k} ${-4 * k} ${4 * k} M${x - 2 * k} ${y + 6 * k} q${-1 * k} ${-3 * k} ${-4 * k} ${-4 * k}" fill="none" stroke="#c81e1e" stroke-width="${2.8 * k}" stroke-linecap="round"/>`;
+  const dots = (y, r) => `<ellipse cx="109" cy="${y}" rx="${r}" ry="${r + 1}" fill="${K}"/><ellipse cx="147" cy="${y}" rx="${r}" ry="${r + 1}" fill="${K}"/>`;
+  const openMouth = `<path class="mouth" d="M115 112 Q128 132 141 112Z" fill="#a8323f" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><path d="M121 121 Q128 128 135 121 Q128 124 121 121Z" fill="#f4a0a8"/>`;
+  const FACE = {
+    stern: { eyes: `<path d="M97 83 L117 90 M159 83 L139 90" stroke="${K}" stroke-width="5.5" stroke-linecap="round"/>${dots(99, 4.5)}`, mouth: `<path class="mouth" d="M119 120 q9 -7 18 0" fill="none" stroke="${K}" stroke-width="4.5" stroke-linecap="round"/>` },
+    angry: { tint: '#f08a7e', blush: '#e0574c', eyes: `<path d="M95 80 L118 91 M161 80 L138 91" stroke="${K}" stroke-width="6.5" stroke-linecap="round"/>${dots(100, 4.5)}`,
+      mouth: `<path class="mouth" d="M116 122 q12 -11 24 0" fill="none" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`, extra: vein(91, 66, 1.5) + vein(171, 88, 1.05) },
+    cheer: { eyes: `<path d="M101 94 q7 -9 14 0 M141 94 q7 -9 14 0" fill="none" stroke="${K}" stroke-width="5.5" stroke-linecap="round"/>`, mouth: openMouth },
+    sleep: { eyes: `<path d="M101 95 q7 5 14 0 M141 95 q7 5 14 0" fill="none" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`, mouth: `<path class="mouth" d="M122 115 q6 5 12 0" fill="none" stroke="${K}" stroke-width="4" stroke-linecap="round"/>`,
+      extra: `<circle cx="141" cy="111" r="8.5" fill="#d6efff" fill-opacity=".9" stroke="#5aa6dc" stroke-width="2.5"/><circle cx="138" cy="108" r="2.4" fill="#fff"/>` }
+  };
+  FACE.gold = { eyes: FACE.cheer.eyes, mouth: openMouth };
+  const happy = FACE.cheer.eyes;
+  Object.assign(FACE, {
+    proud: { eyes: `<path d="M99 80 q9 -5 17 -1 M157 80 q-9 -5 -17 -1" fill="none" stroke="${K}" stroke-width="4.5" stroke-linecap="round"/>${happy}`, mouth: `<path class="mouth" d="M114 112 q7 9 14 1 q7 8 14 -1" fill="none" stroke="${K}" stroke-width="4.5" stroke-linecap="round"/>` },
+    grin: { eyes: `<path d="M98 84 L116 89 M158 84 L140 89" stroke="${K}" stroke-width="5.5" stroke-linecap="round"/>${dots(98, 4.5)}<circle cx="111" cy="96" r="1.6" fill="#fff"/><circle cx="149" cy="96" r="1.6" fill="#fff"/>`,
+      mouth: `<path class="mouth" d="M113 113 Q128 128 143 113Z" fill="#fff" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><path d="M118 117 H138 M123 115 V122 M128 115 V124 M133 115 V122" stroke="${K}" stroke-width="1.6" fill="none"/>` },
+    smug: { eyes: `<path d="M100 93 h16 M140 93 h16" stroke="${K}" stroke-width="5" stroke-linecap="round"/><path d="M103 94 q5 7 10 0Z M143 94 q5 7 10 0Z" fill="${K}"/>`, mouth: `<path class="mouth" d="M118 115 q8 5 18 -3" fill="none" stroke="${K}" stroke-width="4.5" stroke-linecap="round"/>` },
+    sheep: { eyes: `<path d="M99 86 L115 82 M157 86 L141 82" stroke="${K}" stroke-width="5" stroke-linecap="round"/>${dots(98, 4.5)}`, mouth: `<path class="mouth" d="M117 116 q3.5 -4 7 0 q3.5 4 7 0 q3.5 -4 7 0" fill="none" stroke="${K}" stroke-width="4" stroke-linecap="round"/>`,
+      extra: `<path d="M176 70 C170 80 170 86 176 88 C182 86 182 80 176 70Z" fill="#9fd8f5" stroke="#3b8fc8" stroke-width="2.5" stroke-linejoin="round"/>` },
+    snore: { eyes: `<path d="M101 95 q7 5 14 0 M141 95 q7 5 14 0" fill="none" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`, mouth: `<ellipse class="mouth" cx="128" cy="118" rx="5" ry="6" fill="#a8323f" stroke="${K}" stroke-width="3.5"/>` }
+  });
+  const FX = FACE[o.face] || null;
   const mode = two ? 'both' : L ? (o.inArm ? 'tool' : 'hold') : 'beckon';
 
   /* แขนซ้ายยก (มุมมองคนดู): ปลายแขนตั้ง ข้อศอกล่างซ้าย ต้นแขนวิ่งเข้าไหล่ใต้คอปก · ปกติ = กล้ามแน่นไม่เกร็ง · เกร็ง (.aF) โชว์ตอนเพิ่มพลัง */
@@ -95,16 +119,19 @@ function catSVG(o) {
   const armShade = `<path d="M11 102 C7 114 4 128 7 142 C9 152 13 160 18 165 C16 152 15 140 16 128 C16 118 14 110 11 102Z M36 183 C46 191 64 192 76 186 C64 185 48 183 36 183Z M92 182 C102 180 112 168 112 152 C108 164 101 172 92 176Z M86 141 C82 150 84 162 94 172 C92 160 92 150 96 142Z M41 136 C36 127 33 118 32 110 C36 118 40 126 46 133Z" ${S1}/>
         <path d="M47 92 C49 84 50 77 50 72 C53 80 53 88 49 96Z M98 150 C104 150 108 156 108 162 C104 158 100 156 97 156Z M20 120 C18 112 17 104 18 96 C20 104 21 112 22 120Z" ${HL}/>`;
   const armLines = (b) => ln(`${b} M86 141 C82 150 84 162 94 172 M41 136 C36 127 33 118 32 110 M15 154 C17 162 21 167 27 170`, 4.2);
-  const raised = `<g class="aR">${fur(RLX)}${armShade}
+  const relaxIn = `${fur(RLX)}${armShade}
         <path d="M50 141 C58 152 70 156 80 154 C68 161 54 157 50 141Z" ${S1}/><path d="M48 135 C51 130 55 126 60 124 C55 129 52 133 51 140Z" ${S2}/>
         <path d="M58 128 C66 123 76 123 82 127 C74 126 66 128 60 131Z" ${HL}/>
         <path d="${RLX}" fill="none" stroke="${K}" stroke-width="7" stroke-linejoin="round"/>
-        ${armLines('M50 141 C58 152 70 156 80 154')}</g>
-      <g class="aF">${fur(FLX)}${armShade}
+        ${armLines('M50 141 C58 152 70 156 80 154')}`;
+  const flexIn = `${fur(FLX)}${armShade}
         <path d="M48 136 C56 151 70 157 80 155 C66 164 50 158 48 136Z M47 127 C50 119 55 113 61 111 C55 117 51 124 50 134Z" ${S2}/>
         <path d="M56 120 C62 114 72 112 80 116 C72 116 64 118 58 124Z" ${HL}/>
         <path d="${FLX}" fill="none" stroke="${K}" stroke-width="7" stroke-linejoin="round"/>
-        ${armLines('M48 136 C56 151 70 157 80 155')}</g>`;
+        ${armLines('M48 136 C56 151 70 157 80 155')}`;
+  const flex2 = o.arms === 'flex2';   // รูปนิ่ง: เบ่งสองแขน
+  const raised = o.flex || flex2 ? `<g>${flexIn}</g>` : `<g class="aR">${relaxIn}</g>
+      <g class="aF">${flexIn}</g>`;
   const openPaw = `${fur('M12 48 C10 28 22 20 38 20 C56 20 64 30 64 48 C64 58 60 64 57 70 L18 70 C15 64 12 58 12 48Z')}
         <path class="fur-s" d="M20 70 H55" stroke="${W}" stroke-width="8"/>
         ${ln('M24 38 v12 M34 34 v14 M44 38 v12', 5)}`;
@@ -131,7 +158,7 @@ function catSVG(o) {
 
   const left = two ? `<g class="arm">${lowArm}<g class="paw"></g></g>`
     : `<g class="arm">${L && L.m === 'shoulder' ? L.a : ''}${raised}${L && L.m !== 'shoulder' ? L.a : ''}<g class="paw">${L ? fistL : openPaw}</g>${L ? L.b : ''}</g>`;
-  const right = two ? `<g class="armR">${mir(lowArm)}</g>`
+  const right = flex2 ? `<g class="armR">${mir(`<g>${flexIn}</g><g>${openPaw}</g>`)}</g>` : two ? `<g class="armR">${mir(lowArm)}</g>`
     : `<g class="armR">${rArm}${H ? H.a : coin}${grip}${H ? H.b : ''}</g>`;
   const hold = two ? `<g class="hold">${H.a}${hand(80, 212, 1.05, true)}${hand(176, 212, 1.05)}${H.b}</g>` : '';
 
@@ -157,11 +184,14 @@ function catSVG(o) {
     <g class="head">
       <g class="earL"><path class="fur" d="M72 82 L72 32 L110 54Z" fill="${W}" stroke="${K}" stroke-width="7" stroke-linejoin="round"/><path d="M80 66 L80 46 L98 56Z" fill="#f2a58e"/></g>
       <g class="earR"><path class="fur" d="M146 54 L184 32 L184 82Z" fill="${W}" stroke="${K}" stroke-width="7" stroke-linejoin="round"/><path d="M158 56 L176 46 L176 66Z" fill="#f2a58e"/></g>
-      <ellipse class="fur" cx="128" cy="94" rx="58" ry="44" fill="${W}"/>
+      <ellipse class="fur" cx="128" cy="94" rx="58" ry="44" fill="${W}"/>${FX && FX.tint ? `<ellipse cx="128" cy="94" rx="58" ry="44" fill="${FX.tint}"/>` : ''}
       <path d="M142 54 Q156 52 166 58 L168 76 Q152 70 142 54Z" fill="#e5a93b"/>
       <ellipse cx="128" cy="94" rx="58" ry="44" fill="none" stroke="${K}" stroke-width="7"/>
       <path d="M80 110 q10 20 34 26" fill="none" stroke="${SH}" stroke-width="6" stroke-linecap="round"/>
-      <g class="eyes">
+${FX ? `      <g class="eyes"><g class="eyeC">${FX.eyes}</g></g>
+      <circle class="blush" cx="96" cy="110" r="8" fill="${FX.blush || '#f6bfb1'}"/><circle class="blush" cx="160" cy="110" r="8" fill="${FX.blush || '#f6bfb1'}"/>
+      <path d="M123 104 h10 l-5 6Z" fill="${K}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/>${FX.mouth}${FX.extra || ''}
+` : `      <g class="eyes">
         <g class="eyeC"><path d="M101 94 q7 -9 14 0 M141 94 q7 -9 14 0" fill="none" stroke="${K}" stroke-width="5.5" stroke-linecap="round"/></g>
         <g class="eyeO"><path d="M100 90 l16 4 M156 90 l-16 4" stroke="${K}" stroke-width="5" stroke-linecap="round"/><ellipse cx="108" cy="99" rx="6" ry="7" fill="${K}"/><ellipse cx="148" cy="99" rx="6" ry="7" fill="${K}"/><circle cx="110" cy="96" r="2.2" fill="#fff"/><circle cx="150" cy="96" r="2.2" fill="#fff"/></g>
         <g class="eyeS"><path d="M101 96 h14 M141 96 h14" stroke="${K}" stroke-width="5" stroke-linecap="round"/></g>
@@ -170,7 +200,7 @@ function catSVG(o) {
       <path d="M123 104 h10 l-5 6Z" fill="${K}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/>
       <path class="mouth" d="M116 112 q6 8 12 0 q6 8 12 0" fill="none" stroke="${K}" stroke-width="4.5" stroke-linecap="round"/>
       <ellipse class="yawn" cx="128" cy="118" rx="6" ry="8" fill="#b23a48" stroke="${K}" stroke-width="3"/>
-      <g class="whisk"><path d="M76 100 h20 M78 108 l18 -2 M160 100 h20 M160 106 l18 2" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/></g>
+`}      <g class="whisk"><path d="M76 100 h20 M78 108 l18 -2 M160 100 h20 M160 106 l18 2" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/></g>
       ${o.hat || ''}
     </g>
     <g class="collar"><path d="M86 134 Q128 150 170 134" fill="none" stroke="#c94a3a" stroke-width="13" stroke-linecap="round"/>

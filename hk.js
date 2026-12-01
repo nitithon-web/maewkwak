@@ -34,7 +34,7 @@ let home = null, view = null, stack = [];
 const LD_SAY = { a: ['แมวกวักกำลังนับเหรียญ…', 'กวักเงินกลับมาให้อยู่…', 'เปิดสมุดหนี้แป๊บนึง…'], b: ['กำลังยกยอดให้…', 'ทวงแล้วมีคนคืน…', 'เบ่งอีกนิด ใกล้เสร็จแล้ว…'], c: ['นับเหรียญทีละบาท…', 'ใครยังไม่จ่าย แมวรู้นะ…', 'กำลังรวมยอดของบิล…'] };
 function loader(k, small) {
   if (window.MKCat) return MKCat.html(k === 'f' ? 'friends' : k === 'b' ? 'piggy' : k === 'c' ? 'calc' : 'wave', { small });   // 🐱 mkcat.js
-  const img = { a: 'jod.png?v=2', b: 'jod-flex.png?v=2', c: 'jod-cheer.png?v=100' }[k];
+  const img = { a: 'jod.png?v=3', b: 'jod-flex.png?v=3', c: 'jod-cheer.png?v=3' }[k];
   const extra = k === 'a' ? '<span class="co">฿</span><span class="co">฿</span><span class="co">฿</span>' : k === 'b' ? '<span class="sw"></span><span class="sw"></span>' : '<div class="stk"><i></i><i></i><i></i><i></i><i></i></div>';
   return `<div class="ld ${k}${small ? ' sm' : ''}" role="status" data-k="${k}" data-t0="${Date.now()}"><div class="cat"><img src="${img}" alt="">${extra}<span class="sh"></span></div><div class="say"><span>${LD_SAY[k][0]}</span></div></div>`;
 }
@@ -145,7 +145,7 @@ function drawHome() {
       <div class="sec"><div class="lbl">ต้องจ่าย</div><div class="big">${baht(due)}</div><div class="lbl">${home.owe.filter(x => x.st === 'wait').length} บิล</div></div>
       <div class="dark"><div class="lbl">รอรับคืน</div><div class="big">${baht(get)}</div><div class="lbl">${home.get.filter(x => x.leftS).length} บิล · ฉันจ่ายก่อน</div></div>
     </div>
-    ${home.badge && home.badge.n ? `<div class="sec" style="padding:12px 14px;display:flex;gap:12px;align-items:center"><img src="${home.badge.first ? 'jod-gold.png?v=1' : 'jod.png?v=2'}" alt="" width="52" height="52"><div class="mid"><div class="nm" style="font-weight:600">🏅 เหรียญของฉันในกลุ่มนี้ ${home.badge.s ? esc(home.badge.s) : ''}</div><div class="lbl">ที่ 1 × ${home.badge.first} · จ่ายเฉลี่ย ${fmtDur(home.badge.avg)} · จ่ายไวติดกัน ${home.badge.streak} บิล</div><div class="lbl" style="font-size:11.5px">${esc(home.badgeHelp || '')}</div></div></div>` : ''}
+    ${home.badge && home.badge.n ? `<div class="sec" style="padding:12px 14px;display:flex;gap:12px;align-items:center"><img src="${home.badge.tier && home.badge.tier.img ? home.badge.tier.img : home.badge.first ? 'jod-gold.png?v=3' : 'jod.png?v=3'}" alt="" width="56" height="56"><div class="mid"><div class="nm" style="font-weight:600">🏅 เหรียญของฉันในกลุ่มนี้ ${home.badge.s ? esc(home.badge.s) : ''}</div>${home.badge.tier ? `<div class="nm" style="font-size:14px">${esc(home.badge.tier.e + ' ' + home.badge.tier.name)}</div>` : ''}<div class="lbl">ที่ 1 × ${home.badge.first} · จ่ายเฉลี่ย ${fmtDur(home.badge.avg)} · จ่ายไวติดกัน ${home.badge.streak} บิล</div><div class="lbl" style="font-size:11.5px">${esc(home.badgeHelp || '')}</div></div></div>` : ''}
     ${frEntry()}
     ${netBlock()}
     ${(home.unclaimed || []).length ? `<div class="sec list"><div class="sec-h">✋ ชื่อในบิลที่ยังไม่มีเจ้าของ</div><div class="lbl" style="padding:2px 16px 8px">คนจ่ายก่อนพิมพ์ชื่อไว้ ถ้าเป็นคุณ กด "นี่คือฉัน" ยอดจะย้ายมาเป็นของคุณ</div>${home.unclaimed.map((x, i) => `<div class="item"><div class="mid"><div class="nm">${esc(x.name)} · ${baht(x.amtS)}</div><div class="lbl">${esc(x.title)} · ${esc(x.payer)}จ่ายก่อน${x.date ? ' · ' + thDate(x.date) : ''}</div></div><button type="button" class="btn sm" data-claim="${i}">นี่คือฉัน</button></div>`).join('')}</div>` : ''}
@@ -215,9 +215,10 @@ function drawGsum() {
     ${m.days.length > 1 ? `<div class="sec pl-dash"><div class="sec-h" style="padding:0 0 4px">รายวัน</div>${m.days.map(([d, v]) => bar(thDate(d), v, dMax)).join('')}</div>` : ''}` : '<div class="sec"><div class="empty">เดือนนี้กลุ่มยังไม่มีบิล</div></div>'}
     <div class="lbl" style="padding:0 4px">ไม่รวมเงินลงกอง/เติมกอง · ยอดของแต่ละคนดูได้เฉพาะตัวเองที่หน้าแรก · พิมพ์ สรุปกลุ่ม ในแชทได้เหมือนกัน</div>`;
   const H = view.hall;
-  if (H && (H.top.length || H.sleepy)) $('#app').insertAdjacentHTML('beforeend', `<div class="sec list"><div class="sec-h">🏆 ทำเนียบแมวกวักของกลุ่ม</div>
-    ${H.top.map((p, i) => `<div class="item"><span class="pl-ic" aria-hidden="true">${['👑', '🥈', '🥉'][i]}</span><div class="mid"><div class="nm">${esc(p.name)} ${p.badge ? `<span class="lbl">${esc(p.badge)}</span>` : ''}</div><div class="lbl">แมวทองคำ ${p.first} ครั้ง · จ่ายเฉลี่ย ${fmtDur(p.avg)}${i === 0 ? ' · แมวโอนไว' : ''}</div></div></div>`).join('')}
-    ${H.sleepy ? `<div class="item" style="background:#eaf2fb"><img src="jod-sleep.png?v=1" alt="" width="44" height="44"><div class="mid"><div class="nm">😴 แมวหลับประจำกลุ่ม · ${esc(H.sleepy.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.sleepy.avg)} (${H.sleepy.n} บิล)</div></div></div>` : ''}
+  if (H && (H.top.length || H.sleepy || H.fast)) $('#app').insertAdjacentHTML('beforeend', `<div class="sec list"><div class="sec-h">🏆 ทำเนียบแมวกวักของกลุ่ม</div>
+    ${H.top.map((p, i) => `<div class="item"><span class="pl-ic" aria-hidden="true">${['👑', '🥈', '🥉'][i]}</span><div class="mid"><div class="nm">${esc(p.name)} ${p.badge ? `<span class="lbl">${esc(p.badge)}</span>` : ''}</div><div class="lbl">แมวทองคำ ${p.first} ครั้ง · จ่ายเฉลี่ย ${fmtDur(p.avg)}${p.tier ? ' · ' + esc(p.tier.e + ' ' + p.tier.name) : ''}</div></div></div>`).join('')}
+    ${H.fast ? `<div class="item" style="background:#fff4d6"><img src="${H.fast.tier && H.fast.tier.img || 'jod-flash.png?v=3'}" alt="" width="48" height="48"><div class="mid"><div class="nm">${esc(H.fast.tier ? H.fast.tier.e + ' ' + H.fast.tier.name : '⚡ แมวไว')}ประจำกลุ่ม · ${esc(H.fast.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.fast.avg)} (${H.fast.n} บิล)</div></div></div>` : ''}
+    ${H.sleepy ? `<div class="item" style="background:#eaf2fb"><img src="${H.sleepy.tier && H.sleepy.tier.img || 'jod-sleep.png?v=3'}" alt="" width="48" height="48"><div class="mid"><div class="nm">${esc(H.sleepy.tier ? H.sleepy.tier.e + ' ' + H.sleepy.tier.name : '😴 แมวหลับ')}ประจำกลุ่ม · ${esc(H.sleepy.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.sleepy.avg)} (${H.sleepy.n} บิล)</div></div></div>` : ''}
     <div class="lbl" style="padding:6px 14px 10px">${esc(H.help)}</div></div>`);
   $('#foot').classList.add('hide');
   const shift = k => { const d = new Date(y, mo - 1 + k, 1); openGsum(ymOf(d)); };
@@ -1015,11 +1016,11 @@ function askDefer(b) {
 function madBanner(b, st) {
   if (st !== 'wait' || !b.date) return '';
   const df = (b.mine || []).map(m => m.defer || '').filter(d => d >= todayTH()).sort()[0];
-  if (df) return `<div class="mad" style="background:#eaf2fb;color:#2b4f7a" role="status"><img src="jod-sleep.png?v=1" alt=""><div><b>🙏 ขอเลื่อนไว้ถึง ${esc(thDate(df))}</b><span>แมวกวักจะไม่ทวง และไม่นับว่าจ่ายช้าจนถึงวันนั้น</span></div></div>`;
+  if (df) return `<div class="mad" style="background:#eaf2fb;color:#2b4f7a" role="status"><img src="jod-sleep.png?v=3" alt=""><div><b>🙏 ขอเลื่อนไว้ถึง ${esc(thDate(df))}</b><span>แมวกวักจะไม่ทวง และไม่นับว่าจ่ายช้าจนถึงวันนั้น</span></div></div>`;
   const days = Math.round((Date.parse(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) - Date.parse(b.date)) / 864e5);
   if (days < 3) return '';
   const lv3 = days >= 5;
-  return `<div class="mad${lv3 ? ' lv3' : ''}" role="status">${lv3 ? '<span class="mcat"><img src="jod-mad.png?v=1" alt=""><span class="st l"><i></i><i></i><i></i></span><span class="st r"><i></i><i></i><i></i></span></span>' : '<img src="jod-flex.png?v=2" alt="">'}<div><b>${lv3 ? '💢 แมวกวักโกรธแล้ว!' : '😾 ผ่านมา ' + days + ' วันแล้วนะ'}</b><span>ค้าง ${esc(b.payer)} มา ${days} วัน${lv3 ? ' จ่ายด่วนเลย' : ' จ่ายหน่อยนะ'}</span></div></div>`;
+  return `<div class="mad${lv3 ? ' lv3' : ''}" role="status">${lv3 ? '<span class="mcat"><img src="jod-mad.png?v=3" alt=""><span class="st l"><i></i><i></i><i></i></span><span class="st r"><i></i><i></i><i></i></span></span>' : '<img src="jod-flex.png?v=3" alt="">'}<div><b>${lv3 ? '💢 แมวกวักโกรธแล้ว!' : '😾 ผ่านมา ' + days + ' วันแล้วนะ'}</b><span>ค้าง ${esc(b.payer)} มา ${days} วัน${lv3 ? ' จ่ายด่วนเลย' : ' จ่ายหน่อยนะ'}</span></div></div>`;
 }
 /** 🔎 ยอดรวมบิล (ตัวเลข) + ดูเพิ่มเติม = ที่มาของยอด + ยอดของทุกคน · คนในบิลเท่านั้น (หลังบ้านส่ง b.full มาให้) */
 function fullView(b) {
@@ -1173,7 +1174,7 @@ function drawPay() {
     ${fullView(b)}
     ${b.rcpt ? '<button type="button" class="lnk" id="seeRc" style="align-self:flex-start;padding:0">🧾 ดูรูปใบเสร็จ</button>' : ''}
     <div class="sec qrbox">
-      ${st !== 'wait' ? '<img src="jod-cheer.png?v=100" alt="" style="width:88px;height:88px;image-rendering:auto">' : ''}
+      ${st !== 'wait' ? '<img src="jod-cheer.png?v=3" alt="" style="width:88px;height:88px;image-rendering:auto">' : ''}
       ${st === 'wait' ? `<div class="tabs" role="group" aria-label="ช่องทางจ่าย" style="align-self:stretch;margin-bottom:10px"><button type="button" class="tab" data-m="transfer" aria-pressed="${!cash}">โอน / สแกน QR</button><button type="button" class="tab" data-m="cash" aria-pressed="${cash}">เงินสด</button></div>` : ''}
       <div class="lbl">${st === 'wait' ? 'ต้องจ่ายให้ ' + esc(b.payer) : st === 'told' ? (b.mine.some(m => m.via === 'cash') ? 'แจ้งจ่ายเงินสดแล้ว' : 'แจ้งจ่ายแล้ว') + ' รอ ' + esc(b.payer) + ' ยืนยัน' : esc(b.payer) + ' ได้รับเงินแล้ว'}</div>
       <div class="due">${baht(st === 'wait' ? due : b.sumS)}</div>
