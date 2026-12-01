@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 23;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 24;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 // ปฏิทินที่ดึงผ่านสะพาน (Bridge.gs ในบัญชีอื่น) ตั้งค่าใน Script properties: BRIDGE_URL, BRIDGE_KEY
 const BRIDGE_LABEL = 'พี่วุฒิ';
@@ -126,6 +126,7 @@ function doPost(e) {
       case 'vault_reset':  return json_({ ok: true, removed: vaultReset_(body.space) });
       case 'money_list':   return json_({ ok: true, items: moneyAll_() });
       case 'money_fr':     return json_(Object.assign({ ok: true }, frRoute_(String(body.op || ''), frOwner_(), body)));   // 👥 เพื่อนในแมวกวัก (Friend.gs)
+      case 'money_richmenu': return json_(Object.assign({ ok: true }, richMenuSetup_()));   // 📱 ตั้งเมนูด้านล่างแชท OA
       case 'money_flink':  return json_(Object.assign({ ok: true }, frLinkOwe_(body)));   // 🔗 ลิงก์ค้างกันเดิมกับเพื่อน
       case 'money_gpools': return json_({ ok: true, pools: grpOwnerPools_() });   // 🏦 กองกลางในกลุ่ม LINE ที่เจ้าของอยู่ (ดูจากแอป)
       case 'backup_now':   return json_({ ok: true, id: weeklyBackup_(true) });
@@ -186,7 +187,7 @@ function handleLine_(events) {
     }
     if (uid !== owner) {   // เพื่อนที่แอด OA ทักมา = ตอบต้อนรับ + ปุ่มเปิดเว็บ (แชทนี้จดเงินได้เฉพาะเจ้าของ)
       try { frOaSet_(uid, true); } catch (e) {}
-      if (ev.type === 'message') frWelcome_(ev.replyToken);
+      if (ev.type === 'message') frWelcome_(ev.replyToken, ev.message && ev.message.text);
       return;
     }
 

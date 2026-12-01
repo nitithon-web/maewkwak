@@ -297,8 +297,56 @@ function frLinkOwe_(body) {
   return frHome_(me, { msg: 'ลิงก์กับเพื่อนแล้ว', docs: oweAll_() });
 }
 
-/** แชทส่วนตัวจากคนที่ไม่ใช่เจ้าของ (แอด OA / ทักมา) → ตอบต้อนรับ + ปุ่มเปิดเว็บ (reply ไม่เสียโควตา) */
-function frWelcome_(token) {
-  line_('reply', { replyToken: token, messages: [{ type: 'text', text: '🐱 สวัสดีจากแมวกวัก\nช่วยหารบิลในกลุ่ม LINE และจดยืม-คืนกับเพื่อน ยอดขึ้นทั้งสองฝั่ง\n\nกดปุ่มด้านล่างเพื่อเปิดเว็บแมวกวัก ถ้าเพื่อนจดยืมกับคุณหรือแจ้งคืนเงิน ข้อความจะส่งมาที่แชทนี้',
-    quickReply: { items: [{ type: 'action', action: { type: 'uri', label: 'เปิดแมวกวัก', uri: frUrl_('fr=1') } }] } }] });
+/** แชทส่วนตัวจากคนที่ไม่ใช่เจ้าของ (แอด OA / ทักมา) → ตอบต้อนรับ หรือวิธีใช้ (ปุ่ม "วิธีใช้" ในเมนู) + ปุ่มเปิดเว็บ (reply ไม่เสียโควตา) */
+function frWelcome_(token, text) {
+  const how = /วิธีใช้|ช่วย|help|ทำอะไร/i.test(String(text || ''));
+  const msg = how
+    ? '🐱 แมวกวักทำอะไรได้บ้าง\n\n🍜 หารบิลในกลุ่ม\nเชิญแมวกวักเข้ากลุ่ม LINE แล้วพิมพ์ หาร ในกลุ่ม สร้างบิล เลือกคน แมวกวักทวงให้เองตามรอบ\n\n💳 ยอดของฉัน\nกด เปิดแมวกวัก ดูบิลที่ต้องจ่ายและรอรับคืน จ่ายผ่าน QR แนบสลิปได้\n\n👥 เพื่อน · ยืม-คืน\nส่งลิงก์ชวนเป็นเพื่อน จดยืม-ให้ยืม แล้วยอดขึ้นทั้งสองฝั่ง กดแจ้งคืนหรือยืนยันได้เอง\n\nข้อความแจ้งเตือนจากเพื่อนจะส่งมาที่แชทนี้'
+    : '🐱 สวัสดีจากแมวกวัก\nช่วยหารบิลในกลุ่ม LINE และจดยืม-คืนกับเพื่อน ยอดขึ้นทั้งสองฝั่ง\n\nใช้เมนูด้านล่างแชท หรือกดปุ่มเพื่อเปิดแมวกวัก ถ้าเพื่อนจดยืมกับคุณหรือแจ้งคืนเงิน ข้อความจะส่งมาที่แชทนี้';
+  line_('reply', { replyToken: token, messages: [{ type: 'text', text: msg,
+    quickReply: { items: [{ type: 'action', action: { type: 'uri', label: 'เปิดแมวกวัก', uri: frUrl_('') } }, { type: 'action', action: { type: 'uri', label: 'เพื่อน · ยืม-คืน', uri: frUrl_('fr=1') } }] } }] });
 }
+
+/* ===================== 📱 เมนูด้านล่างแชท OA (Rich menu) ===================== */
+/** รันใน editor (richMenuSetup) หรือจากแอป money_richmenu · ไม่เสียโควตาข้อความ
+ *  ทุกคน: เปิดแมวกวัก | เพื่อน · ยืม-คืน | วิธีใช้ · เจ้าของ: แอปเงิน | เว็บหารกัน | เพื่อน · ยืม-คืน
+ *  รูป rm-all.png / rm-owner.png อยู่ในรีโป (2500×843) */
+function rmApi_(method, url, payload, blob) {
+  const token = props.getProperty('LINE_TOKEN');
+  if (!token || token.indexOf('ใส่') === 0) throw new Error('ยังไม่ได้ตั้ง LINE_TOKEN');
+  const o = { method: method, headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true };
+  if (blob) { o.contentType = blob.getContentType(); o.payload = blob.getBytes(); }
+  else if (payload) { o.contentType = 'application/json'; o.payload = JSON.stringify(payload); }
+  const r = UrlFetchApp.fetch(url, o), c = r.getResponseCode(), t = r.getContentText();
+  if (c !== 200) throw new Error('LINE ' + c + ': ' + t.slice(0, 200));
+  return t ? JSON.parse(t) : {};
+}
+function rmMake_(name, img, acts) {
+  const W = 2500, H = 843, w = Math.floor(W / 3);
+  const res = rmApi_('post', 'https://api.line.me/v2/bot/richmenu', { size: { width: W, height: H }, selected: true, name: name, chatBarText: 'เมนูแมวกวัก',
+    areas: acts.map((a, i) => ({ bounds: { x: i * w, y: 0, width: i === 2 ? W - 2 * w : w, height: H }, action: a })) });
+  const blob = UrlFetchApp.fetch(HK_WEB + img + '?v=' + Date.now()).getBlob().setContentType('image/png');
+  rmApi_('post', 'https://api-data.line.me/v2/bot/richmenu/' + res.richMenuId + '/content', null, blob);
+  return res.richMenuId;
+}
+function richMenuSetup_() {
+  const old = (() => { try { return JSON.parse(props.getProperty('RICH_MENU') || '{}'); } catch (e) { return {}; } })();
+  const all = rmMake_('maewkwak-all', 'rm-all.png', [
+    { type: 'uri', label: 'เปิดแมวกวัก', uri: frUrl_('') },
+    { type: 'uri', label: 'เพื่อน ยืม-คืน', uri: frUrl_('fr=1') },
+    { type: 'message', label: 'วิธีใช้', text: 'วิธีใช้' }]);
+  rmApi_('post', 'https://api.line.me/v2/bot/user/all/richmenu/' + all);
+  const out = { all: all, at: stamp_() };
+  const owner = props.getProperty('LINE_USER_ID');
+  if (owner) {
+    out.owner = rmMake_('maewkwak-owner', 'rm-owner.png', [
+      { type: 'uri', label: 'แอปเงิน', uri: HK_WEB + 'money.html' },
+      { type: 'uri', label: 'เว็บหารกัน', uri: frUrl_('') },
+      { type: 'uri', label: 'เพื่อน ยืม-คืน', uri: frUrl_('fr=1') }]);
+    rmApi_('post', 'https://api.line.me/v2/bot/user/' + owner + '/richmenu/' + out.owner);
+  }
+  [old.all, old.owner].filter(Boolean).forEach(id => { try { rmApi_('delete', 'https://api.line.me/v2/bot/richmenu/' + id); } catch (e) { console.warn(e); } });
+  props.setProperty('RICH_MENU', JSON.stringify(out));
+  return out;
+}
+function richMenuSetup() { const r = richMenuSetup_(); console.log(JSON.stringify(r)); return r; }
