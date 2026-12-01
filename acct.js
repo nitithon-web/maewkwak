@@ -61,7 +61,7 @@ window.acctAct = async (k, dlg) => {
   const dirty = L.get('dirty', []).length;
   if (!confirm(dirty ? `ยังมี ${dirty} รายการที่ยังไม่ได้บันทึกขึ้นไดรฟ์ ออกตอนนี้รายการนั้นจะหาย\nออกจากระบบ?` : 'ออกจากระบบเครื่องนี้? ข้อมูลไม่หาย เข้าใหม่ด้วย LINE ได้ตลอด')) return;
   if (ROLE === 'user') { try { await remote({ action: 'app_logout' }); } catch (e) {} }
-  ['cfg', 'user', 'drive', 'gtok', 'dcache', 'dirty'].forEach(L.del);
+  ['cfg', 'user', 'drive', 'gtok', 'dcache', 'dirty', 'slipdir'].forEach(L.del);
   CLEAR.forEach(x => { try { localStorage.removeItem(x); } catch (e) {} });
   Object.keys(localStorage).filter(x => /^vault/.test(x)).forEach(x => localStorage.removeItem(x));
   location.href = 'money.html';
@@ -314,6 +314,32 @@ function cfgSet(p) {
   put('Cfg', 'cfg', c);
   return c;
 }
+/* 📎 สลิปค้างกัน → โฟลเดอร์ "แมวกวัก - สลิป" ในไดรฟ์ของผู้ใช้เอง */
+async function slipFolder() {
+  const c = L.get('slipdir', '');
+  if (c) return c;
+  const q = encodeURIComponent("appProperties has { key='maewkwak' and value='slips' } and trashed=false");
+  const f = ((await g('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id)&spaces=drive')).files || [])[0];
+  const id = f ? f.id : (await g('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', body: JSON.stringify({ name: 'แมวกวัก - สลิป', mimeType: 'application/vnd.google-apps.folder', appProperties: { maewkwak: 'slips' } }) })).id;
+  L.set('slipdir', id);
+  return id;
+}
+async function slipUp(p) {
+  const mime = String(p.mime || 'image/jpeg');
+  if (!/^(image\/|application\/pdf)/.test(mime)) throw new Error('รองรับเฉพาะรูปและ PDF');
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) ? String(p.date) : today();
+  const name = [date, 'คืนเงิน', String(p.label || '').replace(/[\\/:*?"<>|#]/g, ' ').slice(0, 40).trim()].join('_') + (mime === 'application/pdf' ? '.pdf' : '.jpg');
+  const up = async dir => {
+    const bin = Uint8Array.from(atob(String(p.data || '')), ch => ch.charCodeAt(0));
+    const fd = new FormData();
+    fd.append('metadata', new Blob([JSON.stringify({ name, parents: [dir] })], { type: 'application/json' }));
+    fd.append('file', new Blob([bin], { type: mime }));
+    return g('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink', { method: 'POST', body: fd });
+  };
+  let r;
+  try { r = await up(await slipFolder()); } catch (e) { if (e.auth) throw e; L.del('slipdir'); r = await up(await slipFolder()); }
+  return { id: r.id, url: r.webViewLink || 'https://drive.google.com/file/d/' + r.id + '/view', mime, thumb: String(p.thumb || '').slice(0, 12000) };
+}
 const VID = id => /^[A-Za-z0-9]{8,64}$/.test(String(id || ''));
 async function handle(b) {
   const a = String(b.action || '');
@@ -363,8 +389,8 @@ async function handle(b) {
       return { fr: r.fr, msg: 'ลิงก์กับเพื่อนแล้ว', docs: list('Owe') };
     }
     case 'money_fr': case 'ai_read': case 'ai_voice': return remote(b);
-    case 'money_gpools': return { pools: [] };
-    case 'owe_slip': throw new Error('แนบรูปสลิปยังไม่รองรับในบัญชีนี้ ใส่ยอดได้ตามปกติ');
+    case 'money_gpools': return remote(b);
+    case 'owe_slip': canWrite(); return { file: await slipUp(b) };
     default: throw new Error(NOT_OWNER);
   }
 }

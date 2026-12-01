@@ -21,6 +21,30 @@ function bar(label, used, limit, txt, note) {
 const kpi = (v, l, sub) => `<div class="ad-k"><b>${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
 const row = (l, v, cls) => `<div class="st-row"><div class="st-top"><span>${l}</span><b class="${cls || ''}">${v}</b></div></div>`;
 
+function userRow(u) {
+  const lim = u.lim == null ? set0().aiDay : u.lim;
+  const tags = [u.app ? 'แอป ' + u.app + ' เครื่อง' : '', u.web ? 'เว็บ' : ''].filter(Boolean).join(' · ') || 'ยังไม่เคยเปิด';
+  const opts = [['', 'ค่ากลาง (' + set0().aiDay + ')'], ...[0, 5, 10, 20, 30, 50].map(n => [String(n), n ? n + ' รูป/วัน' : 'ปิด AI'])];
+  return `<details class="ad-u${u.off ? ' off' : ''}" data-uid="${esc(u.uid)}"><summary><span class="ad-un">${esc(u.name)}${u.off ? ' <em>ระงับ</em>' : ''}</span><small>${u.last ? thd(u.last) : '-'}</small><small class="ad-ua${u.ai && u.ai >= lim ? ' bad' : ''}">AI ${n(u.ai)}/${lim}</small></summary>
+    <p class="st-mute">${tags}</p>
+    <label class="ad-f">AI อ่านใบเสร็จต่อวัน <select data-u="lim">${opts.map(([v, l]) => `<option value="${v}"${(u.lim == null ? '' : String(u.lim)) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <div class="ad-btns"><button type="button" class="mini" data-u="logout"${u.app ? '' : ' disabled'}>ออกจากระบบทุกเครื่อง</button><button type="button" class="mini${u.off ? '' : ' danger'}" data-u="off">${u.off ? 'เลิกระงับ' : 'ระงับการใช้แอป'}</button></div>
+  </details>`;
+}
+function aiChart(days, rpd) {
+  if (!days.length) return '';
+  const mx = Math.max(rpd || 0, ...days.map(x => x.n), 1);
+  return `<div class="ad-chart" role="img" aria-label="จำนวนครั้งที่ใช้ AI รายวัน">${days.map(x => `<div class="ad-col" title="${thd(x.d)}: ${n(x.n)} ครั้ง"><b>${x.n ? n(x.n) : ''}</b><i style="height:${Math.max(2, Math.round(x.n / mx * 90))}px"${x.n >= rpd * 0.8 ? ' class="warn"' : ''}></i><small>${Number(String(x.d).slice(8))}</small></div>`).join('')}</div>
+    <p class="st-mute">ใช้ AI ย้อนหลัง ${days.length} วัน (ครั้ง/วัน) · ความสูงเทียบกับโควตา ${n(rpd)}</p>`;
+}
+const set0 = () => (D && D.settings) || { aiDay: 30 };
+async function userSet(uid, patch, el) {
+  if (patch.off && !confirm('ระงับคนนี้? เขาจะใช้แอปและ AI ไม่ได้ และถูกออกจากระบบทุกเครื่อง (หารในกลุ่ม LINE ยังใช้ได้)')) return;
+  if (patch.logout && !confirm('ให้คนนี้ออกจากระบบทุกเครื่อง? ต้องล็อกอินด้วย LINE ใหม่')) return;
+  el && (el.disabled = true);
+  try { D = await api('money_admin_set', { user: Object.assign({ uid }, patch) }); draw(); const d = document.querySelector(`.ad-u[data-uid="${uid}"]`); if (d) d.open = true; }
+  catch (e) { alert(e.message); el && (el.disabled = false); }
+}
 let D = null;
 async function load() {
   $('#adSub').textContent = 'เห็นเฉพาะคุณ · กำลังโหลด…';
@@ -35,7 +59,7 @@ function draw() {
   $('#ad').innerHTML = `
   <section class="ad-sec"><h2>ผู้ใช้</h2>
     <div class="ad-kpis">${kpi(n(U.total), 'ทั้งหมด', 'เคยเปิดเว็บหรือแอป')}${kpi(n(U.today), 'วันนี้')}${kpi(n(U.d7), '7 วัน')}${kpi(n(U.d30), '30 วัน')}</div>
-    ${(U.recent || []).length ? `<details class="ad-more"><summary>เข้าใช้ล่าสุด ${U.recent.length} คน</summary>${U.recent.map(u => `<div class="ad-li"><span>${esc(u.name)}</span><small>${thd(u.last)}</small></div>`).join('')}</details>` : '<p class="st-mute">นับวันที่เข้าใช้เริ่มตั้งแต่วันนี้ ตัวเลขจะครบขึ้นเรื่อยๆ</p>'}
+    ${(U.list || []).length ? `<p class="st-mute">แตะชื่อเพื่อตั้ง AI รายคน ระงับ หรือให้ออกจากระบบ</p><div class="ad-users">${U.list.map(userRow).join('')}</div>` : '<p class="st-mute">ยังไม่มีเพื่อนเข้าใช้ ตัวเลขจะขึ้นเมื่อมีคนเปิดเว็บหรือแอป</p>'}
   </section>
   <section class="ad-sec"><h2>โควตา</h2>
     ${q ? bar('ข้อความ LINE เดือนนี้', q.used, q.limit, q.limit ? n(q.used) + ' / ' + n(q.limit) : n(q.used) + ' (ไม่จำกัด)', 'การ์ดทวง รางวัล แจ้งเตือนเพื่อน นับตามจำนวนคนที่ได้รับ · ข้อความตอบกลับไม่นับ') : row('ข้อความ LINE', 'ดูไม่ได้', 'bad')}
@@ -49,6 +73,7 @@ function draw() {
     ${row('key ที่ระบบใช้', A.key4 ? 'ลงท้าย …' + esc(A.key4) : '<span class="bad">ยังไม่ได้ตั้ง</span>')}
     ${row('รุ่นที่ใช้ตอนนี้', esc(h.use || (S.ai || {}).model || '-') + (h.switched ? ' (สลับไปรุ่นสำรอง)' : ''))}
     ${row('วันนี้', 'สำเร็จ ' + n(h.ok) + ' · ไม่ตอบ ' + n(h.fail), h.fail >= 3 ? 'bad' : '')}
+    ${aiChart(A.days || [], A.rpd)}
     ${row('เพื่อนอ่านได้คนละ', set.aiDay ? set.aiDay + ' รูป/วัน' : '<span class="bad">ปิดอยู่</span>')}
     ${(A.people || []).length ? `<details class="ad-more" open><summary>ใช้ AI วันนี้ (รายคน)</summary>${A.people.map(p => `<div class="ad-li"><span>${esc(p.name)}</span><small>${n(p.n)} รูป</small></div>`).join('')}</details>` : '<p class="st-mute">วันนี้ยังไม่มีใครใช้ AI</p>'}
     <p class="st-mute">ดูโควตาจริงที่ AI Studio → Rate Limit แล้วเทียบ 4 ตัวท้ายของ key ให้ตรงกับโปรเจกต์</p>
@@ -89,6 +114,12 @@ function draw() {
       setTimeout(load, 800);
     } catch (e) { msg.textContent = 'ไม่สำเร็จ: ' + e.message; }
     finally { b.disabled = false; }
+  });
+  document.querySelectorAll('.ad-u').forEach(d => {
+    const uid = d.dataset.uid;
+    d.querySelector('[data-u="lim"]').onchange = e => userSet(uid, { lim: e.target.value === '' ? null : Number(e.target.value) }, e.target);
+    d.querySelector('[data-u="logout"]').onclick = e => userSet(uid, { logout: true }, e.target);
+    d.querySelector('[data-u="off"]').onclick = e => userSet(uid, { off: !d.classList.contains('off') }, e.target);
   });
   $('#sSave').onclick = async e => {
     e.target.disabled = true;

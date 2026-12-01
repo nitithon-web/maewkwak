@@ -68,7 +68,7 @@ function paintSpace() {
   const minLen = space === 'personal' ? 8 : 12;
   ['p1', 'p2'].forEach(n => { $('#vSetup').elements[n].minLength = minLen; $('#vSetup').elements[n].placeholder = `อย่างน้อย ${minLen} ตัว`; });
   $('#vSetupHint').textContent = space === 'personal'
-    ? 'ตู้ส่วนตัวใช้รหัสหลักแยกจากตู้งาน (ควรตั้งให้ต่างกัน) ยาวอย่างน้อย 8 ตัว รหัสหลักไม่ถูกส่งไปที่ไหน'
+    ? 'รหัสหลักยาวอย่างน้อย 8 ตัว ทุกรายการเข้ารหัสในเครื่องก่อนบันทึก รหัสหลักไม่ถูกส่งไปที่ไหน'
     : 'ใช้ปลดล็อกตู้รหัสงานทุกครั้ง ยาวอย่างน้อย 12 ตัว รหัสหลักไม่ถูกส่งไปที่ไหน';
   $('#vUnlockTitle').textContent = '🔒 ' + SPACE_NAME[space] + ' ล็อกอยู่';
   $('#vSub').textContent = 'เข้ารหัสในเครื่องก่อนบันทึก';
