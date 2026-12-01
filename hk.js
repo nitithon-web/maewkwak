@@ -77,6 +77,7 @@ async function boot() {
       IDT = liff.getIDToken();
       Q = new URLSearchParams(location.search);
     }
+    if (Q.get('login')) { await appLogin(); return; }   // 🔐 เข้าสู่ระบบแอปแมวกวักด้วย LINE (acct.js)
     G = Q.get('g') || '';
     try { if (location.search && !Q.get('dev')) history.replaceState(history.state, '', location.pathname); } catch (e) {}   // ซ่อนลิงก์ยาว ?liff.state=… (จำค่าไว้ใน Q แล้ว)
     let sub = IDT.startsWith('dev:') ? IDT.slice(4) : '';
@@ -168,6 +169,7 @@ function drawHome() {
   const np = $('#newPool'); if (np) np.onclick = () => { ps = { name: '', each: '', my: '', equal: true, people: ((home.group && home.group.members) || []).map(m => ({ uid: m.uid, name: m.name, on: false, inS: '' })) }; show({ name: 'poolNew' }); };
   const sp = $('#setPay'); if (sp) sp.onclick = () => openMe();
   const fe = $('#frGo'); if (fe) fe.onclick = () => openFriends();
+  const ag = $('#appGo'); if (ag) ag.onclick = () => { const u = location.origin + location.pathname.replace(/hk\.html$/, '') + 'money.html'; if (LIFF && liff.openWindow) liff.openWindow({ url: u, external: true }); else location.href = u; };
   foot(home.group ? '<button class="btn ink" type="button" id="newBill">สร้างบิลใหม่ (ฉันจ่ายก่อน)</button>' : '<div class="lbl" style="text-align:center">สร้างบิลได้จากในกลุ่ม: พิมพ์ หาร แล้วกดสร้างบิลใหม่</div>');
   const nb = $('#newBill'); if (nb) nb.onclick = () => openCreate();
 }
@@ -1305,7 +1307,7 @@ function frEntry() {
   const f = home.fr || { n: 0, getS: 0, oweS: 0, wait: 0 };
   const sub = f.n ? [f.getS ? 'เพื่อนค้างฉัน ' + baht(f.getS) : '', f.oweS ? 'ฉันค้าง ' + baht(f.oweS) : '', f.wait ? 'รอยืนยัน ' + f.wait + ' รายการ' : ''].filter(Boolean).join(' · ') || 'เพื่อน ' + f.n + ' คน · ไม่มียอดค้าง'
     : 'ชวนเพื่อนมาจดยืม-คืนกัน ยอดขึ้นทั้งสองฝั่ง';
-  return `<button class="row-btn item" type="button" id="frGo" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit"><span style="font-size:22px" aria-hidden="true">👥</span><div class="mid"><div class="nm">เพื่อนในแมวกวัก ${f.wait ? '<span class="pill warn">' + f.wait + '</span>' : ''}</div><div class="lbl">${esc(sub)}</div></div><span class="lnk">เปิด</span></button>`;
+  return `<button class="row-btn item" type="button" id="appGo" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit;margin-bottom:10px"><span style="font-size:22px" aria-hidden="true">📒</span><div class="mid"><div class="nm">แอปจดเงินของฉัน</div><div class="lbl">รายรับรายจ่าย ออม ตู้รหัส เก็บในไดรฟ์ของคุณเอง (เปิดใน Safari/Chrome)</div></div><span class="lnk">เปิด</span></button>` + `<button class="row-btn item" type="button" id="frGo" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit"><span style="font-size:22px" aria-hidden="true">👥</span><div class="mid"><div class="nm">เพื่อนในแมวกวัก ${f.wait ? '<span class="pill warn">' + f.wait + '</span>' : ''}</div><div class="lbl">${esc(sub)}</div></div><span class="lnk">เปิด</span></button>`;
 }
 async function frCall(op, body, btn) {
   busy(btn, true);
@@ -1453,6 +1455,20 @@ function frNew() {
       try { await frCall('new', { with: w, dir: st.dir, amtS: a, title: $('#fnT').value.trim(), due: $('#fnD').value }, e.target); d.close(); draw(); } catch (x) {}
     };
   });
+}
+
+/* ===================== 🔐 เข้าสู่ระบบแอปด้วย LINE (hk.html?login=1&back=money.html) ===================== */
+async function appLogin() {
+  $('#ttl').textContent = 'เข้าสู่ระบบ';
+  $('#app').innerHTML = loader('a');
+  try {
+    const r = await call('app_login');
+    const back = /^(money|split|vault|admin)\.html(#[a-z]+)?$/.test(Q.get('back') || '') ? Q.get('back') : 'money.html';
+    localStorage.setItem('m:cfg', JSON.stringify({ url: API_URL, key: r.role === 'owner' ? r.key : 'u-' + r.sess }));
+    localStorage.setItem('m:user', JSON.stringify({ name: r.name || '', uid: r.uid || '', role: r.role }));
+    $('#app').innerHTML = `<div class="sec msg">เข้าสู่ระบบแล้ว${r.name ? ' · ' + esc(r.name) : ''} กำลังเปิดแอป…</div>`;
+    location.replace(back);
+  } catch (e) { $('#app').innerHTML = `<div class="sec msg">เข้าสู่ระบบไม่สำเร็จ: ${esc(e.message)}<br><a href="money.html">กลับไปหน้าแอป</a></div>`; }
 }
 
 boot();

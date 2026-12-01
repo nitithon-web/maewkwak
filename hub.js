@@ -157,7 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return `<div class="ui-seg" role="radiogroup" data-k="${name}">${opts.map(([v, l]) => `<button type="button" role="radio" aria-checked="${String(v) === String(cur)}" data-v="${v}">${l}</button>`).join('')}</div>`;
   }
   function uiPaint(dlg) {
-    dlg.querySelector('#uiBody').innerHTML = `
+    dlg.querySelector('#uiBody').innerHTML = `${window.acctHtml ? window.acctHtml() : ''}
       <h3>โหมดสี</h3>${seg('theme', [['auto', 'อัตโนมัติ'], ['light', 'กลางวัน'], ['dark', 'กลางคืน']], window.hubTheme ? hubTheme.get() : 'auto')}
       <h3>ขนาดตัวอักษร</h3>${seg('scale', [[1, 'ปกติ'], [1.1, 'ใหญ่'], [1.2, 'ใหญ่มาก']], get('fontScale', 1))}
       <h3>ลายพื้นหลัง</h3>
@@ -169,8 +169,8 @@ document.addEventListener('DOMContentLoaded', () => {
       <h3>อื่นๆ</h3>
       <div class="ui-links">
         ${document.getElementById('btnSettings') ? `<button type="button" data-go="conn">${ICO.link}<span>เชื่อมเครื่อง / ดึงข้อมูลใหม่</span></button>` : ''}
-        ${window.JK_APP === "money" ? `<button type="button" data-go="stat">${ICO.pulse}<span>สถานะระบบและโควตา</span></button>` : `<a href="status.html">${ICO.pulse}<span>สถานะระบบ</span></a>`}
-        ${window.JK_APP === "money" && !window.JK_NOKEY ? `<a href="admin.html">${ICO.pulse}<span>หน้าผู้ดูแลระบบ (ผู้ใช้ · โควตา · ตั้งค่า)</span></a>` : ''}
+        ${window.JK_APP === "money" ? (window.JK_ROLE === 'owner' ? `<button type="button" data-go="stat">${ICO.pulse}<span>สถานะระบบและโควตา</span></button>` : '') : `<a href="status.html">${ICO.pulse}<span>สถานะระบบ</span></a>`}
+        ${window.JK_APP === "money" && window.JK_ROLE === 'owner' ? `<a href="admin.html">${ICO.pulse}<span>หน้าผู้ดูแลระบบ (ผู้ใช้ · โควตา · ตั้งค่า)</span></a>` : ''}
       </div>`;
   }
   function uiOpen() {
@@ -195,6 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const y = dlg.querySelector('#uiBody').scrollTop; uiPaint(dlg); dlg.querySelector('#uiBody').scrollTop = y;
           return;
         }
+        const ac = e.target.closest('[data-acct]'); if (ac && window.acctAct) { window.acctAct(ac.dataset.acct, dlg); return; }
         if (e.target.closest('[data-go="photo"]')) { pickPhoto().then(() => uiPaint(dlg)); return; }
         if (e.target.closest('[data-go="conn"]')) { dlg.close(); document.getElementById('btnSettings').click(); }
         if (e.target.closest('[data-go="stat"]')) { dlg.close(); hubStatus(); }

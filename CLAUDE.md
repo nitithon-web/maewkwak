@@ -8,7 +8,7 @@
 |---|---|
 | หน้าเว็บ (PWA) | รีโปนี้ → GitHub Pages `https://nitithon-web.github.io/maewkwak/` |
 | หลังบ้าน | Apps Script โปรเจกต์ **"แมวกวัก"** บัญชี nitithon.see@gmail.com · deployment `AKfycbwzD8Bffxcrd4Md…` (ห้ามสร้าง deployment ใหม่ ใช้ "เวอร์ชันใหม่" ของอันเดิม) |
-| โค้ดหลังบ้าน | **`apps-script/` ในรีโปนี้คือต้นฉบับ** · ในโปรเจกต์ Apps Script รวมเป็น `รหัส.gs` ไฟล์เดียว ตามลำดับ `Code Slip Money Chat Owe Ai Group Line Friend Admin` |
+| โค้ดหลังบ้าน | **`apps-script/` ในรีโปนี้คือต้นฉบับ** · ในโปรเจกต์ Apps Script รวมเป็น `รหัส.gs` ไฟล์เดียว ตามลำดับ `Code Slip Money Chat Owe Ai Group Line Friend Admin Account` |
 | ฐานข้อมูล | Google Sheet "จดครบ เงิน" (nitithon.see) แท็บ `Money` `Owe` `Group` `HkUsers` `Vault2` `AiSamples` `Link` |
 | LINE | กลุ่มหนึ่งมีบัญชี OA ได้บัญชีเดียว (มีขุนทองอยู่ = แมวกวักออกเองทันที ต้องเอาขุนทองออกก่อน) · OA **แมวกวัก** `@912spdex` (Messaging API channel 2012792290, provider PM) webhook = deployment ข้างบน · แอปเล็ก LIFF `2012774388-IyXrJ3Zn` endpoint `hk.html` |
 
@@ -57,6 +57,11 @@
   · แชทส่วนตัวกับ OA จากคนที่ไม่ใช่เจ้าของ (แอด / ทัก) = `frWelcome_` ตอบต้อนรับ + ปุ่มเปิดเว็บ (reply ไม่เสียโควตา · เดิมตอบ "ไม่มีสิทธิ์")
   · 📱 เมนูด้านล่างแชท OA (Rich menu) `richMenuSetup_` (รัน `richMenuSetup` ใน editor หรือ `money_richmenu`, ไม่เสียโควตา): ทุกคน = `rm-all.png` เปิดแมวกวัก | เพื่อน · ยืม-คืน | วิธีใช้ (ส่งข้อความ "วิธีใช้" → `frWelcome_` อธิบาย) · เจ้าของ = `rm-owner.png` แอปเงิน (money.html ไม่มี key) | เว็บหารกัน | เพื่อน · ยืม-คืน (ผูกเฉพาะ `LINE_USER_ID`) · รูป 2500×843 ทำจาก HTML + ฟอนต์ Anuphan (Playwright) · ไอดีเมนูเก่าใน prop `RICH_MENU` ถูกลบตอนตั้งใหม่ · แก้รูป = อัปรูปใหม่ขึ้นรีโปก่อนแล้วรันใหม่
   · แอป: หน้าค้างกันมีกล่อง `#owFr` (`renderFr`, LS `frData`) ยอดรวมบนสุดนับรวมยอดกับเพื่อน · ปุ่ม 🔗 ในหน้าคน = `money_flink` ย้ายค้างกันเดิมจากแท็บ Owe ไปเป็นรายการลิงก์ (ยอดที่คืนแล้วติดไปเป็น ok) · ไม่ทวงแล้วในแอป = จดรายจ่ายหมวด อื่นๆ เหมือนเดิม
+- 🔐 **บัญชีผู้ใช้ (ขั้นที่ 2 แยกบัญชี)** · ไม่มีบัญชีในเครื่อง = หน้าต่าง "เข้าสู่ระบบด้วย LINE" (`hubLogin` ใน acct.js แทน hubConnect · ลิงก์ส่วนตัวแบบเดิมยังวางได้) → `hk.html?login=1&back=<หน้า>` (LIFF ใช้ได้นอก LINE) → หลังบ้าน `app_login` (Account.gs): เจ้าของ = คืน `API_KEY` เดิม · คนอื่น = session (hash เก็บในแท็บ Link kind `sess`, 10 เครื่อง/คน) → LS `m:cfg.key` = `u-<sess>` + `m:user`
+  · `acct.js` (โหลดต่อจาก hub.js ใน money/split/vault): `JK_ROLE` owner/user/none · ⚙ ตั้งค่า → หมวด **บัญชี** (`acctHtml`/`acctAct`: เชื่อมไดรฟ์ / เปิดชีต / ออกจากระบบ ล้างแคชเครื่อง) · ผู้ใช้: ดัก fetch ไปหลังบ้าน → money_* owe_* vault_* อ่านเขียน **Google Sheets ในไดรฟ์ของเขา** (GIS token client, Client ID `200297864300-hp400pp1hvb6shd8gcomqtofb7a08ddi`, scope `drive.file`, โปรเจกต์ Google Cloud `maewkwak` ของ nitithon.see) ไฟล์ "แมวกวัก - ข้อมูลของฉัน" (appProperties maewkwak=data) แท็บ Money Owe Vault Cfg (id, data JSON, updated)
+  · เก็บในเครื่องก่อน LS `m:dcache` + `m:dirty` แล้ว `sync` ขึ้นชีต (batchUpdate ตามแถว `ROWS`) · `pull` ตอนเปิดหน้า (ของในเครื่องที่ยังไม่ส่งชนะ) · token 1 ชม. (LS `m:gtok`) หมดอายุ = แถบ `#acBar` "แตะเพื่อเชื่อมต่อ" รายการที่จดระหว่างนั้นรอส่ง · **ยังไม่เคยเชื่อมไดรฟ์ = จดไม่ได้ + แถบเตือน** (เจ้าของตัดสิน) · เบราว์เซอร์ LINE เชื่อมไดรฟ์ไม่ได้ (Google บล็อก) → บอกให้เปิดใน Safari/Chrome · เว็บมีปุ่ม 📒 แอปจดเงินของฉัน (`liff.openWindow external`)
+  · ผู้ใช้ส่งไปหลังบ้านด้วย `sess` (`appApi_`): money_fr · `app_snap` (อ่านสลิปด้วย AI ไม่เก็บรูป → แอปจดเอง) · ai_read · ai_voice · app_logout · AI นับโควตาเดียวกับเว็บ `HK_AI_DAY` (`aiQuota_`) · ไม่มี: สรุปเช้า (เจ้าของตัดสิน ประหยัดโควตา) · แนบสลิปค้างกัน · กองกลางกลุ่มในแอป · หน้าผู้ดูแล
+  · หน้านโยบายความเป็นส่วนตัว `privacy.html` (ใช้ใน Branding ของ Google Auth Platform)
 - 📤 ส่งออกข้อมูล (หน้าเงิน แท็บสรุป ปุ่ม `#goExp` → `openExport`): CSV UTF-8 มี BOM (Excel อ่านไทยได้) · รายรับรายจ่าย เดือนที่ดูอยู่/ทั้งปี/ทั้งหมด (`exportMoney`) + ค้างกัน (`exportOwe` ดึง `owe_list`) · ทำในเครื่องทั้งหมด ไม่ผ่านหลังบ้าน · ข้อความขึ้นต้น = + - @ ใส่ ' กันสูตร
 - 🔔 เตือนโควตา `quotaWatch_` (ใน checkReminders ชั่วโมงละครั้ง) push หาเจ้าของ: LINE ≥80% และ ≥95% (เดือนละครั้งต่อระดับ, prop `QUOTA_WARN_LINE`) · Gemini ตอบ 429 ≥3 ครั้ง/วัน (`aiHealthModel_` นับ `h.m[รุ่น].q`, prop `QUOTA_WARN_AI`) · Drive ≥80% (`QUOTA_WARN_DRIVE`)
 - 🧪 ทดสอบกู้ข้อมูลสำรอง `backupCheck_` (`backup_check`, ปุ่มในหน้าสถานะ, หรือรัน `backupCheck` ใน editor): เปิดไฟล์สำรองล่าสุด อ่านทุกแท็บ เทียบหัวตาราง+จำนวนแถวกับชีตจริง (อ่านอย่างเดียว) เก็บผลใน prop `BACKUP_CHECK`
@@ -71,6 +76,7 @@
 - `Slip.gs` — รูปสลิป/ใบเสร็จจาก LINE → โฟลเดอร์ รอจัด → ปุ่ม 💸 จ่าย / 💰 รับ / 💵 คืนจาก… / 🗑
 - `Money.gs` — รายรับรายจ่าย หมวด งบ รายการประจำ เป้าออม (`MONEY_CFG`)
 - `Chat.gs` — จดเงินจากข้อความ (`saveAs_`) + ปุ่ม ↔ รับ/จ่าย
+- `Account.gs` — 🔐 ล็อกอินด้วย LINE + session ผู้ใช้ + `app_snap`
 - `Admin.gs` — 🛡 หน้าผู้ดูแล (ภาพรวม ผู้ใช้ โควตา ตั้งค่า)
 - `Friend.gs` — 👥 เพื่อน + 🔗 ค้างกันที่ลิงก์ถึงกัน (แท็บ `Link`)
 - `Owe.gs` — ค้างกัน (เอกสาร debt / split / tpl) + `splitMonthly_` (เรียกใน checkReminders) · `Group.gs` — หารในกลุ่ม LINE + API แอปเล็ก `hk_*` · `Line.gs` — คำสั่งพิมพ์ใน OA (`moneyLineText_`, `MONEY_HELP`) + สรุปเช้า

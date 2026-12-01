@@ -1,0 +1,306 @@
+/* แมวกวัก — 🔐 บัญชี (โหลดต่อจาก hub.js ก่อนสคริปต์ของหน้า)
+ * เข้าสู่ระบบด้วย LINE (hk.html?login=1) · เจ้าของ = key เดิม (ชีตหลัก) · ผู้ใช้ = key "u-<sess>" + ข้อมูลส่วนตัวในไดรฟ์ของเขาเอง
+ * ผู้ใช้: ดักคำขอไปหลังบ้าน → ข้อมูลเงิน/ค้างกัน/ตู้รหัส อ่านเขียนไฟล์ Google Sheets ในไดรฟ์ (สิทธิ์ drive.file)
+ *         ของที่ใช้ร่วมกัน (เพื่อน ยืม-คืน) + AI ส่งไปหลังบ้านด้วย sess
+ * ไดรฟ์: เก็บในเครื่องก่อน (LS m:dcache) แล้วค่อยส่งขึ้นชีต · token หมดอายุ (1 ชม.) = เก็บรอไว้ แตะแถบด้านบนเพื่อส่งต่อ */
+(() => {
+if (window.JK_APP !== 'money') return;
+const API = window.JK_MONEY_API;
+const CID = '200297864300-hp400pp1hvb6shd8gcomqtofb7a08ddi.apps.googleusercontent.com';   // Google OAuth client (ไม่ใช่ความลับ)
+const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const TABS = ['Money', 'Owe', 'Vault', 'Cfg'];
+const L = {
+  get(k, d) { try { const v = localStorage.getItem('m:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('m:' + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem('m:' + k); } catch (e) {} },
+};
+const cfg = L.get('cfg', {});
+const ROLE = window.JK_ROLE = !cfg.key ? 'none' : /^u-/.test(cfg.key) ? 'user' : 'owner';
+const SESS = ROLE === 'user' ? cfg.key.slice(2) : '';
+const page = () => (location.pathname.split('/').pop() || 'money.html') + (location.hash || '');
+const loginUrl = () => 'hk.html?login=1&back=' + encodeURIComponent(page());
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const stamp = () => { const d = new Date(); return today() + 'T' + d.toTimeString().slice(0, 8); };
+const rid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replace(/[-.]/g, '').slice(0, 24);
+
+/* ===================== เข้าสู่ระบบ (ยังไม่มีบัญชีในเครื่องนี้) ===================== */
+const linkConnect = window.hubConnect;   // วางลิงก์ส่วนตัวแบบเดิม (เจ้าของ)
+window.hubLogin = () => {
+  if (document.getElementById('acLogin')) return;
+  const d = document.createElement('dialog');
+  d.id = 'acLogin'; d.className = 'ac-login';
+  d.innerHTML = `<form method="dialog">
+    <img src="jod.png?v=2" alt="" width="96" height="96">
+    <h2>เข้าสู่ระบบแมวกวัก</h2>
+    <p>จดรายรับรายจ่าย ออมเงิน หารบิล และยืม-คืนกับเพื่อน ข้อมูลส่วนตัวเก็บในไดรฟ์ของคุณเอง</p>
+    <a class="ac-line" href="${loginUrl()}">เข้าสู่ระบบด้วย LINE</a>
+    <button type="button" class="ac-alt" id="acLink">เจ้าของระบบ: วางลิงก์ส่วนตัวแทน</button>
+    <a class="ac-alt" href="privacy.html">นโยบายความเป็นส่วนตัว</a>
+  </form>`;
+  document.body.appendChild(d);
+  d.querySelector('#acLink').onclick = () => { d.close(); d.remove(); linkConnect && linkConnect(); };
+  d.addEventListener('cancel', e => e.preventDefault());
+  try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
+};
+if (ROLE === 'none') window.hubConnect = () => window.hubLogin();
+
+/* ===================== ⚙ ตั้งค่า → บัญชี ===================== */
+window.acctHtml = () => {
+  const u = L.get('user', {}), dv = L.get('drive', null), dirty = L.get('dirty', []).length;
+  if (ROLE === 'owner') return `<h3>บัญชี</h3><div class="ac-box"><b>เจ้าของระบบ</b><small>ข้อมูลอยู่ในชีตหลักของคุณ เข้าเครื่องใหม่ด้วย LINE ได้เลย</small><div class="ac-btns"><button type="button" class="ui-mini" data-acct="logout">ออกจากระบบเครื่องนี้</button></div></div>`;
+  if (ROLE === 'none') return `<h3>บัญชี</h3><div class="ac-box"><b>ยังไม่ได้เข้าสู่ระบบ</b><div class="ac-btns"><a class="ui-mini" href="${loginUrl()}">เข้าสู่ระบบด้วย LINE</a></div></div>`;
+  return `<h3>บัญชี</h3><div class="ac-box"><b>${esc(u.name || 'ผู้ใช้แมวกวัก')}</b><small>เข้าสู่ระบบด้วย LINE</small>
+    <div class="ac-drv ${dv ? 'on' : ''}">${dv ? `📁 เชื่อมไดรฟ์แล้ว${dv.email ? ' · ' + esc(dv.email) : ''}${dirty ? ` · รอบันทึก ${dirty} รายการ` : ''}` : '📁 ยังไม่ได้เชื่อมไดรฟ์ · ต้องเชื่อมก่อนถึงจะจดได้'}</div>
+    <div class="ac-btns"><button type="button" class="ui-mini" data-acct="drive">${dv ? 'เชื่อมไดรฟ์อีกครั้ง' : 'เชื่อมไดรฟ์'}</button>${dv ? `<a class="ui-mini" href="https://docs.google.com/spreadsheets/d/${esc(dv.id)}" target="_blank" rel="noopener">เปิดชีตข้อมูล</a>` : ''}<button type="button" class="ui-mini" data-acct="logout">ออกจากระบบ</button></div></div>`;
+};
+const CLEAR = ['money', 'owe', 'moneyCfg', 'ppId', 'ppChecked', 'frData', 'gpools', 'moneyView'];
+window.acctAct = async (k, dlg) => {
+  if (k === 'drive') { dlg && dlg.close(); return driveConnect(); }
+  if (k !== 'logout') return;
+  const dirty = L.get('dirty', []).length;
+  if (!confirm(dirty ? `ยังมี ${dirty} รายการที่ยังไม่ได้บันทึกขึ้นไดรฟ์ ออกตอนนี้รายการนั้นจะหาย\nออกจากระบบ?` : 'ออกจากระบบเครื่องนี้? ข้อมูลไม่หาย เข้าใหม่ด้วย LINE ได้ตลอด')) return;
+  if (ROLE === 'user') { try { await remote({ action: 'app_logout' }); } catch (e) {} }
+  ['cfg', 'user', 'drive', 'gtok', 'dcache', 'dirty'].forEach(L.del);
+  CLEAR.forEach(x => { try { localStorage.removeItem(x); } catch (e) {} });
+  Object.keys(localStorage).filter(x => /^vault/.test(x)).forEach(x => localStorage.removeItem(x));
+  location.href = 'money.html';
+};
+
+if (ROLE !== 'user') return;
+
+/* ===================== ผู้ใช้: ส่งของที่ใช้ร่วมกันไปหลังบ้านด้วย sess ===================== */
+const nativeFetch = window.fetch.bind(window);
+async function remote(b) {
+  const body = Object.assign({}, b, { sess: SESS });
+  delete body.key;
+  const r = await nativeFetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' });
+  const d = await r.json();
+  if (!d.ok) {
+    if (/เข้าสู่ระบบใหม่/.test(d.error || '')) { L.del('cfg'); setTimeout(() => window.hubLogin(), 0); }
+    throw new Error(d.error || 'ทำรายการไม่สำเร็จ');
+  }
+  return d;
+}
+
+/* ===================== ไดรฟ์: Google Identity Services + Sheets ===================== */
+let tok = (() => { const t = L.get('gtok', null); return t && t.exp > Date.now() + 60e3 ? t.t : ''; })();
+function gisLoad() {
+  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = res; s.onerror = () => rej(new Error('โหลดหน้าเชื่อม Google ไม่ได้')); document.head.appendChild(s); });
+}
+let tokClient = null;
+async function askToken(first) {
+  await gisLoad();
+  return new Promise((res, rej) => {
+    tokClient = google.accounts.oauth2.initTokenClient({ client_id: CID, scope: SCOPE, include_granted_scopes: false,
+      callback: r => { if (r.error || !r.access_token) return rej(new Error(r.error === 'access_denied' ? 'ไม่ได้อนุญาตไดรฟ์' : 'เชื่อมไดรฟ์ไม่สำเร็จ')); if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return rej(new Error('ต้องติ๊กอนุญาตไดรฟ์ด้วย')); res(r); },
+      error_callback: e => rej(new Error(e && e.type === 'popup_closed' ? 'ปิดหน้าต่างก่อนเชื่อมเสร็จ' : 'เปิดหน้าต่างเชื่อมไม่ได้ (ลองปิดตัวบล็อกป๊อปอัป)')) });
+    tokClient.requestAccessToken({ prompt: first ? 'consent' : '' });
+  });
+}
+async function g(url, opt) {
+  if (!tok) throw Object.assign(new Error('ต้องเชื่อมไดรฟ์ก่อน'), { auth: true });
+  const o = Object.assign({ headers: {} }, opt || {});
+  o.headers = Object.assign({ Authorization: 'Bearer ' + tok }, o.body && typeof o.body === 'string' ? { 'Content-Type': 'application/json' } : {}, o.headers);
+  const r = await nativeFetch(url, o);
+  if (r.status === 401) { tok = ''; L.del('gtok'); throw Object.assign(new Error('ไดรฟ์หมดเวลา แตะแถบด้านบนเพื่อเชื่อมต่อ'), { auth: true }); }
+  const t = await r.text();
+  let j = {};
+  try { j = t ? JSON.parse(t) : {}; } catch (e) {}
+  if (!r.ok) throw new Error('ไดรฟ์: ' + ((j.error && j.error.message) || r.status));
+  return j;
+}
+const SH = id => 'https://sheets.googleapis.com/v4/spreadsheets/' + id;
+async function ensureSheet() {
+  let dv = L.get('drive', null);
+  if (dv && dv.id) return dv;
+  const q = encodeURIComponent("appProperties has { key='maewkwak' and value='data' } and trashed=false");
+  const found = await g('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id,name)&spaces=drive');
+  let id = found.files && found.files[0] && found.files[0].id;
+  if (!id) {
+    const s = await g('https://sheets.googleapis.com/v4/spreadsheets', { method: 'POST', body: JSON.stringify({ properties: { title: 'แมวกวัก - ข้อมูลของฉัน', locale: 'th_TH' }, sheets: TABS.map(t => ({ properties: { title: t } })) }) });
+    id = s.spreadsheetId;
+    await g(SH(id) + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data: TABS.map(t => ({ range: t + '!A1:C1', values: [['id', 'data', 'updated']] })) }) });
+    await g('https://www.googleapis.com/drive/v3/files/' + id, { method: 'PATCH', body: JSON.stringify({ appProperties: { maewkwak: 'data' }, description: 'ข้อมูลของแอปแมวกวัก (แก้ในแอปเท่านั้น)' }) });
+  }
+  let email = '';
+  try { email = ((await g('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).user || {}).emailAddress || ''; } catch (e) {}
+  dv = { id, email, at: stamp() };
+  L.set('drive', dv);
+  return dv;
+}
+
+/* ข้อมูลในเครื่อง: dcache = {Money:{id:v}, Owe:{id:v}, Vault:{id:v}, Cfg:{id:v}} · dirty = [[tab,id]] ที่ยังไม่ส่งขึ้นชีต · rows = เลขแถวในชีต */
+let DB = L.get('dcache', null) || { Money: {}, Owe: {}, Vault: {}, Cfg: {} };
+let ROWS = null;
+const saveDB = () => L.set('dcache', DB);
+function markDirty(tab, id) { const d = L.get('dirty', []); if (!d.some(x => x[0] === tab && x[1] === id)) d.push([tab, id]); L.set('dirty', d); }
+async function pull() {
+  const dv = L.get('drive', null);
+  const r = await g(SH(dv.id) + '/values:batchGet?' + TABS.map(t => 'ranges=' + encodeURIComponent(t + '!A2:C')).join('&'));
+  const dirty = L.get('dirty', []), fresh = { Money: {}, Owe: {}, Vault: {}, Cfg: {} };
+  ROWS = { Money: {}, Owe: {}, Vault: {}, Cfg: {}, next: {} };
+  (r.valueRanges || []).forEach((vr, i) => {
+    const t = TABS[i], vals = vr.values || [];
+    vals.forEach((row, j) => { if (!row[0]) return; ROWS[t][row[0]] = j + 2; try { fresh[t][row[0]] = JSON.parse(row[1] || '{}'); } catch (e) {} });
+    ROWS.next[t] = vals.length + 2;
+  });
+  dirty.forEach(([t, id]) => { if (id in DB[t]) fresh[t][id] = DB[t][id]; else delete fresh[t][id]; });   // ของในเครื่องที่ยังไม่ส่ง ชนะ
+  DB = fresh; saveDB();
+}
+let syncing = null;
+function sync() {
+  if (syncing) return syncing.then(() => L.get('dirty', []).length ? sync() : null);
+  syncing = (async () => {
+    if (!tok || !L.get('drive', null)) return;
+    if (!ROWS) await pull();
+    const dv = L.get('drive', null);
+    const list = L.get('dirty', []);
+    const data = [], adds = [];
+    list.forEach(([t, id]) => {
+      const v = DB[t][id], row = ROWS[t][id];
+      if (v === undefined) { if (row) { data.push({ range: `${t}!A${row}:C${row}`, values: [['', '', '']] }); delete ROWS[t][id]; } }
+      else if (row) data.push({ range: `${t}!A${row}:C${row}`, values: [[id, JSON.stringify(v), stamp()]] });
+      else adds.push([t, id, v]);
+    });
+    adds.forEach(([t, id, v]) => { const row = ROWS.next[t]++; ROWS[t][id] = row; data.push({ range: `${t}!A${row}:C${row}`, values: [[id, JSON.stringify(v), stamp()]] }); });
+    if (data.length) await g(SH(dv.id) + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data }) });
+    const left = L.get('dirty', []).filter(x => !list.some(y => y[0] === x[0] && y[1] === x[1]));
+    L.set('dirty', left);
+    banner();
+  })().catch(e => { if (e.auth) banner(); else console.warn(e); }).finally(() => { syncing = null; });
+  return syncing;
+}
+let ready = null;
+function boot() {
+  if (!ready) ready = (async () => { if (tok && L.get('drive', null)) { try { await pull(); await sync(); } catch (e) { if (!e.auth) console.warn(e); } } banner(); })();
+  return ready;
+}
+async function driveConnect() {
+  if (/\bLine\//i.test(navigator.userAgent)) { alert('Google ไม่ให้เชื่อมไดรฟ์ในเบราว์เซอร์ของ LINE\nกด ⋯ มุมขวาบน → "เปิดในเบราว์เซอร์อื่น" (Safari/Chrome) แล้วเชื่อมไดรฟ์อีกครั้ง'); return; }
+  try {
+    const first = !L.get('drive', null);
+    const r = await askToken(first);
+    tok = r.access_token;
+    L.set('gtok', { t: tok, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 });
+    const had = !!L.get('drive', null);
+    await ensureSheet();
+    ROWS = null;
+    await pull(); await sync();
+    toastA(had ? 'เชื่อมไดรฟ์ต่อแล้ว' : 'เชื่อมไดรฟ์แล้ว เริ่มจดได้เลย');
+    setTimeout(() => location.reload(), 600);
+  } catch (e) { toastA(e.message); }
+}
+function toastA(t) { if (typeof window.toast === 'function') { try { window.toast(t); return; } catch (e) {} } alert(t); }
+window.acctDriveConnect = driveConnect;
+
+/* แถบเตือนบนสุด */
+function banner() {
+  const dv = L.get('drive', null), dirty = L.get('dirty', []).length;
+  let el = document.getElementById('acBar');
+  const need = !dv ? 'none' : !tok ? 'expired' : '';
+  if (!need) { if (el) el.remove(); return; }
+  if (!document.body) return document.addEventListener('DOMContentLoaded', banner, { once: true });
+  if (!el) { el = document.createElement('div'); el.id = 'acBar'; el.className = 'ac-bar'; el.setAttribute('role', 'status'); document.body.prepend(el); }
+  el.innerHTML = need === 'none'
+    ? `<span>📁 ยังไม่ได้เชื่อมไดรฟ์ จดไม่ได้จนกว่าจะเชื่อม ข้อมูลจะเก็บในไดรฟ์ของคุณเอง</span><button type="button">เชื่อมไดรฟ์</button>`
+    : `<span>🔄 ไดรฟ์หมดเวลาเชื่อมต่อ${dirty ? ` · รอบันทึก ${dirty} รายการ` : ''}</span><button type="button">แตะเพื่อเชื่อมต่อ</button>`;
+  el.querySelector('button').onclick = driveConnect;
+}
+
+/* ===================== คำสั่งของหน้า → ข้อมูลในไดรฟ์ ===================== */
+const NOT_OWNER = 'ใช้ได้เฉพาะเจ้าของระบบ';
+const canWrite = () => { if (!L.get('drive', null)) throw new Error('ยังไม่ได้เชื่อมไดรฟ์ แตะ "เชื่อมไดรฟ์" ด้านบนก่อนนะ'); };
+function put(t, id, v) { DB[t][id] = v; saveDB(); markDirty(t, id); sync(); }
+function del(t, id) { delete DB[t][id]; saveDB(); markDirty(t, id); sync(); }
+const list = t => Object.values(DB[t]);
+function moneyNorm(t, cur) {
+  const now = stamp(), m = cur ? Object.assign({}, cur) : { id: t.id || rid(), type: 'out', amount: '0', created: now, file: null };
+  ['date', 'cat', 'note', 'pay'].forEach(k => { if (t[k] !== undefined) m[k] = String(t[k]).trim().slice(0, 300); });
+  if (t.type !== undefined) m.type = t.type === 'in' ? 'in' : 'out';
+  if (t.amount !== undefined) { const a = Number(String(t.amount).replace(/[,\s]/g, '')); if (!(a >= 0)) throw new Error('จำนวนเงินไม่ถูกต้อง'); m.amount = String(Math.round(a * 100) / 100); }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(m.date || ''))) m.date = today();
+  m.updated = now;
+  return m;
+}
+function cfgGet() { const c = DB.Cfg.cfg || {}; return { budgets: c.budgets || {}, recur: c.recur || [], pp: c.pp || '', goals: c.goals || [] }; }
+function cfgSet(p) {
+  const c = cfgGet();
+  if (p.budgets) { const b = {}; Object.keys(p.budgets).forEach(k => { const v = Number(String(p.budgets[k]).replace(/[,\s]/g, '')); if (k && v > 0) b[String(k).slice(0, 40)] = Math.round(v); }); c.budgets = b; }
+  if (p.recur) c.recur = p.recur.slice(0, 50).map(r => ({ id: String(r.id || rid().slice(0, 12)), note: String(r.note || '').trim().slice(0, 80), cat: String(r.cat || '').slice(0, 40),
+    amount: Math.max(0, Number(String(r.amount).replace(/[,\s]/g, '')) || 0), day: Math.min(31, Math.max(1, Number(r.day) || 1)), type: r.type === 'in' ? 'in' : 'out', auto: !!r.auto, last: String(r.last || '') })).filter(r => r.note && r.amount);
+  if (p.goals) c.goals = p.goals.slice(0, 20).map(x => ({ id: String(x.id || rid().slice(0, 12)), name: String(x.name || '').trim().slice(0, 60), target: Math.max(0, Number(x.target) || 0), saved: Math.max(0, Number(x.saved) || 0),
+    by: /^\d{4}-\d{2}$/.test(String(x.by || '')) ? String(x.by) : '', log: (Array.isArray(x.log) ? x.log : []).slice(-60).map(y => ({ d: String(y.d || '').slice(0, 10), a: Number(y.a) || 0 })) })).filter(x => x.name && x.target);
+  if (p.pp !== undefined) { const d = String(p.pp || '').replace(/\D/g, ''); if (d && !/^(0\d{9}|\d{13}|\d{15})$/.test(d)) throw new Error('พร้อมเพย์ต้องเป็นเบอร์ 10 หลัก หรือเลข 13/15 หลัก'); c.pp = d; }
+  put('Cfg', 'cfg', c);
+  return c;
+}
+const VID = id => /^[A-Za-z0-9]{8,64}$/.test(String(id || ''));
+async function handle(b) {
+  const a = String(b.action || '');
+  if (/^(money_list|money_cfg|owe_list|vault_list)$/.test(a)) await boot();
+  switch (a) {
+    case 'money_list': return { items: list('Money') };
+    case 'money_save': { canWrite(); const id = b.item && b.item.id; const m = moneyNorm(b.item || {}, id && DB.Money[id]); put('Money', m.id, m); return { item: m }; }
+    case 'money_delete': canWrite(); del('Money', String(b.id)); return {};
+    case 'money_cfg': return cfgGet();
+    case 'money_cfg_set': canWrite(); return cfgSet(b);
+    case 'owe_list': return { docs: list('Owe') };
+    case 'owe_save': {
+      canWrite();
+      const out = [].concat(b.docs || []).map(d => {
+        if (!d || !/^(debt|split|tpl)$/.test(d.kind)) throw new Error('ข้อมูลไม่ถูกต้อง');
+        const doc = Object.assign({}, d, { id: VID(d.id) ? String(d.id) : rid() });
+        doc.updated = stamp();
+        if (JSON.stringify(doc).length > 45000) throw new Error('ข้อมูลยาวเกินไป');
+        put('Owe', doc.id, doc); return doc;
+      });
+      return { docs: out };
+    }
+    case 'owe_delete': canWrite(); [].concat(b.ids || []).forEach(id => del('Owe', String(id))); return {};
+    case 'vault_list': { const v = DB.Cfg.vault || {}; return { salt: v.salt || '', check: v.check || '', items: list('Vault') }; }
+    case 'vault_init': canWrite(); if ((DB.Cfg.vault || {}).salt) throw new Error('ตั้งรหัสหลักไว้แล้ว'); put('Cfg', 'vault', { salt: String(b.salt), check: String(b.check) }); return {};
+    case 'vault_save': { canWrite(); const it = b.item || {}; if (!VID(it.id) || !it.iv || !it.ct) throw new Error('ข้อมูลไม่ถูกต้อง'); put('Vault', it.id, { id: it.id, iv: it.iv, ct: it.ct, updated: stamp() }); return {}; }
+    case 'vault_save_many': { canWrite(); const items = b.items || []; items.forEach(it => { if (!VID(it.id) || !it.iv || !it.ct) throw new Error('ข้อมูลไม่ถูกต้อง'); put('Vault', it.id, { id: it.id, iv: it.iv, ct: it.ct, updated: stamp() }); }); return { saved: items.length }; }
+    case 'vault_delete': canWrite(); del('Vault', String(b.id)); return {};
+    case 'vault_reset': { canWrite(); const ids = Object.keys(DB.Vault); ids.forEach(id => del('Vault', id)); del('Cfg', 'vault'); return { removed: ids.length }; }
+    case 'money_snap': {
+      canWrite();
+      const r = await remote({ action: 'app_snap', type: b.type, data: b.data, mime: b.mime, files: b.files ? b.files.map(f => ({ data: f.data, mime: f.mime })) : undefined });
+      const t = b.item || {}, x = r.read || {};
+      const m = moneyNorm({ id: t.id, type: b.type === 'in' ? 'in' : 'out', date: t.date || x.date || today(), amount: t.amount !== undefined && t.amount !== null && t.amount !== '' ? t.amount : (x.amount || 0),
+        note: t.note || x.note || (b.type === 'in' ? 'รายรับ' : 'รายจ่าย'), cat: t.cat || x.cat || '', pay: t.pay || x.pay || '' });
+      put('Money', m.id, m);
+      return { item: m, ocr: r.ocr || {}, parts: r.parts || [] };
+    }
+    case 'money_flink': {
+      const d = DB.Owe[String(b.id)];
+      if (!d || d.kind !== 'debt') throw new Error('ไม่พบรายการนี้');
+      const S = v => Math.round(Number(String(v || '').replace(/[,\s฿]/g, '')) * 100) || 0;
+      const paid = (d.payments || []).map(x => ({ amtS: S(x.amount), at: x.date || '' })).filter(x => x.amtS > 0);
+      const r = await remote({ action: 'money_fr', op: 'new', with: b.with, dir: d.dir === 'me' ? 'me' : 'they', amtS: S(d.amount), title: d.title || '', date: d.date || '', due: d.due || '', paid, from: 'app', notify: b.notify !== false });
+      del('Owe', d.id);
+      return { fr: r.fr, msg: 'ลิงก์กับเพื่อนแล้ว', docs: list('Owe') };
+    }
+    case 'money_fr': case 'ai_read': case 'ai_voice': return remote(b);
+    case 'money_gpools': return { pools: [] };
+    case 'owe_slip': throw new Error('แนบรูปสลิปยังไม่รองรับในบัญชีนี้ ใส่ยอดได้ตามปกติ');
+    default: throw new Error(NOT_OWNER);
+  }
+}
+
+/* ดักคำขอของหน้าที่ส่งไปหลังบ้าน */
+const below = window.fetch;
+window.fetch = function (input, init) {
+  const url = typeof input === 'string' ? input : input && input.url;
+  if (!url || url.indexOf(API) !== 0 || !init || typeof init.body !== 'string') return below.apply(this, arguments);
+  let b;
+  try { b = JSON.parse(init.body); } catch (e) { return below.apply(this, arguments); }
+  const reply = o => new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  return handle(b).then(o => reply(Object.assign({ ok: true }, o))).catch(e => reply({ ok: false, error: String(e.message || e) }));
+};
+window.addEventListener('online', () => sync());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+boot();
+})();

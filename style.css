@@ -2522,3 +2522,20 @@ body.jod .toast { z-index: 70; }
 .ad-f { display: grid; gap: 4px; font-size: calc(13.5px * var(--fs, 1)); color: var(--muted); }
 .ad-f input[type=number] { font: inherit; font-size: calc(16px * var(--fs, 1)); color: var(--text); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: transparent; max-width: 160px; }
 .ad-chk { display: flex; align-items: center; gap: 8px; color: var(--text); }
+
+/* 🔐 บัญชี (acct.js) */
+.ac-login { border: 0; border-radius: 20px; padding: 0; width: min(380px, 92vw); background: var(--card); color: var(--text); }
+.ac-login::backdrop { background: rgba(15, 20, 18, .55); }
+.ac-login form { display: grid; justify-items: center; gap: 10px; padding: 28px 22px 20px; text-align: center; }
+.ac-login h2 { margin: 0; font-size: calc(21px * var(--fs, 1)); }
+.ac-login p { margin: 0 0 6px; color: var(--muted); font-size: calc(14px * var(--fs, 1)); line-height: 1.6; }
+.ac-line { display: block; width: 100%; box-sizing: border-box; padding: 13px 16px; border-radius: 12px; background: #06C755; color: #fff; font-weight: 700; text-decoration: none; font-size: calc(16px * var(--fs, 1)); }
+.ac-alt { border: 0; background: none; color: var(--muted); font: inherit; font-size: calc(13px * var(--fs, 1)); text-decoration: underline; cursor: pointer; padding: 4px; }
+.ac-box { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.ac-box small { color: var(--muted); }
+.ac-drv { font-size: calc(13.5px * var(--fs, 1)); color: var(--warn); }
+.ac-drv.on { color: var(--text); }
+.ac-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.ac-btns a.ui-mini { text-decoration: none; color: inherit; }
+.ac-bar { position: sticky; top: 0; z-index: 40; display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--ink, #1c1f1c); color: var(--on-ink, #fff); font-size: calc(13.5px * var(--fs, 1)); }
+.ac-bar button { flex: none; border: 0; border-radius: 999px; padding: 8px 14px; background: var(--on-ink, #fff); color: var(--ink, #1c1f1c); font: inherit; font-weight: 700; cursor: pointer; }

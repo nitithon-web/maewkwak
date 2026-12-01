@@ -62,7 +62,7 @@ function showStatus(msg, ok) { const el = $('#status'); el.textContent = msg || 
 function upsert(m) { const i = items.findIndex(x => x.id === m.id); if (i > -1) items[i] = m; else items.push(m); LS.set('money', items); }
 
 async function sync() {
-  if (!cfg.key) { showStatus('ยังไม่ได้เชื่อมเครื่องนี้ พิมพ์ ลิงก์ ในแชท LINE แมวกวัก แล้วเปิดลิงก์แอปเงิน'); return; }
+  if (!cfg.key) { showStatus('ยังไม่ได้เข้าสู่ระบบ แตะ เข้าสู่ระบบด้วย LINE'); return; }
   $('#btnSync').classList.add('spin');
   try { items = (await api('money_list')).items; LS.set('money', items); showStatus(''); render(); }
   catch (e) { showStatus('ดึงข้อมูลไม่สำเร็จ: ' + e.message); }
