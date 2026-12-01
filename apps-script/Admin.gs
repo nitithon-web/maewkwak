@@ -65,12 +65,13 @@ function adminInfo_() {
   out.ai = { key4: P.GEMINI_API_KEY ? String(P.GEMINI_API_KEY).slice(-4) : '', rpd: Number(P.AI_RPD) || ADMIN_AI_RPD, perDay: adminAiDay_(), callsToday: h.d === today ? calls : 0,
     q429: Object.keys(models).reduce((a, k) => a + (models[k].q || 0), 0),
     people: use.d === today ? Object.keys(use.u || {}).map(u => ({ name: u === owner ? 'คุณ' : (users[u] && (users[u].nick || users[u].name)) || 'ไม่มีชื่อ', n: use.u[u] })).sort((a, b) => b.n - a.n).slice(0, 15) : [] };
-  out.settings = { aiDay: adminAiDay_(), aiRpd: out.ai.rpd, frNotify: P.FR_NOTIFY !== '0', richMenu: (() => { try { return JSON.parse(P.RICH_MENU || 'null'); } catch (e) { return null; } })() };
+  out.settings = { aiReserve: P.AI_RESERVE != null && P.AI_RESERVE !== '' ? Number(P.AI_RESERVE) : 100, aiDay: adminAiDay_(), aiRpd: out.ai.rpd, frNotify: P.FR_NOTIFY !== '0', richMenu: (() => { try { return JSON.parse(P.RICH_MENU || 'null'); } catch (e) { return null; } })() };
   return out;
 }
 function adminSet_(b) {
   if (b.aiDay != null) { const n = Math.round(Number(b.aiDay)); if (!(n >= 0 && n <= 100)) throw new Error('จำนวนรูปต่อวันต้องอยู่ระหว่าง 0 ถึง 100'); props.setProperty('HK_AI_DAY', String(n)); }
   if (b.aiRpd != null) { const n = Math.round(Number(b.aiRpd)); if (!(n >= 1 && n <= 1e6)) throw new Error('โควตาต่อวันไม่ถูกต้อง'); props.setProperty('AI_RPD', String(n)); }
+  if (b.aiReserve != null) { const n = Math.round(Number(b.aiReserve)); if (!(n >= 0 && n <= 1e6)) throw new Error('จำนวนที่กันไว้ไม่ถูกต้อง'); props.setProperty('AI_RESERVE', String(n)); }
   if (b.frNotify != null) props.setProperty('FR_NOTIFY', b.frNotify ? '1' : '0');
   return adminInfo_();
 }

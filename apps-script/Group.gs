@@ -1800,6 +1800,7 @@ function hkRead_(me, p) {
   const n = Number(cache.get(ck) || 0), lim = me.uid === props.getProperty('LINE_USER_ID') ? 999 : adminAiDay_();   // 🛡 ตั้งได้ในหน้าผู้ดูแล · เจ้าของไม่จำกัด
   if (!lim) throw new Error('ตอนนี้ปิดอ่านใบเสร็จด้วย AI ไว้ ใส่ยอดเองได้เลย');
   if (n >= lim) throw new Error('วันนี้อ่านใบเสร็จครบ ' + lim + ' รูปแล้ว ใส่ยอดเองได้เลย');
+  if (me.uid !== props.getProperty('LINE_USER_ID')) aiReserveOk_();
   cache.put(ck, String(n + 1), 86400);
   adminAiCount_(me.uid);
   const bytes = Utilities.base64Decode(String(p.data || ''));

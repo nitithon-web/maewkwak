@@ -43,8 +43,27 @@ function aiQuota_(uid) {
   const n = Number(cache.get(ck) || 0), lim = adminAiDay_();
   if (!lim) throw new Error('ตอนนี้ปิดอ่านด้วย AI ไว้ ใส่ยอดเองได้เลย');
   if (n >= lim) throw new Error('วันนี้ใช้ AI ครบ ' + lim + ' ครั้งแล้ว ใส่เองได้เลย');
+  aiReserveOk_();
   cache.put(ck, String(n + 1), 86400);
   adminAiCount_(uid);
+}
+/** 🛡 กันโควตา AI ของโปรเจกต์ไว้ให้เจ้าของ (AI_RESERVE ครั้ง/วัน ค่าเริ่ม 100) · ผู้ใช้อื่นใช้ได้ถึง AI_RPD − AI_RESERVE */
+function aiReserveOk_() {
+  const P = props.getProperties(), rpd = Number(P.AI_RPD) || ADMIN_AI_RPD, keep = P.AI_RESERVE != null && P.AI_RESERVE !== '' ? Number(P.AI_RESERVE) : 100;
+  let used = 0;
+  try { const h = aiHealth_(); if (h.d === todayStr_()) used = Object.keys(h.m || {}).reduce((s, k) => s + (h.m[k].ok || 0) + (h.m[k].fail || 0), 0); } catch (e) {}
+  if (used >= rpd - keep) throw new Error('วันนี้ AI ของระบบใช้ใกล้เต็มแล้ว ใส่ยอดเองได้เลย พรุ่งนี้ใช้ได้ใหม่');
+}
+
+/** 📥 รายจ่ายของฉันจากบิลหารในกลุ่ม (ส่วนที่ฉันต้องจ่าย หรือส่วนของฉันในบิลที่ฉันจ่ายก่อน) → ให้แอปจดเข้ารายรับรายจ่าย */
+function appBills_(me) {
+  return grpRows_().filter(b => b.status !== 'void' && b.status !== 'pool' && !b.noOwe).map(b => {
+    let s = 0;
+    if (b.payer.uid === me.uid) s = b.payerIn === false ? 0 : (b.payer.shareS || 0);
+    else s = grpMine_(b, me.uid, '').filter(m => !m.by || m.uid === me.uid).reduce((x, m) => x + m.amtS, 0);
+    const g = grpCfg_()[b.gid] || {};
+    return s > 0 ? { id: b.id, title: b.title, date: b.date, amount: s / 100, cat: HK_CAT_MONEY[b.cat] || '', group: g.name || '', payer: b.payer.uid === me.uid } : null;
+  }).filter(Boolean).sort((x, y) => String(y.date).localeCompare(String(x.date))).slice(0, 100);
 }
 
 /** อ่านสลิป/ใบเสร็จให้ผู้ใช้ (ไม่เก็บรูป) → ข้อมูลไว้จดเอง · เหมือน moneySnap_ แต่ไม่บันทึก */
@@ -77,6 +96,7 @@ function appApi_(body) {
   adminSeen_(me.uid);
   switch (a) {
     case 'app_me':    return { me: me };
+    case 'app_bills': return { bills: appBills_(me) };
     case 'app_snap':  return appSnap_(me, body);                          // AI นอกล็อก
     case 'ai_read':   aiQuota_(me.uid); return { ocr: aiRead_(Utilities.newBlob(Utilities.base64Decode(String(body.data || '')), String(body.mime || 'image/jpeg'), 'r'), { cats: [], multi: 3 }) || {}, file: null, ai: true };
     case 'ai_voice':  aiQuota_(me.uid); return aiVoice_(body);
