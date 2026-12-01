@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 20;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 21;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 // ปฏิทินที่ดึงผ่านสะพาน (Bridge.gs ในบัญชีอื่น) ตั้งค่าใน Script properties: BRIDGE_URL, BRIDGE_KEY
 const BRIDGE_LABEL = 'พี่วุฒิ';
@@ -14,7 +14,7 @@ const TZ = 'Asia/Bangkok';
      // ตรวจงานที่ต้องเตือนทุก 15 นาที
 const props = PropertiesService.getScriptProperties();
 const APP_URL = 'https://nitithon-web.github.io/maewkwak/';   // 🐱 หน้าเว็บแมวกวัก (รีโป nitithon-web/maewkwak)
-const MONEY_ACTIONS = /^(status|ai_debug|ai_status|ai_health|ai_flag|ai_regress|ai_compare|ai_bench|ai_read|ai_reread|ai_voice|backup_now|money_\w+|owe_\w+|hk_setup|vault_\w+)$/;   // คำสั่งจากหน้าเว็บที่รับ
+const MONEY_ACTIONS = /^(status|ai_debug|ai_status|ai_health|ai_flag|ai_regress|ai_compare|ai_bench|ai_read|ai_reread|ai_voice|backup_now|backup_check|money_\w+|owe_\w+|hk_setup|vault_\w+)$/;   // คำสั่งจากหน้าเว็บที่รับ
 
 /** ลิงก์ส่วนตัว: ฝัง API key ไว้หลัง # (ไม่ถูกส่งไปที่เซิร์ฟเวอร์) เปิดแล้วใช้ได้ทันที */
 function magicMsg_() {
@@ -127,6 +127,7 @@ function doPost(e) {
       case 'money_list':   return json_({ ok: true, items: moneyAll_() });
       case 'money_gpools': return json_({ ok: true, pools: grpOwnerPools_() });   // 🏦 กองกลางในกลุ่ม LINE ที่เจ้าของอยู่ (ดูจากแอป)
       case 'backup_now':   return json_({ ok: true, id: weeklyBackup_(true) });
+      case 'backup_check': return json_(Object.assign({ ok: true }, { check: backupCheck_() }));
       case 'money_cfg':    { const c = moneyCfg_(); return json_({ ok: true, budgets: c.budgets, recur: c.recur, pp: c.pp || '', goals: c.goals || [] }); }
       case 'status':       return json_({ ok: true, ...statusInfo_() });
       case 'hk_setup': {   // 👥 ตั้งค่าแอปหารกันในไลน์: ไอดีแอปเล็ก + Channel ID ของ LINE Login (ไม่ใช่ความลับ)
@@ -228,6 +229,7 @@ function checkReminders() {
   if (!lock.tryLock(10000)) return;
   try {
     props.setProperty('LAST_TICK', stamp_());   // หน้าสถานะระบบ: รอบเตือนล่าสุด
+    try { quotaWatch_(); } catch (e) { console.warn('quotaWatch: ' + e); }    // 🔔 เตือนโควตาใกล้เต็ม
     try { grpYearly_(); } catch (e) { console.warn('grpYearly: ' + e); }      // 🎊 สรุปปีของกลุ่ม คืน 31 ธ.ค.
     try { grpDaily_(); } catch (e) { console.warn('grpDaily: ' + e); }        // 👥 ทวงคนที่ยังไม่จ่ายในกลุ่ม 09:00 (วันที่ 1 3 5 7 แล้วทุก 7 วัน)
     try { weeklyBackup_(); } catch (e) { console.warn('backup: ' + e); }     // 💾 สำรองชีตทุกวันอาทิตย์
@@ -454,6 +456,73 @@ function weeklyBackup_(force) {
   return copy.getId();
 }
 
+/* ===================== 🧪 ทดสอบกู้ข้อมูลสำรอง (อ่านอย่างเดียว ไม่แก้ชีตจริง) ===================== */
+/** เปิดไฟล์สำรองล่าสุด อ่านทุกแท็บทุกแถว เทียบกับชีตจริง → บอกว่ากู้กลับได้ครบไหม */
+function backupCheck_() {
+  const fid = props.getProperty('BACKUP_FOLDER_ID');
+  if (!fid) return { ok: false, why: 'ยังไม่เคยสำรอง (กด สำรองตอนนี้ ก่อน)' };
+  const id = props.getProperty('SHEET_ID') || SpreadsheetApp.getActiveSpreadsheet().getId();
+  const live = SpreadsheetApp.openById(id), pre = DriveApp.getFileById(id).getName() + ' (สำรอง ';
+  const files = DriveApp.getFolderById(fid).getFiles(), list = [];
+  while (files.hasNext()) { const f = files.next(); if (f.getName().indexOf(pre) === 0 && !f.isTrashed()) list.push(f); }
+  if (!list.length) return { ok: false, why: 'ไม่พบไฟล์สำรองในโฟลเดอร์' };
+  list.sort((a, b) => b.getDateCreated() - a.getDateCreated());
+  const bk = SpreadsheetApp.openById(list[0].getId()), tabs = [];
+  let ok = true;
+  live.getSheets().forEach(sh => {
+    const name = sh.getName(), b = bk.getSheetByName(name), liveRows = Math.max(0, sh.getLastRow() - 1);
+    if (!b) { tabs.push({ name: name, live: liveRows, backup: null, ok: false }); ok = false; return; }
+    const vals = b.getLastRow() > 1 ? b.getRange(1, 1, b.getLastRow(), Math.max(1, b.getLastColumn())).getValues() : [[]];   // อ่านจริงทั้งแท็บ
+    const head = (vals[0] || []).join('|') === sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].join('|');
+    const bkRows = Math.max(0, vals.length - 1), good = liveRows === 0 && bkRows === 0 ? true : head && bkRows > 0;
+    if (!good) ok = false;
+    tabs.push({ name: name, live: liveRows, backup: bkRows, head: head, ok: good });
+  });
+  const res = { ok: ok, file: list[0].getName(), url: list[0].getUrl(), date: Utilities.formatDate(list[0].getDateCreated(), TZ, 'yyyy-MM-dd HH:mm'), copies: list.length, tabs: tabs, at: stamp_() };
+  props.setProperty('BACKUP_CHECK', JSON.stringify({ ok: ok, at: res.at, date: res.date }));
+  return res;
+}
+/** รันใน editor ได้: ดูผลใน Execution log */
+function backupCheck() { const r = backupCheck_(); console.log(JSON.stringify(r, null, 1)); return r; }
+
+/* ===================== 🔔 เตือนโควตา (LINE / Gemini / Drive) ส่ง LINE หาเจ้าของ ===================== */
+/** วันละครั้งในรอบเตือน: LINE ใช้ ≥80% (เดือนละครั้งต่อระดับ 80/95) · Gemini ติดโควตา (429) วันนี้ ≥3 ครั้ง · Drive ≥80% */
+function quotaWatch_() {
+  const now = new Date(), ymd = Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), ym = ymd.slice(0, 7);
+  if (props.getProperty('QUOTA_CHECKED') === ymd + Utilities.formatDate(now, TZ, 'H')) return;
+  props.setProperty('QUOTA_CHECKED', ymd + Utilities.formatDate(now, TZ, 'H'));   // ชั่วโมงละครั้ง
+  const msgs = [];
+  try {
+    const q = quota_();
+    if (q && q.limit) {
+      const pct = q.used / q.limit, lv = pct >= 0.95 ? 95 : pct >= 0.8 ? 80 : 0, key = ym + ':' + lv;
+      if (lv && props.getProperty('QUOTA_WARN_LINE') !== key && !(lv === 80 && props.getProperty('QUOTA_WARN_LINE') === ym + ':95')) {
+        props.setProperty('QUOTA_WARN_LINE', key);
+        msgs.push('📨 โควตา LINE เดือนนี้ใช้ไป ' + Math.round(pct * 100) + '% (' + q.used + '/' + q.limit + ')' + (lv === 95 ? '\nใกล้เต็มแล้ว ถ้าเต็มการ์ดทวงและการ์ดรางวัลจะส่งไม่ได้จนต้นเดือนหน้า' : '\nการทวงและการ์ดในกลุ่มนับตามจำนวนคนในกลุ่ม'));
+      }
+    }
+  } catch (e) {}
+  try {
+    const h = aiHealth_();
+    if (h.d === ymd) {
+      const q429 = Object.keys(h.m || {}).reduce((a, k) => a + ((h.m[k] || {}).q || 0), 0);
+      if (q429 >= 3 && props.getProperty('QUOTA_WARN_AI') !== ymd) {
+        props.setProperty('QUOTA_WARN_AI', ymd);
+        msgs.push('🤖 Gemini ตอบว่าใช้ถี่/โควตาเต็ม ' + q429 + ' ครั้งวันนี้ (สำเร็จ ' + (h.ok || 0) + ' ครั้ง)\nอ่านใบเสร็จอาจช้าหรือไม่ได้ ระบบลองรุ่นสำรองให้เองแล้ว');
+      }
+    }
+  } catch (e) {}
+  try {
+    const used = DriveApp.getStorageUsed(), lim = DriveApp.getStorageLimit();
+    if (lim && used / lim >= 0.8 && props.getProperty('QUOTA_WARN_DRIVE') !== ym) {
+      props.setProperty('QUOTA_WARN_DRIVE', ym);
+      msgs.push('💾 พื้นที่ Google Drive ใช้ไป ' + Math.round(used * 100 / lim) + '% แล้ว (รูปสลิป/ใบเสร็จเก็บที่นี่)');
+    }
+  } catch (e) {}
+  if (msgs.length) push_('🔔 แมวกวักเตือนโควตา\n' + msgs.join('\n\n') + '\n\nดูทั้งหมด: แอป → ⚙ ตั้งค่า → สถานะระบบและโควตา');
+  return msgs;
+}
+
 /* ===================== 🩺 สถานะระบบ (บอกแค่ว่าตั้งค่าแล้วหรือยัง ไม่ส่งค่าลับออกไป) ===================== */
 /** 📊 โควตา/พื้นที่ของหลังบ้าน (ดูในแอป: ตั้งค่า → สถานะระบบและโควตา) */
 function statusQuota_(P) {
@@ -490,7 +559,7 @@ function statusInfo_() {
     ver: BACKEND_VER, now: stamp_(), account: mail,
     line: { token: has('LINE_TOKEN'), owner: has('LINE_USER_ID'), quota: quota },
     ai: (() => { const o = { key: has('GEMINI_API_KEY'), model: P.GEMINI_MODEL || AI_MODELS[0] }; try { o.health = aiHealthInfo_(); } catch (e) {} try { o.samples = aiSamples_().length; } catch (e) {} return o; })(),
-    lastTick: P.LAST_TICK || '', weeklySent: P.WEEKLY_SENT || '', backup: P.BACKUP_SENT || '',
+    lastTick: P.LAST_TICK || '', weeklySent: P.WEEKLY_SENT || '', backup: P.BACKUP_SENT || '', backupCheck: (() => { try { return JSON.parse(P.BACKUP_CHECK || 'null'); } catch (e) { return null; } })(),
     vault: { personal: has('VAULT2_SALT') },
     triggers: triggers, rows: counts, ...statusQuota_(P),
   };

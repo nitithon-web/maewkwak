@@ -201,7 +201,7 @@ function aiHealthModel_(model, code, text) {
   try {
     const h = aiHealth_(), x = h.m[model] = h.m[model] || { ok: 0, fail: 0 };
     if (code === 200) x.ok++;
-    else { x.fail++; h.last = { t: stamp_(), model: model, code: code, msg: aiErrShort_(code, text) }; }
+    else { x.fail++; if (code === 429) x.q = (x.q || 0) + 1; h.last = { t: stamp_(), model: model, code: code, msg: aiErrShort_(code, text) }; }
     aiHealthSave_(h);
   } catch (e) {}
 }
