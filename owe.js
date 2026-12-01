@@ -1117,6 +1117,7 @@ async function frOp(op, body, btn) {
   catch (e) { showStatus(e.message); throw e; }
   finally { if (btn) btn.disabled = false; }
 }
+const frTagT = x => x.app === false ? '⏳ ยังไม่เคยเปิด' : x.oa === false ? '🔕 ไม่ได้รับแจ้งเตือน' : x.app && x.oa ? '✅ ใช้แล้ว' : '';
 const frHead = x => x.dir === 'they' ? `${esc(x.with.name)} ยืมเรา` : `เรายืม ${esc(x.with.name)}`;
 function renderFr() {
   const box = $('#owFr'); if (!box) return;
@@ -1124,6 +1125,7 @@ function renderFr() {
   const fo = frOpen();
   box.innerHTML = `<section class="ow-fr"><div class="ow-fr-h"><b>👥 เพื่อนในแมวกวัก</b><small>${FRD.friends.length} คน · ยอดขึ้นทั้งสองฝั่ง</small></div>
     ${fo.list.map(x => `<div class="ow-fr-r"><div class="grow"><b>${frHead(x)}</b><div class="meta">${esc([x.title, fmtD(x.date), x.due ? 'นัดคืน ' + fmtD(x.due) : '', x.paidS ? 'คืนแล้ว ' + bahtS(x.paidS) : ''].filter(Boolean).join(' · '))}</div>
+      ${x.with.app === false ? `<div class="meta warn">⏳ ${esc(x.with.name)}ยังไม่เคยเปิดเว็บ จะเห็นเมื่อเปิดครั้งแรก</div>` : ''}
       ${x.toldS ? `<div class="meta warn">${x.dir === 'they' ? esc(x.with.name) + ' แจ้งคืน ' + bahtS(x.toldS) + ' เช็กแล้วกดยืนยัน' : 'แจ้งคืนแล้ว ' + bahtS(x.toldS) + ' รอยืนยัน'}</div>` : ''}</div>
       <b class="${x.dir === 'they' ? 'in' : 'out'}">${bahtS(x.leftS)}</b>
       <div class="btns">${x.dir === 'they' && x.toldS ? `<button type="button" class="mini" data-fa="no:${x.id}">ยังไม่ได้รับ</button><button type="button" class="mini pri" data-fa="ok:${x.id}">ยืนยันได้รับ</button>`
@@ -1188,13 +1190,15 @@ function frPeople() {
     <div class="fr-qr"><canvas id="frQrC" aria-label="QR ชวนเป็นเพื่อน"></canvas><p class="hint">ให้เพื่อนสแกนด้วยกล้องหรือ LINE หรือส่งลิงก์ไปในแชท เพื่อนกดแล้วเป็นเพื่อนกันทันที</p></div>
     <div class="dlg-actions"><button type="button" class="ghost" data-renew>ลิงก์ใหม่</button><span class="spacer"></span><button type="button" class="ghost" data-copy>คัดลอก</button><button type="button" class="primary" data-share>ส่งลิงก์</button></div>
     <h3>เพื่อน ${FRD.friends.length} คน</h3>
-    ${FRD.friends.map(f => `<div class="fr-p"><span>${esc(f.name)}</span><button type="button" class="mini" data-del="${esc(f.uid)}">ลบ</button></div>`).join('') || '<p class="hint">ยังไม่มี</p>'}
-    ${FRD.suggest.length ? `<h3>คนที่เคยอยู่กลุ่มเดียวกัน</h3>${FRD.suggest.map(s => `<div class="fr-p"><span>${esc(s.name)} <small>${esc(s.groups.join(' · '))}</small></span><button type="button" class="mini pri" data-add="${esc(s.uid)}">+ เพิ่ม</button></div>`).join('')}` : ''}
+    ${FRD.friends.length ? '<p class="hint">✅ ใช้แล้ว · 🔕 ใช้แล้วแต่ยังไม่ได้แอด OA (ไม่ได้รับแจ้งเตือน) · ⏳ ยังไม่เคยเปิดเว็บ</p>' : ''}
+    ${FRD.friends.map(f => `<div class="fr-p"><span>${esc(f.name)} <small>${frTagT(f)}</small></span><span>${f.app === false ? '<button type="button" class="mini" data-share>ส่งลิงก์</button>' : f.oa === false ? '<button type="button" class="mini" data-oa>ชวนแอด OA</button>' : ''}<button type="button" class="mini" data-del="${esc(f.uid)}">ลบ</button></span></div>`).join('') || '<p class="hint">ยังไม่มี</p>'}
+    ${FRD.suggest.length ? `<h3>คนที่เคยอยู่กลุ่มเดียวกัน</h3>${FRD.suggest.map(s => `<div class="fr-p"><span>${esc(s.name)} <small>${esc([frTagT(s), ...s.groups].filter(Boolean).join(' · '))}</small></span><button type="button" class="mini pri" data-add="${esc(s.uid)}">+ เพิ่ม</button></div>`).join('')}` : ''}
     <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" data-x>ปิด</button></div>`, d => {
     try { const q = qrcode(0, 'M'); q.addData(FRD.url); q.make(); const n = q.getModuleCount(), c = d.querySelector('#frQrC'), cell = 6, pad = 3 * cell; c.width = c.height = n * cell + pad * 2; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#111'; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(pad + k * cell, pad + r * cell, cell, cell); } catch (e) {}
     d.querySelector('[data-x]').onclick = () => d.close();
     d.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(FRD.url); toast('คัดลอกลิงก์ชวนแล้ว'); } catch (e) { prompt('คัดลอกลิงก์', FRD.url); } };
-    d.querySelector('[data-share]').onclick = async () => { const text = 'มาเป็นเพื่อนกันในแมวกวัก จดยืม-คืนกันได้ ยอดขึ้นทั้งสองฝั่ง 🐱\n' + FRD.url; try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; } location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text); };
+    d.querySelectorAll('[data-oa]').forEach(b => b.onclick = async () => { const text = 'แอด LINE แมวกวักไว้นะ จะได้รับแจ้งตอนจดยืม-คืนกัน 🐱\n' + FRD.oaUrl; try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; } location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text); });
+    d.querySelectorAll('[data-share]').forEach(b => b.onclick = async () => { const text = 'มาเป็นเพื่อนกันในแมวกวัก จดยืม-คืนกันได้ ยอดขึ้นทั้งสองฝั่ง 🐱\n' + FRD.url; try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; } location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text); });
     d.querySelector('[data-renew]').onclick = async e => { if (confirm('ขอลิงก์ใหม่? ลิงก์และ QR เดิมจะใช้ไม่ได้')) { await frOp('code', {}, e.target).catch(() => {}); frPeople(); } };
     d.querySelectorAll('[data-add]').forEach(b => b.onclick = async () => { await frOp('add', { uid: b.dataset.add }, b).catch(() => {}); frPeople(); });
     d.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const f = FRD.friends.find(x => x.uid === b.dataset.del); if (confirm('ลบ ' + f.name + ' ออกจากเพื่อน?')) { await frOp('del', { uid: f.uid }, b).catch(() => {}); frPeople(); } });

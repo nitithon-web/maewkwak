@@ -1335,6 +1335,14 @@ async function openFriends(root, code) {
     } catch (e) { toast(e.message); }
   }
 }
+const frTag = x => x.app === false ? '<span class="pill warn">⏳ ยังไม่เคยเปิด</span>' : x.oa === false ? '<span class="pill soft">🔕 ไม่ได้รับแจ้งเตือน</span>' : x.app && x.oa ? '<span class="pill ok">✅ ใช้แล้ว</span>' : '';
+const frNudge = x => x.app === false ? `<button class="btn sm" type="button" data-frinv="${esc(x.uid)}">ส่งลิงก์</button>` : x.oa === false ? `<button class="btn sm" type="button" data-froa="${esc(x.uid)}">ชวนแอด OA</button>` : '';
+async function frShareOa() {
+  const text = 'แอด LINE แมวกวักไว้นะ จะได้รับแจ้งตอนจดยืม-คืนกัน 🐱\n' + FR.oaUrl;
+  try { if (LIFF && liff.isApiAvailable && liff.isApiAvailable('shareTargetPicker')) { await liff.shareTargetPicker([{ type: 'text', text }]); return; } } catch (e) {}
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  copyText(FR.oaUrl, 'คัดลอกลิงก์แอด OA แล้ว');
+}
 const frSt = x => x.status === 'reject' ? 'ไม่ใช่ของเขา' : x.status === 'forgiven' ? 'ไม่ทวงแล้ว' : x.status === 'done' ? 'คืนครบแล้ว' : '';
 function frDebtRow(x, i) {
   const open = x.status === 'open';
@@ -1348,7 +1356,8 @@ function frDebtRow(x, i) {
     const room = x.leftS - x.toldS;
     act = (x.toldS ? `<div class="lbl">แจ้งคืนแล้ว ${baht(x.toldS)} รอ ${esc(x.with.name)} ยืนยัน</div>` : '') + `<div class="row2"><button class="btn sm" type="button" data-fd="more:${i}">อื่นๆ</button>${room > 0 ? `<button class="btn sm ink" type="button" data-fd="pay:${i}">แจ้งว่าคืนแล้ว</button>` : ''}</div>`;
   }
-  return `<div class="item" style="flex-wrap:wrap"><div class="mid"><div class="nm">${head}</div><div class="lbl">${meta}</div></div>
+  const warn = open && x.with.app === false ? `<div class="lbl" style="color:var(--warn)">⏳ ${esc(x.with.name)}ยังไม่เคยเปิดเว็บ จะเห็นรายการนี้เมื่อเปิดครั้งแรก</div>` : '';
+  return `<div class="item" style="flex-wrap:wrap"><div class="mid"><div class="nm">${head}</div><div class="lbl">${meta}</div>${warn}</div>
     ${open ? `<div class="amt">${baht(x.leftS)}</div>` : `<span class="pill ${x.status === 'done' ? 'ok' : 'soft'}">${frSt(x)}</span>`}
     ${act ? `<div style="flex-basis:100%;display:flex;flex-direction:column;gap:6px">${act}</div>` : ''}</div>`;
 }
@@ -1364,7 +1373,8 @@ function drawFriends() {
       ${done.length ? `<details style="padding:4px 16px 10px"><summary class="lbl">จบแล้ว ${done.length} รายการ</summary>${done.map(x => frDebtRow(x, F.debts.indexOf(x))).join('')}</details>` : ''}
     </div>
     <div class="sec list"><div class="sec-h">เพื่อน ${F.friends.length} คน</div>
-      ${F.friends.map(f => `<div class="item"><div class="mid"><div class="nm">${esc(f.name)}</div>${f.since ? `<div class="lbl">เป็นเพื่อนตั้งแต่ ${thDate(f.since)}</div>` : ''}</div><button class="btn sm" type="button" data-frdel="${esc(f.uid)}" aria-label="ลบ ${esc(f.name)} ออกจากเพื่อน">ลบ</button></div>`).join('') || '<div class="empty">ยังไม่มีเพื่อน ส่งลิงก์ชวนด้านล่าง หรือเพิ่มจากคนที่เคยหารด้วย</div>'}
+      ${F.friends.length ? '<div class="lbl" style="padding:2px 16px 6px">✅ ใช้แล้ว · 🔕 ใช้แล้วแต่ยังไม่ได้แอด OA (ไม่ได้รับแจ้งเตือน) · ⏳ ยังไม่เคยเปิดเว็บ</div>' : ''}
+      ${F.friends.map(f => `<div class="item"><div class="mid"><div class="nm">${esc(f.name)} ${frTag(f)}</div>${f.since ? `<div class="lbl">เป็นเพื่อนตั้งแต่ ${thDate(f.since)}</div>` : ''}</div>${frNudge(f)}<button class="btn sm" type="button" data-frdel="${esc(f.uid)}" aria-label="ลบ ${esc(f.name)} ออกจากเพื่อน">ลบ</button></div>`).join('') || '<div class="empty">ยังไม่มีเพื่อน ส่งลิงก์ชวนด้านล่าง หรือเพิ่มจากคนที่เคยหารด้วย</div>'}
     </div>
     <div class="sec" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
       <div class="sec-h" style="padding:0;align-self:flex-start">ชวนเพื่อน</div>
@@ -1373,12 +1383,14 @@ function drawFriends() {
       <div class="row2" style="width:100%"><button class="btn" type="button" id="frCopy">คัดลอกลิงก์</button><button class="btn ink" type="button" id="frShare">ส่งลิงก์ชวน</button></div>
       <button class="lnk" type="button" id="frRenew">ขอลิงก์ใหม่ (ลิงก์เก่าจะใช้ไม่ได้)</button>
     </div>
-    ${F.suggest.length ? `<div class="sec list"><div class="sec-h">คนที่เคยอยู่กลุ่มเดียวกัน</div>${F.suggest.map(s => `<div class="item"><div class="mid"><div class="nm">${esc(s.name)}</div><div class="lbl">${esc(s.groups.join(' · '))}</div></div><button class="btn sm" type="button" data-fradd="${esc(s.uid)}">+ เพิ่ม</button></div>`).join('')}</div>` : ''}`;
+    ${F.suggest.length ? `<div class="sec list"><div class="sec-h">คนที่เคยอยู่กลุ่มเดียวกัน</div>${F.suggest.map(s => `<div class="item"><div class="mid"><div class="nm">${esc(s.name)} ${frTag(s)}</div><div class="lbl">${esc(s.groups.join(' · '))}</div></div><button class="btn sm" type="button" data-fradd="${esc(s.uid)}">+ เพิ่ม</button></div>`).join('')}</div>` : ''}`;
   const c = qrCanvas(F.url, 'แมวกวัก', 'เป็นเพื่อนกับ ' + F.name); c.style.width = '100%'; c.style.height = 'auto'; c.setAttribute('aria-label', 'QR ชวนเป็นเพื่อน'); $('#frQr').appendChild(c);
   $('#frCopy').onclick = () => copyText(F.url, 'คัดลอกลิงก์ชวนแล้ว');
   $('#frShare').onclick = () => frShare();
   $('#frRenew').onclick = async e => { if (!confirm('ขอลิงก์ใหม่? ลิงก์และ QR เดิมที่เคยส่งไปจะใช้ไม่ได้')) return; try { await frCall('code', {}, e.target); draw(); } catch (x) {} };
   $('#app').querySelectorAll('[data-fradd]').forEach(b => b.onclick = async () => { try { await frCall('add', { uid: b.dataset.fradd }, b); draw(); } catch (x) {} });
+  $('#app').querySelectorAll('[data-frinv]').forEach(b => b.onclick = () => frShare());
+  $('#app').querySelectorAll('[data-froa]').forEach(b => b.onclick = () => frShareOa());
   $('#app').querySelectorAll('[data-frdel]').forEach(b => b.onclick = async () => { const f = F.friends.find(x => x.uid === b.dataset.frdel); if (!confirm('ลบ ' + f.name + ' ออกจากเพื่อน?')) return; try { await frCall('del', { uid: f.uid }, b); draw(); } catch (x) {} });
   $('#app').querySelectorAll('[data-fd]').forEach(b => b.onclick = () => frAct(b.dataset.fd.split(':')[0], F.debts[+b.dataset.fd.split(':')[1]], b));
   foot(F.friends.length ? '<button class="btn ink" type="button" id="fdNew">+ จดยืม / ให้ยืม กับเพื่อน</button>' : '<button class="btn ink" type="button" id="fdInv">ส่งลิงก์ชวนเพื่อน</button>');
@@ -1428,10 +1440,12 @@ function frNew() {
     <label class="field"><span class="lbl">ยอด (บาท)</span><input id="fnA" class="num" type="text" inputmode="decimal" placeholder="0"></label>
     <label class="field"><span class="lbl">เรื่อง (ไม่ใส่ก็ได้)</span><input id="fnT" type="text" maxlength="60" placeholder="เช่น ค่าตั๋วคอนเสิร์ต"></label>
     <label class="field"><span class="lbl">นัดคืน (ไม่ใส่ก็ได้)</span><input id="fnD" type="date" min="${todayTH()}"></label>
-    <div class="lbl">เพื่อนจะได้รับแจ้งใน LINE และเห็นยอดในเว็บของเขา ถ้าจดผิด เพื่อนกด "ไม่ใช่ของฉัน" ได้</div>
+    <div class="lbl" id="fnTip">เพื่อนจะได้รับแจ้งใน LINE และเห็นยอดในเว็บของเขา ถ้าจดผิด เพื่อนกด "ไม่ใช่ของฉัน" ได้</div>
     <div class="row2"><button class="btn" type="button" id="fnX">ยกเลิก</button><button class="btn ink" type="button" id="fnOk">บันทึก</button></div>`, d => {
     d.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { st.dir = b.dataset.dir; d.querySelectorAll('[data-dir]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     $('#fnX').onclick = () => d.close();
+    const tip = () => { const f = FR.friends.find(x => x.uid === $('#fnW').value); $('#fnTip').textContent = !f ? 'เพื่อนจะได้รับแจ้งใน LINE และเห็นยอดในเว็บของเขา' : f.app === false ? '⏳ ' + f.name + 'ยังไม่เคยเปิดเว็บ บันทึกได้ แต่เขาจะเห็นเมื่อเปิดครั้งแรก (ส่งลิงก์ชวนให้ด้วย)' : f.oa === false ? '🔕 ' + f.name + 'ยังไม่ได้แอด OA จะไม่ได้รับแจ้ง แต่เห็นยอดในเว็บ' : f.name + 'จะได้รับแจ้งใน LINE และเห็นยอดในเว็บ ถ้าจดผิด เขากด "ไม่ใช่ของฉัน" ได้'; };
+    $('#fnW').onchange = tip; tip();
     $('#fnOk').onclick = async e => {
       const w = $('#fnW').value, a = toS($('#fnA').value);
       if (!w) { toast('เลือกเพื่อนก่อน'); return; }
