@@ -939,6 +939,7 @@ function hkGroup_(tok, uid) {
 function hkApi_(body) {
   const me = hkAuth_(body.idt);
   const a = String(body.action);
+  adminSeen_(me.uid);   // 🛡 วันล่าสุดที่เปิดเว็บ (หน้าผู้ดูแล)
   if (a === 'hk_read') return hkRead_(me, body);   // AI ช้า: นอกล็อก
   if (a === 'hk_fx') return hkFxRate_(body.code);    // 💱 ดึงเรตวันนี้ (กดเอง) นอกล็อก
   const grp = body.g ? hkGroup_(body.g, me.uid) : null;
@@ -1793,12 +1794,14 @@ function hkQrImg_(me, b) {
   return { data: Utilities.base64Encode(DriveApp.getFileById(f).getBlob().getBytes()) };
 }
 
-/** 📷 อ่านใบเสร็จด้วย AI (ไม่เก็บรูป) · จำกัดคนละ 30 รูป/วัน */
+/** 📷 อ่านใบเสร็จด้วย AI (ไม่เก็บรูป) · จำกัดคนละ HK_AI_DAY รูป/วัน (ค่าเริ่ม 30) */
 function hkRead_(me, p) {
   const cache = CacheService.getScriptCache(), ck = 'hkr:' + me.uid.slice(-16) + todayStr_();
-  const n = Number(cache.get(ck) || 0);
-  if (n >= 30) throw new Error('วันนี้อ่านใบเสร็จครบ 30 รูปแล้ว ใส่ยอดเองได้เลย');
+  const n = Number(cache.get(ck) || 0), lim = me.uid === props.getProperty('LINE_USER_ID') ? 999 : adminAiDay_();   // 🛡 ตั้งได้ในหน้าผู้ดูแล · เจ้าของไม่จำกัด
+  if (!lim) throw new Error('ตอนนี้ปิดอ่านใบเสร็จด้วย AI ไว้ ใส่ยอดเองได้เลย');
+  if (n >= lim) throw new Error('วันนี้อ่านใบเสร็จครบ ' + lim + ' รูปแล้ว ใส่ยอดเองได้เลย');
   cache.put(ck, String(n + 1), 86400);
+  adminAiCount_(me.uid);
   const bytes = Utilities.base64Decode(String(p.data || ''));
   if (bytes.length > 4 * 1024 * 1024) throw new Error('รูปใหญ่เกินไป');
   let rcpt = '';

@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 24;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 25;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 // ปฏิทินที่ดึงผ่านสะพาน (Bridge.gs ในบัญชีอื่น) ตั้งค่าใน Script properties: BRIDGE_URL, BRIDGE_KEY
 const BRIDGE_LABEL = 'พี่วุฒิ';
@@ -102,13 +102,13 @@ function doPost(e) {
       case 'ai_bench':   return json_({ ok: true, ...aiBench_(body.id, body.model, body.think) });
       case 'ai_status':  return json_({ ok: true, ai: !!props.getProperty('GEMINI_API_KEY'), model: props.getProperty('GEMINI_MODEL') || AI_MODELS[0] });
       case 'ai_compare': return json_({ ok: true, ai: !!props.getProperty('GEMINI_API_KEY'), results: aiCompare_(body.ids, body.data, body.mime) });
-      case 'ai_reread':  return json_({ ok: true, ...aiReread_(body) });
-      case 'ai_read':    return json_({ ok: true, ...aiReadUpload_(body) });
+      case 'ai_reread':  adminAiCount_(props.getProperty('LINE_USER_ID') || 'owner'); return json_({ ok: true, ...aiReread_(body) });
+      case 'ai_read':    adminAiCount_(props.getProperty('LINE_USER_ID') || 'owner'); return json_({ ok: true, ...aiReadUpload_(body) });
       case 'ai_flag':    return json_({ ok: true, ...aiFlag_(body) });       // 🧪 ปุ่ม AI อ่านผิด → เก็บเข้าชุดตัวอย่าง
       case 'ai_regress': return json_({ ok: true, ...aiRegress_(body) });    // 🧪 อ่านชุดตัวอย่างซ้ำทั้งหมด
       case 'ai_health':  return json_({ ok: true, ...aiHealthInfo_() });
       case 'ai_voice':   return json_({ ok: true, ...aiVoice_(body) });   // 🎙 ปุ่มไมค์ในแอป
-      case 'money_snap': body.__pre = preRead_(body, () => moneyFolder_(), moneyCatList_(body.type === 'in' ? 'in' : 'out')); break;
+      case 'money_snap': adminAiCount_(props.getProperty('LINE_USER_ID') || 'owner'); body.__pre = preRead_(body, () => moneyFolder_(), moneyCatList_(body.type === 'in' ? 'in' : 'out')); break;
     }
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
@@ -124,7 +124,9 @@ function doPost(e) {
       case 'vault_save_many': return json_({ ok: true, saved: vaultSaveMany_(body.items, body.space) });
       case 'vault_delete': vaultDelete_(body.id, body.space); return json_({ ok: true });
       case 'vault_reset':  return json_({ ok: true, removed: vaultReset_(body.space) });
-      case 'money_list':   return json_({ ok: true, items: moneyAll_() });
+      case 'money_list':   adminSeen_(props.getProperty('LINE_USER_ID') || 'owner'); return json_({ ok: true, items: moneyAll_() });
+      case 'money_admin':  return json_(Object.assign({ ok: true }, adminInfo_()));   // 🛡 หน้าผู้ดูแล (Admin.gs)
+      case 'money_admin_set': return json_(Object.assign({ ok: true }, adminSet_(body)));
       case 'money_fr':     return json_(Object.assign({ ok: true }, frRoute_(String(body.op || ''), frOwner_(), body)));   // 👥 เพื่อนในแมวกวัก (Friend.gs)
       case 'money_richmenu': return json_(Object.assign({ ok: true }, richMenuSetup_()));   // 📱 ตั้งเมนูด้านล่างแชท OA
       case 'money_flink':  return json_(Object.assign({ ok: true }, frLinkOwe_(body)));   // 🔗 ลิงก์ค้างกันเดิมกับเพื่อน
