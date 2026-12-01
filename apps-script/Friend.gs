@@ -7,6 +7,7 @@
 const LNK_SHEET = 'Link';
 const LNK_HEADERS = ['id', 'kind', 'a', 'b', 'data', 'updated'];
 const FR_MAX = 300;
+const FR_OA_URL = 'https://line.me/R/ti/p/@912spdex';   // ลิงก์แอด OA แมวกวัก (ไม่ใช่ความลับ)
 
 function lnkSheet_() { return grpTab_(LNK_SHEET, LNK_HEADERS); }
 function lnkRows_() {
@@ -51,6 +52,34 @@ function frCode_(uid, rows, renew) {
   if (x) { x.d.code = code; lnkSave_(x, rows); }
   else rows.push(lnkSave_({ kind: 'code', a: uid, b: '', d: { code: code, at: stamp_() } }, rows));
   return code;
+}
+
+/* ---------- 🔔 แอด OA แล้วหรือยัง (ได้รับแจ้งเตือนไหม) ----------
+ * รู้จาก: แอด/บล็อก (webhook follow/unfollow) · ทักแชท · ถามโปรไฟล์จาก LINE (ไม่เสียโควตา: 200 = เป็นเพื่อน OA, 404 = ยังไม่แอด/บล็อก)
+ * เก็บในแคช 6 ชม. ไม่เก็บลงชีต */
+function frOaSet_(uid, on) { if (uid) CacheService.getScriptCache().put('oa:' + uid, on ? '1' : '0', 21600); }
+function frOa_(uids) {
+  const cache = CacheService.getScriptCache(), list = [...new Set(uids.filter(Boolean))], out = {};
+  const hit = list.length ? cache.getAll(list.map(u => 'oa:' + u)) : {};
+  const need = [];
+  list.forEach(u => { const v = hit['oa:' + u]; if (v != null) out[u] = v === '1'; else need.push(u); });
+  const token = props.getProperty('LINE_TOKEN');
+  if (need.length && token && token.indexOf('ใส่') !== 0) {
+    try {
+      const ask = need.slice(0, 30);
+      const res = UrlFetchApp.fetchAll(ask.map(u => ({ url: 'https://api.line.me/v2/bot/profile/' + u, headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true })));
+      const put = {};
+      res.forEach((r, i) => { const c = r.getResponseCode(); if (c === 200 || c === 404) { out[ask[i]] = c === 200; put['oa:' + ask[i]] = c === 200 ? '1' : '0'; } });
+      if (Object.keys(put).length) cache.putAll(put, 21600);
+    } catch (e) { console.warn('frOa: ' + e); }
+  }
+  return out;
+}
+/** ป้ายของเพื่อน: app = เคยเปิดเว็บ (มีแถวใน HkUsers) หรือเป็นเจ้าของ · oa = แอด OA แล้ว (true/false/null = ยังไม่รู้) */
+function frTag_(x, users, oa) {
+  x.app = !!users[x.uid] || x.uid === props.getProperty('LINE_USER_ID');
+  x.oa = x.uid in oa ? oa[x.uid] : null;
+  return x;
 }
 
 /* ---------- เพื่อน ---------- */
@@ -217,7 +246,12 @@ function frHome_(me, extra) {
   const rows = lnkRows_(), users = hkUsers_();
   const code = frCode_(me.uid, rows, false);
   const debts = fdList_(me.uid, rows, users);
-  return Object.assign({ fr: { code: code, url: frUrl_('f=' + code), name: frName_(me.uid, users), friends: frList_(me.uid, rows, users), suggest: frSuggest_(me.uid, rows, users), debts: debts } }, extra || {});
+  const friends = frList_(me.uid, rows, users), suggest = frSuggest_(me.uid, rows, users);
+  const oa = frOa_(friends.map(x => x.uid).concat(suggest.slice(0, 10).map(x => x.uid)));
+  friends.forEach(x => frTag_(x, users, oa)); suggest.forEach(x => frTag_(x, users, oa));
+  const tag = {}; friends.forEach(x => { tag[x.uid] = x; });
+  debts.forEach(d => { const t = tag[d.with.uid]; d.with.app = t ? t.app : !!users[d.with.uid]; d.with.oa = t ? t.oa : null; });
+  return Object.assign({ fr: { code: code, url: frUrl_('f=' + code), oaUrl: FR_OA_URL, name: frName_(me.uid, users), friends: friends, suggest: suggest, debts: debts } }, extra || {});
 }
 /** สรุปสั้นในหน้าแรกของเว็บ */
 function frBrief_(uid) {
@@ -261,4 +295,10 @@ function frLinkOwe_(body) {
   fdNew_(me, { with: body.with, dir: d.dir === 'me' ? 'me' : 'they', amtS: S(d.amount), title: d.title || '', date: d.date || '', due: d.due || '', paid: paid, from: 'app', notify: body.notify !== false });
   oweDelete_([d.id]);
   return frHome_(me, { msg: 'ลิงก์กับเพื่อนแล้ว', docs: oweAll_() });
+}
+
+/** แชทส่วนตัวจากคนที่ไม่ใช่เจ้าของ (แอด OA / ทักมา) → ตอบต้อนรับ + ปุ่มเปิดเว็บ (reply ไม่เสียโควตา) */
+function frWelcome_(token) {
+  line_('reply', { replyToken: token, messages: [{ type: 'text', text: '🐱 สวัสดีจากแมวกวัก\nช่วยหารบิลในกลุ่ม LINE และจดยืม-คืนกับเพื่อน ยอดขึ้นทั้งสองฝั่ง\n\nกดปุ่มด้านล่างเพื่อเปิดเว็บแมวกวัก ถ้าเพื่อนจดยืมกับคุณหรือแจ้งคืนเงิน ข้อความจะส่งมาที่แชทนี้',
+    quickReply: { items: [{ type: 'action', action: { type: 'uri', label: 'เปิดแมวกวัก', uri: frUrl_('fr=1') } }] } }] });
 }

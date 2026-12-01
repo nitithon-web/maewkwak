@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 22;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 23;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 // ปฏิทินที่ดึงผ่านสะพาน (Bridge.gs ในบัญชีอื่น) ตั้งค่าใน Script properties: BRIDGE_URL, BRIDGE_KEY
 const BRIDGE_LABEL = 'พี่วุฒิ';
@@ -165,6 +165,13 @@ function handleLine_(events) {
       LINE_SENDER = null;   // แชทส่วนตัวในชุดเดียวกันใช้ชื่อบัญชีตามเดิม
       return;
     }
+    // 🔔 แอด/บล็อก OA → จำไว้ว่าได้รับแจ้งเตือนไหม (Friend.gs)
+    if ((ev.type === 'follow' || ev.type === 'unfollow') && ev.source && ev.source.userId) {
+      try { frOaSet_(ev.source.userId, ev.type === 'follow'); } catch (e) {}
+      const ow = props.getProperty('LINE_USER_ID');
+      if (ev.type === 'follow' && ow && ev.source.userId !== ow && ev.replyToken) { try { frWelcome_(ev.replyToken); } catch (e) {} }
+      return;
+    }
     if (ev.type !== 'postback' && (ev.type !== 'message' || !ev.message)) return;
     const uid = ev.source && ev.source.userId;
     if (!uid) return;
@@ -177,8 +184,9 @@ function handleLine_(events) {
       reply_(ev.replyToken, ['🔗 เชื่อมบัญชีเรียบร้อย\n\n' + MONEY_HELP, magicMsg_()]);
       return;
     }
-    if (uid !== owner) {
-      reply_(ev.replyToken, 'บัญชีนี้ไม่มีสิทธิ์ใช้งาน');
+    if (uid !== owner) {   // เพื่อนที่แอด OA ทักมา = ตอบต้อนรับ + ปุ่มเปิดเว็บ (แชทนี้จดเงินได้เฉพาะเจ้าของ)
+      try { frOaSet_(uid, true); } catch (e) {}
+      if (ev.type === 'message') frWelcome_(ev.replyToken);
       return;
     }
 
