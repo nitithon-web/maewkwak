@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=133">
+  <link rel="stylesheet" href="style.css?v=134">
 </head>
 <body class="money">
   <header class="top">
@@ -93,6 +93,7 @@
       <button type="button" class="ow-new" data-k="me">🙏 ยืมเขา</button>
     </div>
     <div id="owList"></div>
+    <div id="owFr"></div>
     <details id="owClosed" class="ow-closed"><summary></summary><div id="owClosedList"></div></details>
     <a id="owSplitHint" class="ow-link" href="split.html" hidden>🍜 ยอดค้างจากการหารบิล ดูและติ๊กโอนได้ที่เมนู <b>หาร</b> ›</a>
   </section>
@@ -180,6 +181,7 @@
   <datalist id="owPeople"></datalist>
 
   <!-- รายละเอียดคน -->
+  <dialog id="frDlg"><form method="dialog" id="frForm" autocomplete="off"></form></dialog>
   <dialog id="pDlg">
     <form id="pForm" method="dialog" autocomplete="off">
       <div class="p-head"><span class="av" id="pAv"></span><div><h2 tabindex="-1" autofocus id="pName"></h2><p id="pBal" class="hint"></p></div></div>
@@ -224,10 +226,10 @@
     <a href="vault.html"><span aria-hidden="true">🔐</span>รหัส</a>
   </nav>
 
-  <script src="hub.js?v=133"></script>
-  <script src="mcore.js?v=133"></script>
-  <script src="money.js?v=133"></script>
-  <script src="qrcode.js?v=133"></script>
-  <script src="owe.js?v=133"></script>
+  <script src="hub.js?v=134"></script>
+  <script src="mcore.js?v=134"></script>
+  <script src="money.js?v=134"></script>
+  <script src="qrcode.js?v=134"></script>
+  <script src="owe.js?v=134"></script>
 </body>
 </html>

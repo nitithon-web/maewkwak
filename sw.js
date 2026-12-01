@@ -1,15 +1,15 @@
-/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v133)
+/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v134)
  * เปิดจากเครื่องทันที (ไม่รอเน็ต) · ติดตั้งเวอร์ชันใหม่เบื้องหลัง: ดึงทุกไฟล์สด แล้วเช็กลายนิ้วมือ (SHA-1) ต้องตรงชุดทุกไฟล์ ไม่ตรง = ไม่ติดตั้ง (กันไฟล์เก่า/ใหม่ปนกัน)
  * ติดตั้งเสร็จแล้วรอ (หน้าแอปขึ้นแถบ "มีเวอร์ชันใหม่" → แตะ = ข้อความ skip) · hk.html/hk.js (แอปเล็กใน LINE) ใช้เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง
  * ไฟล์นี้สร้างด้วย build_sw.py (อย่าแก้ HASH เอง) */
-const VER = '133';
+const VER = '134';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
- "money.html": "dc0a85cec6a3",
- "split.html": "8a685f2c4637",
- "vault.html": "164976e30f22",
- "hk.html": "46698bafa856",
- "hk.js": "a88b931178f2",
+ "money.html": "a835e560848e",
+ "split.html": "0f378e56e693",
+ "vault.html": "e2657b8fdc87",
+ "hk.html": "93c1201dcd1b",
+ "hk.js": "a027e8a8e48b",
  "jod.png": "8817909bb7c3",
  "jod-flex.png": "21d739f0518e",
  "jod-cheer.png": "a9a52b51e276",
@@ -18,11 +18,11 @@ const HASH = {
  "jod-sleep.png": "6cb819194221",
  "jod-gold.png": "13a1c42b94fe",
  "manifest.json": "9bd7b3b4ea31",
- "style.css": "6e3d833fbb9f",
+ "style.css": "ec0a152695d0",
  "hub.js": "0cf86df889c1",
  "mcore.js": "99b3a7ccfff2",
  "money.js": "f95e58049df9",
- "owe.js": "dbd85b661984",
+ "owe.js": "426cf50805d0",
  "scat.js": "af401954b3f5",
  "qrcode.js": "e84be42f244b",
  "vault.js": "1edc55fd2372",

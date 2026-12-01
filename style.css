@@ -2485,3 +2485,20 @@ body.jod .toast { z-index: 70; }
   body.money > #todo { grid-column: 1; grid-row: 4; align-self: start; }
   body.money > #vSave { grid-column: 2; grid-row: 4 / span 3; }
 }
+
+/* 👥 เพื่อนในแมวกวัก (owe.js renderFr) */
+.ow-fr { margin-top: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 10px; }
+.ow-fr-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ow-fr-h small, .ow-fr .meta { color: var(--muted, #6b7280); font-size: calc(12.5px * var(--fs, 1)); }
+.ow-fr .meta.warn { color: #b45309; }
+.ow-fr-r { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding-top: 10px; border-top: 1px solid var(--line); }
+.ow-fr-r .btns { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; }
+.ow-fr-b { display: flex; gap: 6px; flex-wrap: wrap; }
+.mini.pri { background: var(--ink, #111); color: var(--on-ink, #fff); border-color: var(--ink, #111); }
+#frDlg h3 { margin: 12px 0 4px; font-size: calc(14px * var(--fs, 1)); }
+.fr-qr { display: grid; justify-items: center; gap: 6px; }
+.fr-qr canvas { width: min(200px, 60vw); height: auto; border-radius: 12px; }
+.fr-p { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.fr-p small { color: var(--muted, #6b7280); }
+.fr-chk { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; }
+.fr-chk input { width: auto !important; }

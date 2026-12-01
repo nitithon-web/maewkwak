@@ -91,7 +91,9 @@ async function boot() {
       loadHome().then(() => { refreshing(false); if (view && view.name === 'home' && !$('#dlg').open && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) drawHome(); })
         .catch(e => { refreshing(false); toast('อัปเดตไม่สำเร็จ: ' + e.message); });
     } else await loadHome();
-    if (Q.get('b')) await openBill(Q.get('b'), true);
+    if (Q.get('f')) await openFriends(true, Q.get('f'));
+    else if (Q.get('fr')) await openFriends(true);
+    else if (Q.get('b')) await openBill(Q.get('b'), true);
     else if (Q.get('p')) await openPool(Q.get('p'), true);
     else if (Q.get('v') === 'new' && home.group) openCreate(null, true);
     else show('home', true);
@@ -121,7 +123,7 @@ function draw() {
   $('#back').classList.toggle('hide', !stack.length);
   $('#foot').classList.add('hide');
   scrollTo(0, 0);
-  ({ gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool }[view.name] || drawHome)();
+  ({ friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool }[view.name] || drawHome)();
 }
 function foot(html) { $('#footIn').innerHTML = html; $('#foot').classList.remove('hide'); }
 
@@ -142,6 +144,7 @@ function drawHome() {
       <div class="dark"><div class="lbl">รอรับคืน</div><div class="big">${baht(get)}</div><div class="lbl">${home.get.filter(x => x.leftS).length} บิล · ฉันจ่ายก่อน</div></div>
     </div>
     ${home.badge && home.badge.n ? `<div class="sec" style="padding:12px 14px;display:flex;gap:12px;align-items:center"><img src="${home.badge.first ? 'jod-gold.png?v=1' : 'jod.png?v=2'}" alt="" width="52" height="52"><div class="mid"><div class="nm" style="font-weight:600">🏅 เหรียญของฉันในกลุ่มนี้ ${home.badge.s ? esc(home.badge.s) : ''}</div><div class="lbl">ที่ 1 × ${home.badge.first} · จ่ายเฉลี่ย ${fmtDur(home.badge.avg)} · จ่ายไวติดกัน ${home.badge.streak} บิล</div><div class="lbl" style="font-size:11.5px">${esc(home.badgeHelp || '')}</div></div></div>` : ''}
+    ${frEntry()}
     ${netBlock()}
     ${(home.unclaimed || []).length ? `<div class="sec list"><div class="sec-h">✋ ชื่อในบิลที่ยังไม่มีเจ้าของ</div><div class="lbl" style="padding:2px 16px 8px">คนจ่ายก่อนพิมพ์ชื่อไว้ ถ้าเป็นคุณ กด "นี่คือฉัน" ยอดจะย้ายมาเป็นของคุณ</div>${home.unclaimed.map((x, i) => `<div class="item"><div class="mid"><div class="nm">${esc(x.name)} · ${baht(x.amtS)}</div><div class="lbl">${esc(x.title)} · ${esc(x.payer)}จ่ายก่อน${x.date ? ' · ' + thDate(x.date) : ''}</div></div><button type="button" class="btn sm" data-claim="${i}">นี่คือฉัน</button></div>`).join('')}</div>` : ''}
     <div class="sec list"><div class="sec-h">ต้องจ่าย</div>${oweRows || '<div class="empty">ไม่มียอดที่ต้องจ่าย</div>'}</div>
@@ -164,6 +167,7 @@ function drawHome() {
   $('#app').querySelectorAll('[data-net]').forEach(b => b.onclick = () => show({ name: 'net', x: (home.net || []).find(x => x.uid === b.dataset.net) }));
   const np = $('#newPool'); if (np) np.onclick = () => { ps = { name: '', each: '', my: '', equal: true, people: ((home.group && home.group.members) || []).map(m => ({ uid: m.uid, name: m.name, on: false, inS: '' })) }; show({ name: 'poolNew' }); };
   const sp = $('#setPay'); if (sp) sp.onclick = () => openMe();
+  const fe = $('#frGo'); if (fe) fe.onclick = () => openFriends();
   foot(home.group ? '<button class="btn ink" type="button" id="newBill">สร้างบิลใหม่ (ฉันจ่ายก่อน)</button>' : '<div class="lbl" style="text-align:center">สร้างบิลได้จากในกลุ่ม: พิมพ์ หาร แล้วกดสร้างบิลใหม่</div>');
   const nb = $('#newBill'); if (nb) nb.onclick = () => openCreate();
 }
@@ -1291,6 +1295,148 @@ function openMe() {
       if (!Object.keys(p).length) return d.close();
       try { const res = await call('hk_me_set', p); home.me = res.me; d.close(); toast(res.me.claimed || 'บันทึกแล้ว'); await loadHome(); draw(); }
       catch (e) { toast(e.message); }
+    };
+  });
+}
+
+/* ===================== 👥 เพื่อนในแมวกวัก + 🔗 ค้างกันที่ลิงก์ถึงกัน ===================== */
+let FR = null;
+function frEntry() {
+  const f = home.fr || { n: 0, getS: 0, oweS: 0, wait: 0 };
+  const sub = f.n ? [f.getS ? 'เพื่อนค้างฉัน ' + baht(f.getS) : '', f.oweS ? 'ฉันค้าง ' + baht(f.oweS) : '', f.wait ? 'รอยืนยัน ' + f.wait + ' รายการ' : ''].filter(Boolean).join(' · ') || 'เพื่อน ' + f.n + ' คน · ไม่มียอดค้าง'
+    : 'ชวนเพื่อนมาจดยืม-คืนกัน ยอดขึ้นทั้งสองฝั่ง';
+  return `<button class="row-btn item" type="button" id="frGo" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit"><span style="font-size:22px" aria-hidden="true">👥</span><div class="mid"><div class="nm">เพื่อนในแมวกวัก ${f.wait ? '<span class="pill warn">' + f.wait + '</span>' : ''}</div><div class="lbl">${esc(sub)}</div></div><span class="lnk">เปิด</span></button>`;
+}
+async function frCall(op, body, btn) {
+  busy(btn, true);
+  try {
+    const r = await call('hk_fr', Object.assign({ op }, body || {}));
+    FR = r.fr;
+    if (home && FR) { const o = FR.debts.filter(x => x.status === 'open'); home.fr = { n: FR.friends.length, getS: o.filter(x => x.dir === 'they').reduce((s, x) => s + x.leftS, 0), oweS: o.filter(x => x.dir === 'me').reduce((s, x) => s + x.leftS, 0), wait: o.filter(x => x.dir === 'they' && x.toldS).length }; }
+    if (r.msg) toast(r.msg);
+    return r;
+  } catch (e) { toast(e.message); throw e; }
+  finally { busy(btn, false); }
+}
+async function openFriends(root, code) {
+  if (!FR) { $('#app').innerHTML = loader('a'); await frCall('friends'); show({ name: 'friends' }, root); }
+  else { show({ name: 'friends' }, root); frCall('friends').then(() => { if (view && view.name === 'friends' && !$('#dlg').open) draw(); }).catch(() => {}); }
+  if (code) {
+    try {
+      const p = (await call('hk_fr', { op: 'peek', code })).peek;
+      if (p.self) toast('นี่คือลิงก์ชวนของคุณเอง ส่งให้เพื่อนกดนะ');
+      else if (p.already) toast('เป็นเพื่อนกับ ' + p.name + ' อยู่แล้ว');
+      else dlg(`<h1 style="font-size:18px">เพิ่ม ${esc(p.name)} เป็นเพื่อน?</h1>
+        <div class="lbl">เป็นเพื่อนกันแล้ว จดยืม-คืนกันได้ ยอดจะขึ้นทั้งในเว็บของคุณและของ ${esc(p.name)} กดแจ้งคืนหรือยืนยันได้ทั้งสองฝั่ง</div>
+        <div class="row2"><button class="btn" type="button" id="fpX">ไม่ใช่ตอนนี้</button><button class="btn ink" type="button" id="fpOk">เป็นเพื่อนกัน</button></div>`, d => {
+        $('#fpX').onclick = () => d.close();
+        $('#fpOk').onclick = async e => { try { await frCall('add', { code }, e.target); d.close(); draw(); } catch (x) {} };
+      });
+    } catch (e) { toast(e.message); }
+  }
+}
+const frSt = x => x.status === 'reject' ? 'ไม่ใช่ของเขา' : x.status === 'forgiven' ? 'ไม่ทวงแล้ว' : x.status === 'done' ? 'คืนครบแล้ว' : '';
+function frDebtRow(x, i) {
+  const open = x.status === 'open';
+  const head = x.dir === 'they' ? `${esc(x.with.name)} ยืมฉัน` : `ฉันยืม ${esc(x.with.name)}`;
+  const meta = [x.title, thDate(x.date), x.due && open ? 'นัดคืน ' + thDate(x.due) : '', x.paidS && open ? 'คืนแล้ว ' + baht(x.paidS) + ' จาก ' + baht(x.amtS) : ''].filter(Boolean).map(esc).join(' · ');
+  let act = '';
+  if (open && x.dir === 'they') {
+    act = x.toldS ? `<div class="lbl" style="color:var(--warn)">${esc(x.with.name)} แจ้งคืน ${baht(x.toldS)} เช็กแล้วกดยืนยัน</div><div class="row2"><button class="btn sm" type="button" data-fd="no:${i}">ยังไม่ได้รับ</button><button class="btn sm ink" type="button" data-fd="ok:${i}">ยืนยันได้รับ</button></div>`
+      : `<div class="row2"><button class="btn sm" type="button" data-fd="more:${i}">อื่นๆ</button><button class="btn sm" type="button" data-fd="got:${i}">ได้รับเงินแล้ว</button></div>`;
+  } else if (open) {
+    const room = x.leftS - x.toldS;
+    act = (x.toldS ? `<div class="lbl">แจ้งคืนแล้ว ${baht(x.toldS)} รอ ${esc(x.with.name)} ยืนยัน</div>` : '') + `<div class="row2"><button class="btn sm" type="button" data-fd="more:${i}">อื่นๆ</button>${room > 0 ? `<button class="btn sm ink" type="button" data-fd="pay:${i}">แจ้งว่าคืนแล้ว</button>` : ''}</div>`;
+  }
+  return `<div class="item" style="flex-wrap:wrap"><div class="mid"><div class="nm">${head}</div><div class="lbl">${meta}</div></div>
+    ${open ? `<div class="amt">${baht(x.leftS)}</div>` : `<span class="pill ${x.status === 'done' ? 'ok' : 'soft'}">${frSt(x)}</span>`}
+    ${act ? `<div style="flex-basis:100%;display:flex;flex-direction:column;gap:6px">${act}</div>` : ''}</div>`;
+}
+function drawFriends() {
+  $('#ttl').textContent = 'เพื่อนในแมวกวัก';
+  const F = FR, open = F.debts.filter(x => x.status === 'open'), done = F.debts.filter(x => x.status !== 'open');
+  const get = open.filter(x => x.dir === 'they').reduce((s, x) => s + x.leftS, 0), owe = open.filter(x => x.dir === 'me').reduce((s, x) => s + x.leftS, 0);
+  $('#app').innerHTML = `
+    <h1>เพื่อนในแมวกวัก</h1>
+    <div class="hero"><div class="sec"><div class="lbl">เพื่อนค้างฉัน</div><div class="big">${baht(get)}</div></div><div class="dark"><div class="lbl">ฉันค้างเพื่อน</div><div class="big">${baht(owe)}</div></div></div>
+    <div class="sec list"><div class="sec-h">ยืม-คืนกับเพื่อน</div>
+      ${open.map(x => frDebtRow(x, F.debts.indexOf(x))).join('') || `<div class="empty">${F.friends.length ? 'ไม่มียอดค้างกับเพื่อน' : 'เพิ่มเพื่อนก่อน แล้วจดยืม-คืนกันได้'}</div>`}
+      ${done.length ? `<details style="padding:4px 16px 10px"><summary class="lbl">จบแล้ว ${done.length} รายการ</summary>${done.map(x => frDebtRow(x, F.debts.indexOf(x))).join('')}</details>` : ''}
+    </div>
+    <div class="sec list"><div class="sec-h">เพื่อน ${F.friends.length} คน</div>
+      ${F.friends.map(f => `<div class="item"><div class="mid"><div class="nm">${esc(f.name)}</div>${f.since ? `<div class="lbl">เป็นเพื่อนตั้งแต่ ${thDate(f.since)}</div>` : ''}</div><button class="btn sm" type="button" data-frdel="${esc(f.uid)}" aria-label="ลบ ${esc(f.name)} ออกจากเพื่อน">ลบ</button></div>`).join('') || '<div class="empty">ยังไม่มีเพื่อน ส่งลิงก์ชวนด้านล่าง หรือเพิ่มจากคนที่เคยหารด้วย</div>'}
+    </div>
+    <div class="sec" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+      <div class="sec-h" style="padding:0;align-self:flex-start">ชวนเพื่อน</div>
+      <div id="frQr" style="width:180px"></div>
+      <div class="lbl" style="text-align:center">ให้เพื่อนสแกน หรือส่งลิงก์ไปในแชท เพื่อนกดแล้วเป็นเพื่อนกันทันที</div>
+      <div class="row2" style="width:100%"><button class="btn" type="button" id="frCopy">คัดลอกลิงก์</button><button class="btn ink" type="button" id="frShare">ส่งลิงก์ชวน</button></div>
+      <button class="lnk" type="button" id="frRenew">ขอลิงก์ใหม่ (ลิงก์เก่าจะใช้ไม่ได้)</button>
+    </div>
+    ${F.suggest.length ? `<div class="sec list"><div class="sec-h">คนที่เคยอยู่กลุ่มเดียวกัน</div>${F.suggest.map(s => `<div class="item"><div class="mid"><div class="nm">${esc(s.name)}</div><div class="lbl">${esc(s.groups.join(' · '))}</div></div><button class="btn sm" type="button" data-fradd="${esc(s.uid)}">+ เพิ่ม</button></div>`).join('')}</div>` : ''}`;
+  const c = qrCanvas(F.url, 'แมวกวัก', 'เป็นเพื่อนกับ ' + F.name); c.style.width = '100%'; c.style.height = 'auto'; c.setAttribute('aria-label', 'QR ชวนเป็นเพื่อน'); $('#frQr').appendChild(c);
+  $('#frCopy').onclick = () => copyText(F.url, 'คัดลอกลิงก์ชวนแล้ว');
+  $('#frShare').onclick = () => frShare();
+  $('#frRenew').onclick = async e => { if (!confirm('ขอลิงก์ใหม่? ลิงก์และ QR เดิมที่เคยส่งไปจะใช้ไม่ได้')) return; try { await frCall('code', {}, e.target); draw(); } catch (x) {} };
+  $('#app').querySelectorAll('[data-fradd]').forEach(b => b.onclick = async () => { try { await frCall('add', { uid: b.dataset.fradd }, b); draw(); } catch (x) {} });
+  $('#app').querySelectorAll('[data-frdel]').forEach(b => b.onclick = async () => { const f = F.friends.find(x => x.uid === b.dataset.frdel); if (!confirm('ลบ ' + f.name + ' ออกจากเพื่อน?')) return; try { await frCall('del', { uid: f.uid }, b); draw(); } catch (x) {} });
+  $('#app').querySelectorAll('[data-fd]').forEach(b => b.onclick = () => frAct(b.dataset.fd.split(':')[0], F.debts[+b.dataset.fd.split(':')[1]], b));
+  foot(F.friends.length ? '<button class="btn ink" type="button" id="fdNew">+ จดยืม / ให้ยืม กับเพื่อน</button>' : '<button class="btn ink" type="button" id="fdInv">ส่งลิงก์ชวนเพื่อน</button>');
+  const nb = $('#fdNew'); if (nb) nb.onclick = () => frNew();
+  const iv = $('#fdInv'); if (iv) iv.onclick = () => frShare();
+}
+async function frShare() {
+  const text = 'มาเป็นเพื่อนกันในแมวกวัก จดยืม-คืนกันได้ ยอดขึ้นทั้งสองฝั่ง 🐱\n' + FR.url;
+  try { if (LIFF && liff.isApiAvailable && liff.isApiAvailable('shareTargetPicker')) { await liff.shareTargetPicker([{ type: 'text', text }]); return; } } catch (e) {}
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  copyText(FR.url, 'คัดลอกลิงก์แล้ว วางในแชทให้เพื่อนได้เลย');
+}
+function frAmt(title, max) {
+  return new Promise(res => dlg(`<h1 style="font-size:18px">${esc(title)}</h1>
+    <label class="field"><span class="lbl">ยอด (บาท) เหลือ ${baht(max)}</span><input id="faAmt" class="num" type="text" inputmode="decimal" value="${plain(max)}"></label>
+    <div class="row2"><button class="btn" type="button" id="faX">ยกเลิก</button><button class="btn ink" type="button" id="faOk">ตกลง</button></div>`, d => {
+    $('#faX').onclick = () => { d.close(); res(0); };
+    $('#faOk').onclick = () => { const s = toS($('#faAmt').value); if (s <= 0 || s > max) { toast('ยอดต้องไม่เกิน ' + baht(max)); return; } d.close(); res(s); };
+  }));
+}
+async function frAct(k, x, btn) {
+  try {
+    if (k === 'ok' || k === 'no') { if (k === 'no' && !confirm('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + baht(x.toldS) + '?')) return; await frCall('ok', { id: x.id, no: k === 'no' }, btn); }
+    else if (k === 'got' || k === 'pay') { const s = await frAmt(k === 'got' ? 'ได้รับเงินคืนจาก ' + x.with.name : 'แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - (k === 'pay' ? x.toldS : 0)); if (!s) return; await frCall('pay', { id: x.id, amtS: s }, btn); }
+    else if (k === 'more') {
+      const can = x.byMe ? ['del', 'ลบรายการนี้ (จดผิด)'] : x.dir === 'me' && !x.paidS ? ['reject', 'ไม่ใช่ของฉัน (แจ้งเพื่อน)'] : null;
+      dlg(`<h1 style="font-size:18px">${esc(x.title || (x.dir === 'they' ? x.with.name + ' ยืมฉัน' : 'ฉันยืม ' + x.with.name))}</h1>
+        <div class="lbl">ยอด ${baht(x.amtS)} · ${thDate(x.date)}${x.byMe ? ' · คุณเป็นคนจด' : ' · ' + esc(x.with.name) + 'เป็นคนจด'}</div>
+        ${(x.pays || []).map(p => `<div class="lbl">${thDate(p.at)} คืน ${baht(p.amtS)} ${p.st === 'ok' ? '✓' : '(รอยืนยัน)'}</div>`).join('')}
+        ${x.dir === 'they' ? '<button class="btn" type="button" id="fmF">ไม่ทวงแล้ว</button>' : ''}
+        ${can ? `<button class="btn" type="button" id="fmD">${can[1]}</button>` : ''}
+        <button class="btn" type="button" id="fmX">ปิด</button>`, d => {
+        $('#fmX').onclick = () => d.close();
+        const f = $('#fmF'); if (f) f.onclick = async () => { if (!confirm('ไม่ทวง ' + baht(x.leftS) + ' แล้ว? ยอดนี้จะปิดทั้งสองฝั่ง')) return; try { await frCall('forgive', { id: x.id }, f); d.close(); draw(); } catch (e) {} };
+        const dd = $('#fmD'); if (dd) dd.onclick = async () => { if (!confirm(can[1] + '?')) return; try { await frCall('reject', { id: x.id }, dd); d.close(); draw(); } catch (e) {} };
+      });
+      return;
+    }
+    draw();
+  } catch (e) {}
+}
+function frNew() {
+  const st = { dir: 'they', with: FR.friends.length === 1 ? FR.friends[0].uid : '' };
+  dlg(`<h1 style="font-size:18px">จดยืม / ให้ยืม</h1>
+    <div role="group" aria-label="ใครยืมใคร" style="display:flex;gap:6px"><button type="button" class="chip" data-dir="they" aria-pressed="true">เพื่อนยืมฉัน</button><button type="button" class="chip" data-dir="me" aria-pressed="false">ฉันยืมเพื่อน</button></div>
+    <label class="field"><span class="lbl">เพื่อน</span><select id="fnW"><option value="">เลือกเพื่อน</option>${FR.friends.map(f => `<option value="${esc(f.uid)}"${f.uid === st.with ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label>
+    <label class="field"><span class="lbl">ยอด (บาท)</span><input id="fnA" class="num" type="text" inputmode="decimal" placeholder="0"></label>
+    <label class="field"><span class="lbl">เรื่อง (ไม่ใส่ก็ได้)</span><input id="fnT" type="text" maxlength="60" placeholder="เช่น ค่าตั๋วคอนเสิร์ต"></label>
+    <label class="field"><span class="lbl">นัดคืน (ไม่ใส่ก็ได้)</span><input id="fnD" type="date" min="${todayTH()}"></label>
+    <div class="lbl">เพื่อนจะได้รับแจ้งใน LINE และเห็นยอดในเว็บของเขา ถ้าจดผิด เพื่อนกด "ไม่ใช่ของฉัน" ได้</div>
+    <div class="row2"><button class="btn" type="button" id="fnX">ยกเลิก</button><button class="btn ink" type="button" id="fnOk">บันทึก</button></div>`, d => {
+    d.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { st.dir = b.dataset.dir; d.querySelectorAll('[data-dir]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    $('#fnX').onclick = () => d.close();
+    $('#fnOk').onclick = async e => {
+      const w = $('#fnW').value, a = toS($('#fnA').value);
+      if (!w) { toast('เลือกเพื่อนก่อน'); return; }
+      if (a <= 0) { toast('ใส่ยอดเงิน'); return; }
+      try { await frCall('new', { with: w, dir: st.dir, amtS: a, title: $('#fnT').value.trim(), due: $('#fnD').value }, e.target); d.close(); draw(); } catch (x) {}
     };
   });
 }

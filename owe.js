@@ -10,6 +10,7 @@ let owe = LS.get('owe', []);
 let oweLoaded = false;
 
 /* ---------- เงินเป็นสตางค์ (กันเศษทศนิยมเพี้ยน) ---------- */
+let FRD = LS.get('frData', null);   // 👥 เพื่อนในแมวกวัก (ประกาศก่อน renderOwe ถูกเรียก)
 const toS = v => Math.round(Number(String(v ?? '').replace(/[,\s฿]/g, '')) * 100) || 0;
 const fromS = s => s / 100;
 const bahtS = s => baht(fromS(s));
@@ -25,7 +26,7 @@ const fmtD = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('th-TH', { da
 
 async function syncOwe() {
   if (!cfg.key) return;
-  try { owe = (await api('owe_list')).docs; LS.set('owe', owe); oweLoaded = true; rerender(); }
+  try { owe = (await api('owe_list')).docs; LS.set('owe', owe); oweLoaded = true; rerender(); if ($('#owFr')) syncFr(); }
   catch (e) { showStatus('ดึงข้อมูลค้างกันไม่สำเร็จ: ' + e.message); }
 }
 function putLocal(docs) { docs.forEach(d => { const i = owe.findIndex(x => x.id === d.id); if (i > -1) owe[i] = d; else owe.push(d); }); LS.set('owe', owe); }
@@ -128,7 +129,7 @@ function byPerson() {
 
 function renderOwe() {
   const ps = byPerson();
-  const T = ps.reduce((s, p) => s + p.they, 0), M = ps.reduce((s, p) => s + p.me, 0);
+  const fo = frOpen(), T = ps.reduce((s, p) => s + p.they, 0) + fo.getS, M = ps.reduce((s, p) => s + p.me, 0) + fo.oweS;
   $('#owThey').textContent = bahtS(T);
   $('#owMe').textContent = bahtS(M);
   $('#owThey').classList.toggle('zero', !T); $('#owMe').classList.toggle('zero', !M);
@@ -145,6 +146,7 @@ function renderOwe() {
   $('#owClosedList').innerHTML = '';
   closed.forEach(p => $('#owClosedList').appendChild(personCard(p, true)));
   const hint = $('#owSplitHint'); if (hint) hint.hidden = !splits().length;
+  renderFr();
 }
 
 function personCard(p, closed) {
@@ -253,9 +255,10 @@ function paintPerson() {
     const el = document.createElement('div');
     el.className = 'p-debt';
     el.innerHTML = `<div class="grow"><b>${esc(d.title || (d.dir === 'they' ? 'ยืม' : 'เรายืม'))}</b><div class="meta">${fmtD(d.date)} · ${d.dir === 'they' ? 'เขาค้าง' : 'เราค้าง'} ${bahtS(leftS(d))} จาก ${bahtS(toS(d.amount))}${d.due ? ' · นัดคืน ' + fmtD(d.due) : ''}</div></div>
-      <button type="button" class="mini e" aria-label="แก้">✏️</button><button type="button" class="mini f">${d.dir === 'they' ? 'ไม่ทวงแล้ว' : 'เขายกให้'}</button>`;
+      <button type="button" class="mini e" aria-label="แก้">✏️</button>${FRD && FRD.friends.length && !d.splitId ? '<button type="button" class="mini l" aria-label="ลิงก์กับเพื่อนในแมวกวัก">🔗</button>' : ''}<button type="button" class="mini f">${d.dir === 'they' ? 'ไม่ทวงแล้ว' : 'เขายกให้'}</button>`;
     el.querySelector('.e').onclick = () => d.splitId ? ($('#sDlg') ? openSplit(splits().find(s => s.id === d.splitId)) : (location.href = 'split.html#' + d.splitId)) : ($('#oDlg') ? openLoan(null, d) : (location.href = 'money.html'));
     el.querySelector('.f').onclick = () => forgive(d);
+    const lb = el.querySelector('.l'); if (lb) lb.onclick = () => frLink(d);
     $('#pOpen').appendChild(el);
   });
   // ประวัติ
@@ -1104,6 +1107,117 @@ if ($('#dDlg')) {
 
 // เริ่มทำงานหลังประกาศทุกฟังก์ชัน/ค่าคงที่แล้ว (เดิมเรียกกลางไฟล์ ทำให้ split.html พังทั้งหน้า: splitDebt ยังไม่ถูกประกาศ)
 rerender();
+/* ===================== 👥 เพื่อนในแมวกวัก + 🔗 ค้างกันที่ลิงก์ถึงกัน (หลังบ้าน Friend.gs · ข้อมูลอยู่ตรงกลาง เพื่อนเห็นในเว็บของเขา) ===================== */
+function frOpen() { const o = FRD ? FRD.debts.filter(x => x.status === 'open') : []; return { list: o, getS: o.filter(x => x.dir === 'they').reduce((s, x) => s + x.leftS, 0), oweS: o.filter(x => x.dir === 'me').reduce((s, x) => s + x.leftS, 0) }; }
+function frSet(r) { if (r.fr) { FRD = r.fr; LS.set('frData', FRD); } if (r.docs) { owe = r.docs; LS.set('owe', owe); } if (r.msg) toast(r.msg); rerender(); return r; }
+async function syncFr() { try { frSet(await api('money_fr', { op: 'friends' })); } catch (e) { if (!/LINE ของคุณ/.test(e.message)) console.warn(e); } }
+async function frOp(op, body, btn) {
+  if (btn) btn.disabled = true;
+  try { return frSet(await api('money_fr', Object.assign({ op }, body || {}))); }
+  catch (e) { showStatus(e.message); throw e; }
+  finally { if (btn) btn.disabled = false; }
+}
+const frHead = x => x.dir === 'they' ? `${esc(x.with.name)} ยืมเรา` : `เรายืม ${esc(x.with.name)}`;
+function renderFr() {
+  const box = $('#owFr'); if (!box) return;
+  if (!FRD) { box.innerHTML = ''; return; }
+  const fo = frOpen();
+  box.innerHTML = `<section class="ow-fr"><div class="ow-fr-h"><b>👥 เพื่อนในแมวกวัก</b><small>${FRD.friends.length} คน · ยอดขึ้นทั้งสองฝั่ง</small></div>
+    ${fo.list.map(x => `<div class="ow-fr-r"><div class="grow"><b>${frHead(x)}</b><div class="meta">${esc([x.title, fmtD(x.date), x.due ? 'นัดคืน ' + fmtD(x.due) : '', x.paidS ? 'คืนแล้ว ' + bahtS(x.paidS) : ''].filter(Boolean).join(' · '))}</div>
+      ${x.toldS ? `<div class="meta warn">${x.dir === 'they' ? esc(x.with.name) + ' แจ้งคืน ' + bahtS(x.toldS) + ' เช็กแล้วกดยืนยัน' : 'แจ้งคืนแล้ว ' + bahtS(x.toldS) + ' รอยืนยัน'}</div>` : ''}</div>
+      <b class="${x.dir === 'they' ? 'in' : 'out'}">${bahtS(x.leftS)}</b>
+      <div class="btns">${x.dir === 'they' && x.toldS ? `<button type="button" class="mini" data-fa="no:${x.id}">ยังไม่ได้รับ</button><button type="button" class="mini pri" data-fa="ok:${x.id}">ยืนยันได้รับ</button>`
+        : x.dir === 'they' ? `<button type="button" class="mini" data-fa="more:${x.id}">อื่นๆ</button><button type="button" class="mini pri" data-fa="got:${x.id}">ได้รับเงินแล้ว</button>`
+        : `<button type="button" class="mini" data-fa="more:${x.id}">อื่นๆ</button>${x.leftS > x.toldS ? `<button type="button" class="mini pri" data-fa="pay:${x.id}">แจ้งว่าคืนแล้ว</button>` : ''}`}</div></div>`).join('')}
+    ${!fo.list.length ? `<p class="hint">${FRD.friends.length ? 'ไม่มียอดค้างกับเพื่อน · รายการเดิมด้านบนกด 🔗 ในหน้าคนนั้นเพื่อลิงก์กับเพื่อนได้' : 'ชวนเพื่อนที่ใช้ LINE มาเป็นเพื่อนกัน จดยืม-คืนแล้วเพื่อนเห็นยอดและกดแจ้งคืนได้เอง'}</p>` : ''}
+    <div class="ow-fr-b">${FRD.friends.length ? '<button type="button" class="mini pri" id="frNewB">+ จดกับเพื่อน</button>' : ''}<button type="button" class="mini" id="frInvB">ชวนเพื่อน / รายชื่อ</button></div></section>`;
+  box.querySelectorAll('[data-fa]').forEach(b => b.onclick = () => { const [k, id] = b.dataset.fa.split(':'); frAct(k, FRD.debts.find(x => x.id === id), b); });
+  const nb = $('#frNewB'); if (nb) nb.onclick = () => frNew();
+  $('#frInvB').onclick = () => frPeople();
+}
+function frDlg(html, bind) { const d = $('#frDlg'); $('#frForm').innerHTML = html; bind(d); if (!d.open) d.showModal(); return d; }
+function frAmt(title, max) {
+  return new Promise(res => frDlg(`<h2>${esc(title)}</h2><label>จำนวนเงิน (เหลือ ${bahtS(max)}) <input name="a" inputmode="decimal" value="${fromS(max)}"></label>
+    <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" data-x>ยกเลิก</button><button type="button" class="primary" data-ok>ตกลง</button></div>`, d => {
+    d.querySelector('[data-x]').onclick = () => { d.close(); res(0); };
+    d.querySelector('[data-ok]').onclick = () => { const s = toS(d.querySelector('[name=a]').value); if (s <= 0 || s > max) { showStatus('ยอดต้องไม่เกิน ' + bahtS(max)); return; } d.close(); res(s); };
+  }));
+}
+async function frAct(k, x, btn) {
+  if (!x) return;
+  try {
+    if (k === 'ok') await frOp('ok', { id: x.id }, btn);
+    else if (k === 'no') { if (confirm('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + bahtS(x.toldS) + '?')) await frOp('ok', { id: x.id, no: true }, btn); }
+    else if (k === 'got' || k === 'pay') { const s = await frAmt(k === 'got' ? 'ได้รับเงินคืนจาก ' + x.with.name : 'แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - (k === 'pay' ? x.toldS : 0)); if (s) await frOp('pay', { id: x.id, amtS: s }, btn); }
+    else if (k === 'more') {
+      const del = x.byMe ? ['reject', 'ลบรายการนี้ (จดผิด)'] : x.dir === 'me' && !x.paidS ? ['reject', 'ไม่ใช่ของเรา (แจ้งเพื่อน)'] : null;
+      frDlg(`<h2>${x.title ? esc(x.title) : frHead(x)}</h2><p class="hint">${frHead(x)} ${bahtS(x.amtS)} · ${fmtD(x.date)} · ${x.byMe ? 'เราเป็นคนจด' : esc(x.with.name) + 'เป็นคนจด'}</p>
+        ${(x.pays || []).map(p => `<p class="hint">${fmtD(p.at)} คืน ${bahtS(p.amtS)} ${p.st === 'ok' ? '✓' : '(รอยืนยัน)'}</p>`).join('')}
+        <div class="dlg-actions">${x.dir === 'they' ? '<button type="button" class="danger" data-f>ไม่ทวงแล้ว</button>' : ''}${del ? `<button type="button" class="danger" data-d>${del[1]}</button>` : ''}<span class="spacer"></span><button type="button" class="ghost" data-x>ปิด</button></div>`, d => {
+        d.querySelector('[data-x]').onclick = () => d.close();
+        const f = d.querySelector('[data-f]'); if (f) f.onclick = async () => {
+          if (!confirm('ไม่ทวง ' + bahtS(x.leftS) + ' แล้ว? ยอดนี้จะปิดทั้งสองฝั่ง และจดเป็นรายจ่าย (หมวด อื่นๆ)')) return;
+          const r = await frOp('forgive', { id: x.id }, f); d.close();
+          if (r.forgivenS && typeof moneyPut === 'function') moneyPut(null, { date: today(), amount: String(fromS(r.forgivenS)), note: 'ไม่ทวงแล้ว · ' + x.with.name + (x.title ? ' (' + x.title + ')' : ''), cat: 'อื่นๆ', created: new Date().toISOString() });
+        };
+        const dd = d.querySelector('[data-d]'); if (dd) dd.onclick = async () => { if (confirm(del[1] + '?')) { await frOp('reject', { id: x.id }, dd); d.close(); } };
+      });
+    }
+  } catch (e) {}
+}
+function frNew() {
+  let dir = 'they';
+  frDlg(`<h2>จดกับเพื่อนในแมวกวัก</h2>
+    <div class="seg" id="frDir"><button type="button" data-v="they" class="on">💸 ให้เขายืม</button><button type="button" data-v="me">🙏 เรายืมเขา</button></div>
+    <label>เพื่อน <select name="w">${FRD.friends.map(f => `<option value="${esc(f.uid)}">${esc(f.name)}</option>`).join('')}</select></label>
+    <div class="row"><label>จำนวนเงิน <input name="a" inputmode="decimal" placeholder="0"></label><label>นัดคืน <input name="due" type="date"></label></div>
+    <label>ค่าอะไร <input name="t" maxlength="60" placeholder="เช่น ค่าตั๋ว"></label>
+    <p class="hint">เพื่อนได้รับแจ้งใน LINE และเห็นยอดในเว็บหารกันของเขา ถ้าจดผิด เพื่อนกด "ไม่ใช่ของฉัน" ได้</p>
+    <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" data-x>ยกเลิก</button><button type="button" class="primary" data-ok>บันทึก</button></div>`, d => {
+    d.querySelectorAll('#frDir button').forEach(b => b.onclick = () => { dir = b.dataset.v; d.querySelectorAll('#frDir button').forEach(x => x.classList.toggle('on', x === b)); });
+    d.querySelector('[data-x]').onclick = () => d.close();
+    d.querySelector('[data-ok]').onclick = async e => {
+      const f = d.querySelector('form') || $('#frForm'), a = toS(f.a.value);
+      if (a <= 0) { showStatus('ใส่จำนวนเงิน'); return; }
+      try { await frOp('new', { with: f.w.value, dir, amtS: a, title: f.t.value.trim(), due: f.due.value }, e.target); d.close(); } catch (x) {}
+    };
+  });
+}
+function frPeople() {
+  frDlg(`<h2>👥 เพื่อนในแมวกวัก</h2>
+    <div class="fr-qr"><canvas id="frQrC" aria-label="QR ชวนเป็นเพื่อน"></canvas><p class="hint">ให้เพื่อนสแกนด้วยกล้องหรือ LINE หรือส่งลิงก์ไปในแชท เพื่อนกดแล้วเป็นเพื่อนกันทันที</p></div>
+    <div class="dlg-actions"><button type="button" class="ghost" data-renew>ลิงก์ใหม่</button><span class="spacer"></span><button type="button" class="ghost" data-copy>คัดลอก</button><button type="button" class="primary" data-share>ส่งลิงก์</button></div>
+    <h3>เพื่อน ${FRD.friends.length} คน</h3>
+    ${FRD.friends.map(f => `<div class="fr-p"><span>${esc(f.name)}</span><button type="button" class="mini" data-del="${esc(f.uid)}">ลบ</button></div>`).join('') || '<p class="hint">ยังไม่มี</p>'}
+    ${FRD.suggest.length ? `<h3>คนที่เคยอยู่กลุ่มเดียวกัน</h3>${FRD.suggest.map(s => `<div class="fr-p"><span>${esc(s.name)} <small>${esc(s.groups.join(' · '))}</small></span><button type="button" class="mini pri" data-add="${esc(s.uid)}">+ เพิ่ม</button></div>`).join('')}` : ''}
+    <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" data-x>ปิด</button></div>`, d => {
+    try { const q = qrcode(0, 'M'); q.addData(FRD.url); q.make(); const n = q.getModuleCount(), c = d.querySelector('#frQrC'), cell = 6, pad = 3 * cell; c.width = c.height = n * cell + pad * 2; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#111'; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(pad + k * cell, pad + r * cell, cell, cell); } catch (e) {}
+    d.querySelector('[data-x]').onclick = () => d.close();
+    d.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(FRD.url); toast('คัดลอกลิงก์ชวนแล้ว'); } catch (e) { prompt('คัดลอกลิงก์', FRD.url); } };
+    d.querySelector('[data-share]').onclick = async () => { const text = 'มาเป็นเพื่อนกันในแมวกวัก จดยืม-คืนกันได้ ยอดขึ้นทั้งสองฝั่ง 🐱\n' + FRD.url; try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; } location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text); };
+    d.querySelector('[data-renew]').onclick = async e => { if (confirm('ขอลิงก์ใหม่? ลิงก์และ QR เดิมจะใช้ไม่ได้')) { await frOp('code', {}, e.target).catch(() => {}); frPeople(); } };
+    d.querySelectorAll('[data-add]').forEach(b => b.onclick = async () => { await frOp('add', { uid: b.dataset.add }, b).catch(() => {}); frPeople(); });
+    d.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const f = FRD.friends.find(x => x.uid === b.dataset.del); if (confirm('ลบ ' + f.name + ' ออกจากเพื่อน?')) { await frOp('del', { uid: f.uid }, b).catch(() => {}); frPeople(); } });
+  });
+}
+/** ลิงก์ค้างกันเดิม (ชื่อที่พิมพ์เอง) กับเพื่อนในแมวกวัก → ย้ายไปอยู่ตรงกลาง เพื่อนเห็นและกดแจ้งคืนได้ */
+function frLink(d) {
+  const guess = FRD.friends.find(f => f.name.replace(/\s/g, '').toLowerCase() === String(d.person || '').replace(/\s/g, '').toLowerCase());
+  frDlg(`<h2>🔗 ลิงก์กับเพื่อนในแมวกวัก</h2>
+    <p class="hint">${esc(d.title || (d.dir === 'they' ? 'ยืม' : 'เรายืม'))} · ${esc(d.person)} · เหลือ ${bahtS(leftS(d))} จาก ${bahtS(toS(d.amount))}</p>
+    <label>เพื่อนคนไหน <select name="w">${FRD.friends.map(f => `<option value="${esc(f.uid)}"${guess && guess.uid === f.uid ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label>
+    <label class="fr-chk"><input type="checkbox" name="n" checked> แจ้งเพื่อนใน LINE</label>
+    <p class="hint">รายการนี้จะย้ายไปส่วน "เพื่อนในแมวกวัก" ยอดที่คืนแล้วติดไปด้วย เพื่อนเห็นยอดในเว็บของเขาและกดแจ้งคืนเองได้</p>
+    <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" data-x>ยกเลิก</button><button type="button" class="primary" data-ok>ลิงก์</button></div>`, dl => {
+    dl.querySelector('[data-x]').onclick = () => dl.close();
+    dl.querySelector('[data-ok]').onclick = async e => {
+      const f = $('#frForm'); e.target.disabled = true;
+      try { frSet(await api('money_flink', { id: d.id, with: f.w.value, notify: f.n.checked })); dl.close(); if ($('#pDlg') && $('#pDlg').open) $('#pDlg').close(); }
+      catch (x) { showStatus(x.message); e.target.disabled = false; }
+    };
+  });
+}
+
 syncOwe();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncOwe(); });
 
