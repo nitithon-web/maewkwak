@@ -1004,6 +1004,7 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_qrimg':  return hkQrImg_(me, hkGet_(body.b, grp));
       case 'hk_rcptimg': return hkRcptImg_(me, hkGet_(body.b, grp));
       case 'hk_me_set': return { me: hkMeSet_(me, body, grp) };
+      case 'hk_fr':     return frRoute_(String(body.op || ''), me, body);   // 👥 เพื่อน + 🔗 ค้างกันที่ลิงก์ (Friend.gs)
       case 'hk_card':   { const b = hkGet_(body.b, grp); if (b.payer.uid !== me.uid) throw new Error('เฉพาะคนจ่ายก่อน'); return { msg: hkCardFlex_(b, 'บิล') }; }
       default: throw new Error('unknown action');
     }
@@ -1079,6 +1080,7 @@ function hkHome_(me, grp) {
   });
   const by = (x, y) => String(y.date).localeCompare(String(x.date)) || 0;
   const res = { me: hkMeView_(me), owe: owe.sort(by), get: get.sort(by) };
+  try { res.fr = frBrief_(me.uid); } catch (e) { console.warn('frBrief: ' + e); }
   if (grp) {
     const seen = grp.g.seen || {};
     res.group = { name: grp.g.name || '', members: Object.keys(seen).filter(u => u !== me.uid).map(u => ({ uid: u, name: seen[u] })) };

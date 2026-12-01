@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 21;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 22;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 // ปฏิทินที่ดึงผ่านสะพาน (Bridge.gs ในบัญชีอื่น) ตั้งค่าใน Script properties: BRIDGE_URL, BRIDGE_KEY
 const BRIDGE_LABEL = 'พี่วุฒิ';
@@ -125,6 +125,8 @@ function doPost(e) {
       case 'vault_delete': vaultDelete_(body.id, body.space); return json_({ ok: true });
       case 'vault_reset':  return json_({ ok: true, removed: vaultReset_(body.space) });
       case 'money_list':   return json_({ ok: true, items: moneyAll_() });
+      case 'money_fr':     return json_(Object.assign({ ok: true }, frRoute_(String(body.op || ''), frOwner_(), body)));   // 👥 เพื่อนในแมวกวัก (Friend.gs)
+      case 'money_flink':  return json_(Object.assign({ ok: true }, frLinkOwe_(body)));   // 🔗 ลิงก์ค้างกันเดิมกับเพื่อน
       case 'money_gpools': return json_({ ok: true, pools: grpOwnerPools_() });   // 🏦 กองกลางในกลุ่ม LINE ที่เจ้าของอยู่ (ดูจากแอป)
       case 'backup_now':   return json_({ ok: true, id: weeklyBackup_(true) });
       case 'backup_check': return json_(Object.assign({ ok: true }, { check: backupCheck_() }));
