@@ -848,7 +848,7 @@ async function openBillImport() {
   try { bills = (await api('app_bills')).bills || []; } catch (e) { d.querySelector('.exp-mute').textContent = 'โหลดไม่ได้: ' + e.message; return; }
   const fresh = bills.filter(b => !items.some(x => x.id === 'hkb' + b.id));
   d.innerHTML = `<form method="dialog"><h3>📥 ดึงรายจ่ายจากบิลหาร</h3>
-    <p class="exp-mute">${fresh.length ? 'ติ๊กบิลที่จะจดเป็นรายจ่ายของคุณ (เฉพาะส่วนของคุณ)' : 'ไม่มีบิลใหม่ จดครบทุกบิลแล้ว'}</p>
+    <p class="exp-mute">${fresh.length ? 'ติ๊กบิลที่จะจดเป็นรายจ่ายของคุณ (เฉพาะส่วนของคุณ)' : 'ไม่มีบิลใหม่ จดเข้าแอปหมดทุกบิลแล้ว'}</p>
     <div class="bi-list">${fresh.map((b, i) => `<label class="bi-r"><input type="checkbox" data-i="${i}" checked><span><b>${esc(b.title)}</b><small>${esc([b.group, b.date, b.payer ? 'คุณจ่ายก่อน' : ''].filter(Boolean).join(' · '))}</small></span><em>${baht(b.amount)}</em></label>`).join('')}</div>
     ${fresh.length ? '<button type="button" data-k="go">จดรายการที่ติ๊กไว้</button>' : ''}<button class="exp-x">ปิด</button></form>`;
   const go = d.querySelector('[data-k="go"]');

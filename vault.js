@@ -15,7 +15,7 @@ const CHECK_TEXT = 'jodngan-vault-ok';
 const LOCK_IDLE_MS = 5 * 60 * 1000;    // ไม่ได้ใช้ 5 นาที = ล็อก
 const LOCK_HIDDEN_MS = 60 * 1000;      // สลับไปแอปอื่นเกิน 1 นาที = ล็อก
 /* หมวดตั้งต้น + คำที่ใช้เดาหมวดจากชื่อ/เว็บ/อีเมล */
-/* หมวดของตู้งาน */
+/* หมวดชุดเดิม (ไม่ใช้แล้ว ตู้นี้ใช้ CAT_RULES_PERSONAL) */
 const CAT_RULES_WORK = [
   ['🏢 ระบบบริษัท', /tibd|erp|\bhr\b|intranet|ระบบ|portal|admin|odoo|sap|backoffice|หลังบ้าน/i],
   ['📧 อีเมลงาน', /mail|outlook|gmail|workspace|อีเมล|exchange|zimbra/i],
@@ -59,17 +59,17 @@ let cat = '';
 let editing = null;
 let idleTimer = null, hiddenTimer = null;
 const stash = { work: null, personal: null };   // สถานะของตู้ที่ไม่ได้เปิดอยู่ (กุญแจอยู่ในหน่วยความจำเท่านั้น)
-const SPACE_NAME = { work: '🏢 ตู้งาน', personal: '🔒 ตู้ส่วนตัว' };
+const SPACE_NAME = { work: '🔒 ตู้รหัส', personal: '🔒 ตู้รหัส' };   // ตู้เดียว
 function paintSpace() {
   document.querySelectorAll('#vSpace button').forEach(b => b.classList.toggle('on', b.dataset.s === space));
   document.body.classList.toggle('vault-personal', space === 'personal');
-  $('#vTitle').textContent = space === 'personal' ? 'รหัสส่วนตัว' : 'รหัสงาน';
+  $('#vTitle').textContent = 'รหัสส่วนตัว';
   $('#vSetupTitle').textContent = 'ตั้งรหัสหลัก · ' + SPACE_NAME[space];
   const minLen = space === 'personal' ? 8 : 12;
   ['p1', 'p2'].forEach(n => { $('#vSetup').elements[n].minLength = minLen; $('#vSetup').elements[n].placeholder = `อย่างน้อย ${minLen} ตัว`; });
   $('#vSetupHint').textContent = space === 'personal'
     ? 'รหัสหลักยาวอย่างน้อย 8 ตัว ทุกรายการเข้ารหัสในเครื่องก่อนบันทึก รหัสหลักไม่ถูกส่งไปที่ไหน'
-    : 'ใช้ปลดล็อกตู้รหัสงานทุกครั้ง ยาวอย่างน้อย 12 ตัว รหัสหลักไม่ถูกส่งไปที่ไหน';
+    : 'รหัสหลักยาวอย่างน้อย 12 ตัว รหัสหลักไม่ถูกส่งไปที่ไหน';
   $('#vUnlockTitle').textContent = '🔒 ' + SPACE_NAME[space] + ' ล็อกอยู่';
   $('#vSub').textContent = 'เข้ารหัสในเครื่องก่อนบันทึก';
 }
@@ -335,8 +335,7 @@ function openDlg(it) {
   const f = form.elements;
   $('#vDlgTitle').textContent = it ? 'แก้ไขรหัส' : 'เพิ่มรหัส';
   $('#btnVDelete').hidden = !it;
-  $('#btnVMove').hidden = true;   // ตู้งาน/ส่วนตัวอยู่คนละระบบแล้ว ย้ายข้ามไม่ได้
-  $('#btnVMove').textContent = space === 'work' ? '↔ ย้ายไปตู้ส่วนตัว' : '↔ ย้ายไปตู้งาน';
+  $('#btnVMove').hidden = true;   // ตู้เดียว ไม่มีที่ให้ย้าย
   f.name.value = it ? it.name : '';
   $('#vCatIn').value = it ? (it.cat || '') : (cat || '');
   paintCatChips();
@@ -730,7 +729,7 @@ $('#btnVMove').onclick = async () => {
   if (!editing || !key) return;
   const other = space === 'work' ? 'personal' : 'work';
   const st = stash[other];
-  if (!st || !st.key || !st.vault) { alert(`ต้องปลดล็อก${SPACE_NAME[other]}ก่อน\n\nแตะแท็บ "${other === 'work' ? '🏢 งาน' : '🔒 ส่วนตัว'}" ด้านบน ใส่รหัสหลัก แล้วกลับมาที่ตู้นี้กดย้ายอีกครั้ง`); return; }
+  if (!st || !st.key || !st.vault) { alert(`ต้องปลดล็อก${SPACE_NAME[other]}ก่อน\n\nใส่รหัสหลัก แล้วกลับมากดย้ายอีกครั้ง`); return; }
   const it = editing;
   const f = form.elements;
   const data = { name: f.name.value.trim() || it.name, cat: '', user: f.user.value.trim(), pass: f.pass.value, url: f.url.value.trim(), note: f.note.value };
@@ -767,11 +766,11 @@ if (!window.crypto || !crypto.subtle) {
 /* ---------- 💾 ไฟล์สำรอง (ข้อมูลที่เข้ารหัสแล้วจากเซิร์ฟเวอร์ ไม่ถอดรหัสออกมา) ---------- */
 $('#btnBak').onclick = () => { $('#bakPwRow').hidden = true; bakPending = null; $('#bakSpace').textContent = SPACE_NAME[space]; $('#bakInfo').textContent = `${vault.items.length} รายการ`; $('#bakDlg').showModal(); };
 $('#bakSave').onclick = () => {
-  const data = { app: 'jodkrob-vault', v: 1, space, iter: ITER, salt: vault.salt, check: vault.check, saved: new Date().toISOString(), items: vault.items };
+  const data = { app: 'maewkwak-vault', v: 1, space, iter: ITER, salt: vault.salt, check: vault.check, saved: new Date().toISOString(), items: vault.items };
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `jodkrob-vault-${space}-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `maewkwak-vault-${new Date().toISOString().slice(0, 10)}.json`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   $('#bakInfo').textContent = `✅ ดาวน์โหลดแล้ว ${vault.items.length} รายการ (เข้ารหัสอยู่)`;
 };
@@ -781,7 +780,8 @@ $('#bakFile').addEventListener('change', async e => {
   if (!file || !key) return;
   let bk;
   try { bk = JSON.parse(await file.text()); } catch { $('#bakInfo').textContent = 'ไฟล์ไม่ถูกต้อง'; return; }
-  if (bk.app !== 'jodkrob-vault' || !Array.isArray(bk.items) || !bk.salt) { $('#bakInfo').textContent = 'ไม่ใช่ไฟล์สำรองตู้รหัส'; return; }
+  if (!/^(maewkwak|jodkrob)-vault$/.test(bk.app || '') ||   // jodkrob = ไฟล์สำรองรุ่นเก่า
+      !Array.isArray(bk.items) || !bk.salt) { $('#bakInfo').textContent = 'ไม่ใช่ไฟล์สำรองตู้รหัส'; return; }
   // ไฟล์จากตู้เดียวกัน (salt เดียวกัน) ใช้กุญแจที่เปิดอยู่ได้เลย · ตู้อื่น/รหัสหลักเก่า ให้เจ้าของพิมพ์รหัสหลักของไฟล์นั้นเองในช่องด้านล่าง
   if (bk.salt !== vault.salt) { bakPending = bk; $('#bakPwRow').hidden = false; $('#bakPw').value = ''; $('#bakPw').focus(); return; }
   restoreFrom(bk, key);
@@ -855,7 +855,7 @@ $('#bioGo').onclick = async () => {
   try {
     const ps = rand(32);
     const cred = await navigator.credentials.create({ publicKey: {
-      rp: { name: 'แมวกวัก ตู้รหัส' }, user: { id: rand(16), name: 'jodkrob-vault-' + space, displayName: SPACE_NAME[space] },
+      rp: { name: 'แมวกวัก ตู้รหัส' }, user: { id: rand(16), name: 'maewkwak-vault', displayName: SPACE_NAME[space] },
       challenge: rand(32), pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
       authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
       timeout: 60000, extensions: { prf: { eval: { first: ps } } } } });
