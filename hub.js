@@ -170,6 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="ui-links">
         ${document.getElementById('btnSettings') ? `<button type="button" data-go="conn">${ICO.link}<span>เชื่อมเครื่อง / ดึงข้อมูลใหม่</span></button>` : ''}
         ${window.JK_APP === "money" ? `<button type="button" data-go="stat">${ICO.pulse}<span>สถานะระบบและโควตา</span></button>` : `<a href="status.html">${ICO.pulse}<span>สถานะระบบ</span></a>`}
+        ${window.JK_APP === "money" && !window.JK_NOKEY ? `<a href="admin.html">${ICO.pulse}<span>หน้าผู้ดูแลระบบ (ผู้ใช้ · โควตา · ตั้งค่า)</span></a>` : ''}
       </div>`;
   }
   function uiOpen() {

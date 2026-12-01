@@ -1,0 +1,101 @@
+/* แมวกวัก — 🛡 หน้าผู้ดูแล (เจ้าของเท่านั้น: ต้องมี key ของเครื่องนี้) · หลังบ้าน money_admin / money_admin_set (Admin.gs) */
+(() => {
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cfg = (() => { try { return JSON.parse(localStorage.getItem('cfg') || '{}'); } catch (e) { return {}; } })();
+async function api(action, body) {
+  const r = await fetch(window.JK_MONEY_API, { method: 'POST', body: JSON.stringify(Object.assign({ action, key: cfg.key }, body || {})), redirect: 'follow' });
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error || 'ทำรายการไม่สำเร็จ');
+  return d;
+}
+const n = v => Number(v || 0).toLocaleString('th-TH');
+const baht = s => '฿' + (Number(s || 0) / 100).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+const gb = b => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.round(b / 1e6) + ' MB';
+const thd = d => { try { return new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
+const ago = s => { if (!s) return 'ยังไม่เคย'; const t = new Date(String(s).replace(' ', 'T')); if (isNaN(t)) return esc(s); const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'เมื่อกี้' : m < 60 ? m + ' นาทีที่แล้ว' : m < 1440 ? Math.round(m / 60) + ' ชม.ที่แล้ว' : Math.round(m / 1440) + ' วันที่แล้ว'; };
+function bar(label, used, limit, txt, note) {
+  const p = limit ? Math.min(100, Math.round(used / limit * 100)) : 0, cls = p >= 95 ? 'bad' : p >= 80 ? 'warn' : '';
+  return `<div class="st-row"><div class="st-top"><span>${label}</span><b class="${cls}">${txt}</b></div>${limit ? `<div class="st-bar ${cls}"><i style="width:${p}%"></i></div>` : ''}${note ? `<p class="st-mute">${note}</p>` : ''}</div>`;
+}
+const kpi = (v, l, sub) => `<div class="ad-k"><b>${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+const row = (l, v, cls) => `<div class="st-row"><div class="st-top"><span>${l}</span><b class="${cls || ''}">${v}</b></div></div>`;
+
+let D = null;
+async function load() {
+  $('#adSub').textContent = 'เห็นเฉพาะคุณ · กำลังโหลด…';
+  try { D = await api('money_admin'); draw(); }
+  catch (e) { $('#ad').innerHTML = `<section class="ad-sec"><p class="st-mute">โหลดไม่ได้: ${esc(e.message)}</p></section>`; $('#adSub').textContent = 'เห็นเฉพาะคุณ'; }
+}
+function draw() {
+  const S = D.status || {}, U = D.users || {}, A = D.ai || {}, F = D.friends, B = D.bills, G = S.groups || {}, q = (S.line || {}).quota, h = (S.ai || {}).health || {}, set = D.settings || {};
+  $('#adSub').textContent = 'เห็นเฉพาะคุณ · หลังบ้านเวอร์ชัน ' + (S.ver || '-') + ' · ข้อมูล ' + String(S.now || '').replace('T', ' ').slice(11, 16);
+  const tickBad = !S.lastTick || Date.now() - new Date(String(S.lastTick).replace(' ', 'T')) > 3600e3;
+  const aiP = A.rpd ? Math.round(A.callsToday / A.rpd * 100) : 0;
+  $('#ad').innerHTML = `
+  <section class="ad-sec"><h2>ผู้ใช้</h2>
+    <div class="ad-kpis">${kpi(n(U.total), 'ทั้งหมด', 'เคยเปิดเว็บหรือแอป')}${kpi(n(U.today), 'วันนี้')}${kpi(n(U.d7), '7 วัน')}${kpi(n(U.d30), '30 วัน')}</div>
+    ${(U.recent || []).length ? `<details class="ad-more"><summary>เข้าใช้ล่าสุด ${U.recent.length} คน</summary>${U.recent.map(u => `<div class="ad-li"><span>${esc(u.name)}</span><small>${thd(u.last)}</small></div>`).join('')}</details>` : '<p class="st-mute">นับวันที่เข้าใช้เริ่มตั้งแต่วันนี้ ตัวเลขจะครบขึ้นเรื่อยๆ</p>'}
+  </section>
+  <section class="ad-sec"><h2>โควตา</h2>
+    ${q ? bar('ข้อความ LINE เดือนนี้', q.used, q.limit, q.limit ? n(q.used) + ' / ' + n(q.limit) : n(q.used) + ' (ไม่จำกัด)', 'การ์ดทวง รางวัล แจ้งเตือนเพื่อน นับตามจำนวนคนที่ได้รับ · ข้อความตอบกลับไม่นับ') : row('ข้อความ LINE', 'ดูไม่ได้', 'bad')}
+    ${bar('AI วันนี้ (Gemini)', A.callsToday, A.rpd, n(A.callsToday) + ' / ' + n(A.rpd) + ' ครั้ง', 'โควตารีเซ็ต 15:00 ทุกวัน · ใบเสร็จในหน้าหาร 1 รูป = 3 ครั้ง · สลิป 1 ถึง 2 ครั้ง' + (A.q429 ? ' · <b class="bad">โดนปฏิเสธเพราะโควตา ' + A.q429 + ' ครั้ง</b>' : ''))}
+    ${S.drive ? bar('พื้นที่ Google Drive', S.drive.used, S.drive.limit, gb(S.drive.used) + (S.drive.limit ? ' / ' + gb(S.drive.limit) : '')) : ''}
+    ${S.cells ? bar('ขนาดชีตข้อมูล', S.cells, 1e7, n(S.cells) + ' / 10 ล้านช่อง') : ''}
+    ${S.props != null ? bar('ที่เก็บตั้งค่า (Script Properties)', S.props, 500000, n(S.props) + ' / 500,000') : ''}
+    ${S.groupsCfg != null ? bar('ตั้งค่ากลุ่ม LINE', S.groupsCfg, 9000, n(S.groupsCfg) + ' / 9,000') : ''}
+  </section>
+  <section class="ad-sec"><h2>AI อ่านใบเสร็จ</h2>
+    ${row('key ที่ระบบใช้', A.key4 ? 'ลงท้าย …' + esc(A.key4) : '<span class="bad">ยังไม่ได้ตั้ง</span>')}
+    ${row('รุ่นที่ใช้ตอนนี้', esc(h.use || (S.ai || {}).model || '-') + (h.switched ? ' (สลับไปรุ่นสำรอง)' : ''))}
+    ${row('วันนี้', 'สำเร็จ ' + n(h.ok) + ' · ไม่ตอบ ' + n(h.fail), h.fail >= 3 ? 'bad' : '')}
+    ${row('เพื่อนอ่านได้คนละ', set.aiDay ? set.aiDay + ' รูป/วัน' : '<span class="bad">ปิดอยู่</span>')}
+    ${(A.people || []).length ? `<details class="ad-more" open><summary>ใช้ AI วันนี้ (รายคน)</summary>${A.people.map(p => `<div class="ad-li"><span>${esc(p.name)}</span><small>${n(p.n)} รูป</small></div>`).join('')}</details>` : '<p class="st-mute">วันนี้ยังไม่มีใครใช้ AI</p>'}
+    <p class="st-mute">ดูโควตาจริงที่ AI Studio → Rate Limit แล้วเทียบ 4 ตัวท้ายของ key ให้ตรงกับโปรเจกต์</p>
+  </section>
+  <section class="ad-sec"><h2>การใช้งาน</h2>
+    <div class="ad-kpis">
+      ${F ? kpi(n(F.pairs), 'คู่เพื่อน', n(F.people) + ' คนมีเพื่อน') : ''}
+      ${F ? kpi(n(F.open), 'ยืม-คืนค้าง', baht(F.openS) + (F.wait ? ' · รอยืนยัน ' + F.wait : '')) : ''}
+      ${B ? kpi(n(B.month), 'บิลเดือนนี้', baht(B.monthS)) : ''}
+      ${B ? kpi(n(B.waitPeople), 'คนยังไม่จ่าย', 'ในบิลเดือนนี้') : ''}
+      ${kpi(n(G.on), 'กลุ่มเปิดหาร', 'บิลเปิด ' + n(G.open))}
+      ${kpi(n(G.pools), 'กองกลางเปิด', 'บิลประจำ ' + n(G.recs))}
+    </div>
+  </section>
+  <section class="ad-sec"><h2>รอบทำงาน</h2>
+    ${row('รอบเตือน (ทุก 15 นาที)', ago(S.lastTick), tickBad ? 'bad' : '')}
+    ${row('ตัวตั้งเวลา', esc((S.triggers || []).join(', ') || 'ไม่มี'), (S.triggers || []).length ? '' : 'bad')}
+    ${row('สำรองชีตล่าสุด', esc(S.backup || 'ยังไม่เคย'))}
+    ${row('ทดสอบกู้ล่าสุด', S.backupCheck ? thd(S.backupCheck.at) + ' · ' + (S.backupCheck.ok ? '✅ อ่านได้ครบ' : '<span class="bad">⚠️ มีปัญหา</span>') : 'ยังไม่เคย')}
+    ${row('เมนูด้านล่างแชท OA', set.richMenu ? 'ตั้งแล้ว ' + thd(set.richMenu.at) : 'ยังไม่ได้ตั้ง', set.richMenu ? '' : 'warn')}
+    <div class="ad-btns"><button type="button" class="mini" data-do="backup_now">💾 สำรองตอนนี้</button><button type="button" class="mini" data-do="backup_check">🧪 ทดสอบกู้</button><button type="button" class="mini" data-do="money_richmenu">📱 ตั้งเมนูแชทใหม่</button></div>
+    <p class="st-mute" id="adMsg"></p>
+  </section>
+  <section class="ad-sec"><h2>ตั้งค่า</h2>
+    <label class="ad-f">เพื่อนใช้ AI อ่านใบเสร็จได้คนละ (รูป/วัน, 0 = ปิด) <input id="sDay" type="number" min="0" max="100" inputmode="numeric" value="${set.aiDay}"></label>
+    <label class="ad-f">โควตา AI ต่อวันของโปรเจกต์ (ดูจาก AI Studio) <input id="sRpd" type="number" min="1" inputmode="numeric" value="${set.aiRpd}"></label>
+    <label class="ad-f ad-chk"><input id="sNot" type="checkbox" ${set.frNotify ? 'checked' : ''}> แจ้งเตือนเพื่อนทาง LINE เมื่อจดยืม-คืน (ใช้โควตา)</label>
+    <div class="ad-btns"><button type="button" class="mini pri" id="sSave">บันทึกตั้งค่า</button></div>
+  </section>`;
+  document.querySelectorAll('[data-do]').forEach(b => b.onclick = async () => {
+    const a = b.dataset.do, msg = $('#adMsg');
+    if (a === 'money_richmenu' && !confirm('ตั้งเมนูด้านล่างแชท OA ใหม่จากรูปในรีโป?')) return;
+    b.disabled = true; msg.textContent = 'กำลังทำ…';
+    try {
+      const r = await api(a);
+      msg.textContent = a === 'backup_check' ? (r.check && r.check.file ? (r.check.ok ? '✅ ไฟล์สำรองอ่านได้ครบ ' : '⚠️ บางแท็บไม่ตรง ') + r.check.file : (r.check && r.check.why) || 'ทดสอบไม่ได้') : a === 'backup_now' ? '💾 สำรองแล้ว' : '📱 ตั้งเมนูใหม่แล้ว';
+      setTimeout(load, 800);
+    } catch (e) { msg.textContent = 'ไม่สำเร็จ: ' + e.message; }
+    finally { b.disabled = false; }
+  });
+  $('#sSave').onclick = async e => {
+    e.target.disabled = true;
+    try { D = await api('money_admin_set', { aiDay: Number($('#sDay').value), aiRpd: Number($('#sRpd').value), frNotify: $('#sNot').checked }); draw(); $('#adMsg') && ($('#adMsg').textContent = 'บันทึกตั้งค่าแล้ว'); }
+    catch (x) { alert(x.message); e.target.disabled = false; }
+  };
+}
+$('#adRe').onclick = load;
+if (!cfg.key) $('#ad').innerHTML = '<section class="ad-sec"><h2>เฉพาะผู้ดูแล</h2><p class="st-mute">หน้านี้เปิดได้เฉพาะเครื่องของเจ้าของที่เชื่อมแอปแล้ว</p></section>';
+else load();
+})();

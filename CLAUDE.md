@@ -8,7 +8,7 @@
 |---|---|
 | หน้าเว็บ (PWA) | รีโปนี้ → GitHub Pages `https://nitithon-web.github.io/maewkwak/` |
 | หลังบ้าน | Apps Script โปรเจกต์ **"แมวกวัก"** บัญชี nitithon.see@gmail.com · deployment `AKfycbwzD8Bffxcrd4Md…` (ห้ามสร้าง deployment ใหม่ ใช้ "เวอร์ชันใหม่" ของอันเดิม) |
-| โค้ดหลังบ้าน | **`apps-script/` ในรีโปนี้คือต้นฉบับ** · ในโปรเจกต์ Apps Script รวมเป็น `รหัส.gs` ไฟล์เดียว ตามลำดับ `Code Slip Money Chat Owe Ai Group Line Friend` |
+| โค้ดหลังบ้าน | **`apps-script/` ในรีโปนี้คือต้นฉบับ** · ในโปรเจกต์ Apps Script รวมเป็น `รหัส.gs` ไฟล์เดียว ตามลำดับ `Code Slip Money Chat Owe Ai Group Line Friend Admin` |
 | ฐานข้อมูล | Google Sheet "จดครบ เงิน" (nitithon.see) แท็บ `Money` `Owe` `Group` `HkUsers` `Vault2` `AiSamples` `Link` |
 | LINE | กลุ่มหนึ่งมีบัญชี OA ได้บัญชีเดียว (มีขุนทองอยู่ = แมวกวักออกเองทันที ต้องเอาขุนทองออกก่อน) · OA **แมวกวัก** `@912spdex` (Messaging API channel 2012792290, provider PM) webhook = deployment ข้างบน · แอปเล็ก LIFF `2012774388-IyXrJ3Zn` endpoint `hk.html` |
 
@@ -61,6 +61,8 @@
 - 🔔 เตือนโควตา `quotaWatch_` (ใน checkReminders ชั่วโมงละครั้ง) push หาเจ้าของ: LINE ≥80% และ ≥95% (เดือนละครั้งต่อระดับ, prop `QUOTA_WARN_LINE`) · Gemini ตอบ 429 ≥3 ครั้ง/วัน (`aiHealthModel_` นับ `h.m[รุ่น].q`, prop `QUOTA_WARN_AI`) · Drive ≥80% (`QUOTA_WARN_DRIVE`)
 - 🧪 ทดสอบกู้ข้อมูลสำรอง `backupCheck_` (`backup_check`, ปุ่มในหน้าสถานะ, หรือรัน `backupCheck` ใน editor): เปิดไฟล์สำรองล่าสุด อ่านทุกแท็บ เทียบหัวตาราง+จำนวนแถวกับชีตจริง (อ่านอย่างเดียว) เก็บผลใน prop `BACKUP_CHECK`
   · **วิธีกู้จริง**: เปิดโฟลเดอร์ `แมวกวัก - สำรองข้อมูล` → เลือกฉบับ → ทำสำเนา (ห้ามแก้ฉบับสำรอง) → เอา ID ของสำเนาไปใส่ Script Property `SHEET_ID` (จด ID เดิมไว้ก่อน) → เปิดแอปเช็ก · ถ้าเสียแค่บางแท็บ: ในสำเนา คลิกขวาแท็บ → คัดลอกไปยัง → ชีตจริง แล้วตั้งชื่อแท็บให้ตรงเดิม (ลบ/เปลี่ยนชื่อแท็บเสียก่อน)
+- 🛡 **หน้าผู้ดูแล** `admin.html` + `admin.js` (ลิงก์ใน ⚙ ตั้งค่า เฉพาะเครื่องที่มี key = เจ้าของ) · หลังบ้าน `Admin.gs`: `money_admin` (`adminInfo_`: สถานะระบบ + ผู้ใช้ทั้งหมด/วันนี้/7/30 วันจาก prop `USERS_SEEN` ← `adminSeen_` วันละครั้งต่อคนตอนเปิดเว็บ/แอป · เพื่อนและยืม-คืน · บิลเดือนนี้ · AI วันนี้เทียบโควตา `AI_RPD` (ค่าเริ่ม 500 = free tier 3.5 Flash-Lite) + รายคนจาก prop `AI_USE` ← `adminAiCount_` · key Gemini 4 ตัวท้าย) · `money_admin_set` ตั้ง `HK_AI_DAY` (เพื่อนอ่านใบเสร็จได้คนละกี่รูป/วัน ค่าเริ่ม 30, 0 = ปิด, เจ้าของไม่จำกัด) `AI_RPD` `FR_NOTIFY` · ปุ่มสำรองตอนนี้ / ทดสอบกู้ / ตั้งเมนูแชทใหม่
+  · ⚠️ 1 ธ.ค. 2569: AI Studio ของ nitithon.see มีโปรเจกต์เดียว (key ลงท้าย lRkw, free tier: 3.5 Flash-Lite 15 RPM / 500 RPD · 3.8 Flash 5 RPM / 20 RPD) แต่ใช้งาน 0 ครั้งใน 28 วัน = key ในระบบอาจมาจากบัญชีอื่น ให้เทียบ 4 ตัวท้ายในหน้าผู้ดูแล
 - 📊 ตั้งค่า → สถานะระบบและโควตา (`hubStatus` ใน hub.js, เฉพาะแอปเงิน): `status` = `statusInfo_` + `statusQuota_` (โควตา LINE, AI วันนี้, Drive, ขนาดชีต, Script Properties, ตั้งค่ากลุ่ม 9000, รอบเตือน/สำรอง)
 - `sw.js` **สร้างด้วย `python3 build_sw.py NN`** จาก `tools_sw_template.js` (ห้ามแก้ sw.js ตรงๆ): เปิดจากเครื่องทันที · ติดตั้งเวอร์ชันใหม่ = ดึงทุกไฟล์สดแล้วเช็ก SHA-1 ต้องตรงชุด (ไม่ตรง = ไม่ติดตั้ง กันไฟล์เก่า/ใหม่ปน) · ติดตั้งแล้วรอ → hub.js `hubSw` ขึ้นแถบ "มีเวอร์ชันใหม่" แตะ = skip + โหลดใหม่ · hk.html/hk.js เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง · `hubHeal`: หน้าไม่มีสคริปต์ของตัวเอง (money.js/scat.js/vault.js) = ไฟล์ในเครื่องผิด → ล้างแคช + เลิกลงทะเบียน sw + โหลด `?fix=` (กันวน 1 นาที) · `manifest.json`
 
@@ -69,6 +71,7 @@
 - `Slip.gs` — รูปสลิป/ใบเสร็จจาก LINE → โฟลเดอร์ รอจัด → ปุ่ม 💸 จ่าย / 💰 รับ / 💵 คืนจาก… / 🗑
 - `Money.gs` — รายรับรายจ่าย หมวด งบ รายการประจำ เป้าออม (`MONEY_CFG`)
 - `Chat.gs` — จดเงินจากข้อความ (`saveAs_`) + ปุ่ม ↔ รับ/จ่าย
+- `Admin.gs` — 🛡 หน้าผู้ดูแล (ภาพรวม ผู้ใช้ โควตา ตั้งค่า)
 - `Friend.gs` — 👥 เพื่อน + 🔗 ค้างกันที่ลิงก์ถึงกัน (แท็บ `Link`)
 - `Owe.gs` — ค้างกัน (เอกสาร debt / split / tpl) + `splitMonthly_` (เรียกใน checkReminders) · `Group.gs` — หารในกลุ่ม LINE + API แอปเล็ก `hk_*` · `Line.gs` — คำสั่งพิมพ์ใน OA (`moneyLineText_`, `MONEY_HELP`) + สรุปเช้า
 - `Ai.gs` — Gemini อ่านใบเสร็จ/สลิป/เสียง · ชุดใบตัวอย่าง `ai_flag` / `ai_regress` (แก้ prompt/รุ่น AI ให้รัน ai_regress ก่อนและหลัง)
