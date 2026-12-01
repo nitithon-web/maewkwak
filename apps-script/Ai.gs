@@ -190,6 +190,7 @@ function aiHealth_() {
   let h = {};
   try { h = JSON.parse(props.getProperty('AI_HEALTH') || '{}') || {}; } catch (e) { h = {}; }
   const d = todayStr_();
+  if (h.d !== d && h.d && typeof adminDayLog_ === 'function') adminDayLog_(h.d, (h.ok || 0) + (h.fail || 0));
   if (h.d !== d) h = { d: d, ok: 0, fail: 0, m: {}, last: h.last || null, prev: h.d ? { d: h.d, ok: h.ok || 0, fail: h.fail || 0 } : (h.prev || null) };
   h.m = h.m || {};
   return h;

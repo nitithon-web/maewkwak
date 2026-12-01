@@ -6,7 +6,23 @@
 const ADMIN_AI_DAY = 30;   // ค่าเริ่ม: เพื่อนอ่านใบเสร็จด้วย AI ได้คนละกี่รูป/วัน (ตั้งใหม่ได้ที่ prop HK_AI_DAY)
 const ADMIN_AI_RPD = 500;  // ค่าเริ่ม: โควตา Gemini ต่อวันของโปรเจกต์ (free tier 3.5 Flash-Lite) ตั้งใหม่ได้ที่ prop AI_RPD
 
-function adminAiDay_() { const v = props.getProperty('HK_AI_DAY'); return v === null || v === '' ? ADMIN_AI_DAY : Math.max(0, Math.round(Number(v)) || 0); }
+function adminAiDay_(uid) {
+  if (uid) { const u = adminUsers_()[uid]; if (u && u.lim != null) return u.lim; }
+  const v = props.getProperty('HK_AI_DAY'); return v === null || v === '' ? ADMIN_AI_DAY : Math.max(0, Math.round(Number(v)) || 0);
+}
+/** ตั้งค่ารายคน prop USERS_ADMIN {uid: {lim: รูป/วัน (ไม่มี = ค่ากลาง), off: 1 = ระงับแอป+AI}} */
+function adminUsers_() { try { return JSON.parse(props.getProperty('USERS_ADMIN') || '{}') || {}; } catch (e) { return {}; } }
+function adminOff_(uid) { const u = adminUsers_()[uid]; return !!(u && u.off); }
+/** 📈 จำนวนครั้ง AI รายวัน (ย้อนหลัง 30 วัน) prop AI_DAYS {yyyy-MM-dd: n} · บันทึกตอนขึ้นวันใหม่ใน aiHealth_ */
+function adminDayLog_(d, n) {
+  try {
+    let o = {};
+    try { o = JSON.parse(props.getProperty('AI_DAYS') || '{}') || {}; } catch (e) {}
+    o[d] = Math.max(o[d] || 0, Number(n) || 0);
+    Object.keys(o).sort().slice(0, -30).forEach(k => delete o[k]);
+    props.setProperty('AI_DAYS', JSON.stringify(o));
+  } catch (e) {}
+}
 
 /** นับการใช้ AI รายคนต่อวัน (เว็บ) → prop AI_USE {d, u:{uid:n}} · ไม่ต้องแม่นทุกครั้ง ใช้ดูภาพรวม */
 function adminAiCount_(uid) {
@@ -46,7 +62,15 @@ function adminInfo_() {
   const within = (d, n) => d && daysBetween_(d, today) < n;
   const uids = [...new Set(Object.keys(users).concat(Object.keys(seen)))];
   out.users = { total: uids.length, today: uids.filter(u => seen[u] === today).length, d7: uids.filter(u => within(seen[u], 7)).length, d30: uids.filter(u => within(seen[u], 30)).length,
-    recent: uids.filter(u => seen[u]).sort((a, b) => seen[b].localeCompare(seen[a])).slice(0, 15).map(u => ({ name: u === owner ? 'คุณ' : (users[u] && (users[u].nick || users[u].name)) || 'ไม่มีชื่อ', last: seen[u], owner: u === owner })) };
+    recent: [] };
+  let use0 = {};
+  try { use0 = JSON.parse(P.AI_USE || '{}'); } catch (e) {}
+  const adm = adminUsers_(), sess = {};
+  try { lnkRows_().filter(r => r.kind === 'sess').forEach(r => { sess[r.a] = (sess[r.a] || 0) + 1; }); } catch (e) {}
+  out.users.list = uids.filter(u => u !== owner).sort((a, b) => String(seen[b] || '').localeCompare(String(seen[a] || ''))).slice(0, 200).map(u => ({
+    uid: u, name: (users[u] && (users[u].nick || users[u].name)) || 'ไม่มีชื่อ', last: seen[u] || '', web: !!users[u], app: sess[u] || 0,
+    ai: use0.d === today ? (use0.u || {})[u] || 0 : 0, lim: adm[u] && adm[u].lim != null ? adm[u].lim : null, off: !!(adm[u] && adm[u].off) }));
+  out.users.recent = out.users.list.slice(0, 15);
   try {
     const rows = lnkRows_(), deb = rows.filter(r => r.kind === 'debt'), open = deb.filter(fdOpen_);
     const inFr = {};
@@ -65,6 +89,10 @@ function adminInfo_() {
   out.ai = { key4: P.GEMINI_API_KEY ? String(P.GEMINI_API_KEY).slice(-4) : '', rpd: Number(P.AI_RPD) || ADMIN_AI_RPD, perDay: adminAiDay_(), callsToday: h.d === today ? calls : 0,
     q429: Object.keys(models).reduce((a, k) => a + (models[k].q || 0), 0),
     people: use.d === today ? Object.keys(use.u || {}).map(u => ({ name: u === owner ? 'คุณ' : (users[u] && (users[u].nick || users[u].name)) || 'ไม่มีชื่อ', n: use.u[u] })).sort((a, b) => b.n - a.n).slice(0, 15) : [] };
+  let days = {};
+  try { days = JSON.parse(P.AI_DAYS || '{}') || {}; } catch (e) {}
+  if (out.ai.callsToday) days[today] = out.ai.callsToday;
+  out.ai.days = Object.keys(days).sort().slice(-14).map(d => ({ d: d, n: days[d] }));
   out.settings = { aiReserve: P.AI_RESERVE != null && P.AI_RESERVE !== '' ? Number(P.AI_RESERVE) : 100, aiDay: adminAiDay_(), aiRpd: out.ai.rpd, frNotify: P.FR_NOTIFY !== '0', richMenu: (() => { try { return JSON.parse(P.RICH_MENU || 'null'); } catch (e) { return null; } })() };
   return out;
 }
@@ -73,5 +101,15 @@ function adminSet_(b) {
   if (b.aiRpd != null) { const n = Math.round(Number(b.aiRpd)); if (!(n >= 1 && n <= 1e6)) throw new Error('โควตาต่อวันไม่ถูกต้อง'); props.setProperty('AI_RPD', String(n)); }
   if (b.aiReserve != null) { const n = Math.round(Number(b.aiReserve)); if (!(n >= 0 && n <= 1e6)) throw new Error('จำนวนที่กันไว้ไม่ถูกต้อง'); props.setProperty('AI_RESERVE', String(n)); }
   if (b.frNotify != null) props.setProperty('FR_NOTIFY', b.frNotify ? '1' : '0');
+  if (b.user) {   // ตั้งค่ารายคน {uid, lim: null|n, off: bool, logout: bool}
+    const uid = String(b.user.uid || '');
+    if (!/^U\w{3,40}$/.test(uid) || uid === props.getProperty('LINE_USER_ID')) throw new Error('ผู้ใช้ไม่ถูกต้อง');
+    const o = adminUsers_(), u = o[uid] || {};
+    if ('lim' in b.user) { if (b.user.lim === null || b.user.lim === '') delete u.lim; else { const n = Math.round(Number(b.user.lim)); if (!(n >= 0 && n <= 100)) throw new Error('จำนวนรูปต่อวันต้องอยู่ระหว่าง 0 ถึง 100'); u.lim = n; } }
+    if ('off' in b.user) { if (b.user.off) u.off = 1; else delete u.off; }
+    if (Object.keys(u).length) o[uid] = u; else delete o[uid];
+    props.setProperty('USERS_ADMIN', JSON.stringify(o));
+    if (b.user.logout || b.user.off) grpLocked_(null, () => { sessKill_(uid); return {}; });
+  }
   return adminInfo_();
 }

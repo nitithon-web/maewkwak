@@ -29,18 +29,26 @@ function sessUser_(tok) {
   tok = String(tok || '');
   if (!/^[a-f0-9]{64}$/.test(tok)) throw new Error('กรุณาเข้าสู่ระบบใหม่');
   const h = sessHash_(tok), cache = CacheService.getScriptCache(), hit = cache.get('sess:' + h);
-  if (hit) return JSON.parse(hit);
+  if (hit) { const m = JSON.parse(hit); if (adminOff_(m.uid)) throw new Error('บัญชีนี้ถูกระงับการใช้งาน ติดต่อผู้ดูแล'); if (!cache.get('sk:' + m.uid.slice(-16))) return m; }
   const r = lnkRows_().find(x => x.kind === 'sess' && x.d.h === h);
   if (!r) throw new Error('กรุณาเข้าสู่ระบบใหม่');
+  if (adminOff_(r.a)) throw new Error('บัญชีนี้ถูกระงับการใช้งาน ติดต่อผู้ดูแล');
   const u = hkUser_(r.a), me = { uid: r.a, name: u.nick || u.name || '' };
   cache.put('sess:' + h, JSON.stringify(me), 21600);
   return me;
 }
 
+/** ออกจากระบบทุกเครื่องของคนนี้ (หน้าผู้ดูแล) · ลบแถว sess + ป้าย sk: กันแคชเก่า 6 ชม. */
+function sessKill_(uid) {
+  const sh = lnkSheet_(), rows = lnkRows_().filter(r => r.kind === 'sess' && r.a === uid).map(r => r._row).sort((a, b) => b - a);
+  rows.forEach(n => sh.deleteRow(n));
+  CacheService.getScriptCache().put('sk:' + uid.slice(-16), '1', 21600);
+  return rows.length;
+}
 /** โควตา AI ต่อคนต่อวัน (ใช้ตัวนับเดียวกับเว็บ) */
 function aiQuota_(uid) {
   const cache = CacheService.getScriptCache(), ck = 'hkr:' + uid.slice(-16) + todayStr_();
-  const n = Number(cache.get(ck) || 0), lim = adminAiDay_();
+  const n = Number(cache.get(ck) || 0), lim = adminAiDay_(uid);
   if (!lim) throw new Error('ตอนนี้ปิดอ่านด้วย AI ไว้ ใส่ยอดเองได้เลย');
   if (n >= lim) throw new Error('วันนี้ใช้ AI ครบ ' + lim + ' ครั้งแล้ว ใส่เองได้เลย');
   aiReserveOk_();
@@ -100,6 +108,7 @@ function appApi_(body) {
     case 'app_snap':  return appSnap_(me, body);                          // AI นอกล็อก
     case 'ai_read':   aiQuota_(me.uid); return { ocr: aiRead_(Utilities.newBlob(Utilities.base64Decode(String(body.data || '')), String(body.mime || 'image/jpeg'), 'r'), { cats: [], multi: 3 }) || {}, file: null, ai: true };
     case 'ai_voice':  aiQuota_(me.uid); return aiVoice_(body);
+    case 'money_gpools': return { pools: grpOwnerPools_(me.uid) };     // 🏦 กองกลางในกลุ่มที่ผู้ใช้อยู่
     case 'money_fr':  return grpLocked_(null, () => frRoute_(String(body.op || ''), me, body));
     case 'app_logout': return grpLocked_(null, () => {
       const h = sessHash_(body.sess), r = lnkRows_().find(x => x.kind === 'sess' && x.d.h === h);

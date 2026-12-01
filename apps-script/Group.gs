@@ -1533,8 +1533,8 @@ function poolFlex_(pool, spent, how, rows) {
         { type: 'button', style: 'primary', color: HK_INK, height: 'sm', action: { type: 'uri', label: closed ? 'ดูยอดของฉัน (เติม/คืน)' : 'ดูสรุปกองกลาง', uri: hkUrl_(tok, '', 'p=' + pool.id) } }] } } };
 }
 /** 🏦 กองกลางของกลุ่ม LINE ที่เจ้าของถือหรืออยู่ในกอง (หน้าหารกันในแอป) · เปิดอยู่ หรือปิดไม่เกิน 14 วัน */
-function grpOwnerPools_() {
-  const owner = props.getProperty('LINE_USER_ID');
+function grpOwnerPools_(uid) {
+  const owner = uid || props.getProperty('LINE_USER_ID');
   if (!owner) return [];
   const all = grpRows_('all'), rows = all.filter(b => !b.kind), cfg = grpCfg_(), today = todayStr_();
   return all.filter(x => x.kind === 'pool' && x.status !== 'void').map(poolNorm_).filter(x => poolIn_(x, owner) && (x.status === 'open' || daysBetween_(String(x.closed || x.created).slice(0, 10), today) <= 14))
@@ -1797,7 +1797,7 @@ function hkQrImg_(me, b) {
 /** 📷 อ่านใบเสร็จด้วย AI (ไม่เก็บรูป) · จำกัดคนละ HK_AI_DAY รูป/วัน (ค่าเริ่ม 30) */
 function hkRead_(me, p) {
   const cache = CacheService.getScriptCache(), ck = 'hkr:' + me.uid.slice(-16) + todayStr_();
-  const n = Number(cache.get(ck) || 0), lim = me.uid === props.getProperty('LINE_USER_ID') ? 999 : adminAiDay_();   // 🛡 ตั้งได้ในหน้าผู้ดูแล · เจ้าของไม่จำกัด
+  const n = Number(cache.get(ck) || 0), lim = me.uid === props.getProperty('LINE_USER_ID') ? 999 : adminAiDay_(me.uid);   // 🛡 ตั้งได้ในหน้าผู้ดูแล · เจ้าของไม่จำกัด
   if (!lim) throw new Error('ตอนนี้ปิดอ่านใบเสร็จด้วย AI ไว้ ใส่ยอดเองได้เลย');
   if (n >= lim) throw new Error('วันนี้อ่านใบเสร็จครบ ' + lim + ' รูปแล้ว ใส่ยอดเองได้เลย');
   if (me.uid !== props.getProperty('LINE_USER_ID')) aiReserveOk_();
