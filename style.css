@@ -2607,3 +2607,5 @@ body.mk-skel #sBal, body.mk-skel #sIn, body.mk-skel #sOut, body.mk-skel #owThey,
 .busy-card .busy-cat .mkc .say { display: none; }
 .busy-card .busy-cat .mkc svg { width: min(190px, 52vw); }
 .sv-pig { display: grid; place-items: center; padding: 2px 0 4px; }
+.ui-bday { display: grid; gap: 6px; margin-top: 10px; font-size: calc(13.5px * var(--fs, 1)); color: var(--muted); }
+.ui-bday input { font: inherit; font-size: calc(15px * var(--fs, 1)); color: var(--text); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: transparent; max-width: 200px; }

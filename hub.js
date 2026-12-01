@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
     dlg.querySelector('#uiBody').innerHTML = `${window.acctHtml ? window.acctHtml() : ''}
       <h3>โหมดสี</h3>${seg('theme', [['auto', 'อัตโนมัติ'], ['light', 'กลางวัน'], ['dark', 'กลางคืน']], window.hubTheme ? hubTheme.get() : 'auto')}
       <h3>ขนาดตัวอักษร</h3>${seg('scale', [[1, 'ปกติ'], [1.1, 'ใหญ่'], [1.2, 'ใหญ่มาก']], get('fontScale', 1))}
-      ${window.MKCat ? `<h3>เสียงและการสั่น</h3>${seg('sound', [['1', '🔊 เปิด (เสียงเหรียญตอนจด)'], ['0', 'ปิด']], MKCat.soundOn() ? '1' : '0')}` : ''}
+      ${window.MKCat ? `<h3>เสียงและการสั่น</h3>${seg('sound', [['1', '🔊 เปิด (เสียงเหรียญตอนจด)'], ['0', 'ปิด']], MKCat.soundOn() ? '1' : '0')}<label class="ui-bday">🎂 วันเกิดของคุณ (แมวจะใส่หมวกฉลองให้วันนั้น) <input type="date" id="uiBday" value="${(() => { try { const b = localStorage.getItem('m:bday'); return b ? '2000-' + b : ''; } catch (x) { return ''; } })()}"></label>` : ''}
       <h3>ลายพื้นหลัง</h3>
       <div class="ui-sw" data-k="bg">${BGS.map(([v, l]) => `<button type="button" aria-pressed="${v === hubBg.get()}" data-v="${v}"><i class="pv" data-bg="${v}" data-tint="${hubBg.tint()}"></i><span>${l}</span></button>`).join('')}
         <button type="button" aria-pressed="${hubBg.get() === 'photo'}" data-v="photo"><i class="pv pv-photo" data-bg="${get('bgPhoto', '') ? 'photo' : 'plain'}" data-tint="${hubBg.tint()}">${get('bgPhoto', '') ? '' : ICO.cam}</i><span>รูปของฉัน</span></button></div>
@@ -182,6 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
       dlg.innerHTML = `<div class="ui-head"><h2 tabindex="-1" autofocus>ตั้งค่า</h2><button type="button" class="icon-btn ui-x" aria-label="ปิด">✕</button></div><div id="uiBody"></div>`;
       document.body.appendChild(dlg);
       dlg.querySelector('.ui-x').onclick = () => dlg.close();
+      dlg.addEventListener('change', e => { if (e.target.id === 'uiBday') { try { const v = e.target.value; if (v) localStorage.setItem('m:bday', v.slice(5)); else localStorage.removeItem('m:bday'); } catch (x) {} } });
       dlg.addEventListener('click', e => {
         if (e.target === dlg) return dlg.close();
         const b = e.target.closest('[data-v]'), box = b && b.parentElement;
