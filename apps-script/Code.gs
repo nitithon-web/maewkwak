@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 38;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 39;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า
@@ -399,8 +399,12 @@ function vaultSaveMany_(list, space) {
   lock.waitLock(20000);
   memoReset_();
   try {
-    const sh = vaultSheet_(space);
-    sh.getRange(sh.getLastRow() + 1, 1, rows.length, VAULT_HEADERS.length).setNumberFormat('@').setValues(rows);
+    const sh = vaultSheet_(space), last = sh.getLastRow();
+    // ไอดีเดิม = เขียนทับแถวเดิม (นำเข้าซ้ำไม่เกิดแถวซ้ำ) · ใหม่ = ต่อท้าย
+    const ids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getDisplayValues().map(r => r[0]) : [];
+    const fresh = [];
+    rows.forEach(r => { const i = ids.indexOf(r[0]); if (i > -1) sh.getRange(i + 2, 1, 1, VAULT_HEADERS.length).setNumberFormat('@').setValues([r]); else fresh.push(r); });
+    if (fresh.length) sh.getRange(sh.getLastRow() + 1, 1, fresh.length, VAULT_HEADERS.length).setNumberFormat('@').setValues(fresh);
   } finally { lock.releaseLock(); }
   return rows.length;
 }

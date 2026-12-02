@@ -1903,6 +1903,13 @@ function hkUnits_(me, b, p) {
 /** คนที่ต้องจ่ายกด "ฉันจ่ายแล้ว" · via: transfer (+ สลิป: ยอดตรง/วันที่ใหม่/ไม่เคยใช้ = ยืนยันให้เลย) | cash (รอคนจ่ายก่อนยืนยันว่าได้รับ) */
 function hkPaid_(me, b, p) {
   if (b.payer.uid === me.uid) throw new Error('คุณเป็นคนจ่ายก่อนของบิลนี้');
+  if (p.undo) {   // ↩️ กด "ฉันจ่ายแล้ว" ผิด: ยกเลิกได้ถ้าคนจ่ายก่อนยังไม่ยืนยันได้เงิน
+    const told = grpMine_(b, me.uid, '').filter(m => m.st === 'told');
+    if (!told.length) throw new Error('ยกเลิกไม่ได้ ' + b.payer.name + ' ยืนยันได้เงินแล้ว หรือยังไม่ได้แจ้งจ่าย');
+    told.forEach(m => { delete m.via; delete m.slip; delete m.slipHash; delete m.slipRef; delete m.auto; });
+    grpSetSt_(b, told, 'wait');
+    return { bill: hkView_(b, me), text: me.disp + ' ยกเลิกการแจ้งจ่าย ' + b.title };
+  }
   const mine = grpMine_(b, me.uid, '').filter(m => m.st !== 'ok');
   if (!mine.length) return { bill: hkView_(b, me), already: true };
   const cash = p.via === 'cash';

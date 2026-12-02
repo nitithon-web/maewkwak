@@ -488,7 +488,11 @@ function fit(el) {
   el.classList.remove('mk-fit');
   if (!(x1 > x0 && y1 > y0)) return;
   const pad = Math.max(8, (x1 - x0) * 0.05);
-  svg.setAttribute('viewBox', [x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad * 2].map(v => Math.round(v)).join(' '));
+  let vx = x0 - pad, vy = y0 - pad, vw = x1 - x0 + pad * 2, vh = y1 - y0 + pad * 2;
+  // 📏 กว้างอย่างน้อย 300 / สูง 260 หน่วย = แมวขนาดใกล้เคียงกันทุกท่า (เดิมท่าที่ของน้อยตัวแมวใหญ่เกือบ 2 เท่า)
+  if (vw < 300) { vx -= (300 - vw) / 2; vw = 300; }
+  if (vh < 260) { vy -= (260 - vh); vh = 260; }
+  svg.setAttribute('viewBox', [vx, vy, vw, vh].map(v => Math.round(v)).join(' '));
 }
 const fitAll = () => document.querySelectorAll('.mkc:not([data-fit])').forEach(el => el.isConnected && el.offsetParent !== null && fit(el));
 // 💤 แมวที่เลื่อนพ้นจอ = หยุดขยับ (ประหยัดแบต · เช่นแมวหยอดกระปุกในแท็บออม)

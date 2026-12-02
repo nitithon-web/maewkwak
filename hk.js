@@ -155,7 +155,7 @@ function errPage(e) {
 let hDepth = 0;
 function show(v, root) {
   if (root) stack = [];
-  else if (view) { stack.push(view); try { history.pushState({ hk: 1 }, ''); hDepth++; } catch (e) {} }
+  else if (view) { stack.push(view); const push = () => { try { history.pushState({ hk: 1 }, ''); hDepth++; } catch (e) {} }; if (dlgSkip) setTimeout(push, 60); else push(); }   // แผ่นเพิ่งปิด (กำลังถอย history ของแผ่น) = รอให้ถอยเสร็จก่อน
   view = v; draw();
 }
 function leaveOk() {   // ออกจากหน้าสร้างบิลที่กรอกไว้แล้ว = ถามก่อน (เดิมหายเงียบ)
@@ -170,8 +170,9 @@ function back() {
   backNow();
 }
 addEventListener('popstate', () => {
+  if (dlgSkip) { dlgSkip = false; return; }   // ปิดแผ่นเอง แล้วถอย history ของแผ่นออก
   const dl = [...document.querySelectorAll('dialog[open]')].pop();
-  if (dl) { dl.close(); try { history.pushState({ hk: 1 }, ''); } catch (e) {} return; }   // มีแผ่นเปิดอยู่ = ปิดแผ่นก่อน
+  if (dl) { if (dl.id === 'dlg') { dlgPop = true; dl.close(); } else { dl.close(); try { history.pushState({ hk: 1 }, ''); } catch (e) {} } return; }   // มีแผ่นเปิดอยู่ = ปิดแผ่นก่อน
   if (hDepth > 0) hDepth--;
   if (!leaveOk()) { try { history.pushState({ hk: 1 }, ''); hDepth++; } catch (e) {} return; }
   backNow();
@@ -198,7 +199,7 @@ function drawHome() {
   $('#ttl').textContent = home.group && home.group.name ? 'หารกัน · ' + home.group.name : 'หารกัน';
   const due = home.owe.reduce((s, x) => s + x.dueS, 0), get = home.get.reduce((s, x) => s + x.leftS, 0);
   const oweRows = home.owe.map(x => `<button class="row-btn item" type="button" data-bill="${esc(x.id)}">
-      <div class="mid"><div class="nm">${esc(x.title)} → ${esc(x.payer)}</div><div class="lbl">${esc([x.group, thDate(x.date)].filter(Boolean).join(' · '))}</div></div>
+      <div class="mid"><div class="nm">${esc(x.title)}</div><div class="lbl">จ่ายให้ ${esc(x.payer)} · ${esc([x.group, thDate(x.date)].filter(Boolean).join(' · '))}</div></div>
       ${x.st === 'wait' ? `<div class="amt">${baht(x.dueS)}</div>` : `<span class="pill ${x.st === 'ok' ? 'ok' : 'soft'}">${x.st === 'ok' ? 'ได้รับแล้ว' : 'แจ้งจ่ายแล้ว'}</span>`}</button>`).join('');
   const getRows = home.get.map(x => `<button class="row-btn item" type="button" data-bill="${esc(x.id)}">
       <div class="mid"><div class="nm">${esc(x.title)}</div><div class="lbl">${esc([x.group, thDate(x.date)].filter(Boolean).join(' · '))} · ได้แล้ว ${x.okN}/${x.n}${x.toldN ? ' · แจ้งโอน ' + x.toldN + ' คน' : ''}</div></div>
@@ -354,7 +355,7 @@ async function openBill(id, root) {
   try {
     const d = await call('hk_bill', { b: id });
     show({ name: d.bill.isPayer ? 'track' : 'pay', bill: d.bill }, root);
-  } catch (e) { if (root) errPage(e); else { $('#app').innerHTML = `<div class="sec msg">${esc(e.message)}</div>`; setTimeout(() => draw(), 1800); } }
+  } catch (e) { if (root) errPage(e); else { toast(e.message); draw(); } }   // เปิดบิลไม่ได้ = บอกแล้วอยู่หน้าเดิม (เดิมขึ้นข้อความแล้วหายเองไม่มีปุ่ม)
 }
 
 /* ===================== โหมดคนจ่ายก่อน: สร้าง / แก้บิล ===================== */
@@ -747,7 +748,17 @@ function refresh() {
   const s = $('#send'); if (s) s.disabled = !ready;
   return r;
 }
-function dlg(html, bind) { $('#dlgIn').innerHTML = html; const d = $('#dlg'); if (!d.open) d.showModal(); bind && bind(d); }
+/* แผ่น (dialog) = 1 ขั้นใน history → ปุ่มย้อนของเครื่องปิดแผ่น (เดิมบนหน้าแรกกดย้อนแล้วเว็บปิด) */
+let dlgPop = false, dlgSkip = false;
+function dlg(html, bind) {
+  $('#dlgIn').innerHTML = html; const d = $('#dlg');
+  if (!d.open) {
+    d.showModal();
+    try { history.pushState({ hk: 1, dlg: 1 }, ''); } catch (e) {}
+    d.addEventListener('close', () => { if (dlgPop) { dlgPop = false; return; } if (history.state && history.state.dlg) { dlgSkip = true; history.back(); } }, { once: true });
+  }
+  bind && bind(d);
+}
 function byOptions(sel) {
   const mem = cs.people.filter(p => !p.me && !p.out);
   return `<option value="">ไม่มี (ฉันตามเก็บเอง)</option><option value="me" ${sel === 'me' ? 'selected' : ''}>ฉันจ่ายแทน</option>` + mem.map(p => `<option value="${esc(p.uid)}" ${sel === p.uid ? 'selected' : ''}>${esc(p.name)} จ่ายแทน</option>`).join('');
@@ -1173,8 +1184,9 @@ function drawTrack() {
     <div class="sec" style="padding:14px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>ได้คืนแล้ว <b class="num">${baht(got)}</b> จาก ${baht(total)}</span><span class="lbl">${gs.filter(x => x.st === 'ok').length}/${gs.length} คน</span></div>
       <div class="bar" style="margin-top:8px"><i style="width:${total ? Math.round(got / total * 100) : 100}%"></i></div></div>
     <div class="sec list"><div class="sec-h">แต่ละคน</div>${gs.map(row).join('') || '<div class="empty">ไม่มีใครต้องจ่าย</div>'}</div>
-    <div class="row2"><button class="btn" type="button" id="nag">ทวงในกลุ่ม</button><button class="btn" type="button" id="edit">แก้ยอด</button></div>
-    <div class="row2"><button class="btn" type="button" id="card">ส่งการ์ดบิลอีกครั้ง</button><button class="btn" type="button" id="del">ลบบิล</button></div>
+    <div class="row2"><button class="btn" type="button" id="nag">ทวงในกลุ่ม</button><button class="btn" type="button" id="edit">แก้บิล</button></div>
+    <button class="btn" type="button" id="card">ส่งการ์ดบิลอีกครั้ง</button>
+    <button class="lnk" type="button" id="del" style="color:var(--bad);align-self:center;padding:12px 8px">🗑 ลบบิลนี้</button>
     <div class="lbl" style="padding:0 4px">ทวงในกลุ่มจะแท็กเฉพาะคนที่ยังไม่จ่าย และไม่โชว์ยอดของใคร</div>`;
   const A = $('#app');
   A.querySelectorAll('[data-ok]').forEach(x => x.onclick = () => { if (x.dataset.st !== 'told' && !confirm(x.dataset.nm + ' ยังไม่ได้แจ้งจ่าย · ได้รับเงินแล้วจริงไหม?')) return; setOk(x.dataset.ok, false, x); });   // ยังไม่แจ้ง = ถามก่อน (กันกดพลาด)
@@ -1289,12 +1301,17 @@ function drawPay() {
       <div class="lbl" id="slipOk" style="text-align:center">แนบสลิปแล้วแมวกวักตรวจให้ ยอดตรงติ๊กจ่ายให้เลย ไม่ต้องรอ ${esc(b.payer)} ยืนยัน</div>` : ''}
     ${st === 'told' && !b.mine.some(m => m.via === 'cash') ? `<button class="btn" type="button" id="slip2">ส่งสลิปให้แมวกวักตรวจ</button>` : ''}
     ${st === 'wait' && !(b.mine || []).some(m => m.defer && m.defer >= todayTH()) ? '<button type="button" class="btn" id="defer">🙏 ขอเลื่อนจ่าย</button>' : ''}
+    ${st === 'told' ? '<button type="button" class="lnk" id="unpaid" style="align-self:center">ยังไม่ได้จ่าย? ยกเลิกการแจ้งจ่าย</button>' : ''}
     <div class="lbl" style="margin-top:6px">รายละเอียดบิล</div>   <!-- ยอด+QR ขึ้นก่อน รายละเอียดตามหลัง -->
     ${partsView(b)}
     ${fullView(b)}
     ${b.rcpt ? '<button type="button" class="lnk" id="seeRc" style="align-self:flex-start;padding:0">🧾 ดูรูปใบเสร็จ</button>' : ''}
     ${others && !b.full ? `<div class="sec list"><div class="sec-h">คนอื่นในบิล</div>${others}</div>` : ''}`;
   const dfb = $('#defer'); if (dfb) dfb.onclick = () => askDefer(b);
+  const ub = $('#unpaid'); if (ub) ub.onclick = async () => {   // ↩️ กดฉันจ่ายแล้วผิด
+    if (!confirm('ยกเลิกการแจ้งจ่าย ' + b.title + '? ' + b.payer.name + ' จะเห็นว่ายังไม่ได้จ่าย')) return;
+    try { const d = await call('hk_paid', { b: b.id, undo: true }); view.bill = d.bill; toast('ยกเลิกการแจ้งจ่ายแล้ว'); loadHome().catch(() => {}); drawPay(); } catch (e) { toast(e.message); }
+  };
   const mb = $('#moreBtn'); if (mb) mb.onclick = () => { view.more = !view.more; const y = scrollY; drawPay(); scrollTo(0, y); };
   if (st === 'wait') {
     foot(`<button class="btn ink" type="button" id="paid">${cash ? 'ฉันจ่ายเงินสดแล้ว' : 'ฉันจ่ายแล้ว'}</button>`);

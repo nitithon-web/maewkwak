@@ -32,7 +32,9 @@ function adminAiCount_(uid) {
     try { o = JSON.parse(props.getProperty('AI_USE') || '{}'); } catch (e) {}
     if (o.d !== d) o = { d: d, u: {} };
     o.u[uid] = (o.u[uid] || 0) + 1;
-    props.setProperty('AI_USE', JSON.stringify(o).slice(0, 8500));
+    let j = JSON.stringify(o);   // ตัดคนที่ใช้น้อยออกจนพอดีเพดาน (เดิม slice ตรงๆ = JSON เสีย ตัวนับรีเซ็ต)
+    while (j.length > 8500 && Object.keys(o.u).length > 1) { const k = Object.keys(o.u).sort((a, b) => o.u[a] - o.u[b])[0]; delete o.u[k]; j = JSON.stringify(o); }
+    props.setProperty('AI_USE', j);
   } catch (e) {}
 }
 /** วันล่าสุดที่เปิดเว็บ (วันละครั้งต่อคน) → prop USERS_SEEN {uid: yyyy-MM-dd} */

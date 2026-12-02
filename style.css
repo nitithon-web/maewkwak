@@ -2339,3 +2339,12 @@ body.mk-skel #sBal,body.mk-skel #sIn,body.mk-skel #sOut,body.mk-skel #owThey,bod
 body.mk-skel #sBal::after,body.mk-skel #sIn::after,body.mk-skel #sOut::after,body.mk-skel #owThey::after,body.mk-skel #owMe::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);transform:translateX(-100%);animation:mkShim2 1.2s linear infinite}
 dialog[open]::backdrop{animation:bkIn .28s ease-out}@keyframes bkIn{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){dialog[open]::backdrop{animation:none}}
+
+/* v167: พื้นที่แตะ ≥44px · ตัวหนังสือเล็กสุด 12px · แถวชิปเลื่อนได้มีขอบจาง · ปัดแถวไม่ล้นกรอบ */
+.link-btn{min-height:44px;padding:10px 8px}
+.mo-date button,.pickl{min-height:44px}
+.icon-btn{min-width:44px;min-height:44px}
+.tabbar a span,.tabbar a small{font-size:max(12px,calc(11.5px * var(--fs,1)))}
+.pk-c,#qFreq{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.mo-item{overflow:hidden}
+.seg button:not(.on),.chip:not(.on){color:color-mix(in srgb,var(--text,#1c1f1c) 82%,transparent)}

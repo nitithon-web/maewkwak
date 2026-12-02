@@ -175,7 +175,8 @@ function row(x) {
 function swipeRow(el, x) {
   const act = document.createElement('div'); act.className = 'mo-act';
   act.innerHTML = '<button type="button" class="e">✏️ แก้</button><button type="button" class="d">🗑 ลบ</button>';
-  el.appendChild(act);
+  el.appendChild(act); act.inert = true;   // ซ่อนอยู่ = ไม่ให้แป้นพิมพ์/โปรแกรมอ่านจอไปเจอ
+  el.addEventListener('transitionend', () => { act.inert = !el.classList.contains('sw'); });
   act.querySelector('.e').onclick = () => { el.classList.remove('sw'); openDlg(x); };
   act.querySelector('.d').onclick = () => {
     const keep = Object.assign({}, x); el.classList.remove('sw'); del(x.id);
@@ -187,13 +188,15 @@ function swipeRow(el, x) {
     const t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
     if (on === null) on = Math.abs(ddx) > 12 && Math.abs(ddx) > Math.abs(ddy) * 1.5;   // แนวนอนชัดๆ เท่านั้น ไม่กวนการเลื่อนขึ้นลง
     if (!on) return;
-    dx = ddx; el.style.setProperty('--sx', Math.max(-150, Math.min(0, (el.classList.contains('sw') ? -140 : 0) + dx)) + 'px'); el.classList.add('drag');
+    dx = ddx; let sx = Math.min(0, (el.classList.contains('sw') ? -140 : 0) + dx); if (sx < -140) sx = -140 + (sx + 140) * 0.3;   // เกินระยะ = มีแรงต้าน (เดิมหยุดดื้อๆ)
+    el.style.setProperty('--sx', sx + 'px'); el.classList.add('drag');
   }, { passive: true });
   el.addEventListener('touchend', () => {
     if (!on) return; el.classList.remove('drag'); el.style.removeProperty('--sx');
     const was = el.classList.contains('sw');
     document.querySelectorAll('.mo-item.sw').forEach(o => o !== el && o.classList.remove('sw'));
     el.classList.toggle('sw', was ? dx > -40 && dx < 40 ? true : dx < 0 : dx < -60);
+    act.inert = !el.classList.contains('sw');
   });
 }
 /* 🔎 ค้นหาทุกเดือน (ชื่อ หมวด ยอด) */

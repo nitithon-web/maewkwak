@@ -394,6 +394,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
   })();
 
+  /* ---------- ♿ ปุ่มสลับ (segmented/แท็บ): aria-pressed ตามคลาส on ให้โปรแกรมอ่านจอรู้ว่าเลือกอันไหน ---------- */
+  const SEGS = '.seg button, #vTabs button, #qType button, #fType button, #oDir button';
+  const ariaSync = () => document.querySelectorAll(SEGS).forEach(b => { const v = String(b.classList.contains('on')); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); });
+  new MutationObserver(ms => { if (ms.some(m => m.type === 'attributes' ? m.target.tagName === 'BUTTON' : m.addedNodes.length)) requestAnimationFrame(ariaSync); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  setTimeout(ariaSync, 0);
+
   /* ---------- 1) ป้ายสถานะซิงก์ ---------- */
   let inflight = 0, lastOk = get('hubLastSync', 0), lastErr = '';
   const host = document.querySelector('header.top > div:first-child');
@@ -700,6 +706,7 @@ if (window.JK_APP === 'money') (() => {
       el.className = 'mk-load'; el.setAttribute('role', 'status');
       if (window.MKCat) el.innerHTML = MKCat.html({ owe: 'calc', act: 'magic', vault: 'detective', admin: 'astro' }[cacheKey] || 'fish');   // 🐱 หาร = เครื่องคิดเลข · เงิน = ตกปลา (mkcat.js)
       else el.innerHTML = '<div class="ld a"><div class="cat"><img src="jod.png?v=2" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>' + SAY[0] + '</span></div></div>';
+      const inner = el.querySelector('.mkc'); if (inner) inner.removeAttribute('role');   // ไม่ให้ประกาศซ้อน (กล่องนอกเป็น status แล้ว)
       document.body.appendChild(el);
       let i = 0;
       if (!window.MKCat) t2 = setInterval(() => { const s = el && el.querySelector('.say'); if (s) s.innerHTML = '<span>' + SAY[++i % SAY.length] + '</span>'; }, 1600);
