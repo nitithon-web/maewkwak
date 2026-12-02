@@ -174,12 +174,15 @@ function personCard(p, closed) {
   const sub = p.open.map(d => d.title || (d.splitId ? 'หารกัน' : d.dir === 'they' ? 'ยืม' : 'เรายืม')).concat((p.fr || []).map(x => x.title || 'ยืม-คืน')).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3).join(' · ')
     + (p.alias ? ' · 🔗 ' + p.alias.fname : '');
   const pct = p.total ? Math.round(p.paid / p.total * 100) : 0;
+  // ⏳ งานที่รอเรา: เพื่อนแจ้งคืนมา / เพื่อนจดรายการรอเรายืนยัน → ปุ่มเด่นบนการ์ด (เดิมซ่อนอยู่ลึกในแผ่นรายคน)
+  const fr = p.fr || [], told = fr.filter(x => x.dir === 'they' && x.toldS).reduce((s, x) => s + x.toldS, 0), inbox = fr.filter(x => x.ack === false && !x.byMe).length;
+  const wait = closed ? '' : told ? `⏳ ${p.alias ? p.alias.fname : p.name} แจ้งคืน ${bahtS(told)} · แตะยืนยัน` : inbox ? `📨 ${p.alias ? p.alias.fname : p.name} จดไว้ ${inbox} รายการ · รอคุณยืนยัน` : '';
   const tag = closed ? '<span class="tag ok">ครบแล้ว</span>' : p.paid ? '<span class="tag">ทยอยคืน</span>' : p.me && !p.they ? '<span class="tag">เราค้าง</span>' : '';
   el.innerHTML = `<div class="ow-row"><span class="av${net < 0 ? ' neg' : ''}">${esc(initial(p.name))}</span>
     <div class="ow-mid"><b>${esc(p.name)}</b> ${tag}<div class="meta">${closed ? 'ไม่มียอดค้าง' : esc(sub)}${p.due && !closed ? ' · นัดคืน ' + fmtD(p.due) : ''}</div></div>
     ${closed ? '' : `<b class="${net >= 0 ? 'in' : 'out'}">${bahtS(Math.abs(net))}</b>`}</div>
     ${closed ? '' : `<div class="ow-bar"><i style="width:${pct}%"></i></div>
-    <div class="btns"><button type="button" class="mini p">💵 ${net >= 0 ? 'รับคืน' : 'จ่ายคืน'}</button><button type="button" class="mini d">✅ ครบแล้ว</button><button type="button" class="mini n">💬 ทวง</button></div>`}`;
+    <div class="btns"><button type="button" class="mini p">💵 ${net >= 0 ? 'รับคืน' : 'จ่ายคืน'}</button><button type="button" class="mini d">✅ ครบแล้ว</button>${net > 0 ? '<button type="button" class="mini n">💬 ทวง</button>' : ''}</div>${wait ? `<button type="button" class="mini pri ow-wait">${esc(wait)}</button>` : ''}`}`;
   // 🔗 ชื่อตรงกับเพื่อนในแมวกวักแต่ยังไม่ได้เชื่อม = ชวนเชื่อม (แตะเดียว)
   const sg = !closed && !p.alias && FRD && FRD.friends.find(f => nk(f.name) === nk(p.name) && !persons().some(a => a.uid === f.uid));
   if (sg) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mini ow-sg'; b.textContent = '🔗 น่าจะเป็น ' + sg.name + ' ในแมวกวัก · เชื่อม'; b.onclick = ev => { ev.stopPropagation(); pName = p.name; linkPerson(p.name); }; el.querySelector('.ow-mid').appendChild(b); }
@@ -187,7 +190,8 @@ function personCard(p, closed) {
   if (!closed) {
     el.querySelector('.p').onclick = () => openPerson(p.name, true);
     el.querySelector('.d').onclick = () => settleAll(p.name);
-    el.querySelector('.n').onclick = () => openPerson(p.name, false, true);
+    const nb = el.querySelector('.n'); if (nb) nb.onclick = () => openPerson(p.name, false, true);
+    const wb = el.querySelector('.ow-wait'); if (wb) wb.onclick = () => openPerson(p.name);
   }
   return el;
 }
@@ -330,9 +334,10 @@ function paintPerson() {
     const h = document.createElement('p'); h.className = 'hint'; h.textContent = '👥 ที่ ' + P.alias.fname + ' เห็นด้วย'; $('#pOpen').appendChild(h);
     P.fr.forEach(x => {
       const el = document.createElement('div'); el.className = 'p-debt';
-      const st = x.ack === false ? '⏳ รอ ' + P.alias.fname + ' ยืนยัน' : x.toldS ? (x.dir === 'they' ? P.alias.fname + ' แจ้งคืน ' + bahtS(x.toldS) : 'แจ้งคืนแล้ว ' + bahtS(x.toldS) + ' รอยืนยัน') : '';
+      const inbox = x.ack === false && !x.byMe;   // 📨 เพื่อนจดว่าเราค้าง รอเรายืนยัน
+      const st = inbox ? '📨 ' + P.alias.fname + ' จดไว้ · รอคุณยืนยัน' : x.ack === false ? '⏳ รอ ' + P.alias.fname + ' ยืนยัน' : x.toldS ? (x.dir === 'they' ? P.alias.fname + ' แจ้งคืน ' + bahtS(x.toldS) : 'แจ้งคืนแล้ว ' + bahtS(x.toldS) + ' รอยืนยัน') : '';
       el.innerHTML = `<div class="grow"><b>${esc(x.title || (x.dir === 'they' ? 'ยืม' : 'เรายืม'))}</b><div class="meta">${fmtD(x.date)} · ${x.dir === 'they' ? 'เขาค้าง' : 'เราค้าง'} ${bahtS(x.leftS)} จาก ${bahtS(x.amtS)}${st ? ' · ' + esc(st) : ''}</div></div>
-        ${x.dir === 'they' && x.toldS ? '<button type="button" class="mini pri" data-k="ok">ยืนยันได้รับ</button>' : x.dir === 'they' ? '<button type="button" class="mini pri" data-k="got">ได้รับ</button>' : x.leftS > x.toldS ? '<button type="button" class="mini pri" data-k="pay">แจ้งคืน</button>' : ''}<button type="button" class="mini" data-k="more">อื่นๆ</button>`;
+        ${inbox ? '<button type="button" class="mini" data-k="rej">ไม่ใช่ของฉัน</button><button type="button" class="mini pri" data-k="ack">ถูกต้อง</button>' : x.dir === 'they' && x.ack === false ? '' : x.dir === 'they' && x.toldS ? '<button type="button" class="mini pri" data-k="ok">ยืนยันได้รับ</button>' : x.dir === 'they' ? '<button type="button" class="mini pri" data-k="got">ได้รับ</button>' : x.leftS > x.toldS ? '<button type="button" class="mini pri" data-k="pay">แจ้งคืน</button>' : ''}<button type="button" class="mini" data-k="more">อื่นๆ</button>`;
       el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => frAct(b.dataset.k, x, b));
       $('#pOpen').appendChild(el);
     });
@@ -414,6 +419,9 @@ $('#pSave').onclick = async () => {
   toast(`💵 ${pName} ${p.they >= p.me ? 'คืน' : 'รับเงินจากเรา'} ${bahtS(Math.min(a, left))}`);
 };
 function settleAll(name) {
+  // 🔗 มีส่วนที่เพื่อนเห็นด้วย (เชื่อมแล้ว) = ต้องจัดการในแผ่นรายคน (เดิมปิดแค่ส่วนที่จดเอง ยอดที่ถามไม่ตรงการ์ด)
+  const P = frMerge(byPerson()).find(x => x.name === name);
+  if (P && (P.fr || []).some(x => x.status === 'open')) { toast('มีรายการที่ ' + (P.alias ? P.alias.fname : 'เพื่อน') + ' เห็นด้วย · ยืนยันทีละรายการในหน้านี้'); openPerson(name, true); return; }
   const p = byPerson().find(x => x.name === name);
   if (!p) return;
   const net = p.they - p.me;
@@ -1274,7 +1282,9 @@ function frAmt(title, max) {
 async function frAct(k, x, btn) {
   if (!x) return;
   try {
-    if (k === 'ok') await frOp('ok', { id: x.id }, btn);
+    if (k === 'ack') await frOp('ack', { ids: [x.id] }, btn, { done: '✓ ยืนยันแล้ว' });
+    else if (k === 'rej') { if (confirm('แจ้ง ' + x.with.name + ' ว่ารายการ ' + bahtS(x.amtS) + ' ไม่ใช่ของคุณ?')) await frOp('reject', { id: x.id }, btn); }
+    else if (k === 'ok') await frOp('ok', { id: x.id }, btn);
     else if (k === 'no') { if (confirm('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + bahtS(x.toldS) + '?')) await frOp('ok', { id: x.id, no: true }, btn); }
     else if (k === 'got' || k === 'pay') { const s = await frAmt(k === 'got' ? 'ได้รับเงินคืนจาก ' + x.with.name : 'แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - (k === 'pay' ? x.toldS : 0)); if (s) await frOp('pay', { id: x.id, amtS: s }, btn); }
     else if (k === 'more') {
@@ -1313,12 +1323,12 @@ function frNew() {
 }
 function frPeople() {
   frDlg(`<h2>👥 เพื่อนในแมวกวัก</h2>
+    ${(FRD.reqIn || []).length ? `<h3>🤝 ขอเป็นเพื่อนกับคุณ</h3>${FRD.reqIn.map(s => `<div class="fr-p"><span>${esc(s.name)}</span><span style="display:flex;gap:6px"><button type="button" class="mini" data-rno="${esc(s.uid)}">ไม่รับ</button><button type="button" class="mini pri" data-rok="${esc(s.uid)}">รับ</button></span></div>`).join('')}` : ''}
     <div class="fr-qr"><canvas id="frQrC" aria-label="QR ชวนเป็นเพื่อน"></canvas><p class="hint">ให้เพื่อนสแกนด้วยกล้องหรือ LINE หรือส่งลิงก์ไปในแชท เพื่อนกดแล้วเป็นเพื่อนกันทันที</p></div>
     <div class="dlg-actions"><button type="button" class="ghost" data-renew>ลิงก์ใหม่</button><span class="spacer"></span><button type="button" class="ghost" data-copy>คัดลอก</button><button type="button" class="primary" data-share>ส่งลิงก์</button></div>
     <h3>เพื่อน ${FRD.friends.length} คน</h3>
     ${FRD.friends.length ? '<p class="hint">✅ ใช้แล้ว · 🔕 ใช้แล้วแต่ยังไม่ได้แอด OA (ไม่ได้รับแจ้งเตือน) · ⏳ ยังไม่เคยเปิดเว็บ</p>' : ''}
     ${FRD.friends.map(f => `<div class="fr-p"><span>${esc(f.name)} <small>${frTagT(f)}</small></span><span>${f.app === false ? '<button type="button" class="mini" data-share>ส่งลิงก์</button>' : f.oa === false ? '<button type="button" class="mini" data-oa>ชวนแอด OA</button>' : ''}<button type="button" class="mini" data-del="${esc(f.uid)}">ลบ</button></span></div>`).join('') || '<p class="hint">ยังไม่มี</p>'}
-    ${(FRD.reqIn || []).length ? `<h3>🤝 ขอเป็นเพื่อนกับคุณ</h3>${FRD.reqIn.map(s => `<div class="fr-p"><span>${esc(s.name)}</span><span style="display:flex;gap:6px"><button type="button" class="mini" data-rno="${esc(s.uid)}">ไม่รับ</button><button type="button" class="mini pri" data-rok="${esc(s.uid)}">รับ</button></span></div>`).join('')}` : ''}
     ${FRD.suggest.length ? `<h3>คนที่เคยอยู่กลุ่มเดียวกัน</h3>${FRD.suggest.map(s => `<div class="fr-p"><span>${esc(s.name)} <small>${esc([frTagT(s), ...s.groups].filter(Boolean).join(' · '))}</small></span>${s.sent ? '<small>ส่งคำขอแล้ว</small>' : `<button type="button" class="mini pri" data-add="${esc(s.uid)}">+ ขอเป็นเพื่อน</button>`}</div>`).join('')}` : ''}
     <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" data-x>ปิด</button></div>`, d => {
     try { const q = qrcode(0, 'M'); q.addData(FRD.url); q.make(); const n = q.getModuleCount(), c = d.querySelector('#frQrC'), cell = 6, pad = 3 * cell; c.width = c.height = n * cell + pad * 2; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#111'; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(pad + k * cell, pad + r * cell, cell, cell); } catch (e) {}

@@ -77,3 +77,15 @@ ok(run('frRoute_')('friends',{uid:'Uaaa1'},{}).fr.log.some(x=>x.ev==='ack'&&!x.b
 // 9) ทวงแบบประหยัด: คิวรายกลุ่ม ใช้ได้ครั้งเดียวต่อวัน
 store.GRP_NAGQ=JSON.stringify({G1:'2026-12-03'});
 ok(run('grpNagTake_')('G1')===true && run('grpNagTake_')('G1')===false,'ทวงรอตอบกลับ: ใช้ได้ครั้งเดียว');
+// 10) จดว่าเพื่อนค้างเรา = รอเพื่อนยืนยัน · ยังไม่ยืนยันปฏิเสธได้เสมอ · ส่งยอดคืนมาเองไม่ได้
+const nv=run('frRoute_')('new',{uid:'Uaaa1'},{with:'Ubbb2',dir:'they',amtS:500000,paid:[{amtS:100}],notify:false});
+const vd=run('frRoute_')('friends',{uid:'Ubbb2'},{}).fr.debts.find(x=>x.amtS===500000);
+ok(vd && vd.ack===false && vd.leftS===500000,'จดหนี้ให้เพื่อน = รอยืนยัน และไม่รับยอดคืนที่ส่งมาเอง');
+let blocked=false; try{ run('frRoute_')('pay',{uid:'Uaaa1'},{id:vd.id,amtS:100}); }catch(e){ blocked=true; }
+ok(blocked,'เจ้าหนี้บันทึกรับคืนไม่ได้ จนกว่าเพื่อนยืนยัน');
+run('frRoute_')('reject',{uid:'Ubbb2'},{id:vd.id});
+ok(L.find(x=>x.id===vd.id).d.status==='reject','ยังไม่ยืนยัน = กด "ไม่ใช่ของฉัน" ได้');
+// 11) แก้บิล: แถวที่จ่ายแล้วห้ามเปลี่ยนยอด
+let eb=false; try{ const o3=run('grpBill_')(bid); run('hkCreate_')(me,grp,{title:'ข้าว',totalS:33000,mode:'custom',payerShareS:11000,members:[{uid:'Ujo',amtS:11000},{uid:'Uam',amtS:11000}]},o3); }catch(e){ eb=/แจ้งจ่ายแล้ว/.test(e.message); }
+ok(eb,'แก้ยอดแถวที่จ่ายแล้ว = ไม่ยอม (ต้องยกเลิกสถานะก่อน)');
+// 12) owe_save จากแอปฉบับเก่า ไม่ลบรายการคืนที่ระบบใส่ (gk)

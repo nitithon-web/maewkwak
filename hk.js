@@ -74,11 +74,12 @@ function ldDone() {
   if (!w || !window.MKCat || !MKCat.finish) return Promise.resolve();
   return new Promise(r => MKCat.finish(w, r));
 }
-function toast(t) {
+function toast(t, o) {
+  if (o && o.low && document.querySelector('.toast')) return;   // ข้อความไม่สำคัญ (เช่นเช็กอิน) ไม่ทับข้อความที่ขึ้นอยู่
   document.querySelectorAll('.toast').forEach(x => x.remove());   // ไม่ซ้อนกัน
   const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t;
   const ft = $('#foot'); if (ft && !ft.classList.contains('hide')) el.style.bottom = (ft.offsetHeight + 16) + 'px';   // ไม่บังปุ่มล่าง
-  document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
+  document.body.appendChild(el); setTimeout(() => el.remove(), Math.max(2600, String(t).length * 60));
 }
 function busy(btn, on) { if (!btn) return; btn.disabled = on; if (on) { btn.dataset.t = btn.textContent; btn.textContent = 'กำลังส่ง…'; } else if (btn.dataset.t) btn.textContent = btn.dataset.t; }
 /** อยู่ในแชทกลุ่มของ LINE ที่ส่งข้อความเองได้ไหม (ใช้บอกหลังบ้านว่าไม่ต้อง push) */
@@ -108,7 +109,7 @@ async function boot() {
     }
     if (Q.get('login')) { await appLogin(); return; }   // 🔐 เข้าสู่ระบบแอปแมวกวักด้วย LINE (acct.js)
     G = Q.get('g') || '';
-    try { if (location.search && !Q.get('dev')) history.replaceState(history.state, '', location.pathname); } catch (e) {}   // ซ่อนลิงก์ยาว ?liff.state=… (จำค่าไว้ใน Q แล้ว)
+    try { if (location.search && !Q.get('dev')) { const keep = new URLSearchParams(); ['g', 'b', 'p', 'fr', 'f', 'act'].forEach(k => { if (Q.get(k)) keep.set(k, Q.get(k)); }); history.replaceState(history.state, '', location.pathname + (keep.toString() ? '?' + keep : '')); } } catch (e) {}   // ซ่อน ?liff.state=… แต่เก็บกลุ่ม/บิลไว้ (กดลองใหม่แล้วไม่หาย)   // ซ่อนลิงก์ยาว ?liff.state=… (จำค่าไว้ใน Q แล้ว)
     let sub = IDT.startsWith('dev:') ? IDT.slice(4) : '';
     try { if (!sub) sub = (liff.getDecodedIDToken() || {}).sub || ''; } catch (e) {}
     HKEY = sub ? 'hk:home:' + sub.slice(-12) + ':' + G : '';
@@ -179,7 +180,7 @@ $('#back').onclick = back;
 $('#meBtn').onclick = () => openMe();
 function draw() {
   if (typeof view === 'string') view = { name: view };
-  $('#back').classList.toggle('hide', !stack.length);
+  $('#back').classList.toggle('hide', !stack.length && view.name === 'home');   // เปิดจากการ์ด (บิล/กอง/เพื่อน) ก็กลับหน้าแรกได้
   $('#foot').classList.add('hide');
   scrollTo(0, 0);
   ({ act: drawAct, friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool }[view.name] || drawHome)();
@@ -297,7 +298,7 @@ function drawGsum() {
   if (H && (H.top.length || H.sleepy || H.fast)) $('#app').insertAdjacentHTML('beforeend', `<div class="sec list"><div class="sec-h">🏆 ทำเนียบแมวกวักของกลุ่ม</div>
     ${H.top.map((p, i) => `<div class="item"><span class="pl-ic" aria-hidden="true">${['👑', '🥈', '🥉'][i]}</span><div class="mid"><div class="nm">${esc(p.name)} ${p.badge ? `<span class="lbl">${esc(p.badge)}</span>` : ''}</div><div class="lbl">แมวทองคำ ${p.first} ครั้ง · จ่ายเฉลี่ย ${fmtDur(p.avg)}${p.tier ? ' · ' + esc(p.tier.e + ' ' + p.tier.name) : ''}</div></div></div>`).join('')}
     ${H.fast ? `<div class="item" style="background:color-mix(in srgb, #f7c948 18%, var(--card))">${tierPic(H.fast.tier, 52) || `<img src="${H.fast.tier && H.fast.tier.img || 'jod-flash.png?v=3'}" alt="" width="48" height="48">`}<div class="mid"><div class="nm">${esc(H.fast.tier ? H.fast.tier.e + ' ' + H.fast.tier.name : '⚡ แมวไว')}ประจำกลุ่ม · ${esc(H.fast.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.fast.avg)} (${H.fast.n} บิล)</div></div></div>` : ''}
-    ${H.sleepy ? `<div class="item" style="background:#eaf2fb">${tierPic(H.sleepy.tier, 52) || `<img src="${H.sleepy.tier && H.sleepy.tier.img || 'jod-sleep.png?v=3'}" alt="" width="48" height="48">`}<div class="mid"><div class="nm">${esc(H.sleepy.tier ? H.sleepy.tier.e + ' ' + H.sleepy.tier.name : '😴 แมวหลับ')}ประจำกลุ่ม · ${esc(H.sleepy.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.sleepy.avg)} (${H.sleepy.n} บิล)</div></div></div>` : ''}
+    ${H.sleepy ? `<div class="item" style="background:color-mix(in srgb,#5aa9e6 16%,var(--card))">${tierPic(H.sleepy.tier, 52) || `<img src="${H.sleepy.tier && H.sleepy.tier.img || 'jod-sleep.png?v=3'}" alt="" width="48" height="48">`}<div class="mid"><div class="nm">${esc(H.sleepy.tier ? H.sleepy.tier.e + ' ' + H.sleepy.tier.name : '😴 แมวหลับ')}ประจำกลุ่ม · ${esc(H.sleepy.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.sleepy.avg)} (${H.sleepy.n} บิล)</div></div></div>` : ''}
     <div class="lbl" style="padding:6px 14px 10px">${esc(H.help)}</div></div>`);
   $('#foot').classList.add('hide');
   const shift = k => { const d = new Date(y, mo - 1 + k, 1); openGsum(ymOf(d)); };
@@ -739,8 +740,10 @@ function refresh() {
   const ee = $('#eqEach'); if (ee) ee.textContent = r.T ? 'คนละ ' + baht(Math.floor(r.T / Math.max(1, cs.poolN))) : '';
   if (fl) fl.textContent = cs.pool ? 'จ่ายจากกอง · ' + (others.length + 1) + ' คนใช้ร่วมกัน' : others.length + ' คนต้องจ่ายให้คุณ · รวม ' + baht(others.reduce((s, p) => s + (r.amt[p.key] || 0), 0));
   const anyone = others.some(p => (r.amt[p.key] || 0) > 0);
-  const ready = r.T && r.diff === 0 && !r.orphan && anyone;
-  if (fr) { fr.textContent = !r.T ? 'ใส่ยอดรวม' : r.orphan ? 'เมนูที่ยังไม่เลือกคน ' + r.orphan + ' รายการ' : r.diff > 0 ? 'ยังขาด ' + baht(r.diff) : r.diff < 0 ? 'เกิน ' + baht(-r.diff) : !anyone ? 'ติ๊กเพื่อนที่หารด้วย' : 'ยอดครบ ' + baht(r.T); fr.style.color = ready ? 'var(--ok)' : 'var(--bad)'; }
+  // แบบรายคน: ติ๊กเพื่อนแต่ยังไม่ใส่ยอด = ยังส่งไม่ได้ (เดิมส่งได้ เพื่อนได้บิล ฿0)
+  const zero = cs.mode === 'custom' && !cs.pool ? others.filter(p => !(r.amt[p.key] > 0)) : [];
+  const ready = r.T && r.diff === 0 && !r.orphan && anyone && !zero.length;
+  if (fr) { fr.textContent = !r.T ? 'ใส่ยอดรวม' : zero.length && r.diff === 0 ? 'ยังไม่ใส่ยอดของ ' + zero.map(p => p.name).slice(0, 3).join(', ') + ' (เอาติ๊กออกถ้าไม่ต้องจ่าย)' : r.orphan ? 'เมนูที่ยังไม่เลือกคน ' + r.orphan + ' รายการ' : r.diff > 0 ? 'ยังขาด ' + baht(r.diff) : r.diff < 0 ? 'เกิน ' + baht(-r.diff) : !anyone ? 'ติ๊กเพื่อนที่หารด้วย' : 'ยอดครบ ' + baht(r.T); fr.style.color = ready ? 'var(--ok)' : 'var(--bad)'; }
   const s = $('#send'); if (s) s.disabled = !ready;
   return r;
 }
@@ -879,7 +882,7 @@ async function sendCreate(payload, btn) {
     const sent = await postToChat(d.msg);
     toast(sent ? 'ส่งบิลเข้ากลุ่มแล้ว' : 'บันทึกบิลแล้ว');
     await loadHome();
-    stack = [];
+    stack = [{ name: 'home' }];   // มีปุ่มย้อนกลับหน้าแรก (iPhone ใน LINE ไม่มีปุ่มย้อนของเครื่อง)
     view = { name: 'track', bill: d.bill, unsent: !sent ? d.msg : null };
     draw();
   } catch (e) { toast(e.message); busy(btn, false); }
@@ -1116,7 +1119,7 @@ function tierPic(tr, w) { return tr && window.MKCat && MKCat.tier ? MKCat.tier(t
 function madBanner(b, st) {
   if (st !== 'wait' || !b.date) return '';
   const df = (b.mine || []).map(m => m.defer || '').filter(d => d >= todayTH()).sort()[0];
-  if (df) return `<div class="mad" style="background:#eaf2fb;color:#2b4f7a" role="status"><img src="jod-sleep.png?v=3" alt=""><div><b>🙏 ขอเลื่อนไว้ถึง ${esc(thDate(df))}</b><span>แมวกวักจะไม่ทวง และไม่นับว่าจ่ายช้าจนถึงวันนั้น</span></div></div>`;
+  if (df) return `<div class="mad" style="background:color-mix(in srgb,#5aa9e6 16%,var(--card));color:var(--ink)" role="status"><img src="jod-sleep.png?v=3" alt=""><div><b>🙏 ขอเลื่อนไว้ถึง ${esc(thDate(df))}</b><span>แมวกวักจะไม่ทวง และไม่นับว่าจ่ายช้าจนถึงวันนั้น</span></div></div>`;
   const days = Math.round((Date.parse(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) - Date.parse(b.date)) / 864e5);
   if (days < 3) return '';
   const lv3 = days >= 5;
@@ -1357,7 +1360,7 @@ async function markPaid(b2) {
     toast(d.auto ? 'แมวกวักตรวจสลิปแล้ว ติ๊กจ่ายให้เรียบร้อย' : d.why ? d.why + ' · แจ้ง ' + view.bill.payer + ' ให้ยืนยันแทน' : 'แจ้ง ' + view.bill.payer + ' แล้ว');
     loadHome().catch(() => {});
     drawPay();
-    if (d.ticket) { const b0 = view.bill; actLib().then(() => gachaAfterPay(b0)).catch(() => {}); }
+    if (d.ticket) { const b0 = view.bill; setTimeout(() => actLib().then(() => gachaAfterPay(b0)).catch(() => {}), 900); }   // รอแผ่นบันทึกปิดก่อน ไม่ให้แมวซ้อนสองตัว
   } catch (e) { toast(e.message); busy(btn, false); }
 }
 
@@ -1412,7 +1415,7 @@ function gachaBoot() {
     const r = await gcall('daily');
     if (!r.ok) return;
     try { localStorage.setItem('hk:checkin', today); } catch (e) {}
-    const dy = r && r.daily; if (dy) { const m = [dy.got ? 'ลุ้นได้ตั๋ว 1 ใบ' : '', dy.special ? dy.special.name + ' +' + dy.special.t + ' ตั๋ว' : '', dy.monthly ? 'ประทับครบ ' + dy.monthly.n + ' วันเดือนนี้ ' + (dy.monthly.rw.g ? '+ใบการันตี Epic' : '+' + dy.monthly.rw.t + ' ตั๋ว') : ''].filter(Boolean); if (m.length) toast('📅 เช็กอินวันนี้ · ' + m.join(' · ') + ' 🎟'); }
+    const dy = r && r.daily; if (dy) { const m = [dy.got ? 'ลุ้นได้ตั๋ว 1 ใบ' : '', dy.special ? dy.special.name + ' +' + dy.special.t + ' ตั๋ว' : '', dy.monthly ? 'ประทับครบ ' + dy.monthly.n + ' วันเดือนนี้ ' + (dy.monthly.rw.g ? '+ใบการันตี Epic' : '+' + dy.monthly.rw.t + ' ตั๋ว') : ''].filter(Boolean); if (m.length) toast('📅 เช็กอินวันนี้ · ' + m.join(' · ') + ' 🎟', { low: true }); }
   }, 2000);
   document.addEventListener('mk:lucky', async () => {
     const r = await gcall('lucky'), x = r.ok && r.lucky;
@@ -1423,6 +1426,7 @@ function gachaBoot() {
 
 /* ===================== ชื่อ + ช่องทางรับเงิน ===================== */
 function openMe() {
+  if (!home) { toast('รอโหลดข้อมูลก่อนนะ'); return; }
   const m = home.me;
   const cur = m.qr ? 'QR รับเงิน (ใส่ยอดให้เพื่อนได้)' : m.qrImg ? 'รูป QR (เพื่อนต้องพิมพ์ยอดเอง)' : m.ppSet ? 'พร้อมเพย์ ' + m.pp : 'ยังไม่ได้ตั้ง';
   let pick = m.bank ? m.bank.code : '';
@@ -1476,7 +1480,7 @@ async function frCall(op, body, btn) {
   try {
     const r = await call('hk_fr', Object.assign({ op }, body || {}));
     FR = r.fr;
-    if (home && FR) { const all = FR.debts.filter(x => x.status === 'open'), o = all.filter(x => !(x.ack === false && !x.byMe)); home.fr = { n: FR.friends.length, getS: o.filter(x => x.dir === 'they').reduce((s, x) => s + x.leftS, 0), oweS: o.filter(x => x.dir === 'me').reduce((s, x) => s + x.leftS, 0), wait: o.filter(x => x.dir === 'they' && x.toldS).length, pend: all.length - o.length }; }
+    if (home && FR) { const all = FR.debts.filter(x => x.status === 'open'), o = all.filter(x => !(x.ack === false && !x.byMe)); home.fr = { n: FR.friends.length, getS: o.filter(x => x.dir === 'they').reduce((s, x) => s + x.leftS, 0), oweS: o.filter(x => x.dir === 'me').reduce((s, x) => s + x.leftS, 0), wait: o.filter(x => x.dir === 'they' && x.toldS).length, pend: all.length - o.length, req: (FR.reqIn || []).length }; }
     if (r.msg) toast(r.msg);
     return r;
   } catch (e) { toast(e.message); throw e; }
@@ -1540,7 +1544,7 @@ function drawFriends() {
   const get = open.filter(x => x.dir === 'they').reduce((s, x) => s + x.leftS, 0), owe = open.filter(x => x.dir === 'me').reduce((s, x) => s + x.leftS, 0);
   const pendBy = {}; pend.forEach(x => { (pendBy[x.with.uid] = pendBy[x.with.uid] || { name: x.with.name, list: [] }).list.push(x); });
   const pendHtml = Object.keys(pendBy).map(u => { const g = pendBy[u], tot = g.list.reduce((a, x) => a + x.leftS, 0);
-    return `<div class="sec list" style="border:2px solid var(--link)"><div class="sec-h">📨 ${esc(g.name)} ส่งรายการยืม-คืนเก่ามาให้ดู ${g.list.length} รายการ รวม ${baht(tot)}</div>
+    return `<div class="sec list" style="border:2px solid var(--link)"><div class="sec-h">📨 ${esc(g.name)} ส่งรายการยืม-คืนมาให้ยืนยัน ${g.list.length} รายการ รวม ${baht(tot)}</div>
       <div class="lbl" style="padding:0 16px 6px">ถ้าถูกต้อง ยอดนี้จะขึ้นในรายการของคุณ · ถ้าไม่ใช่ กดตีกลับได้ทีละรายการ</div>
       ${g.list.map(x => `<div class="item"><div class="mid"><div class="nm">${x.dir === 'me' ? 'ฉันยืม ' + esc(g.name) : esc(g.name) + ' ยืมฉัน'} ${baht(x.leftS)}</div><div class="lbl">${esc([x.title, thDate(x.date), x.paidS ? 'คืนแล้ว ' + baht(x.paidS) : ''].filter(Boolean).join(' · '))}</div></div>
         <button class="btn sm" type="button" data-fpno="${esc(x.id)}">ไม่ใช่ของฉัน</button><button class="btn sm ink" type="button" data-fpok="${esc(x.id)}">ถูกต้อง</button></div>`).join('')}
@@ -1548,6 +1552,7 @@ function drawFriends() {
   $('#app').innerHTML = `
     <h1>เพื่อนในแมวกวัก</h1>
     <div class="hero"><div class="sec"><div class="lbl">เพื่อนค้างฉัน</div><div class="big">${baht(get)}</div></div><div class="dark"><div class="lbl">ฉันค้างเพื่อน</div><div class="big">${baht(owe)}</div></div></div>
+    ${(F.reqIn || []).length ? `<div class="sec list"><div class="sec-h">🤝 ขอเป็นเพื่อนกับคุณ</div>${F.reqIn.map(s => `<div class="item"><div class="mid"><div class="nm">${esc(s.name)}</div><div class="lbl">ส่งคำขอมาในแมวกวัก</div></div><button class="btn sm ghost" type="button" data-frno="${esc(s.uid)}">ไม่รับ</button><button class="btn sm ink" type="button" data-frok="${esc(s.uid)}">รับ</button></div>`).join('')}</div>` : ''}
     ${pendHtml}
     <div class="sec list"><div class="sec-h">ยืม-คืนกับเพื่อน</div>
       ${open.map(x => frDebtRow(x, F.debts.indexOf(x))).join('') || `<div class="empty">${F.friends.length ? 'ไม่มียอดค้างกับเพื่อน' : 'เพิ่มเพื่อนก่อน แล้วจดยืม-คืนกันได้'}</div>`}
@@ -1565,7 +1570,6 @@ function drawFriends() {
       <div class="row2" style="width:100%"><button class="btn" type="button" id="frCopy">คัดลอกลิงก์</button><button class="btn ink" type="button" id="frShare">ส่งลิงก์ชวน</button></div>
       <button class="lnk" type="button" id="frRenew">ขอลิงก์ใหม่ (ลิงก์เก่าจะใช้ไม่ได้)</button>
     </div>
-    ${(F.reqIn || []).length ? `<div class="sec list"><div class="sec-h">🤝 ขอเป็นเพื่อนกับคุณ</div>${F.reqIn.map(s => `<div class="item"><div class="mid"><div class="nm">${esc(s.name)}</div><div class="lbl">ส่งคำขอมาในแมวกวัก</div></div><button class="btn sm ghost" type="button" data-frno="${esc(s.uid)}">ไม่รับ</button><button class="btn sm" type="button" data-frok="${esc(s.uid)}">รับ</button></div>`).join('')}</div>` : ''}
     ${F.suggest.length ? `<div class="sec list"><div class="sec-h">คนที่เคยอยู่กลุ่มเดียวกัน</div>${F.suggest.map(s => `<div class="item"><div class="mid"><div class="nm">${esc(s.name)} ${frTag(s)}</div><div class="lbl">${esc(s.groups.join(' · '))}</div></div>${s.sent ? '<span class="pill soft">ส่งคำขอแล้ว</span>' : `<button class="btn sm" type="button" data-fradd="${esc(s.uid)}">+ ขอเป็นเพื่อน</button>`}</div>`).join('')}</div>` : ''}`;
   const c = qrCanvas(F.url, 'แมวกวัก', 'เป็นเพื่อนกับ ' + F.name); c.style.width = '100%'; c.style.height = 'auto'; c.setAttribute('aria-label', 'QR ชวนเป็นเพื่อน'); $('#frQr').appendChild(c);
   $('#frCopy').onclick = () => copyText(F.url, 'คัดลอกลิงก์ชวนแล้ว');

@@ -358,7 +358,7 @@ document.addEventListener('DOMContentLoaded', () => {
    * เริ่มปัดจากขีดเทา/หัวแผ่น ได้เสมอ · กลางแผ่น = ได้เมื่อเนื้อหาเลื่อนอยู่บนสุดแล้ว (ไม่แย่งการเลื่อนดูเนื้อหา)
    * ปัดเกิน 25% ของความสูงแผ่น หรือ 120px = ปิด · น้อยกว่า = เด้งกลับ (แบบเดียวกับแผ่นจดเงิน) */
   (() => {
-    let dlg = null, y0 = 0, x0 = 0, dy = 0, on = null, scroller = null;
+    let dlg = null, y0 = 0, x0 = 0, dy = 0, on = null, scroller = null, t0 = 0;
     const sheet = d => d && d.open && window.innerWidth <= 600 && Math.abs(d.getBoundingClientRect().bottom - window.innerHeight) < 4;
     const scrollTopOf = (el, root) => { for (let n = el; n && n !== root.parentNode; n = n.parentNode) { if (n.nodeType !== 1) continue; const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1) return n; } return null; };
     document.addEventListener('touchstart', e => {
@@ -366,7 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
       dlg = null; on = null; dy = 0;
       if (!sheet(d) || e.touches.length !== 1 || e.target.closest('input[type=range], .no-drag')) return;
       const t = e.touches[0], top = d.getBoundingClientRect().top;
-      dlg = d; y0 = t.clientY; x0 = t.clientX; scroller = scrollTopOf(e.target, d);
+      dlg = d; y0 = t.clientY; x0 = t.clientX; t0 = Date.now(); scroller = scrollTopOf(e.target, d);
       dlg._grab = t.clientY - top < 56 || !scroller || scroller.scrollTop <= 0;   // หัวแผ่น หรือเนื้อหาอยู่บนสุด
     }, { passive: true });
     document.addEventListener('touchmove', e => {
@@ -382,9 +382,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!dlg || !on) { dlg = null; return; }
       const d = dlg, h = d.getBoundingClientRect().height; dlg = null;
       d.style.transition = 'transform .22s cubic-bezier(.2,.9,.25,1)';
-      if (dy > Math.min(120, h * 0.25) || dy > h * 0.25) {
+      const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.5;   // ปัดเร็ว (สะบัด) = ปิดแม้ระยะสั้น
+      if (fast || dy > Math.min(120, h * 0.25)) {
         d.style.transform = 'translateY(' + h + 'px)';
-        setTimeout(() => { d.style.transform = ''; d.style.transition = ''; d.style.animation = ''; const ev = new Event('cancel', { cancelable: true }); if (d.dispatchEvent(ev)) d.close(); }, 200);
+        setTimeout(() => { d.style.transform = ''; d.style.transition = ''; d.style.animation = ''; const ev = new Event('cancel', { cancelable: true }); if (d.dispatchEvent(ev)) d.close(); }, 220);
       } else {
         d.style.transform = 'translateY(0)';
         setTimeout(() => { d.style.transform = ''; d.style.transition = ''; d.style.animation = ''; }, 230);
@@ -695,15 +696,14 @@ if (window.JK_APP === 'money') (() => {
   };
   if (cfgK && noCache) {
     const show = () => {
-      document.body.classList.add('mk-skel');
-      el = document.createElement('div');
+      el = document.createElement('div');   // โครงร่างวิ่ง (mk-skel) ใส่ตอนแมวหลบแล้วเท่านั้น (ตอนแมวบังเต็มจอ วิ่งไปก็เปลือง CPU)
       el.className = 'mk-load'; el.setAttribute('role', 'status');
       if (window.MKCat) el.innerHTML = MKCat.html({ owe: 'calc', act: 'magic', vault: 'detective', admin: 'astro' }[cacheKey] || 'fish');   // 🐱 หาร = เครื่องคิดเลข · เงิน = ตกปลา (mkcat.js)
       else el.innerHTML = '<div class="ld a"><div class="cat"><img src="jod.png?v=2" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>' + SAY[0] + '</span></div></div>';
       document.body.appendChild(el);
       let i = 0;
       if (!window.MKCat) t2 = setInterval(() => { const s = el && el.querySelector('.say'); if (s) s.innerHTML = '<span>' + SAY[++i % SAY.length] + '</span>'; }, 1600);
-      t1 = setTimeout(() => { if (el) { el.classList.add('out'); const x = el; el = null; setTimeout(() => x.remove(), 350); } clearInterval(t2); }, 9000);   // ช้ากว่า 9 วิ = เหลือโครงร่างไว้จนข้อมูลมา
+      t1 = setTimeout(() => { if (el) { document.body.classList.add('mk-skel'); el.classList.add('out'); const x = el; el = null; setTimeout(() => x.remove(), 350); } clearInterval(t2); }, 9000);   // ช้ากว่า 9 วิ = เหลือโครงร่างไว้จนข้อมูลมา
     };
     if (document.body) show(); else document.addEventListener('DOMContentLoaded', show, { once: true });
   }

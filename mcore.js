@@ -102,7 +102,7 @@ function showStatus(msg, ok) {
   const host = dlg ? (dlg.querySelector('form') || dlg) : jod;
   if (host) {
     let e = host.querySelector(':scope > .dlg-err');
-    if (!e) { e = document.createElement('p'); e.className = 'dlg-err'; e.setAttribute('role', 'alert'); const act = host.querySelector(':scope > .dlg-actions'); host.insertBefore(e, act || null); }
+    if (!e) { e = document.createElement('p'); e.className = 'dlg-err'; e.setAttribute('role', 'alert'); const act = host.querySelector(':scope > .dlg-actions'), q = jod && host.querySelector(':scope > #mQuick'); host.insertBefore(e, q ? q.nextSibling : act || null); }   // แผ่นจด: ใต้ช่องพิมพ์ (ไม่ให้คีย์บอร์ดบัง)
     e.textContent = msg;
     const close = () => { e.textContent = ''; };
     (dlg || document).addEventListener(dlg ? 'close' : 'input', close, { once: true });
@@ -179,11 +179,14 @@ let toastTimer = null;
 function toast(msg, undo, edit) {
   $('#toastMsg').textContent = msg;
   $('#toastUndo').textContent = '↩ ยกเลิก';
+  $('#toastUndo').hidden = !undo;   // ไม่มีอะไรให้ยกเลิก = ไม่โชว์ปุ่ม (เดิมโชว์ทุกครั้ง กดแล้วแค่ซ่อน)
   $('#toastUndo').onclick = () => { $('#toast').hidden = true; undo && undo(); };
-  $('#toastMsg').onclick = () => { $('#toast').hidden = true; edit && edit(); };
-  $('#toast').hidden = false;
+  $('#toastMsg').style.cursor = edit ? 'pointer' : '';
+  $('#toastMsg').onclick = () => { if (!edit) return; $('#toast').hidden = true; edit(); };
+  const t = $('#toast'); t.hidden = false;
+  try { t.getAnimations().forEach(a => a.cancel()); t.animate([{ opacity: 0, transform: 'translate(-50%, 8px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 200, easing: 'cubic-bezier(.2,.9,.25,1)' }); } catch (e) {}
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 5000);
+  toastTimer = setTimeout(() => { t.hidden = true; }, Math.max(5000, msg.length * 70));
 }
 
 /* ---------- ตัวเลือกด่วน 2 บรรทัด: ⭐ ใช้บ่อย / 🕘 ล่าสุด + ＋ ดูเพิ่มเติม (ใช้กับชื่อคน รายละเอียด และหมวดรายรับ-จ่าย) ----------

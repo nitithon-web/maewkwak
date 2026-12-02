@@ -27,14 +27,16 @@ function render() {
   $('#mLabel').textContent = monthName(month) + (month === cur ? ' · เดือนนี้' : '');
   $('#mNext').disabled = month >= cur;
   const mm = items.filter(x => inMonth(x, month));
-  const prev = items.filter(x => inMonth(x, addMonth(month, -1)));
+  // เดือนนี้ = เทียบช่วงวันเดียวกันของเดือนก่อน (เดิมเทียบ 3 วันกับทั้งเดือน ขึ้น ▼98% ต้นเดือน)
+  const curM = month === today().slice(0, 7), dd = today().slice(8, 10);
+  const prev = items.filter(x => inMonth(x, addMonth(month, -1)) && (!curM || String(x.date).slice(8, 10) <= dd));
   const I = sum(mm.filter(x => x.type === 'in')), O = sum(mm.filter(x => x.type === 'out'));
   const pI = sum(prev.filter(x => x.type === 'in')), pO = sum(prev.filter(x => x.type === 'out'));
   countTo($('#sIn'), I, baht);
   countTo($('#sOut'), O, baht);
   countTo($('#sBal'), I - O, v => (v < 0 ? '-' : '') + baht(Math.abs(v)));
   $('#hero').classList.toggle('neg', I - O < 0);
-  const cmp = (a, b) => !b ? '' : (a >= b ? '▲ ' : '▼ ') + Math.abs(Math.round((a - b) / b * 100)) + '% จากเดือนก่อน';
+  const cmp = (a, b) => !b ? '' : (a >= b ? '▲ ' : '▼ ') + Math.abs(Math.round((a - b) / b * 100)) + (curM ? '% จากช่วงเดียวกันเดือนก่อน' : '% จากเดือนก่อน');
   $('#sInCmp').textContent = cmp(I, pI);
   $('#sOutCmp').textContent = cmp(O, pO);
   // แถบ: ใช้ไปกี่ % ของรายรับ (เกิน 100% = ใช้เกินรายรับ)
@@ -506,7 +508,7 @@ function renderBudStrip(mm) {
   if (el.hidden) return;
   const top = list.slice(0, 3);
   el.innerHTML = `<button type="button" class="bud-h" id="budMore"><b>🎯 งบเดือนนี้</b><small>${list.filter(b => b.pct >= 100).length ? '🔴 เกินงบ ' + list.filter(b => b.pct >= 100).length + ' หมวด' : list.filter(b => b.pct >= 80).length ? '🟡 ใกล้เต็ม ' + list.filter(b => b.pct >= 80).length + ' หมวด' : 'อยู่ในงบ'} · ดูทั้งหมด ›</small></button>${top.map(budBar).join('')}`;
-  el.querySelector('#budMore').onclick = () => { view = 'chart'; LS.set('moneyView', view); render(); };
+  el.querySelector('#budMore').onclick = () => goView('chart');
 }
 function budCard(mm) {
   const list = budUse(mm);
@@ -774,7 +776,12 @@ $('#qdInput').addEventListener('change', () => {
   render();
 });
 
-$('#vTabs').querySelectorAll('button').forEach(c => c.onclick = () => { view = c.dataset.v; LS.set('moneyView', view); render(); });
+/* แตะแท็บ/ดูทั้งหมด → ถ้าแท็บอยู่ครึ่งล่างจอ เลื่อนขึ้นให้เห็นเนื้อหา (เดิมแตะแล้วเหมือนไม่มีอะไรเกิดขึ้น) */
+function goView(v) {
+  view = v; LS.set('moneyView', view); render();
+  const t = $('#vTabs'); if (t && t.getBoundingClientRect().top > innerHeight * 0.45) t.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+$('#vTabs').querySelectorAll('button').forEach(c => c.onclick = () => goView(c.dataset.v));
 /* แถบบน: รายรับ-จ่าย / หารกัน (หน้าแยก) / ค้างกัน */
 function secFromHash() {
   const h = location.hash.slice(1);
@@ -803,11 +810,20 @@ function openJod(text) {
   if (text !== undefined) $('#mInput').value = text;
   setTimeout(() => $('#mInput').focus(), 60);
 }
+let jodClosing = false;
 function closeJod() {
-  if (!document.body.classList.contains('jod')) return;
-  document.body.classList.remove('jod');
-  $('#jodBack').hidden = true;
+  if (!document.body.classList.contains('jod') || jodClosing) return;
   $('#mInput').blur();
+  const fin = () => { jodClosing = false; document.body.classList.remove('jod'); $('#jodBack').hidden = true; sh.style.transform = ''; $('#jodBack').style.opacity = ''; };
+  const sh = document.querySelector('.mo-comp');
+  // 🎞 เลื่อนลงแล้วค่อยหาย (เดิมหายวับ ไม่เหมือนแผ่นอื่น) · ลดการเคลื่อนไหว = ปิดทันที
+  if (!sh || !sh.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return fin();
+  jodClosing = true;
+  const from = getComputedStyle(sh).transform; sh.style.transform = from === 'none' ? '' : from;
+  const a = sh.animate([{ transform: from === 'none' ? 'translateY(0)' : from }, { transform: 'translateY(105%)' }], { duration: 200, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+  try { $('#jodBack').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }); } catch (e) {}
+  a.onfinish = () => { a.cancel(); try { $('#jodBack').getAnimations().forEach(x => x.cancel()); } catch (e) {} fin(); };
+  setTimeout(() => { if (jodClosing) fin(); }, 400);
 }
 document.querySelectorAll('.tabbar a[href="money.html#jod"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); document.body.classList.contains('jod') ? closeJod() : openJod(); }));
 $('#jodBack').onclick = closeJod;
@@ -815,8 +831,8 @@ $('#jodBack').onclick = closeJod;
 (() => {
   const sh = $('.mo-comp'), bk = $('#jodBack'); if (!sh) return;
   bk.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-  let y0 = 0, dy = 0, on = null;
-  sh.addEventListener('touchstart', e => { if (!document.body.classList.contains('jod')) return; y0 = e.touches[0].clientY; dy = 0; on = sh.scrollTop <= 0 ? null : false; }, { passive: true });
+  let y0 = 0, dy = 0, on = null, t0 = 0;
+  sh.addEventListener('touchstart', e => { if (!document.body.classList.contains('jod')) return; y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); on = sh.scrollTop <= 0 ? null : false; }, { passive: true });
   sh.addEventListener('touchmove', e => {
     if (on === false || !document.body.classList.contains('jod')) return;
     const d = e.touches[0].clientY - y0;
@@ -827,7 +843,8 @@ $('#jodBack').onclick = closeJod;
   sh.addEventListener('touchend', () => {
     if (!on) return; on = null;
     sh.classList.remove('drag');
-    if (dy > Math.min(120, sh.offsetHeight * 0.25)) { sh.style.removeProperty('--dy'); closeJod(); return; }
+    const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.5;   // สะบัดลงเร็ว = ปิด
+    if (fast || dy > Math.min(120, sh.offsetHeight * 0.25)) { closeJod(); setTimeout(() => sh.style.removeProperty('--dy'), 250); return; }
     sh.classList.add('snap'); sh.style.setProperty('--dy', '0px'); sh.classList.add('drag');
     setTimeout(() => { sh.classList.remove('drag', 'snap'); sh.style.removeProperty('--dy'); }, 220);
   });

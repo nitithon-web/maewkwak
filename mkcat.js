@@ -429,7 +429,7 @@ const SCENE = {
     <g class="toss"><g transform="translate(120 70)"><g class="cv">${DRAW.coin(11)}</g></g></g>`,
   write: () => `<g class="book"><rect x="14" y="112" width="92" height="112" rx="6" fill="#fff8e6" stroke="${K}" stroke-width="2.5"/><path d="M22 112v112" stroke="#e8503a" stroke-width="2"/>
     ${[0, 1, 2, 3, 4].map(i => `<path class="ln ln${i}" d="M32 ${136 + i * 18}h${[60, 52, 64, 44, 56][i]}" stroke="#7a8a96" stroke-width="3.5" stroke-linecap="round" pathLength="1"/>`).join('')}
-    <g class="pen"><g transform="translate(70 150) rotate(35)"><rect x="-4" y="-46" width="8" height="40" rx="2" fill="#f7c948" stroke="${K}" stroke-width="2"/><path d="M-4 -6 L0 4 L4 -6Z" fill="#f3d9b1" stroke="${K}" stroke-width="2"/><rect x="-4" y="-50" width="8" height="6" rx="2" fill="#e8503a" stroke="${K}" stroke-width="2"/></g></g></g>`,
+    <g class="pen"><g transform="rotate(35)"><rect x="-4" y="-46" width="8" height="40" rx="2" fill="#f7c948" stroke="${K}" stroke-width="2"/><path d="M-4 -6 L0 4 L4 -6Z" fill="#f3d9b1" stroke="${K}" stroke-width="2"/><rect x="-4" y="-50" width="8" height="6" rx="2" fill="#e8503a" stroke="${K}" stroke-width="2"/></g></g></g>`,
   calc: () => `<g class="rcpt"><rect x="22" y="40" width="64" height="120" fill="#fff" stroke="${K}" stroke-width="2"/><path d="M30 60h40M30 76h48M30 92h30M30 108h44M30 124h36M30 140h46" stroke="#b9bfba" stroke-width="3"/></g>
     <g class="calc"><rect x="10" y="140" width="88" height="88" rx="10" fill="#4b5b67" stroke="${K}" stroke-width="2.5"/><rect x="20" y="150" width="68" height="20" rx="3" fill="#cfe7c8"/><text class="num" x="84" y="166" text-anchor="end" font-size="14" font-family="monospace" fill="${K}">1,250</text>
     ${[0, 1, 2].map(r => [0, 1, 2, 3].map(c => `<rect class="k k${(r * 4 + c) % 5}" x="${20 + c * 17}" y="${178 + r * 15}" width="13" height="11" rx="2" fill="#e8ece9"/>`).join('')).join('')}</g>`,
@@ -491,10 +491,13 @@ function fit(el) {
   svg.setAttribute('viewBox', [x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad * 2].map(v => Math.round(v)).join(' '));
 }
 const fitAll = () => document.querySelectorAll('.mkc:not([data-fit])').forEach(el => el.isConnected && el.offsetParent !== null && fit(el));
-new MutationObserver(() => requestAnimationFrame(fitAll)).observe(document.documentElement, { childList: true, subtree: true });
+// 💤 แมวที่เลื่อนพ้นจอ = หยุดขยับ (ประหยัดแบต · เช่นแมวหยอดกระปุกในแท็บออม)
+const mkIO = window.IntersectionObserver ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('mk-off', !e.isIntersecting))) : null;
+const watchAll = () => { if (mkIO) document.querySelectorAll('.mkc:not([data-io])').forEach(el => { el.dataset.io = '1'; mkIO.observe(el); }); };
+new MutationObserver(() => requestAnimationFrame(() => { fitAll(); watchAll(); })).observe(document.documentElement, { childList: true, subtree: true });
 /* ทุก 0.8 วิ: เปลี่ยนข้อความ + ขั้นพลัง */
-setInterval(() => document.querySelectorAll('.mkc').forEach(el => {
-  if (!el.isConnected) return;
+setInterval(() => !document.hidden && document.querySelectorAll('.mkc').forEach(el => {
+  if (!el.isConnected || el.classList.contains('mk-off')) return;
   if (!el.dataset.fit) fit(el);
   const t = Date.now() - (Number(el.dataset.t0) || Date.now()), pose = el.dataset.pose;   // ไม่มีเพิ่มพลังตามเวลาแล้ว (ย้ายไป MKCat.transform)
   const i = (Number(el.dataset.i) || 0) + 1; el.dataset.i = i;
@@ -864,16 +867,17 @@ function police(text) {
 }
 /* ✍️ หน้ากำลังบันทึก: แมวจดสมุด "กำลังบันทึก… รอสักครู่" · ขึ้นเฉพาะงานที่ช้ากว่า 250ms (ไม่กะพริบ)
  * คืน done(state): 'ok' = ✓ บันทึกแล้ว · 'queued' = เก็บไว้ในเครื่อง (ออฟไลน์) · 'err' = ปิดเงียบ (ข้อความผิดพลาดขึ้นที่เดิม) */
-let svEl = null, svN = 0, svT = 0, svOff = 0;
+let svEl = null, svN = 0, svT = 0, svOff = 0, svAt = 0;
 function saving(say, doneMsg) {
   svN++; clearTimeout(svOff);
   const show = () => {
     if (svEl) return;
     svEl = document.createElement('div'); svEl.className = 'mkc-sv'; svEl.setAttribute('role', 'status'); svEl.setAttribute('aria-live', 'polite');
     svEl.innerHTML = '<div class="mkc-svc">' + html('write', { small: 1, say: say || 'กำลังบันทึก… รอสักครู่นะ' }) + '</div>';
-    document.body.appendChild(svEl);
+    const mk = svEl.querySelector('.mkc'); if (mk) { mk.removeAttribute('role'); if (say) mk.dataset.lock = '1'; }   // ข้อความที่ส่งมา = ไม่ให้ตัวสลับข้อความเขียนทับ · ไม่ประกาศซ้ำ
+    document.body.appendChild(svEl); svAt = Date.now();
   };
-  if (svN === 1 && !svEl) svT = setTimeout(show, 250);
+  if (svN === 1 && !svEl) svT = setTimeout(show, 400);   // งานเร็ว (<0.4 วิ) ไม่ต้องขึ้น ไม่กะพริบ
   let used = false;
   return state => {
     if (used) return; used = true;
@@ -882,11 +886,12 @@ function saving(say, doneMsg) {
     clearTimeout(svT);
     if (state === 'queued') show();
     if (!svEl) return;
-    const msg = state === 'ok' ? (doneMsg || '✓ บันทึกแล้ว') : state === 'queued' ? (navigator.onLine ? '⏳ ระบบยุ่งอยู่ · เก็บไว้ในเครื่องแล้ว จะส่งให้เองอีกสักครู่' : '📴 ยังไม่มีเน็ต · เก็บไว้ในเครื่องแล้ว จะส่งให้เองเมื่อมีเน็ต') : '';
+    const quick = state === 'ok' && Date.now() - svAt < 300;   // เพิ่งขึ้นมาแป๊บเดียว = ปิดเลย ไม่ต้องค้างโชว์ ✓
+    const msg = quick ? '' : state === 'ok' ? (doneMsg || '✓ บันทึกแล้ว') : state === 'queued' ? (navigator.onLine ? '⏳ ระบบยุ่งอยู่ · เก็บไว้ในเครื่องแล้ว จะส่งให้เองอีกสักครู่' : '📴 ยังไม่มีเน็ต · เก็บไว้ในเครื่องแล้ว จะส่งให้เองเมื่อมีเน็ต') : '';
     const sy = svEl.querySelector('.say'), mk = svEl.querySelector('.mkc'); if (mk) mk.dataset.lock = '1';
     if (msg && sy) { sy.innerHTML = '<span>' + msg + '</span>'; svEl.classList.add(state === 'ok' ? 'done' : 'q'); }
     const x = svEl;
-    svOff = setTimeout(() => { if (svEl === x) svEl = null; x.classList.add('out'); setTimeout(() => x.remove(), 250); }, msg ? (state === 'ok' ? 650 : 1600) : 0);
+    svOff = setTimeout(() => { if (svEl === x) svEl = null; x.classList.add('out'); setTimeout(() => x.remove(), 250); }, msg ? (state === 'ok' ? 500 : 1600) : 0);
   };
 }
 /* แสดงเต็มจอ (ใช้ตอนรองานยาว เช่น เชื่อมไดรฟ์) → คืนฟังก์ชันปิด */
@@ -994,11 +999,9 @@ const CSS = `
 .p-piggy .toss{animation:mkcToss 1.2s cubic-bezier(.4,0,.6,1) infinite}
 @keyframes mkcToss{0%{transform:translate(0,0);opacity:0}10%{opacity:1}50%{transform:translate(-30px,-40px)}85%{transform:translate(-60px,70px);opacity:1}100%{transform:translate(-60px,80px);opacity:0}}
 /* เครื่องคิดเลข */
-.p-write .ln{stroke-dasharray:1;stroke-dashoffset:1;animation:mkcWr 2.5s linear infinite}.p-write .ln1{animation-delay:.5s}.p-write .ln2{animation-delay:1s}.p-write .ln3{animation-delay:1.5s}.p-write .ln4{animation-delay:2s}
-.p-write .pen{animation:mkcPen .5s ease-in-out infinite alternate;transform-box:fill-box}
-@keyframes mkcWr{0%{stroke-dashoffset:1}40%,100%{stroke-dashoffset:0}}
-@keyframes mkcPen{from{transform:translate(-14px,0)}to{transform:translate(12px,4px)}}
-@media (prefers-reduced-motion:reduce){.p-write .ln{animation:none;stroke-dashoffset:0}.p-write .pen{animation:none}}
+.p-write .ln{stroke-dasharray:1;stroke-dashoffset:1}.p-write .ln0{animation:mkcWr0 3s linear infinite}@keyframes mkcWr0{0%,0%{stroke-dashoffset:1;opacity:1}13%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}.p-write .ln1{animation:mkcWr1 3s linear infinite}@keyframes mkcWr1{0%,15%{stroke-dashoffset:1;opacity:1}28%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}.p-write .ln2{animation:mkcWr2 3s linear infinite}@keyframes mkcWr2{0%,30%{stroke-dashoffset:1;opacity:1}43%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}.p-write .ln3{animation:mkcWr3 3s linear infinite}@keyframes mkcWr3{0%,45%{stroke-dashoffset:1;opacity:1}58%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}.p-write .ln4{animation:mkcWr4 3s linear infinite}@keyframes mkcWr4{0%,60%{stroke-dashoffset:1;opacity:1}73%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.p-write .pen{animation:mkcPen 3s linear infinite}@keyframes mkcPen{0%{transform:translate(32px,132px)}13%{transform:translate(92px,132px)}15%{transform:translate(32px,150px)}28%{transform:translate(84px,150px)}30%{transform:translate(32px,168px)}43%{transform:translate(96px,168px)}45%{transform:translate(32px,186px)}58%{transform:translate(76px,186px)}60%{transform:translate(32px,204px)}73%{transform:translate(88px,204px)}90%{transform:translate(88px,204px)}100%{transform:translate(32px,132px)}}
+@media (prefers-reduced-motion:reduce){.p-write .ln{animation:none!important;stroke-dashoffset:0}.p-write .pen{animation:none;transform:translate(76px,200px)}}
 .p-calc .arm,.p-calc .paw{animation-duration:.5s}
 .p-calc .k{animation:mkcKey .8s steps(1) infinite}
 .p-calc .k1{animation-delay:.16s}.p-calc .k2{animation-delay:.32s}.p-calc .k3{animation-delay:.48s}.p-calc .k4{animation-delay:.64s}
@@ -1181,6 +1184,7 @@ ${[0, 1, 2, 3, 4, 5, 6].map(i => `.p-detective .ln${i}{animation-delay:${(i * 0.
 /* เต็มจอ + ฉลอง */
 .mkc-ov{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:var(--bg,#eff2ee);transition:opacity .3s}
 .mkc-ov.out{opacity:0;pointer-events:none}
+.mkc.mk-off *{animation-play-state:paused!important}
 .mkc-sv{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(239,242,238,.86);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:mkcSvIn .2s ease-out;transition:opacity .25s;touch-action:none}
 .mkc-sv.out{opacity:0;pointer-events:none}
 .mkc-svc{background:var(--card,#fff);border-radius:22px;padding:18px 8px 16px;width:min(300px,84vw);box-shadow:0 10px 30px rgba(0,0,0,.12)}

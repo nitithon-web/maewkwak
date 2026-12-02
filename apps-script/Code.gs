@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 37;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 38;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า
@@ -114,6 +114,8 @@ function doPost(e) {
     return json_({ ok: false, error: 'bad json' });
   }
 
+  Object.keys(body || {}).forEach(k => { if (/^__/.test(k)) delete body[k]; });   // 🔐 ช่องภายใน (__pre ฯลฯ) ห้ามส่งมาจากเครื่อง
+
   // ข้อความจาก LINE webhook (มี destination เสมอ)
   if (body.destination !== undefined && Array.isArray(body.events)) {
     // 🔐 Apps Script อ่าน header ลายเซ็นของ LINE ไม่ได้ → ใส่รหัสลับไว้ท้าย webhook URL (…/exec?wh=รหัส) แล้วเช็กตรงนี้
@@ -208,7 +210,7 @@ function doPost(e) {
       case 'money_save':   return json_({ ok: true, item: moneySave_(body.item) });
       case 'money_delete': moneyDelete_(body.id); return json_({ ok: true });
       case 'owe_list':     return json_({ ok: true, docs: oweAll_() });
-      case 'owe_save':     return json_({ ok: true, docs: oweSave_(body.docs) });
+      case 'owe_save':     return json_({ ok: true, docs: oweSave_(body.docs, true) });
       case 'owe_delete':   oweDelete_(body.ids); return json_({ ok: true });
       case 'owe_slip':     return json_({ ok: true, file: oweSlip_(body) });
       case 'money_snap':   return json_({ ok: true, ...moneySnap_(body) });

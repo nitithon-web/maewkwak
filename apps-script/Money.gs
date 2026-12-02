@@ -298,7 +298,8 @@ function moneyDaily_() {
   const out = [];
   let changed = false;
   // 🔁 รายการประจำ
-  const due = c.recur.filter(r => r.last !== month && (r.day === dd || (r.day > lastDay && dd === lastDay)));
+  // วันนี้ถึง/เลยวันกำหนดแล้วยังไม่ได้จดเดือนนี้ = ทำ (เดิมต้องตรงวันพอดี ถ้าเช้านั้นระบบไม่รัน = ข้ามทั้งเดือน · ไอดีตายตัวกันจดซ้ำ)
+  const due = c.recur.filter(r => r.last !== month && dd >= Math.min(r.day, lastDay));
   const done = [], remind = [];
   due.forEach(r => {
     if (r.auto) { moneySave_({ id: 'rc' + String(r.id || r.note).replace(/\W/g, '').slice(0, 24) + month.replace('-', ''), date: today, type: r.type, amount: r.amount, cat: r.cat, note: '🔁 ' + r.note }); done.push(r); }   // ไอดีตายตัวต่อเดือน: รันซ้ำ = ทับรายการเดิม ไม่จดซ้ำ

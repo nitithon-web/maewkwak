@@ -234,8 +234,10 @@ function fdNew_(me, p, rows) {
     d.src = { id: String(p.src.id).slice(0, 64), doc: doc, n: (Array.isArray(p.paid) ? p.paid : []).filter(x => Number(x.amtS) > 0).length };
     d.ack = false;
   }
-  // ทยอยคืนไปแล้ว (ลิงก์จากรายการเดิมในแอป) = ได้รับแล้ว
-  (Array.isArray(p.paid) ? p.paid : []).forEach(x => { const s = Math.round(Number(x.amtS) || 0); if (s > 0) d.pays.push({ id: grpTok_().slice(0, 8), amtS: s, at: String(x.at || date).slice(0, 10), by: lender, st: 'ok' }); });
+  // 🔐 จดว่าเพื่อนค้างเรา = เพื่อนต้องกดยืนยันก่อนถึงนับในยอดของเขา (กันจดหนี้ปลอมให้คนอื่น) · จดว่าเราค้างเขา = นับทันที
+  if (lender === me.uid) d.ack = false;
+  // ทยอยคืนไปแล้ว: รับเฉพาะรายการที่ส่งมาจากของเดิมในแอป (src) · จดใหม่ส่งยอดคืนมาเองไม่ได้ (กันปิดทางปฏิเสธ)
+  (p.src && Array.isArray(p.paid) ? p.paid : []).forEach(x => { const s = Math.round(Number(x.amtS) || 0); if (s > 0) d.pays.push({ id: grpTok_().slice(0, 8), amtS: s, at: String(x.at || date).slice(0, 10), by: lender, st: 'ok' }); });
   const r = lnkSave_({ kind: 'debt', a: lender, b: borrower, d: d }, rows);
   rows.push(r);
   if (p.notify !== false) frNotify_(o, frName_(me.uid) + (lender === me.uid ? ' บันทึกว่าคุณยืมไป ' : ' บันทึกว่ายืมคุณไป ') + grpB_(amtS) + (d.title ? ' (' + d.title + ')' : '') + (due ? '\nนัดคืน ' + due : '') + '\nถ้าไม่ถูกต้อง กด "ไม่ใช่ของฉัน" ได้');
@@ -246,6 +248,7 @@ function fdPay_(me, p) {
   const rows = lnkRows_(), r = fdGet_(p.id, me, rows);
   if (!fdOpen_(r)) throw new Error('รายการนี้จบแล้ว');
   const lender = r.a === me.uid, room = fdLeft_(r) - (lender ? 0 : fdPaid_(r.d, 'told'));
+  if (lender && r.d.ack === false) throw new Error('รอ ' + frName_(r.b) + ' ยืนยันรายการนี้ก่อน จึงบันทึกการคืนได้');
   const amtS = p.amtS ? Math.round(Number(p.amtS)) : room;
   if (!(amtS > 0) || amtS > room) throw new Error(room > 0 ? 'ยอดเกินที่ค้างอยู่ (เหลือ ' + grpB_(room) + ')' : 'แจ้งคืนครบแล้ว รอเพื่อนยืนยัน');
   r.d.pays = r.d.pays || [];
@@ -285,6 +288,13 @@ function fdReject_(me, p) {
     if ((r.d.pays || []).some(x => x.by !== me.uid)) throw new Error('เพื่อนแจ้งคืนมาแล้ว ลบไม่ได้');
     lnkDel_(r);
     return { msg: 'ลบรายการแล้ว' };
+  }
+  if (r.d.ack === false && !r.d.src) {   // 📨 รายการที่เพื่อนจดว่าเราค้าง แต่เรายังไม่ยืนยัน = ปฏิเสธได้เสมอ
+    r.d.status = 'reject'; r.d.closed = todayStr_();
+    lnkSave_(r, rows);
+    try { fdLog_(me.uid, r.d.by, 'back', [{ title: r.d.title, amtS: r.d.amtS }]); } catch (e) {}
+    frNotify_(r.d.by, frName_(me.uid) + ' แจ้งว่ารายการ ' + grpB_(r.d.amtS) + (r.d.title ? ' (' + r.d.title + ')' : '') + ' ไม่ใช่ของเขา');
+    return { msg: 'แจ้งเพื่อนแล้วว่าไม่ใช่ของคุณ' };
   }
   if (r.d.src && r.d.ack === false) {   // 🔗 รายการที่เพื่อนส่งมาจากของเดิม = ตีกลับ แอปเจ้าของดึงคืนเป็นของส่วนตัวเอง (ยอดไม่หาย)
     r.d.status = 'back'; r.d.closed = todayStr_();
@@ -373,6 +383,9 @@ function frNotify_(uid, text) {
   const c = CacheService.getScriptCache(), ck = 'frn:' + uid.slice(-16) + todayStr_(), n = Number(c.get(ck) || 0);
   if (n >= 6) return;
   c.put(ck, String(n + 1), 86400);
+  const gk = 'frnAll:' + todayStr_(), g = Number(c.get(gk) || 0);   // 🔐 รวมทั้งระบบไม่เกินวันละ 120 ข้อความ (กันโควตาหมด)
+  if (g >= 120) { try { clientErr_({ page: 'Friend.gs', msg: 'frNotify เกินเพดานรายวัน' }, 'server'); } catch (e) {} return; }
+  c.put(gk, String(g + 1), 86400);
   try {
     line_('push', { to: uid, messages: [{ type: 'text', text: '🐱 ' + String(text).slice(0, 900), quickReply: { items: [{ type: 'action', action: { type: 'uri', label: 'เปิดดู', uri: frUrl_('fr=1') } }] } }] });
     CacheService.getScriptCache().remove('quota');

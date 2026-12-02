@@ -38,7 +38,7 @@ function oweRow_(id) {
 }
 
 /** บันทึกหลายเอกสารพร้อมกัน (สร้าง/แทนที่) */
-function oweSave_(docs) {
+function oweSave_(docs, fromApp) {
   if (!Array.isArray(docs)) docs = [docs];
   const sh = oweSheet_(), now = stamp_(), out = [];
   docs.forEach(d => {
@@ -46,9 +46,16 @@ function oweSave_(docs) {
     const id = /^[A-Za-z0-9]{8,64}$/.test(String(d.id || '')) ? String(d.id) : Utilities.getUuid().replace(/-/g, '');
     const doc = Object.assign({}, d, { id: id });
     delete doc.updated;
+    const row0 = oweRow_(id);
+    // 🔐 แอปส่งฉบับเก่ามา (เปิดค้าง/ออฟไลน์) = รายการคืนที่ระบบใส่จากกลุ่ม (gk) ระหว่างนั้นต้องไม่หาย → รวมกลับเข้าไป
+    if (fromApp && row0 && doc.kind === 'debt') {
+      let cur = null; try { cur = JSON.parse(sh.getRange(row0, 3).getDisplayValue() || '{}'); } catch (e) {}
+      const sys = ((cur && cur.payments) || []).filter(p => p.gk && !(doc.payments || []).some(q => q.id === p.id));
+      if (sys.length) { doc.payments = (doc.payments || []).concat(sys); if (oweLeftS_(doc) <= 0 && doc.status === 'open') doc.status = 'done'; }
+    }
     const json = JSON.stringify(doc);
     if (json.length > 45000) throw new Error('ข้อมูลยาวเกินไป');
-    const row = oweRow_(id) || sh.getLastRow() + 1;
+    const row = row0 || sh.getLastRow() + 1;
     sh.getRange(row, 1, 1, OWE_HEADERS.length).setNumberFormat('@').setValues([[id, doc.kind, json, now]]);
     out.push(Object.assign(doc, { updated: now }));
   });
