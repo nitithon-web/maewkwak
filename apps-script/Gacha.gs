@@ -91,6 +91,9 @@ function gachaView_(r, extra) {
 function gachaApi_(uid, op, body) {
   if (!uid) throw new Error('ไม่รู้จักบัญชีนี้');
   body = body || {};
+  // 🎁 ของขวัญครั้งเดียวให้เจ้าของ 10 ตั๋ว (2 ธ.ค. 2569 · prop GACHA_GIFT_1 กันซ้ำ) · ระบบเติมจริงทำในหน้าผู้ดูแลทีหลัง
+  const P_ = PropertiesService.getScriptProperties();
+  if (uid === P_.getProperty('LINE_USER_ID') && !P_.getProperty('GACHA_GIFT_1')) { P_.setProperty('GACHA_GIFT_1', stamp_()); gachaGrant_(uid, 10, 'gift'); }
   if (op === 'daily') {
     const r0 = gachaRow_(uid), ck = gachaCheckin_(r0);
     if (ck) lnkSave_(r0);
