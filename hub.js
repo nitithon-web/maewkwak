@@ -335,7 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // หลอดโหลดบางๆ ชิดขอบบนจอ: ขึ้นเมื่อซิงก์นานเกิน 150 ms · เสร็จแล้ววิ่งเต็มหลอดแล้วจางหาย
   const bar = document.createElement('div');
   bar.className = 'sync-bar'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'กำลังซิงก์');
-  bar.innerHTML = '<i></i>';
+  bar.innerHTML = '<i></i><b class="sync-coin" aria-hidden="true"><span>฿</span></b><s class="sync-paw" aria-hidden="true"></s><s class="sync-paw p2" aria-hidden="true"></s>';   // 🪙 เหรียญกลิ้งตามหลอด + รอยอุ้งเท้าแมวไล่ตาม
   document.body.appendChild(bar);
   let barT = 0;
   function barPaint() {
