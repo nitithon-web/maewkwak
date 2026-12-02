@@ -71,7 +71,6 @@ body { --accent-soft: color-mix(in srgb, var(--accent) 11%, var(--card)); --acce
 body.money { --accent: var(--ink-money); }
 body.bills { --accent: var(--ink-bills); }
 body.vault { --accent: var(--ink-vault); }
-body.inbox { --accent: var(--ink-inbox); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -102,8 +101,6 @@ h1 { margin: 0; font-size: calc(28px * var(--fs, 1)); font-weight: 600; letter-s
 .quota.warn .bar i { background: var(--warn); }
 .wide { width: 100%; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: transparent; }
 .status.ok { color: var(--accent); }
-.adv summary { font-size: calc(13px * var(--fs, 1)); color: var(--muted); cursor: pointer; }
-.adv label { margin-top: 8px; }
 @media (max-width: 420px) {
   .top-actions { gap: 4px; }
   .top-actions .icon-btn { width: 36px; height: 36px; font-size: calc(16px * var(--fs, 1)); }
@@ -148,20 +145,12 @@ dialog textarea[name=title] { font-size: calc(16px * var(--fs, 1)); resize: vert
   border: 1px dashed var(--line); background: transparent; color: var(--muted);
 }
 .when-chips button.on { border-style: solid; border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.when-extra { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-.when-extra:not(:has(:not([hidden]))) { display: none; }
-.when-extra input, .when-extra select {
-  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
-  background: var(--card); color: var(--text);
-}
-.when-extra select { flex: 1; min-width: 0; }
 dialog select {
   width: 100%; padding: 10px 12px; border-radius: 10px;
   border: 1px solid var(--line); background: var(--bg); color: var(--text);
 }
 .nm.soft { border: 1px dashed currentColor; background: transparent !important; }
 .dots i.soft { background: transparent; border: 1.5px solid var(--accent); width: 5px; height: 5px; }
-.dots i.soft.late { border-color: var(--warn); }
 
 .search { display: flex; margin: 2px 0 4px; }
 .search input {
@@ -170,11 +159,8 @@ dialog select {
 }
 .search input:focus { border-color: var(--accent); background: var(--card); }
 .ghost-btn { border: 0; background: none; color: var(--muted); padding: 0 6px; }
-mark { background: var(--accent-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
 
 .hint.warn { color: var(--warn); }
-.meet-list { display: grid; gap: 4px; max-height: 50vh; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
-.meet-day { font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--muted); margin: 8px 0 2px; }
 .meet {
   display: flex !important; grid-template-columns: none; align-items: flex-start; gap: 10px;
   padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--text) !important;
@@ -182,7 +168,6 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 3px; paddi
 .meet input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
 .meet .t { display: block; font-size: calc(15px * var(--fs, 1)); }
 .meet .s { display: block; font-size: calc(13px * var(--fs, 1)); color: var(--muted); }
-.meet.added { opacity: .55; }
 .meet .badge { font-size: calc(11px * var(--fs, 1)); padding: 0 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); margin-left: 4px; }
 
 .chips {
@@ -216,7 +201,6 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 3px; paddi
   margin: 0 0 6px; font-size: calc(13px * var(--fs, 1)); font-weight: 600;
   color: var(--muted);
 }
-.group.overdue h3 { color: var(--warn); }
 .items {
   background: var(--card); border: 1px solid var(--line);
   border-radius: var(--radius); overflow: hidden;
@@ -236,7 +220,6 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 3px; paddi
 .title { display: block; overflow-wrap: anywhere; }
 .item.done .title { color: var(--muted); text-decoration: line-through; }
 .meta { display: block; font-size: calc(13px * var(--fs, 1)); color: var(--muted); }
-.meta .late { color: var(--warn); }
 .edit-btn {
   flex: none; display: flex; align-items: center; gap: 4px;
   min-height: 36px; padding: 0 10px; border-radius: 10px;
@@ -276,10 +259,8 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 3px; paddi
 .day.sel .num { background: var(--accent); color: var(--on-accent); }
 .dots { display: flex; gap: 3px; height: 6px; }
 .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.dots i.late { background: var(--warn); }
 .dots i.done { background: var(--line); }
 .names { display: none; }
-.day-empty { margin: 0; padding: 14px; color: var(--muted); font-size: calc(14px * var(--fs, 1)); }
 .cal-note { color: var(--muted); font-size: calc(13px * var(--fs, 1)); text-align: center; }
 
 /* จอไอแพด/คอม: โชว์ชื่องานในช่องวัน */
@@ -294,7 +275,6 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 3px; paddi
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
     background: var(--accent-soft); color: var(--accent);
   }
-  .nm.late { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
   .nm.done { background: transparent; color: var(--muted); text-decoration: line-through; }
   .nm.more { background: transparent; color: var(--muted); }
 }
@@ -345,54 +325,9 @@ dialog .check input { width: 18px; height: 18px; accent-color: var(--accent); }
 a.icon-btn { text-decoration: none; color: inherit; }
 
 /* ---------- หน้าเบิกเงิน ---------- */
-.b-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 12px; }
-.b-tile {
-  display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: var(--radius);
-  border: 1px solid var(--line); background: var(--card);
-}
-.b-tile .lbl { font-size: calc(12px * var(--fs, 1)); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.b-tile .amt { font-size: calc(18px * var(--fs, 1)); font-weight: 600; letter-spacing: -.01em; }
-.b-tile .cnt { font-size: calc(12px * var(--fs, 1)); color: var(--muted); }
 .b-tile[data-st="draft"] .amt { color: var(--warn); }
-.b-tile.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-#bTabs .chip::after { content: attr(data-n); color: var(--muted); margin-left: 4px; font-size: calc(12px * var(--fs, 1)); }
-#bTabs .chip.on::after { color: inherit; opacity: .8; }
-.b-item { align-items: flex-start; }
-.b-right { flex: none; display: grid; justify-items: end; gap: 6px; }
-.b-amt { font-size: calc(16px * var(--fs, 1)); font-weight: 600; white-space: nowrap; }
-.b-proofs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.b-proofs .pf { font-size: calc(11px * var(--fs, 1)); padding: 1px 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
-.b-proofs .pf.slip, .b-proofs .pf.other { background: var(--line); color: var(--muted); }
-.b-proofs .missing { font-size: calc(12px * var(--fs, 1)); color: var(--warn); }
 .edit-btn.strong { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-.b-bar {
-  position: sticky; bottom: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, var(--bg) 30%);
-}
-.b-bar .btn { width: 100%; }
-.b-files { display: grid; gap: 8px; }
-.b-files .hint { margin: 0; }
-.b-file { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
-.bf-thumb { flex: none; display: block; text-decoration: none; }
-.b-file img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; display: block; }
-.b-file .ficon { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 8px; background: var(--bg); font-weight: 600; color: var(--danger); }
-.bf-info { flex: 1; min-width: 0; display: grid; gap: 4px; justify-items: start; }
-.bf-kind { font: inherit; font-size: calc(14px * var(--fs, 1)); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); max-width: 100%; }
-.bf-open { font-size: calc(12px * var(--fs, 1)); color: var(--accent); }
-.b-x {
-  flex: none; width: 30px; height: 30px; border-radius: 50%; margin-right: 2px;
-  border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: calc(16px * var(--fs, 1)); line-height: 1; padding: 0;
-}
-#btnAttach small { font-weight: 400; opacity: .7; }
 /* ขั้นสถานะ */
-.b-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.b-step { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: inherit; font-size: calc(12px * var(--fs, 1)); cursor: pointer; }
-.b-step .ic { font-size: calc(18px * var(--fs, 1)); filter: grayscale(1); opacity: .6; }
-.b-step small { font-size: calc(10.5px * var(--fs, 1)); min-height: 13px; }
-.b-step.done { color: var(--text); }
-.b-step.done .ic { filter: none; opacity: 1; }
-.b-step.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.b-step.on .ic { filter: none; opacity: 1; }
 .step-submitted { border-color: #16a34a !important; color: #15803d !important; background: #dcfce7 !important; }
 /* แถบแจ้ง + ยกเลิก */
 .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60;
@@ -408,7 +343,6 @@ a.icon-btn { text-decoration: none; color: inherit; }
 }
 .k-grid button span { font-size: calc(13px * var(--fs, 1)); }
 .k-grid button:active { border-color: var(--accent); background: var(--accent-soft); }
-.wide-dlg { width: min(94vw, 560px); }
 .c-list { display: grid; gap: 4px; max-height: 45vh; overflow-y: auto; }
 .c-list .meet { align-items: center; }
 .c-list .meet > span { flex: 1; min-width: 0; }
@@ -416,23 +350,14 @@ a.icon-btn { text-decoration: none; color: inherit; }
 .c-total { margin: 0; text-align: right; font-size: calc(15px * var(--fs, 1)); }
 .c-actions { display: grid; gap: 6px; }
 .paid-btn { float: right; margin-top: -3px; text-transform: none; letter-spacing: 0; color: var(--accent); }
-@media (max-width: 380px) { .b-tile .amt { font-size: calc(15px * var(--fs, 1)); } }
 .m-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; }
 .m-label { flex: 1; border: 0; background: none; font-size: calc(17px * var(--fs, 1)); font-weight: 600; padding: 6px 0; }
 .m-bar .icon-btn:disabled { opacity: .3; }
-.m-total { margin: 0 0 10px; text-align: center; font-size: calc(13px * var(--fs, 1)); color: var(--muted); }
-.m-older {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 10px;
-  border-radius: 10px; font-size: calc(13px * var(--fs, 1)); color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent);
-}
-.m-older .mini { padding: 3px 10px; border-color: currentColor; color: inherit; }
 .b-suggest {
   display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px;
   background: var(--accent-soft); color: var(--text); font-size: calc(14px * var(--fs, 1));
 }
 .b-suggest p { margin: 0; }
-.b-sg-btns { display: flex; flex-wrap: wrap; gap: 6px; }
-.b-sg-btns .mini { padding: 6px 12px; background: var(--card); border-color: var(--accent); color: var(--accent); }
 .s-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-top: 12px; }
 .s-card h3 { margin: 0 0 10px; font-size: calc(14px * var(--fs, 1)); font-weight: 600; }
 .s-card h3 small { font-weight: 400; color: var(--muted); }
@@ -458,29 +383,15 @@ a.icon-btn { text-decoration: none; color: inherit; }
 .s-row b { font-size: calc(14px * var(--fs, 1)); white-space: nowrap; }
 
 /* ---------- หน้าหลักเบิกเงิน ---------- */
-.back-btn { border: 0; background: none; padding: 0; cursor: pointer; }
 .snap-big { display: flex; align-items: center; gap: 12px; width: 100%; margin: -4px 0 14px; padding: 12px 14px; border: 1.5px dashed var(--accent); border-radius: 14px; background: var(--card); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
 .snap-big:active { transform: scale(.99); }
 .snap-big .sb-ico { font-size: calc(26px * var(--fs, 1)); line-height: 1; }
 .snap-big b { display: block; font-size: calc(15px * var(--fs, 1)); }
 .snap-big small { display: block; font-size: calc(12px * var(--fs, 1)); opacity: .65; margin-top: 2px; }
 .q-hint { margin: -6px 0 12px; font-size: calc(12px * var(--fs, 1)); }
-.b-tiles.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 600px) { .b-tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.b-tile { position: relative; }
-.b-tile::after { content: '›'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: calc(18px * var(--fs, 1)); }
 .b-tile[data-st="paid"] .amt { color: var(--accent); }
-.h-links { display: grid; gap: 8px; margin: 4px 0 4px; }
-.h-link {
-  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 8px; text-align: left;
-  padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card);
-}
-.h-link span { font-weight: 600; }
-.h-link small { grid-row: 2; color: var(--muted); font-size: calc(12px * var(--fs, 1)); }
-.h-link b { grid-row: 1 / 3; grid-column: 2; align-self: center; color: var(--muted); font-size: calc(20px * var(--fs, 1)); font-weight: 400; }
 #goClaim { border-color: var(--accent); background: var(--accent-soft); }
 #goClaim span { color: var(--accent); }
-.h-recent { display: flex; justify-content: space-between; align-items: center; }
 .link-btn { border: 0; background: none; color: var(--accent); font-size: calc(13px * var(--fs, 1)); padding: 0; text-transform: none; letter-spacing: 0; }
 .empty.small { padding: 18px 0; }
 
@@ -522,16 +433,10 @@ dialog label.cchk[hidden] { display: none; }
 .c-vat { margin-top: -6px; font-size: calc(12.5px * var(--fs, 1)); }
 dialog label.cchk span { flex: 1; min-width: 0; }
 
-.bf-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.bf-orig { border: 1px solid var(--line); background: var(--bg); color: var(--muted); border-radius: 99px; padding: 2px 9px; font: inherit; font-size: calc(11.5px * var(--fs, 1)); cursor: pointer; }
-.bf-orig.on { border-color: #b45309; color: #92400e; background: #fef3c7; }
-
 .c-cfg { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--card); }
 .c-cfg summary { cursor: pointer; font-size: calc(14px * var(--fs, 1)); color: var(--text); }
 .c-cfg-body { display: grid; gap: 8px; margin-top: 10px; }
 .c-cfg-body .hint { margin: 0; }
-.id-up { display: grid; gap: 6px; }
-.id-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .c-size .seg button { font-size: calc(13px * var(--fs, 1)); padding: 7px 10px; }
 .forgot { justify-self: center; margin-top: 4px; }
 
@@ -672,7 +577,6 @@ body { font-variant-numeric: tabular-nums; padding-bottom: calc(84px + env(safe-
 .top-actions { flex-wrap: nowrap; }
 h1 { white-space: nowrap; }
 .back[href="./"] { display: none !important; }        /* กลับหน้าหลักใช้แถบล่างแทน */
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .quick input:focus-visible, .search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* แถบนำทางล่าง */
@@ -692,7 +596,6 @@ h1 { white-space: nowrap; }
   .tabbar { left: 50%; transform: translateX(-50%); bottom: 16px; width: 480px; height: 60px; padding: 0; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
 }
 .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
-.b-bar { bottom: calc(62px + env(safe-area-inset-bottom)); }
 
 /* ปุ่มแตะง่าย (≥44px) */
 .icon-btn { width: var(--tap); height: var(--tap); }
@@ -708,14 +611,14 @@ h1 { white-space: nowrap; }
 .dlg-actions button { min-height: 44px; }
 dialog label.cchk { padding: 8px 0; }
 dialog label.cchk input { width: 20px; height: 20px; }
-#cfIdBtn, .bf-orig { min-height: 34px; }
+#cfIdBtn { min-height: 34px; }
 
 /* ช่องค้นหา contrast ดีขึ้น */
 .search input { background: var(--card); border: 1px solid var(--line); }
 .search input::placeholder, .quick input::placeholder { color: var(--muted); }
 
 /* ตัวอักษรเล็กสุด 12px */
-.b-step small, .b-proofs .pf, .tabbar a, .s-bar .m { font-size: calc(12px * var(--fs, 1)); }
+ .tabbar a, .s-bar .m { font-size: calc(12px * var(--fs, 1)); }
 .s-bar .v, .mo-dayc small { font-size: calc(11px * var(--fs, 1)); }
 
 /* แถบสรุปเบิกเงินให้ตรงแนว */
@@ -724,7 +627,6 @@ dialog label.cchk input { width: 20px; height: 20px; }
 
 /* สีที่เคย hardcode ให้เข้ากับโหมดมืด */
 .step-submitted { border-color: var(--ok) !important; color: var(--ok) !important; background: color-mix(in srgb, var(--ok) 14%, var(--card)) !important; }
-.bf-orig.on { border-color: var(--warn); color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--card)); }
 .add-btn, .dlg-actions .primary, .mo-add { color: var(--on-accent); }
 
 /* ช่องจดเร็วไม่หลบใต้รอยบากจอ */
@@ -752,7 +654,7 @@ dialog h2[autofocus]:focus { outline: none; }
 .seg button.on { background: var(--card); color: var(--accent); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 
 /* การ์ดและรายการให้มุมโค้งเดียวกัน */
-.items, .s-card, .cal, .v-card, .b-tile, .h-link { border-radius: var(--radius); }
+.items, .s-card, .cal, .v-card { border-radius: var(--radius); }
 
 /* เบิกเงิน: ปุ่มถ่ายใบเสร็จเป็นปุ่มหลัก */
 .snap-big { background: var(--accent); border: 0; color: var(--on-accent); min-height: 56px; }
@@ -782,7 +684,7 @@ dialog > form { grid-auto-rows: max-content; }      /* แถวในหน้�
    ====================================================================== */
 
 /* ---------- ตัวอักษร ---------- */
-h1, h2, .m-label, .mo-bal, .mo-day > b, .b-tile .amt, .group h3, .s-card h3, .cal-head strong {
+h1, h2, .m-label, .mo-bal, .mo-day > b, .group h3, .s-card h3, .cal-head strong {
   font-family: var(--display);
 }
 h1 { font-size: calc(30px * var(--fs, 1)); font-weight: 700; letter-spacing: -.015em; line-height: 1.15; }
@@ -831,9 +733,9 @@ dialog h2, .v-card h2 { font-size: calc(21px * var(--fs, 1)); font-weight: 600; 
   border: 1px solid var(--line-strong); background: transparent; color: var(--text);
   padding: 6px 14px; font-weight: 500;
 }
-.chip .n, #bTabs .chip::after { color: var(--faint); font-weight: 400; }
+.chip .n { color: var(--faint); font-weight: 400; }
 .chip.on { box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--accent) 80%, transparent); }
-.chip.on .n, #bTabs .chip.on::after { color: inherit; opacity: .75; }
+.chip.on .n { color: inherit; opacity: .75; }
 .when-chips button { border: 1px solid var(--line-strong); color: var(--text); background: transparent; padding: 6px 13px; }
 .when-chips button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .tag {
@@ -852,20 +754,16 @@ dialog h2, .v-card h2 { font-size: calc(21px * var(--fs, 1)); font-weight: 600; 
 /* ---------- กลุ่ม + แถวรายการ ---------- */
 .group { margin: 22px 0 8px; }
 .group h3 { font-size: calc(15px * var(--fs, 1)); font-weight: 600; color: var(--text); letter-spacing: 0; margin: 0 2px 8px; }
-.group.overdue h3 { color: var(--warn); display: flex; align-items: center; gap: 8px; }
-.group.overdue h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
 .items {
   border: 1px solid var(--line); border-radius: 18px; background: var(--card);
   box-shadow: var(--shadow-1);
 }
-.group.overdue .items { border-color: color-mix(in srgb, var(--warn) 30%, var(--line)); }
 .item { position: relative; border-top: 0; padding: 13px 14px; min-height: 64px; }
 .item + .item::before {
   content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--line);
 }
 .title { font-size: calc(16px * var(--fs, 1)); line-height: 1.45; }
 .meta { font-size: calc(13px * var(--fs, 1)); margin-top: 2px; color: var(--muted); }
-.meta .late, .meta.late { color: var(--warn); font-weight: 500; }
 .chk::before { border-color: var(--faint); transition: background-color .15s, border-color .15s; }
 @media (hover: hover) { .chk:hover::before { border-color: var(--accent); } }
 .item.done .title { color: var(--faint); }
@@ -883,7 +781,7 @@ dialog h2, .v-card h2 { font-size: calc(21px * var(--fs, 1)); font-weight: 600; 
   color: var(--muted); font-size: calc(15px * var(--fs, 1)); line-height: 1.6;
 }
 .empty.small { padding: 20px 16px; font-size: calc(14px * var(--fs, 1)); }
-.s-card .hint, .day-empty { color: var(--muted); }
+.s-card .hint { color: var(--muted); }
 
 /* ---------- ปฏิทิน ---------- */
 .cal { border-radius: 20px; padding: 12px; box-shadow: var(--shadow-1); }
@@ -921,7 +819,6 @@ dialog h2, .v-card h2 { font-size: calc(21px * var(--fs, 1)); font-weight: 600; 
   .tabbar { height: 64px; border-radius: 22px; box-shadow: var(--shadow-2); width: 440px; }
 }
 .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
-.b-bar { bottom: calc(66px + env(safe-area-inset-bottom)); }
 
 /* ---------- หน้าต่าง / แผ่นเลื่อนขึ้น ---------- */
 dialog { border-radius: 24px; box-shadow: var(--shadow-3); }
@@ -929,7 +826,7 @@ dialog::backdrop { background: rgba(8, 18, 13, .42); -webkit-backdrop-filter: bl
 dialog form, .k-form { padding: 22px 20px 0; gap: 14px; }
 dialog label, .v-card label { font-size: calc(13.5px * var(--fs, 1)); font-weight: 500; color: var(--muted); gap: 6px; }
 .field-label { font-size: calc(13.5px * var(--fs, 1)); font-weight: 500; }
-dialog input:not([type=checkbox]), dialog textarea, dialog select, .v-card input, .when-extra input, .when-extra select {
+dialog input:not([type=checkbox]), dialog textarea, dialog select, .v-card input {
   min-height: 46px; padding: 10px 14px; border-radius: var(--r-sm);
   border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--bg) 55%, var(--card)); color: var(--text);
   font-size: calc(16px * var(--fs, 1)); font-weight: 400; transition: border-color .15s, box-shadow .15s, background-color .15s;
@@ -1038,7 +935,6 @@ body.money {
 .mo-dayc small.in { color: var(--in); } .mo-dayc small.out { color: var(--out); }
 
 /* ==================== หน้าเบิก ==================== */
-.m-total { font-size: calc(13px * var(--fs, 1)); }
 .snap-big {
   background: var(--accent); color: var(--on-accent); border: 0; border-radius: 18px;
   padding: 14px 16px; gap: 14px; min-height: 68px; margin: 0 0 16px;
@@ -1050,43 +946,15 @@ body.money {
 }
 .snap-big b { font-family: var(--display); font-size: calc(17px * var(--fs, 1)); font-weight: 600; }
 .snap-big small { font-size: calc(12.5px * var(--fs, 1)); opacity: .82; }
-.b-tiles { gap: 10px; }
-.b-tile {
-  --st: var(--muted);
-  padding: 12px 14px 12px; gap: 3px; border-radius: 18px; border: 1px solid var(--line);
-  background: var(--card); box-shadow: var(--shadow-1); min-height: 92px; align-content: start;
-}
 .b-tile[data-st="draft"] { --st: var(--warn); }
 .b-tile[data-st="ready"] { --st: var(--accent); }
 .b-tile[data-st="submitted"] { --st: var(--ink-money); }
 .b-tile[data-st="paid"] { --st: var(--ok); }
-.b-tile .lbl { font-size: calc(13px * var(--fs, 1)); font-weight: 500; color: var(--muted); }
-.b-tile .amt { font-size: calc(21px * var(--fs, 1)); font-weight: 600; color: var(--text); letter-spacing: -.015em; }
 .b-tile[data-st="draft"] .amt, .b-tile[data-st="paid"] .amt { color: var(--st); }
-.b-tile .cnt { font-size: calc(12px * var(--fs, 1)); color: var(--faint); }
-.b-tile::after { right: 14px; top: 16px; transform: none; color: var(--faint); }
 /* แถบสีสถานะด้านบนการ์ด */
-.b-tile::before {
-  content: ""; position: absolute; left: 14px; right: 14px; top: 0; height: 3px; border-radius: 0 0 3px 3px;
-  background: var(--st); opacity: .85;
-}
 .b-tile[data-st="draft"].has { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); box-shadow: none; background: color-mix(in srgb, var(--warn) 7%, var(--card)); }
-.b-tile.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.h-links { gap: 10px; }
-.h-link { border-radius: 16px; border-color: var(--line); box-shadow: var(--shadow-1); padding: 13px 16px; min-height: 64px; }
-.h-link span { font-size: calc(15.5px * var(--fs, 1)); }
 #goClaim { border-color: var(--accent-line); background: var(--accent-soft); box-shadow: none; }
 #goClaim small { color: color-mix(in srgb, var(--accent) 70%, var(--text)); }
-.h-recent { font-size: calc(15px * var(--fs, 1)); }
-.b-amt { font-family: var(--display); font-size: calc(17px * var(--fs, 1)); }
-.b-proofs .pf { border-radius: 6px; padding: 1px 7px; font-weight: 500; }
-.b-proofs .pf.slip, .b-proofs .pf.other { background: var(--sunken); }
-.b-proofs .missing { font-weight: 500; }
-.b-step { border-radius: 12px; min-height: 64px; }
-.b-step.on { border-color: var(--accent); background: var(--accent-soft); }
-.b-file { border-radius: 14px; }
-.b-bar { background: linear-gradient(transparent, var(--bg) 35%); }
-.b-bar .btn { min-height: 50px; border-radius: 14px; font-size: calc(16px * var(--fs, 1)); }
 .c-cfg { border-radius: 14px; padding: 4px 14px; }
 .c-cfg summary { min-height: 44px; display: flex; align-items: center; font-weight: 500; }
 .c-total { font-size: calc(16px * var(--fs, 1)); }
@@ -1148,7 +1016,6 @@ body {
 body.money { --sky-1: #8fb0ff; --sky-2: #b9dcff; --sky-3: #ddd3ff; --glow: #a9c0ff; }
 body.bills { --sky-1: #c4a6ff; --sky-2: #ffc6e3; --sky-3: #c9d4ff; --glow: #d3b9ff; }
 body.vault { --sky-1: #9fb6d6; --sky-2: #bfe0e8; --sky-3: #d9d4ec; --glow: #b4c4dc; }
-body.inbox { --sky-1: #ffc98a; --sky-2: #ffe3b0; --sky-3: #ffd0c4; --glow: #ffcf99; }
 
 body::before, body::after {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -1177,7 +1044,6 @@ body::after {
   body.money { --sky-1: #2440a8; --sky-2: #20306e; --sky-3: #33246b; --glow: #1c3a8f; }
   body.bills { --sky-1: #4e2a96; --sky-2: #6a2357; --sky-3: #262e6e; --glow: #48288a; }
   body.vault { --sky-1: #2c4566; --sky-2: #1c4a55; --sky-3: #352f55; --glow: #29405e; }
-  body.inbox { --sky-1: #7a4410; --sky-2: #5c3214; --sky-3: #5a2a2a; --glow: #6e3c12; }
   body::before {
     background:
       radial-gradient(60% 42% at 8% -6%, color-mix(in srgb, var(--sky-1) 70%, transparent), transparent 70%),
@@ -1200,16 +1066,15 @@ h1 { font-size: calc(34px * var(--fs, 1)); letter-spacing: -.02em; }
 .m-label { color: var(--text); }
 
 /* ---------- การ์ดลอยเหนือพื้นหลัง (กระจกฝ้า) ---------- */
-.items, .s-card, .cal, .h-link, .b-tile, .v-card, .mo-comp, .f-card, .empty {
+.items, .s-card, .cal, .v-card, .mo-comp, .f-card, .empty {
   background: var(--glass);
   -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
   border-color: color-mix(in srgb, var(--card) 55%, var(--line));
   box-shadow: var(--shadow-card);
 }
 @media (prefers-color-scheme: dark) {
-  .items, .s-card, .cal, .h-link, .b-tile, .v-card, .mo-comp, .f-card, .empty { border-color: color-mix(in srgb, #fff 8%, transparent); }
+  .items, .s-card, .cal, .v-card, .mo-comp, .f-card, .empty { border-color: color-mix(in srgb, #fff 8%, transparent); }
 }
-.group.overdue .items { border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
 #goClaim { background: color-mix(in srgb, var(--accent) 14%, var(--glass)); border-color: var(--accent-line); }
 .b-tile[data-st="draft"].has { background: color-mix(in srgb, var(--warn) 10%, var(--glass)); }
 .group h3 { text-shadow: 0 1px 0 color-mix(in srgb, var(--card) 60%, transparent); }
@@ -1249,12 +1114,10 @@ h1 { font-size: calc(34px * var(--fs, 1)); letter-spacing: -.02em; }
 body.money .empty:not(.small)::before { content: "🪙"; }
 body.bills .empty:not(.small)::before { content: "🧾"; }
 body.vault .empty:not(.small)::before { content: "🔐"; }
-body.inbox .empty:not(.small)::before { content: "📌"; }
 
 /* ---------- หน้าต่าง: ทึบสะอาดเหนือพื้นหลัง ---------- */
 dialog { background: var(--card); }
 dialog::backdrop { background: color-mix(in srgb, #08120d 45%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.b-bar { background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 92%, transparent) 40%); }
 
 /* ---------- ดูตัวอย่างใบเบิก (ในแอป) + พิมพ์ ---------- */
 #pv { position: fixed; inset: 0; z-index: 100; background: #e9ebe8; overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -1284,24 +1147,6 @@ body.pv-on { overflow: hidden; }
 
 /* ---------- 📌 กล่องฝาก ---------- */
 .tabbar a span { width: min(56px, 15vw); }
-body.inbox .quick { display: flex; gap: 8px; align-items: center; }
-body.inbox .quick input { flex: 1; min-width: 0; }
-body.inbox .in-pic { flex: none; }
-body.inbox #iList { display: grid; gap: 10px; margin-top: 10px; }
-.in-card { background: var(--glass-strong, var(--card)); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px 8px; box-shadow: var(--shadow-card); display: grid; gap: 8px; min-width: 0; }
-.in-card footer { display: flex; align-items: center; gap: 6px; color: var(--muted); }
-.in-card footer .spacer { flex: 1; }
-.in-link { display: grid; gap: 2px; text-decoration: none; color: var(--text); padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); border: 1px solid var(--accent-line); min-width: 0; }
-.in-link b { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
-.in-link small { color: var(--accent); font-size: calc(12px * var(--fs, 1)); }
-.in-text { margin: 0; white-space: pre-wrap; word-break: break-word; line-height: 1.55; }
-.in-text a { color: var(--accent); word-break: break-all; }
-.in-tag { display: inline-block; padding: 0 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: calc(13px * var(--fs, 1)); }
-.in-pic-big { display: block; border-radius: 12px; overflow: hidden; background: var(--accent-soft); }
-.in-pic-big img { display: block; width: 100%; max-height: 260px; object-fit: cover; }
-.in-pic-big.none { padding: 18px; text-align: center; text-decoration: none; color: var(--accent); }
-#iDlg textarea { width: 100%; font: inherit; }
-#iPrev:empty { display: none; }
 
 /* ---------- 🔐 วางหลายรายการ ---------- */
 #vImp textarea { width: 100%; font: calc(14px * var(--fs, 1))/1.5 ui-monospace, Menlo, monospace; }
@@ -1442,33 +1287,13 @@ body.split { --accent: #c2571a; --accent-soft: color-mix(in srgb, #c2571a 12%, t
 #vTabs[hidden] { display: none !important; }
 
 /* ---------- 📌 กล่องฝาก: 📇 การ์ดข้อมูล / 📋 บันทึกประชุม-ดูงาน ---------- */
-.rec-head { display: flex; gap: 10px; align-items: center; cursor: pointer; min-width: 0; }
-.rec-head > div { display: grid; gap: 1px; min-width: 0; }
-.rec-head b { font-weight: 600; font-size: calc(16px * var(--fs, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rec-head small { color: var(--muted); font-size: calc(13px * var(--fs, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rec-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: calc(20px * var(--fs, 1)); background: var(--accent-soft); border: 1px solid var(--accent-line); }
-.rec-ph { flex: none; width: 40px; height: 40px; border-radius: 12px; object-fit: cover; }
-.rec-f { margin: 0; display: grid; gap: 2px; }
 .rf { display: grid; grid-template-columns: minmax(70px, 30%) 1fr; gap: 8px; align-items: center; padding: 3px 0; border-top: 1px dashed var(--line); }
 .rf dt { color: var(--muted); font-size: calc(13px * var(--fs, 1)); }
 .rf dd { margin: 0; display: flex; gap: 6px; align-items: center; min-width: 0; }
 .rf .mini { min-height: 32px; display: inline-flex; align-items: center; text-decoration: none; color: var(--accent); }
-.rf-v { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 4px 0; color: var(--text); font: inherit; word-break: break-word; cursor: copy; }
 .rf.more { display: block; color: var(--accent); font-size: calc(13px * var(--fs, 1)); cursor: pointer; }
-.in-text.small { font-size: calc(14px * var(--fs, 1)); color: var(--muted); }
-.mt-ppl, .mt-stat { margin: 0; font-size: calc(14px * var(--fs, 1)); color: var(--muted); }
-.mt-stat { cursor: pointer; }
-.in-meet.pending { border-style: dashed; }
 
 dialog.sheet { width: min(96vw, 460px); }
-.n-wrap { padding: 18px; display: grid; gap: 8px; }
-.n-wrap h2 { margin: 0; font-size: calc(20px * var(--fs, 1)); }
-.n-h { margin: 6px 0 0; font-size: calc(14px * var(--fs, 1)); color: var(--muted); }
-.n-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.n-grid button { display: grid; gap: 2px; justify-items: center; padding: 10px 4px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: calc(13px * var(--fs, 1)); }
-.n-grid button span { font-size: calc(24px * var(--fs, 1)); }
-.n-ai, .n-close { padding: 12px; border-radius: 12px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--text); }
-.n-close { background: transparent; border-color: transparent; color: var(--muted); }
 
 .c-tpl { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .c-tpl .chip { flex: none; }
@@ -1483,96 +1308,13 @@ dialog.sheet { width: min(96vw, 460px); }
 #cDlg textarea { font: inherit; }
 
 dialog.full { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; background: var(--bg); }
-.m-wrap { height: 100%; display: flex; flex-direction: column; }
-.m-top { display: flex; gap: 8px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid var(--line); background: var(--card); }
-.m-back { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; font-size: calc(16px * var(--fs, 1)); padding: 8px 4px; }
-.m-state { font-size: calc(13px * var(--fs, 1)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.m-body { flex: 1; overflow-y: auto; padding: 12px 14px 24px; display: grid; gap: 12px; align-content: start; -webkit-overflow-scrolling: touch; }
-.m-body input:not([type=checkbox]), .m-body textarea { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; min-width: 0; }
-.m-title { font-size: calc(20px * var(--fs, 1)) !important; font-weight: 600; }
-.m-types, .m-cal { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.m-cal small { color: var(--muted); }
-.m-cal:empty { display: none; }
-.m-meta { display: grid; grid-template-columns: 1fr; gap: 8px; }
-@media (min-width: 560px) { .m-meta { grid-template-columns: 1fr 1fr; } }
-.m-place { display: flex; gap: 6px; }
-.m-box, .m-sec { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: grid; gap: 8px; }
-.m-box h3 { margin: 0; font-size: calc(15px * var(--fs, 1)); font-weight: 600; }
-.m-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.m-chips:empty { display: none; }
-.m-chip { display: inline-flex; align-items: center; gap: 2px; padding: 4px 4px 4px 10px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--accent-line); font-size: calc(14px * var(--fs, 1)); }
-.m-chip button { border: 0; background: none; color: var(--muted); width: 26px; height: 26px; }
-.m-sug { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.m-sug:empty { display: none; }
-.m-sug .chip { flex: none; }
-.m-sec { border-left: 4px solid var(--line); transition: border-color .15s; }
-.m-sec.on { border-left-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-line); }
-.m-sec-h { display: flex; gap: 6px; align-items: center; }
-.m-sec-name { font-weight: 600; border-color: transparent !important; background: transparent !important; padding-left: 2px !important; }
-.m-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
-.m-sec.on .m-dot { background: var(--accent); }
-.m-rows { display: grid; gap: 6px; }
-.m-rows:empty { display: none; }
-.m-row { display: grid; grid-template-columns: 1.3fr 1fr .8fr 32px; gap: 6px; align-items: center; }
-.m-row input { padding: 8px !important; font-size: calc(15px * var(--fs, 1)); }
 .m-row input[data-f=k] { color: var(--muted); }
 .m-row input[data-f=v] { font-weight: 600; }
-.m-sec-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-.m-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
-.m-ph { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--accent-soft); display: grid; }
-.m-ph a { display: grid; place-items: center; text-decoration: none; font-size: calc(24px * var(--fs, 1)); }
-.m-ph img { width: 100%; height: 100%; object-fit: cover; }
-.m-ph button { position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: calc(12px * var(--fs, 1)); }
-.m-add { padding: 12px; border-radius: 14px; border: 1.5px dashed var(--accent-line); background: transparent; color: var(--accent); font: inherit; font-weight: 600; }
-.m-add small { display: block; font-weight: 400; color: var(--muted); }
-.m-list { display: grid; gap: 4px; }
-.m-list:empty { display: none; }
-.m-li { display: flex; gap: 6px; align-items: center; }
-.m-li input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
-.m-li .m-li-t { flex: 1; border-color: transparent !important; padding: 6px 4px !important; }
-.m-li input[type=checkbox]:checked + .m-li-t { text-decoration: line-through; color: var(--muted); }
-.m-bul { color: var(--muted); width: 14px; text-align: center; }
-.m-sent { font-size: calc(12px * var(--fs, 1)); color: var(--accent); white-space: nowrap; }
-.m-del { border: 0; background: none; color: var(--danger); padding: 12px; font: inherit; }
-.m-quick { display: flex; gap: 8px; align-items: center; padding: 8px 12px 4px; background: var(--card); border-top: 1px solid var(--line); }
-.m-quick input { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--accent-line); background: var(--bg); color: var(--text); font-size: calc(16px * var(--fs, 1)); }
-.m-quick .add-btn { flex: none; }
-.m-help { margin: 0; padding: 0 12px calc(8px + env(safe-area-inset-bottom)); background: var(--card); font-size: calc(12px * var(--fs, 1)); color: var(--muted); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
-.m-help b { color: var(--accent); font-weight: 600; }
-.m-help code { font-family: inherit; background: var(--accent-soft); padding: 0 5px; border-radius: 6px; color: var(--text); }
 dialog.full { max-height: 100dvh; border-radius: 0; box-shadow: none; inset: 0; }
 dialog.full::before { display: none; }
-dialog.full .m-wrap { flex: 1; min-height: 0; }
 #cDlg form { overflow-y: auto; }
-.m-sum textarea { line-height: 1.6; }
-.m-sum .hint[hidden] { display: none; }
 
 /* ---------- 🏢 คลังรายงานการประชุม ---------- */
-.arc-prev:empty { display: none; }
-.arc-prev { display: grid; gap: 4px; font-size: calc(14px * var(--fs, 1)); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-.arc-prev small { color: var(--muted); }
-.arc-prev ol, .arc-prev ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; }
-.arc-st { margin: 0; font-size: calc(13px * var(--fs, 1)); color: var(--accent); }
-.arc-h { margin: 6px 0 0; font-weight: 600; }
-.arc-v { margin: 6px 0 0; padding: 6px 8px; border-radius: 8px; background: #fff3b0; color: #6b4e00; font-size: calc(13px * var(--fs, 1)); }
-.arc-send { background: var(--accent) !important; color: var(--on-accent) !important; border-color: var(--accent) !important; }
-.m-box .hint[hidden] { display: none; }
-.mt-h { font-size: calc(16px * var(--fs, 1)); }
-.mt-chips { padding: 8px 12px 0; margin: 0; background: var(--card); }
-.mt-g { gap: 6px; }
-.mt-gh { display: grid; gap: 2px; }
-.mt-gh small { color: var(--muted); }
-.mt-gh .mini { justify-self: start; text-decoration: none; color: var(--accent); min-height: 30px; display: inline-flex; align-items: center; }
-.mt-t { border-top: 1px dashed var(--line); padding-top: 8px; display: grid; gap: 4px; }
-.mt-t p { margin: 0; line-height: 1.5; }
-.mt-t.late { border-left: 3px solid var(--danger); padding-left: 8px; }
-.mt-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: calc(13px * var(--fs, 1)); color: var(--muted); }
-.mt-due { color: var(--accent); }
-.mt-t.late .mt-due { color: var(--danger); font-weight: 600; }
-.mt-act { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.mt-act select { padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: calc(14px * var(--fs, 1)); }
-.mt-foot { margin: 4px 2px 0; font-size: calc(12px * var(--fs, 1)); }
-#mtOpen { text-decoration: none; color: var(--accent); display: inline-flex; align-items: center; }
 .sp-hist-h { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 18px 2px 8px; }
 .sp-hist-h h2 { margin: 0; font-size: calc(17px * var(--fs, 1)); }
 .sp-hist-h h2 small { font-weight: 400; color: var(--muted); font-size: calc(13px * var(--fs, 1)); }
@@ -1604,25 +1346,7 @@ dialog.full .m-wrap { flex: 1; min-height: 0; }
 .d-shares .tot { border-top: 1.5px solid var(--line); }
 .s-pick button.on { border-style: solid; border-color: var(--accent); background: var(--accent-soft, var(--card)); color: var(--accent); font-weight: 600; }
 /* 🎙 เสียงประชุม */
-.m-aud .au-rec { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #e5484d 10%, var(--card)); border: 1px solid color-mix(in srgb, #e5484d 35%, var(--card)); }
-.au-rec b { font-variant-numeric: tabular-nums; font-size: calc(18px * var(--fs, 1)); }
-.au-rec small { color: var(--muted); }
-.au-dot { width: 12px; height: 12px; border-radius: 50%; background: #e5484d; animation: auBlink 1.2s infinite; }
-.au-rec.paused .au-dot { animation: none; background: var(--muted); }
 @keyframes auBlink { 50% { opacity: .25; } }
-.au-rec .au-stop { color: #e5484d; border-color: #e5484d; }
-.au-list { display: grid; gap: 6px; }
-.au-list:empty { display: none; }
-.au-it { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--bg); min-width: 0; }
-.au-it.pend { opacity: .9; border: 1px dashed var(--accent-line); }
-.au-play { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); text-decoration: none; font-size: calc(15px * var(--fs, 1)); }
-.au-tx { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.au-tx b { font-size: calc(14px * var(--fs, 1)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.au-tx small { color: var(--muted); font-size: calc(12px * var(--fs, 1)); }
-.au-bar { display: block; height: 4px; border-radius: 4px; background: var(--accent-soft); overflow: hidden; }
-.au-bar i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
-.au-it .au-x { flex: none; padding: 4px 9px; }
-#mMic.on { background: #e5484d; color: #fff; border-color: #e5484d; animation: auBlink 1.2s infinite; }
 
 /* ---------- ปุ่มหัวหน้ามีชื่อ (v62) ---------- */
 .icon-btn.lab { width: auto; min-width: 54px; height: auto; min-height: 46px; border-radius: 14px; padding: 5px 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; }
@@ -1631,34 +1355,9 @@ dialog.full .m-wrap { flex: 1; min-height: 0; }
 @media (max-width: 420px) { .top-actions .icon-btn.lab { width: auto; height: auto; min-width: 48px; padding: 4px 6px 3px; } .icon-btn.lab b { font-size: calc(16px * var(--fs, 1)); } }
 
 /* ---------- เลื่อนงานเร็ว ---------- */
-.item.late { flex-wrap: wrap; row-gap: 6px; }
-.resched { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-left: 34px; }
-.resched small { color: var(--muted); font-size: calc(12px * var(--fs, 1)); margin-right: 2px; }
-.resched button { flex: none; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 999px; padding: 2px 7px; font-size: calc(12px * var(--fs, 1)); min-height: 28px; }
-.resched button:active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
-@media (hover: hover) { .resched button:hover { border-color: var(--accent); color: var(--accent); } }
-.resched-all { margin-left: auto; border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); background: var(--card); color: var(--warn); border-radius: 999px; padding: 4px 12px; font-size: calc(12.5px * var(--fs, 1)); font-weight: 500; }
-.meet-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-.meet-tabs > * { flex: 1; text-align: center; border-radius: 10px; padding: 8px 6px; font-size: calc(13.5px * var(--fs, 1)); border: 1px solid var(--line); background: var(--bg); }
-.meet-tabs .on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); font-weight: 600; }
-.meet-tabs h2.on { font-size: calc(13.5px * var(--fs, 1)); font-weight: 600; letter-spacing: 0; margin: 0; }
-.in-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -2px 0 10px; padding: 8px 10px; border-radius: 10px; font-size: calc(13px * var(--fs, 1)); line-height: 1.45; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--warn) 30%, var(--line)); }
-.in-warn .mini { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
 
 /* ---------- เบิก: แถบสถานะแถวเดียว + ลิงก์เป็นปุ่มแถวเดียว (v62) ---------- */
-.b-tiles.four.slim { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 2px 0 14px; }
-.b-tiles.slim .b-tile { padding: 8px 8px 7px; min-height: 0; gap: 1px; border-radius: 12px; }
-.b-tiles.slim .b-tile .lbl { font-size: calc(11.5px * var(--fs, 1)); }
-.b-tiles.slim .b-tile .amt { font-size: calc(15px * var(--fs, 1)); }
-.b-tiles.slim .b-tile .cnt { font-size: calc(11px * var(--fs, 1)); }
-.b-tiles.slim .b-tile::before { height: 2px; }
-.h-links.row { display: flex; flex-wrap: nowrap; gap: 6px; margin: 4px 0 18px; }
-.h-links.row .h-link { flex: 1 1 0; white-space: nowrap; width: auto; min-height: 40px; padding: 8px 12px; border-radius: 999px; display: flex; justify-content: center; align-items: center; text-align: center; }
-.h-links.row .h-link small, .h-links.row .h-link b { display: none; }
-.h-links.row .h-link span { font-size: calc(13.5px * var(--fs, 1)); font-weight: 500; }
 #vHome > .group { margin-top: 0; }
-.b-tiles.slim .b-tile::after { display: none; }
-.resched .rs-x { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 30%, var(--line)); }
 
 /* ---------- ป้ายสถานะซิงก์ (hub.js) ---------- */
 .sync-pill { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 9px; border-radius: 999px; font-size: calc(11.5px * var(--fs, 1)); line-height: 1.6; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 80%, transparent); color: var(--muted); }
@@ -1680,17 +1379,7 @@ dialog.full .m-wrap { flex: 1; min-height: 0; }
 @media (max-width: 420px) { .td-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---------- ค้นหาข้ามหมวด ---------- */
-.x-search .items { margin-bottom: 8px; }
-.xs-h { padding: 9px 14px 4px; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--muted); }
-.xs-it { display: flex; justify-content: space-between; gap: 10px; padding: 9px 14px; color: var(--text); text-decoration: none; border-top: 1px solid var(--line); }
-.xs-it span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.xs-it small { flex: none; color: var(--muted); font-size: calc(12.5px * var(--fs, 1)); }
-.xs-it.more { justify-content: center; color: var(--accent); font-size: calc(13.5px * var(--fs, 1)); }
-.in-warn span { flex: 1 1 100%; }
 .in-warn .mini[data-act=vault] { margin-left: auto; }
-.resched .rs-date { position: relative; flex: none; display: inline-flex; align-items: center; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 999px; padding: 2px 7px; font-size: calc(12px * var(--fs, 1)); min-height: 28px; overflow: hidden; cursor: pointer; }
-.resched .rs-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; margin: 0; }
-@media (max-width: 420px) { .resched { padding-left: 0; } }
 
 /* ---------- หลอดซิงก์ขอบบน (hub.js) ----------
    ใช้สีประจำหน้า (--accent) · วิ่งไปมาระหว่างรอ · เสร็จ = เติมเต็มแล้วจาง · ไม่สำเร็จ = เป็นสีส้มแล้วจาง */
@@ -1724,7 +1413,6 @@ button.td-chip { font: inherit; text-align: left; width: 100%; }
 .td-panel li:last-child { border-bottom: 0; }
 .td-panel li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .td-panel li small { flex: none; color: var(--muted); font-size: calc(12.5px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
-.td-panel li.late small { color: var(--warn); font-weight: 500; }
 .td-panel li.in small { color: #15803d; }
 .td-more, .td-empty { margin: 6px 6px 2px; font-size: calc(13px * var(--fs, 1)); color: var(--muted); }
 .td-go { display: block; margin: 6px 0 2px; padding: 9px 6px 4px; text-align: right; color: var(--accent); font-size: calc(13.5px * var(--fs, 1)); font-weight: 500; text-decoration: none; }
@@ -1800,11 +1488,8 @@ i.neg { font-style: normal; color: var(--save); font-weight: 600; }
 .bal-clear { width: 100%; justify-content: center; min-height: 40px; font-weight: 600; }
 
 /* ---------- งาน: รอคนอื่น / เช็กลิสต์ (v74) ---------- */
-.wait-tag { display: inline-block; margin-top: 4px; padding: 1px 9px; border-radius: 999px; font-size: calc(12px * var(--fs, 1)); color: #8a5a00; background: color-mix(in srgb, #f5b800 16%, var(--card)); border: 1px solid color-mix(in srgb, #f5b800 35%, var(--line)); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wait-tag { color: #ffd166; } }
 :root[data-theme="dark"] .wait-tag { color: #ffd166; }
 .follow-btn { flex: none; align-self: center; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 999px; padding: 4px 10px; font-size: calc(12.5px * var(--fs, 1)); min-height: 32px; }
-.item .body .wait-tag { display: block; width: fit-content; }
 .ck-list { display: grid; gap: 4px; margin: 4px 0 6px; }
 .ck-list:empty { display: none; }
 .ck-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: var(--bg); }
@@ -1816,23 +1501,6 @@ i.neg { font-style: normal; color: var(--save); font-weight: 600; }
 .ck-add input { flex: 1; min-width: 0; }
 
 /* ---------- กล่องฝาก: ⏰ ให้กลับมาดู · 🔍 ข้อความในรูป · 📋 รายงานที่ผูก (v75) ---------- */
-.in-rem { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 10px; font-size: calc(13px * var(--fs, 1)); color: var(--muted); background: var(--bg); }
-.in-rem .mini { padding: 2px 10px; min-height: 28px; }
-.in-rem .mini:first-of-type { margin-left: auto; }
-.in-rem.due { color: #8a5a00; background: color-mix(in srgb, #f5b800 14%, var(--card)); border: 1px solid color-mix(in srgb, #f5b800 35%, var(--line)); font-weight: 600; }
-.in-card.due { border-color: color-mix(in srgb, #f5b800 55%, var(--line)); }
-.in-ocr { margin: 0; font-size: calc(12.5px * var(--fs, 1)); color: var(--muted); }
-.in-ocr mark { background: color-mix(in srgb, #f5b800 35%, transparent); color: var(--text); border-radius: 3px; padding: 0 2px; }
-.rem-dlg h2 { font-size: calc(17px * var(--fs, 1)); margin: 0 0 12px; }
-.rem-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.rem-opts button, .rem-date { min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: calc(15px * var(--fs, 1)); display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
-.rem-date { grid-column: 1 / -1; cursor: pointer; }
-.rem-date input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-.arc-rep { display: grid; gap: 6px; margin-top: 8px; }
-.arc-rep:empty { display: none; }
-.arc-pick { text-align: left; display: grid; gap: 2px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
-.arc-pick small { color: var(--muted); }
-.mt-rep { display: block; font-size: calc(13px * var(--fs, 1)); color: var(--accent); text-decoration: none; padding: 6px 10px; border-radius: 10px; background: var(--accent-soft); }
 
 /* 🎯 งบรายหมวด / 🔁 รายการประจำ */
 .bud-strip { margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--card, #fff); box-shadow: 0 1px 0 rgba(0,0,0,.04); }
@@ -1880,7 +1548,6 @@ i.neg { font-style: normal; color: var(--save); font-weight: 600; }
 .pp-side .link-btn { font-size: calc(12px * var(--fs, 1)); padding: 0; }
 .pp-set { font-size: calc(13px * var(--fs, 1)); text-align: left; }
 .claim-age { font-weight: 400; font-size: calc(12px * var(--fs, 1)); color: var(--muted, #6b7280); margin-left: 6px; }
-.claim-age.late { color: #dc2626; font-weight: 600; }
 
 /* 🩺 ตู้รหัส: ความแข็งแรง / ใช้ซ้ำ / สำรอง */
 .pw-meter { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
@@ -1898,46 +1565,6 @@ i.neg { font-style: normal; color: var(--save); font-weight: 600; }
 
 /* 📊 ภาพรวมเดือน */
 .ov { padding-bottom: 90px; }
-.ov-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
-.ov-tile { display: flex; flex-direction: column; gap: 1px; padding: 12px 10px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: inherit; text-decoration: none; min-width: 0; }
-.ov-tile b { font-size: calc(19px * var(--fs, 1)); font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ov-tile span { font-size: calc(13px * var(--fs, 1)); font-weight: 600; }
-.ov-tile small { font-size: calc(11px * var(--fs, 1)); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ov-tile.t-task b { color: var(--accent); }
-.ov-tile.t-out b, .ov-tile.t-neg b { color: var(--out); }
-.ov-tile.t-in b { color: var(--in); }
-.ov-card h4.ov-sub { margin: 12px 0 4px; font-size: calc(13px * var(--fs, 1)); font-weight: 600; color: var(--muted); }
-.ov-card h4.ov-sub.warn { color: #c2410c; }
-.ov-list { list-style: none; margin: 0; padding: 0; }
-.ov-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: calc(14px * var(--fs, 1)); }
-.ov-list li:last-child { border-bottom: 0; }
-.ov-list li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ov-list li small { color: var(--muted); flex: none; }
-.ov-list.done li span::before { content: '✓ '; color: var(--in); }
-.ov-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ov-chips span { font-size: calc(12px * var(--fs, 1)); padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
-.ov-bars { display: flex; flex-direction: column; gap: 8px; }
-.ov-bar { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; font-size: calc(13px * var(--fs, 1)); }
-.ov-bar b small { font-weight: 400; color: var(--muted); }
-.ov-bar i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: rgba(127,127,127,.14); overflow: hidden; }
-.ov-bar i em { display: block; height: 100%; border-radius: 3px; background: var(--out); opacity: .75; }
-.ov-bar.ok i em { background: var(--save, #15803d); opacity: 1; }
-.ov-bar.near i em { background: #d97706; opacity: 1; }
-.ov-bar.over i em { background: #dc2626; opacity: 1; }
-.ov-bar.over b { color: #dc2626; }
-.ov-rows { list-style: none; margin: 0; padding: 0; }
-.ov-rows li { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: calc(14px * var(--fs, 1)); }
-.ov-rows li:last-child { border-bottom: 0; }
-.ov-rows li small { color: var(--muted); font-size: calc(12px * var(--fs, 1)); margin-left: 4px; }
-.ov-rows li.warn b { color: #c2410c; }
-.ov-rows li.good b { color: var(--in); }
-.ov-owe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
-.ov-owe div { padding: 10px 12px; border-radius: 12px; background: rgba(127,127,127,.06); display: flex; flex-direction: column; }
-.ov-owe small { font-size: calc(12px * var(--fs, 1)); color: var(--muted); }
-.ov-owe b { font-size: calc(18px * var(--fs, 1)); }
-.ov-owe .in b { color: var(--in); }
-.ov-owe .out b { color: var(--out); }
-.ov-more { display: block; text-align: right; margin-top: 10px; font-size: calc(13px * var(--fs, 1)); color: var(--accent); text-decoration: none; }
 a.icon-btn.lab { text-decoration: none; color: inherit; }
 .do-snap { position: fixed; left: 16px; right: 16px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 18px; border: 0; border-radius: 20px; background: var(--accent); color: #fff; font: inherit; font-size: calc(28px * var(--fs, 1)); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 .do-snap b { font-size: calc(17px * var(--fs, 1)); }
@@ -1950,8 +1577,6 @@ a.icon-btn.lab { text-decoration: none; color: inherit; }
 .tpl-chip .tpl-x { padding: 5px 9px 5px 4px; font-size: calc(11px * var(--fs, 1)); color: var(--muted); }
 .tpl-chip.hit { border-color: var(--accent); background: var(--accent-soft); }
 .tpl-save[disabled] { opacity: .4; }
-.dup-tag { margin-left: 6px; font-size: calc(11px * var(--fs, 1)); font-weight: 600; padding: 1px 6px; border-radius: 8px; background: #fef3c7; color: #92400e; }
-@media (prefers-color-scheme: dark) { .dup-tag { background: #78350f; color: #fde68a; } }
 
 /* 📈 แนวโน้ม · 🐷 เป้าออม */
 .trend-note { font-size: calc(13px * var(--fs, 1)); margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: #fff7ed; color: #9a3412; }
@@ -1980,16 +1605,9 @@ a.icon-btn.lab { text-decoration: none; color: inherit; }
 .bak-hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0 10px; }
 .bio-h { font-size: calc(15px * var(--fs, 1)); margin: 0 0 4px; }
 .bio-h small { font-weight: 400; color: var(--muted); }
-.ov-rows.st li { align-items: center; gap: 8px; }
-.ov-rows.st li span { display: flex; flex-direction: column; }
-.ov-rows.st li span small { margin: 2px 0 0 22px; }
-.ov-rows.st li b { text-align: right; font-weight: 600; font-size: calc(13px * var(--fs, 1)); }
-.ov-rows.st li.st-bad b { color: #dc2626; }
-.ov-rows.st li.st-warn b { color: #c2410c; }
 .st-btn { margin-top: 8px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(127,127,127,.3); background: transparent; color: inherit; font: inherit; font-size: calc(13px * var(--fs, 1)); }
 .st-btn:disabled { opacity: .5; }
 .st-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-a.btn-link { display: block; text-align: center; text-decoration: none; color: inherit; }
 
 /* ======================================================================
    🎨 ไอคอนเส้น + เมนู ⋯ + สีประจำหน้าใหม่ (ภาพรวม / สถานะ)
@@ -2034,10 +1652,10 @@ body.sysstat { --accent: var(--ink-status); }
 /* 🌙 โหมดมืด: เก็บสีของการ์ดใหม่ให้อ่านง่าย */
 .do-snap { color: var(--on-accent); }
 @media (prefers-color-scheme: dark) {
-  .bud-r.over b, .ov-bar.over b, .claim-age.late, .ov-rows.st li.st-bad b, .pw-warn { color: var(--danger); }
-  .ov-card h4.ov-sub.warn, .ov-rows li.warn b, .trend-v small.up, .ov-rows.st li.st-warn b { color: var(--warn); }
-  .bud-r.over i em, .ov-bar.over i em, .pw-meter.s1 i::after { background: var(--danger); }
-  .bud-r.near i em, .ov-bar.near i em { background: var(--warn); }
+  .bud-r.over b, .pw-warn { color: var(--danger); }
+   .trend-v small.up { color: var(--warn); }
+  .bud-r.over i em, .pw-meter.s1 i::after { background: var(--danger); }
+  .bud-r.near i em { background: var(--warn); }
   .pw-warn { background: color-mix(in srgb, var(--danger) 18%, var(--card)); }
   .goal-bar em { background: linear-gradient(90deg, #f9a8d4, #ec4899); }
   .spark i { background: color-mix(in srgb, var(--out) 30%, var(--card)); }
@@ -2075,20 +1693,20 @@ body::before, body::after { content: none; display: none; }
 body { --shadow-card: none; --glass: var(--card); --glass-strong: var(--card); }
 
 /* การ์ด: ขาวทึบ ขอบบาง ไม่มีเงา ไม่มีเบลอ */
-.items, .s-card, .cal, .h-link, .b-tile, .v-card, .mo-comp, .f-card, .empty, .today-strip, .bud-strip,
-.quick input, .search input, .top .icon-btn, .chip, .mo-cats button, .ov-tile {
+.items, .s-card, .cal, .v-card, .mo-comp, .f-card, .empty, .today-strip, .bud-strip,
+.quick input, .search input, .top .icon-btn, .chip, .mo-cats button {
   background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
   border-color: var(--line);
 }
 @media (prefers-color-scheme: dark) {
-  .items, .s-card, .cal, .h-link, .b-tile, .v-card, .mo-comp, .f-card, .empty { border-color: var(--line); }
+  .items, .s-card, .cal, .v-card, .mo-comp, .f-card, .empty { border-color: var(--line); }
 }
 .group h3 { text-shadow: none; }
 .top .sub { color: var(--muted); }
 #goClaim { background: var(--card); }
 
 /* ปุ่มหลัก = หมึกดำ (ในโหมดมืดเป็นหมึกขาว) */
-.add-btn, .btn.primary, .dlg-actions .primary, button.primary, .chip.on, .mo-go, #mGo {
+.add-btn, .btn.primary, .dlg-actions .primary, button.primary, .chip.on, .mo-go {
   background: var(--ink); color: var(--on-ink); border-color: var(--ink); box-shadow: none;
 }
 @media (prefers-color-scheme: dark) { .add-btn, .btn.primary, .dlg-actions .primary, button.primary, .chip.on { background: var(--ink); color: var(--on-ink); } }
@@ -2135,8 +1753,8 @@ dialog::backdrop { background: rgba(10, 12, 14, .45); -webkit-backdrop-filter: n
 @media (prefers-reduced-motion: reduce) { .item:not(.done) .title { transition: none; } .item.completing .chk::before { animation: none; } }
 
 /* 🔠 ขนาดตัวอักษรให้เป็นระดับเดียวกันทุกหน้า: หัวการ์ด 16 · หัวกลุ่ม 15 · รายละเอียด 13 · คำอธิบาย 13 */
-.s-card h3, .ov-card h3 { font-size: calc(16px * var(--fs, 1)); font-weight: 600; letter-spacing: -.005em; }
-.s-card h3 small, .ov-card h3 small { font-size: calc(13px * var(--fs, 1)); }
+.s-card h3 { font-size: calc(16px * var(--fs, 1)); font-weight: 600; letter-spacing: -.005em; }
+.s-card h3 small { font-size: calc(13px * var(--fs, 1)); }
 .group h3 { font-size: calc(15px * var(--fs, 1)); }
 .item .meta, .hint { font-size: calc(13px * var(--fs, 1)); }
 
@@ -2273,15 +1891,7 @@ body[data-bg]::before { content: ""; display: block; position: fixed; inset: 0; 
 /* หัวกลุ่มงาน: ตัวเลขจางลง อ่านชื่อกลุ่มก่อน */
 .group h3 .n, .group h3 small { color: var(--faint); font-weight: 500; }
 
-/* 🎨 ลายเพิ่ม v95 (SVG ฝังในไฟล์ ไม่ต้องโหลดรูป) */
-[data-bg="circles"] { --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cg stroke='%237f7f7f' stroke-opacity='.28' fill='none' stroke-width='1.1'%3E%3Ccircle cx='0' cy='0' r='22'/%3E%3Ccircle cx='44' cy='0' r='22'/%3E%3Ccircle cx='0' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='22' cy='22' r='22'/%3E%3C/g%3E%3C/svg%3E"); --pat-size: 44px 44px; }
-[data-bg="hex"] { --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='55.4'%3E%3Cg stroke='%237f7f7f' stroke-opacity='.28' fill='none' stroke-width='1.1'%3E%3Cpath d='M16.0 0.0 L8.0 13.9 L-8.0 13.9 L-16.0 0.0 L-8.0 -13.9 L8.0 -13.9 Z'/%3E%3Cpath d='M64.0 0.0 L56.0 13.9 L40.0 13.9 L32.0 0.0 L40.0 -13.9 L56.0 -13.9 Z'/%3E%3Cpath d='M40.0 27.7 L32.0 41.6 L16.0 41.6 L8.0 27.7 L16.0 13.8 L32.0 13.8 Z'/%3E%3Cpath d='M16.0 55.4 L8.0 69.3 L-8.0 69.3 L-16.0 55.4 L-8.0 41.5 L8.0 41.5 Z'/%3E%3Cpath d='M64.0 55.4 L56.0 69.3 L40.0 69.3 L32.0 55.4 L40.0 41.5 L56.0 41.5 Z'/%3E%3C/g%3E%3C/svg%3E"); --pat-size: 48px 55.4px; }
-[data-bg="topo"] { --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cg stroke='%237f7f7f' stroke-opacity='.22' fill='none' stroke-width='1.1'%3E%3Cpath d='M-168.5 -173.8 Q-166.2 -170.0 -168.0 -165.7 Q-169.8 -161.4 -173.9 -160.0 Q-178.0 -158.6 -181.7 -159.7 Q-185.4 -160.7 -188.3 -163.3 Q-191.3 -165.9 -191.1 -169.9 Q-190.8 -173.9 -188.8 -177.8 Q-186.7 -181.7 -182.4 -181.2 Q-178.1 -180.8 -174.5 -179.2 Q-170.9 -177.6 -168.5 -173.8'/%3E%3Cpath d='M-168.5 66.2 Q-166.2 70.0 -168.0 74.3 Q-169.8 78.6 -173.9 80.0 Q-178.0 81.4 -181.7 80.3 Q-185.4 79.3 -188.3 76.7 Q-191.3 74.1 -191.1 70.1 Q-190.8 66.1 -188.8 62.2 Q-186.7 58.3 -182.4 58.8 Q-178.1 59.2 -174.5 60.8 Q-170.9 62.4 -168.5 66.2'/%3E%3Cpath d='M-168.5 306.2 Q-166.2 310.0 -168.0 314.3 Q-169.8 318.6 -173.9 320.0 Q-178.0 321.4 -181.7 320.3 Q-185.4 319.3 -188.3 316.7 Q-191.3 314.1 -191.1 310.1 Q-190.8 306.1 -188.8 302.2 Q-186.7 298.3 -182.4 298.8 Q-178.1 299.2 -174.5 300.8 Q-170.9 302.4 -168.5 306.2'/%3E%3Cpath d='M71.5 -173.8 Q73.8 -170.0 72.0 -165.7 Q70.2 -161.4 66.1 -160.0 Q62.0 -158.6 58.3 -159.7 Q54.6 -160.7 51.7 -163.3 Q48.7 -165.9 48.9 -169.9 Q49.2 -173.9 51.2 -177.8 Q53.3 -181.7 57.6 -181.2 Q61.9 -180.8 65.5 -179.2 Q69.1 -177.6 71.5 -173.8'/%3E%3Cpath d='M71.5 66.2 Q73.8 70.0 72.0 74.3 Q70.2 78.6 66.1 80.0 Q62.0 81.4 58.3 80.3 Q54.6 79.3 51.7 76.7 Q48.7 74.1 48.9 70.1 Q49.2 66.1 51.2 62.2 Q53.3 58.3 57.6 58.8 Q61.9 59.2 65.5 60.8 Q69.1 62.4 71.5 66.2'/%3E%3Cpath d='M71.5 306.2 Q73.8 310.0 72.0 314.3 Q70.2 318.6 66.1 320.0 Q62.0 321.4 58.3 320.3 Q54.6 319.3 51.7 316.7 Q48.7 314.1 48.9 310.1 Q49.2 306.1 51.2 302.2 Q53.3 298.3 57.6 298.8 Q61.9 299.2 65.5 300.8 Q69.1 302.4 71.5 306.2'/%3E%3Cpath d='M311.5 -173.8 Q313.8 -170.0 312.0 -165.7 Q310.2 -161.4 306.1 -160.0 Q302.0 -158.6 298.3 -159.7 Q294.6 -160.7 291.7 -163.3 Q288.7 -165.9 288.9 -169.9 Q289.2 -173.9 291.2 -177.8 Q293.3 -181.7 297.6 -181.2 Q301.9 -180.8 305.5 -179.2 Q309.1 -177.6 311.5 -173.8'/%3E%3Cpath d='M311.5 66.2 Q313.8 70.0 312.0 74.3 Q310.2 78.6 306.1 80.0 Q302.0 81.4 298.3 80.3 Q294.6 79.3 291.7 76.7 Q288.7 74.1 288.9 70.1 Q289.2 66.1 291.2 62.2 Q293.3 58.3 297.6 58.8 Q301.9 59.2 305.5 60.8 Q309.1 62.4 311.5 66.2'/%3E%3Cpath d='M311.5 306.2 Q313.8 310.0 312.0 314.3 Q310.2 318.6 306.1 320.0 Q302.0 321.4 298.3 320.3 Q294.6 319.3 291.7 316.7 Q288.7 314.1 288.9 310.1 Q289.2 306.1 291.2 302.2 Q293.3 298.3 297.6 298.8 Q301.9 299.2 305.5 300.8 Q309.1 302.4 311.5 306.2'/%3E%3Cpath d='M-160.9 -176.9 Q-158.2 -170.0 -157.6 -160.4 Q-157.0 -150.7 -166.0 -146.1 Q-175.0 -141.4 -183.3 -145.7 Q-191.6 -149.9 -198.0 -155.5 Q-204.4 -161.1 -204.1 -169.9 Q-203.9 -178.7 -198.9 -186.4 Q-193.9 -194.0 -184.4 -196.4 Q-174.9 -198.9 -169.3 -191.3 Q-163.6 -183.7 -160.9 -176.9'/%3E%3Cpath d='M-160.9 63.1 Q-158.2 70.0 -157.6 79.6 Q-157.0 89.3 -166.0 93.9 Q-175.0 98.6 -183.3 94.3 Q-191.6 90.1 -198.0 84.5 Q-204.4 78.9 -204.1 70.1 Q-203.9 61.3 -198.9 53.6 Q-193.9 46.0 -184.4 43.6 Q-174.9 41.1 -169.3 48.7 Q-163.6 56.3 -160.9 63.1'/%3E%3Cpath d='M-160.9 303.1 Q-158.2 310.0 -157.6 319.6 Q-157.0 329.3 -166.0 333.9 Q-175.0 338.6 -183.3 334.3 Q-191.6 330.1 -198.0 324.5 Q-204.4 318.9 -204.1 310.1 Q-203.9 301.3 -198.9 293.6 Q-193.9 286.0 -184.4 283.6 Q-174.9 281.1 -169.3 288.7 Q-163.6 296.3 -160.9 303.1'/%3E%3Cpath d='M79.1 -176.9 Q81.8 -170.0 82.4 -160.4 Q83.0 -150.7 74.0 -146.1 Q65.0 -141.4 56.7 -145.7 Q48.4 -149.9 42.0 -155.5 Q35.6 -161.1 35.9 -169.9 Q36.1 -178.7 41.1 -186.4 Q46.1 -194.0 55.6 -196.4 Q65.1 -198.9 70.7 -191.3 Q76.4 -183.7 79.1 -176.9'/%3E%3Cpath d='M79.1 63.1 Q81.8 70.0 82.4 79.6 Q83.0 89.3 74.0 93.9 Q65.0 98.6 56.7 94.3 Q48.4 90.1 42.0 84.5 Q35.6 78.9 35.9 70.1 Q36.1 61.3 41.1 53.6 Q46.1 46.0 55.6 43.6 Q65.1 41.1 70.7 48.7 Q76.4 56.3 79.1 63.1'/%3E%3Cpath d='M79.1 303.1 Q81.8 310.0 82.4 319.6 Q83.0 329.3 74.0 333.9 Q65.0 338.6 56.7 334.3 Q48.4 330.1 42.0 324.5 Q35.6 318.9 35.9 310.1 Q36.1 301.3 41.1 293.6 Q46.1 286.0 55.6 283.6 Q65.1 281.1 70.7 288.7 Q76.4 296.3 79.1 303.1'/%3E%3Cpath d='M319.1 -176.9 Q321.8 -170.0 322.4 -160.4 Q323.0 -150.7 314.0 -146.1 Q305.0 -141.4 296.7 -145.7 Q288.4 -149.9 282.0 -155.5 Q275.6 -161.1 275.9 -169.9 Q276.1 -178.7 281.1 -186.4 Q286.1 -194.0 295.6 -196.4 Q305.1 -198.9 310.7 -191.3 Q316.4 -183.7 319.1 -176.9'/%3E%3Cpath d='M319.1 63.1 Q321.8 70.0 322.4 79.6 Q323.0 89.3 314.0 93.9 Q305.0 98.6 296.7 94.3 Q288.4 90.1 282.0 84.5 Q275.6 78.9 275.9 70.1 Q276.1 61.3 281.1 53.6 Q286.1 46.0 295.6 43.6 Q305.1 41.1 310.7 48.7 Q316.4 56.3 319.1 63.1'/%3E%3Cpath d='M319.1 303.1 Q321.8 310.0 322.4 319.6 Q323.0 329.3 314.0 333.9 Q305.0 338.6 296.7 334.3 Q288.4 330.1 282.0 324.5 Q275.6 318.9 275.9 310.1 Q276.1 301.3 281.1 293.6 Q286.1 286.0 295.6 283.6 Q305.1 281.1 310.7 288.7 Q316.4 296.3 319.1 303.1'/%3E%3Cpath d='M-140.0 -183.5 Q-132.0 -170.0 -137.6 -154.6 Q-143.3 -139.2 -158.9 -138.8 Q-174.4 -138.3 -185.4 -140.0 Q-196.3 -141.7 -209.7 -148.0 Q-223.1 -154.3 -222.3 -169.7 Q-221.5 -185.1 -211.5 -196.2 Q-201.5 -207.2 -187.6 -206.6 Q-173.6 -206.1 -160.8 -201.5 Q-147.9 -196.9 -140.0 -183.5'/%3E%3Cpath d='M-140.0 56.5 Q-132.0 70.0 -137.6 85.4 Q-143.3 100.8 -158.9 101.2 Q-174.4 101.7 -185.4 100.0 Q-196.3 98.3 -209.7 92.0 Q-223.1 85.7 -222.3 70.3 Q-221.5 54.9 -211.5 43.8 Q-201.5 32.8 -187.6 33.4 Q-173.6 33.9 -160.8 38.5 Q-147.9 43.1 -140.0 56.5'/%3E%3Cpath d='M-140.0 296.5 Q-132.0 310.0 -137.6 325.4 Q-143.3 340.8 -158.9 341.2 Q-174.4 341.7 -185.4 340.0 Q-196.3 338.3 -209.7 332.0 Q-223.1 325.7 -222.3 310.3 Q-221.5 294.9 -211.5 283.8 Q-201.5 272.8 -187.6 273.4 Q-173.6 273.9 -160.8 278.5 Q-147.9 283.1 -140.0 296.5'/%3E%3Cpath d='M100.0 -183.5 Q108.0 -170.0 102.4 -154.6 Q96.7 -139.2 81.1 -138.8 Q65.6 -138.3 54.6 -140.0 Q43.7 -141.7 30.3 -148.0 Q16.9 -154.3 17.7 -169.7 Q18.5 -185.1 28.5 -196.2 Q38.5 -207.2 52.4 -206.6 Q66.4 -206.1 79.2 -201.5 Q92.1 -196.9 100.0 -183.5'/%3E%3Cpath d='M100.0 56.5 Q108.0 70.0 102.4 85.4 Q96.7 100.8 81.1 101.2 Q65.6 101.7 54.6 100.0 Q43.7 98.3 30.3 92.0 Q16.9 85.7 17.7 70.3 Q18.5 54.9 28.5 43.8 Q38.5 32.8 52.4 33.4 Q66.4 33.9 79.2 38.5 Q92.1 43.1 100.0 56.5'/%3E%3Cpath d='M100.0 296.5 Q108.0 310.0 102.4 325.4 Q96.7 340.8 81.1 341.2 Q65.6 341.7 54.6 340.0 Q43.7 338.3 30.3 332.0 Q16.9 325.7 17.7 310.3 Q18.5 294.9 28.5 283.8 Q38.5 272.8 52.4 273.4 Q66.4 273.9 79.2 278.5 Q92.1 283.1 100.0 296.5'/%3E%3Cpath d='M340.0 -183.5 Q348.0 -170.0 342.4 -154.6 Q336.7 -139.2 321.1 -138.8 Q305.6 -138.3 294.6 -140.0 Q283.7 -141.7 270.3 -148.0 Q256.9 -154.3 257.7 -169.7 Q258.5 -185.1 268.5 -196.2 Q278.5 -207.2 292.4 -206.6 Q306.4 -206.1 319.2 -201.5 Q332.1 -196.9 340.0 -183.5'/%3E%3Cpath d='M340.0 56.5 Q348.0 70.0 342.4 85.4 Q336.7 100.8 321.1 101.2 Q305.6 101.7 294.6 100.0 Q283.7 98.3 270.3 92.0 Q256.9 85.7 257.7 70.3 Q258.5 54.9 268.5 43.8 Q278.5 32.8 292.4 33.4 Q306.4 33.9 319.2 38.5 Q332.1 43.1 340.0 56.5'/%3E%3Cpath d='M340.0 296.5 Q348.0 310.0 342.4 325.4 Q336.7 340.8 321.1 341.2 Q305.6 341.7 294.6 340.0 Q283.7 338.3 270.3 332.0 Q256.9 325.7 257.7 310.3 Q258.5 294.9 268.5 283.8 Q278.5 272.8 292.4 273.4 Q306.4 273.9 319.2 278.5 Q332.1 283.1 340.0 296.5'/%3E%3Cpath d='M-137.6 -185.5 Q-132.2 -170.0 -135.0 -152.3 Q-137.8 -134.6 -154.5 -127.2 Q-171.2 -119.9 -189.7 -120.5 Q-208.2 -121.1 -220.9 -135.8 Q-233.6 -150.5 -227.3 -167.7 Q-221.0 -184.9 -211.1 -195.8 Q-201.2 -206.7 -185.2 -218.9 Q-169.2 -231.1 -156.1 -216.1 Q-143.0 -201.0 -137.6 -185.5'/%3E%3Cpath d='M-137.6 54.5 Q-132.2 70.0 -135.0 87.7 Q-137.8 105.4 -154.5 112.8 Q-171.2 120.1 -189.7 119.5 Q-208.2 118.9 -220.9 104.2 Q-233.6 89.5 -227.3 72.3 Q-221.0 55.1 -211.1 44.2 Q-201.2 33.3 -185.2 21.1 Q-169.2 8.9 -156.1 23.9 Q-143.0 39.0 -137.6 54.5'/%3E%3Cpath d='M-137.6 294.5 Q-132.2 310.0 -135.0 327.7 Q-137.8 345.4 -154.5 352.8 Q-171.2 360.1 -189.7 359.5 Q-208.2 358.9 -220.9 344.2 Q-233.6 329.5 -227.3 312.3 Q-221.0 295.1 -211.1 284.2 Q-201.2 273.3 -185.2 261.1 Q-169.2 248.9 -156.1 263.9 Q-143.0 279.0 -137.6 294.5'/%3E%3Cpath d='M102.4 -185.5 Q107.8 -170.0 105.0 -152.3 Q102.2 -134.6 85.5 -127.2 Q68.8 -119.9 50.3 -120.5 Q31.8 -121.1 19.1 -135.8 Q6.4 -150.5 12.7 -167.7 Q19.0 -184.9 28.9 -195.8 Q38.8 -206.7 54.8 -218.9 Q70.8 -231.1 83.9 -216.1 Q97.0 -201.0 102.4 -185.5'/%3E%3Cpath d='M102.4 54.5 Q107.8 70.0 105.0 87.7 Q102.2 105.4 85.5 112.8 Q68.8 120.1 50.3 119.5 Q31.8 118.9 19.1 104.2 Q6.4 89.5 12.7 72.3 Q19.0 55.1 28.9 44.2 Q38.8 33.3 54.8 21.1 Q70.8 8.9 83.9 23.9 Q97.0 39.0 102.4 54.5'/%3E%3Cpath d='M102.4 294.5 Q107.8 310.0 105.0 327.7 Q102.2 345.4 85.5 352.8 Q68.8 360.1 50.3 359.5 Q31.8 358.9 19.1 344.2 Q6.4 329.5 12.7 312.3 Q19.0 295.1 28.9 284.2 Q38.8 273.3 54.8 261.1 Q70.8 248.9 83.9 263.9 Q97.0 279.0 102.4 294.5'/%3E%3Cpath d='M342.4 -185.5 Q347.8 -170.0 345.0 -152.3 Q342.2 -134.6 325.5 -127.2 Q308.8 -119.9 290.3 -120.5 Q271.8 -121.1 259.1 -135.8 Q246.4 -150.5 252.7 -167.7 Q259.0 -184.9 268.9 -195.8 Q278.8 -206.7 294.8 -218.9 Q310.8 -231.1 323.9 -216.1 Q337.0 -201.0 342.4 -185.5'/%3E%3Cpath d='M342.4 54.5 Q347.8 70.0 345.0 87.7 Q342.2 105.4 325.5 112.8 Q308.8 120.1 290.3 119.5 Q271.8 118.9 259.1 104.2 Q246.4 89.5 252.7 72.3 Q259.0 55.1 268.9 44.2 Q278.8 33.3 294.8 21.1 Q310.8 8.9 323.9 23.9 Q337.0 39.0 342.4 54.5'/%3E%3Cpath d='M342.4 294.5 Q347.8 310.0 345.0 327.7 Q342.2 345.4 325.5 352.8 Q308.8 360.1 290.3 359.5 Q271.8 358.9 259.1 344.2 Q246.4 329.5 252.7 312.3 Q259.0 295.1 268.9 284.2 Q278.8 273.3 294.8 261.1 Q310.8 248.9 323.9 263.9 Q337.0 279.0 342.4 294.5'/%3E%3Cpath d='M-44.2 -68.9 Q-42.6 -65.0 -44.4 -61.3 Q-46.1 -57.5 -49.5 -55.2 Q-52.8 -52.8 -56.5 -54.4 Q-60.2 -56.0 -64.0 -58.1 Q-67.8 -60.3 -67.9 -65.0 Q-67.9 -69.7 -64.6 -72.9 Q-61.4 -76.1 -57.3 -75.6 Q-53.2 -75.1 -49.5 -73.9 Q-45.7 -72.8 -44.2 -68.9'/%3E%3Cpath d='M-44.2 171.1 Q-42.6 175.0 -44.4 178.7 Q-46.1 182.5 -49.5 184.8 Q-52.8 187.2 -56.5 185.6 Q-60.2 184.0 -64.0 181.9 Q-67.8 179.7 -67.9 175.0 Q-67.9 170.3 -64.6 167.1 Q-61.4 163.9 -57.3 164.4 Q-53.2 164.9 -49.5 166.1 Q-45.7 167.2 -44.2 171.1'/%3E%3Cpath d='M-44.2 411.1 Q-42.6 415.0 -44.4 418.7 Q-46.1 422.5 -49.5 424.8 Q-52.8 427.2 -56.5 425.6 Q-60.2 424.0 -64.0 421.9 Q-67.8 419.7 -67.9 415.0 Q-67.9 410.3 -64.6 407.1 Q-61.4 403.9 -57.3 404.4 Q-53.2 404.9 -49.5 406.1 Q-45.7 407.2 -44.2 411.1'/%3E%3Cpath d='M195.8 -68.9 Q197.4 -65.0 195.6 -61.3 Q193.9 -57.5 190.5 -55.2 Q187.2 -52.8 183.5 -54.4 Q179.8 -56.0 176.0 -58.1 Q172.2 -60.3 172.1 -65.0 Q172.1 -69.7 175.4 -72.9 Q178.6 -76.1 182.7 -75.6 Q186.8 -75.1 190.5 -73.9 Q194.3 -72.8 195.8 -68.9'/%3E%3Cpath d='M195.8 171.1 Q197.4 175.0 195.6 178.7 Q193.9 182.5 190.5 184.8 Q187.2 187.2 183.5 185.6 Q179.8 184.0 176.0 181.9 Q172.2 179.7 172.1 175.0 Q172.1 170.3 175.4 167.1 Q178.6 163.9 182.7 164.4 Q186.8 164.9 190.5 166.1 Q194.3 167.2 195.8 171.1'/%3E%3Cpath d='M195.8 411.1 Q197.4 415.0 195.6 418.7 Q193.9 422.5 190.5 424.8 Q187.2 427.2 183.5 425.6 Q179.8 424.0 176.0 421.9 Q172.2 419.7 172.1 415.0 Q172.1 410.3 175.4 407.1 Q178.6 403.9 182.7 404.4 Q186.8 404.9 190.5 406.1 Q194.3 407.2 195.8 411.1'/%3E%3Cpath d='M435.8 -68.9 Q437.4 -65.0 435.6 -61.3 Q433.9 -57.5 430.5 -55.2 Q427.2 -52.8 423.5 -54.4 Q419.8 -56.0 416.0 -58.1 Q412.2 -60.3 412.1 -65.0 Q412.1 -69.7 415.4 -72.9 Q418.6 -76.1 422.7 -75.6 Q426.8 -75.1 430.5 -73.9 Q434.3 -72.8 435.8 -68.9'/%3E%3Cpath d='M435.8 171.1 Q437.4 175.0 435.6 178.7 Q433.9 182.5 430.5 184.8 Q427.2 187.2 423.5 185.6 Q419.8 184.0 416.0 181.9 Q412.2 179.7 412.1 175.0 Q412.1 170.3 415.4 167.1 Q418.6 163.9 422.7 164.4 Q426.8 164.9 430.5 166.1 Q434.3 167.2 435.8 171.1'/%3E%3Cpath d='M435.8 411.1 Q437.4 415.0 435.6 418.7 Q433.9 422.5 430.5 424.8 Q427.2 427.2 423.5 425.6 Q419.8 424.0 416.0 421.9 Q412.2 419.7 412.1 415.0 Q412.1 410.3 415.4 407.1 Q418.6 403.9 422.7 404.4 Q426.8 404.9 430.5 406.1 Q434.3 407.2 435.8 411.1'/%3E%3Cpath d='M-31.7 -73.8 Q-29.5 -65.0 -32.1 -56.4 Q-34.6 -47.8 -42.1 -41.2 Q-49.6 -34.6 -58.7 -38.7 Q-67.8 -42.8 -73.7 -49.5 Q-79.5 -56.1 -79.9 -65.2 Q-80.4 -74.2 -73.3 -79.3 Q-66.2 -84.4 -58.3 -87.6 Q-50.5 -90.7 -42.2 -86.7 Q-33.9 -82.7 -31.7 -73.8'/%3E%3Cpath d='M-31.7 166.2 Q-29.5 175.0 -32.1 183.6 Q-34.6 192.2 -42.1 198.8 Q-49.6 205.4 -58.7 201.3 Q-67.8 197.2 -73.7 190.5 Q-79.5 183.9 -79.9 174.8 Q-80.4 165.8 -73.3 160.7 Q-66.2 155.6 -58.3 152.4 Q-50.5 149.3 -42.2 153.3 Q-33.9 157.3 -31.7 166.2'/%3E%3Cpath d='M-31.7 406.2 Q-29.5 415.0 -32.1 423.6 Q-34.6 432.2 -42.1 438.8 Q-49.6 445.4 -58.7 441.3 Q-67.8 437.2 -73.7 430.5 Q-79.5 423.9 -79.9 414.8 Q-80.4 405.8 -73.3 400.7 Q-66.2 395.6 -58.3 392.4 Q-50.5 389.3 -42.2 393.3 Q-33.9 397.3 -31.7 406.2'/%3E%3Cpath d='M208.3 -73.8 Q210.5 -65.0 207.9 -56.4 Q205.4 -47.8 197.9 -41.2 Q190.4 -34.6 181.3 -38.7 Q172.2 -42.8 166.3 -49.5 Q160.5 -56.1 160.1 -65.2 Q159.6 -74.2 166.7 -79.3 Q173.8 -84.4 181.7 -87.6 Q189.5 -90.7 197.8 -86.7 Q206.1 -82.7 208.3 -73.8'/%3E%3Cpath d='M208.3 166.2 Q210.5 175.0 207.9 183.6 Q205.4 192.2 197.9 198.8 Q190.4 205.4 181.3 201.3 Q172.2 197.2 166.3 190.5 Q160.5 183.9 160.1 174.8 Q159.6 165.8 166.7 160.7 Q173.8 155.6 181.7 152.4 Q189.5 149.3 197.8 153.3 Q206.1 157.3 208.3 166.2'/%3E%3Cpath d='M208.3 406.2 Q210.5 415.0 207.9 423.6 Q205.4 432.2 197.9 438.8 Q190.4 445.4 181.3 441.3 Q172.2 437.2 166.3 430.5 Q160.5 423.9 160.1 414.8 Q159.6 405.8 166.7 400.7 Q173.8 395.6 181.7 392.4 Q189.5 389.3 197.8 393.3 Q206.1 397.3 208.3 406.2'/%3E%3Cpath d='M448.3 -73.8 Q450.5 -65.0 447.9 -56.4 Q445.4 -47.8 437.9 -41.2 Q430.4 -34.6 421.3 -38.7 Q412.2 -42.8 406.3 -49.5 Q400.5 -56.1 400.1 -65.2 Q399.6 -74.2 406.7 -79.3 Q413.8 -84.4 421.7 -87.6 Q429.5 -90.7 437.8 -86.7 Q446.1 -82.7 448.3 -73.8'/%3E%3Cpath d='M448.3 166.2 Q450.5 175.0 447.9 183.6 Q445.4 192.2 437.9 198.8 Q430.4 205.4 421.3 201.3 Q412.2 197.2 406.3 190.5 Q400.5 183.9 400.1 174.8 Q399.6 165.8 406.7 160.7 Q413.8 155.6 421.7 152.4 Q429.5 149.3 437.8 153.3 Q446.1 157.3 448.3 166.2'/%3E%3Cpath d='M448.3 406.2 Q450.5 415.0 447.9 423.6 Q445.4 432.2 437.9 438.8 Q430.4 445.4 421.3 441.3 Q412.2 437.2 406.3 430.5 Q400.5 423.9 400.1 414.8 Q399.6 405.8 406.7 400.7 Q413.8 395.6 421.7 392.4 Q429.5 389.3 437.8 393.3 Q446.1 397.3 448.3 406.2'/%3E%3Cpath d='M-18.6 -78.9 Q-15.4 -65.0 -18.8 -51.3 Q-22.2 -37.5 -34.9 -30.1 Q-47.5 -22.7 -59.7 -29.3 Q-71.9 -35.8 -78.2 -45.0 Q-84.5 -54.3 -87.5 -66.1 Q-90.5 -77.9 -81.8 -87.1 Q-73.0 -96.2 -60.1 -103.0 Q-47.1 -109.8 -34.4 -101.3 Q-21.8 -92.9 -18.6 -78.9'/%3E%3Cpath d='M-18.6 161.1 Q-15.4 175.0 -18.8 188.7 Q-22.2 202.5 -34.9 209.9 Q-47.5 217.3 -59.7 210.7 Q-71.9 204.2 -78.2 195.0 Q-84.5 185.7 -87.5 173.9 Q-90.5 162.1 -81.8 152.9 Q-73.0 143.8 -60.1 137.0 Q-47.1 130.2 -34.4 138.7 Q-21.8 147.1 -18.6 161.1'/%3E%3Cpath d='M-18.6 401.1 Q-15.4 415.0 -18.8 428.7 Q-22.2 442.5 -34.9 449.9 Q-47.5 457.3 -59.7 450.7 Q-71.9 444.2 -78.2 435.0 Q-84.5 425.7 -87.5 413.9 Q-90.5 402.1 -81.8 392.9 Q-73.0 383.8 -60.1 377.0 Q-47.1 370.2 -34.4 378.7 Q-21.8 387.1 -18.6 401.1'/%3E%3Cpath d='M221.4 -78.9 Q224.6 -65.0 221.2 -51.3 Q217.8 -37.5 205.1 -30.1 Q192.5 -22.7 180.3 -29.3 Q168.1 -35.8 161.8 -45.0 Q155.5 -54.3 152.5 -66.1 Q149.5 -77.9 158.2 -87.1 Q167.0 -96.2 179.9 -103.0 Q192.9 -109.8 205.6 -101.3 Q218.2 -92.9 221.4 -78.9'/%3E%3Cpath d='M221.4 161.1 Q224.6 175.0 221.2 188.7 Q217.8 202.5 205.1 209.9 Q192.5 217.3 180.3 210.7 Q168.1 204.2 161.8 195.0 Q155.5 185.7 152.5 173.9 Q149.5 162.1 158.2 152.9 Q167.0 143.8 179.9 137.0 Q192.9 130.2 205.6 138.7 Q218.2 147.1 221.4 161.1'/%3E%3Cpath d='M221.4 401.1 Q224.6 415.0 221.2 428.7 Q217.8 442.5 205.1 449.9 Q192.5 457.3 180.3 450.7 Q168.1 444.2 161.8 435.0 Q155.5 425.7 152.5 413.9 Q149.5 402.1 158.2 392.9 Q167.0 383.8 179.9 377.0 Q192.9 370.2 205.6 378.7 Q218.2 387.1 221.4 401.1'/%3E%3Cpath d='M461.4 -78.9 Q464.6 -65.0 461.2 -51.3 Q457.8 -37.5 445.1 -30.1 Q432.5 -22.7 420.3 -29.3 Q408.1 -35.8 401.8 -45.0 Q395.5 -54.3 392.5 -66.1 Q389.5 -77.9 398.2 -87.1 Q407.0 -96.2 419.9 -103.0 Q432.9 -109.8 445.6 -101.3 Q458.2 -92.9 461.4 -78.9'/%3E%3Cpath d='M461.4 161.1 Q464.6 175.0 461.2 188.7 Q457.8 202.5 445.1 209.9 Q432.5 217.3 420.3 210.7 Q408.1 204.2 401.8 195.0 Q395.5 185.7 392.5 173.9 Q389.5 162.1 398.2 152.9 Q407.0 143.8 419.9 137.0 Q432.9 130.2 445.6 138.7 Q458.2 147.1 461.4 161.1'/%3E%3Cpath d='M461.4 401.1 Q464.6 415.0 461.2 428.7 Q457.8 442.5 445.1 449.9 Q432.5 457.3 420.3 450.7 Q408.1 444.2 401.8 435.0 Q395.5 425.7 392.5 413.9 Q389.5 402.1 398.2 392.9 Q407.0 383.8 419.9 377.0 Q432.9 370.2 445.6 378.7 Q458.2 387.1 461.4 401.1'/%3E%3Cpath d='M-8.1 -84.1 Q-6.7 -65.0 -8.5 -46.2 Q-10.3 -27.5 -27.6 -17.5 Q-44.9 -7.5 -65.5 -9.3 Q-86.2 -11.0 -92.4 -30.1 Q-98.7 -49.1 -99.2 -65.2 Q-99.7 -81.3 -88.8 -92.9 Q-77.8 -104.5 -62.3 -108.1 Q-46.8 -111.7 -28.1 -107.5 Q-9.4 -103.3 -8.1 -84.1'/%3E%3Cpath d='M-8.1 155.9 Q-6.7 175.0 -8.5 193.8 Q-10.3 212.5 -27.6 222.5 Q-44.9 232.5 -65.5 230.7 Q-86.2 229.0 -92.4 209.9 Q-98.7 190.9 -99.2 174.8 Q-99.7 158.7 -88.8 147.1 Q-77.8 135.5 -62.3 131.9 Q-46.8 128.3 -28.1 132.5 Q-9.4 136.7 -8.1 155.9'/%3E%3Cpath d='M-8.1 395.9 Q-6.7 415.0 -8.5 433.8 Q-10.3 452.5 -27.6 462.5 Q-44.9 472.5 -65.5 470.7 Q-86.2 469.0 -92.4 449.9 Q-98.7 430.9 -99.2 414.8 Q-99.7 398.7 -88.8 387.1 Q-77.8 375.5 -62.3 371.9 Q-46.8 368.3 -28.1 372.5 Q-9.4 376.7 -8.1 395.9'/%3E%3Cpath d='M231.9 -84.1 Q233.3 -65.0 231.5 -46.2 Q229.7 -27.5 212.4 -17.5 Q195.1 -7.5 174.5 -9.3 Q153.8 -11.0 147.6 -30.1 Q141.3 -49.1 140.8 -65.2 Q140.3 -81.3 151.2 -92.9 Q162.2 -104.5 177.7 -108.1 Q193.2 -111.7 211.9 -107.5 Q230.6 -103.3 231.9 -84.1'/%3E%3Cpath d='M231.9 155.9 Q233.3 175.0 231.5 193.8 Q229.7 212.5 212.4 222.5 Q195.1 232.5 174.5 230.7 Q153.8 229.0 147.6 209.9 Q141.3 190.9 140.8 174.8 Q140.3 158.7 151.2 147.1 Q162.2 135.5 177.7 131.9 Q193.2 128.3 211.9 132.5 Q230.6 136.7 231.9 155.9'/%3E%3Cpath d='M231.9 395.9 Q233.3 415.0 231.5 433.8 Q229.7 452.5 212.4 462.5 Q195.1 472.5 174.5 470.7 Q153.8 469.0 147.6 449.9 Q141.3 430.9 140.8 414.8 Q140.3 398.7 151.2 387.1 Q162.2 375.5 177.7 371.9 Q193.2 368.3 211.9 372.5 Q230.6 376.7 231.9 395.9'/%3E%3Cpath d='M471.9 -84.1 Q473.3 -65.0 471.5 -46.2 Q469.7 -27.5 452.4 -17.5 Q435.1 -7.5 414.5 -9.3 Q393.8 -11.0 387.6 -30.1 Q381.3 -49.1 380.8 -65.2 Q380.3 -81.3 391.2 -92.9 Q402.2 -104.5 417.7 -108.1 Q433.2 -111.7 451.9 -107.5 Q470.6 -103.3 471.9 -84.1'/%3E%3Cpath d='M471.9 155.9 Q473.3 175.0 471.5 193.8 Q469.7 212.5 452.4 222.5 Q435.1 232.5 414.5 230.7 Q393.8 229.0 387.6 209.9 Q381.3 190.9 380.8 174.8 Q380.3 158.7 391.2 147.1 Q402.2 135.5 417.7 131.9 Q433.2 128.3 451.9 132.5 Q470.6 136.7 471.9 155.9'/%3E%3Cpath d='M471.9 395.9 Q473.3 415.0 471.5 433.8 Q469.7 452.5 452.4 462.5 Q435.1 472.5 414.5 470.7 Q393.8 469.0 387.6 449.9 Q381.3 430.9 380.8 414.8 Q380.3 398.7 391.2 387.1 Q402.2 375.5 417.7 371.9 Q433.2 368.3 451.9 372.5 Q470.6 376.7 471.9 395.9'/%3E%3Cpath d='M-193.2 -44.0 Q-190.9 -40.0 -193.0 -35.8 Q-195.1 -31.7 -198.9 -29.2 Q-202.7 -26.8 -207.4 -27.3 Q-212.1 -27.8 -213.6 -32.0 Q-215.1 -36.3 -216.0 -40.3 Q-216.9 -44.3 -214.5 -48.3 Q-212.1 -52.2 -207.3 -53.0 Q-202.6 -53.8 -199.0 -50.9 Q-195.5 -48.0 -193.2 -44.0'/%3E%3Cpath d='M-193.2 196.0 Q-190.9 200.0 -193.0 204.2 Q-195.1 208.3 -198.9 210.8 Q-202.7 213.2 -207.4 212.7 Q-212.1 212.2 -213.6 208.0 Q-215.1 203.7 -216.0 199.7 Q-216.9 195.7 -214.5 191.7 Q-212.1 187.8 -207.3 187.0 Q-202.6 186.2 -199.0 189.1 Q-195.5 192.0 -193.2 196.0'/%3E%3Cpath d='M-193.2 436.0 Q-190.9 440.0 -193.0 444.2 Q-195.1 448.3 -198.9 450.8 Q-202.7 453.2 -207.4 452.7 Q-212.1 452.2 -213.6 448.0 Q-215.1 443.7 -216.0 439.7 Q-216.9 435.7 -214.5 431.7 Q-212.1 427.8 -207.3 427.0 Q-202.6 426.2 -199.0 429.1 Q-195.5 432.0 -193.2 436.0'/%3E%3Cpath d='M46.8 -44.0 Q49.1 -40.0 47.0 -35.8 Q44.9 -31.7 41.1 -29.2 Q37.3 -26.8 32.6 -27.3 Q27.9 -27.8 26.4 -32.0 Q24.9 -36.3 24.0 -40.3 Q23.1 -44.3 25.5 -48.3 Q27.9 -52.2 32.7 -53.0 Q37.4 -53.8 41.0 -50.9 Q44.5 -48.0 46.8 -44.0'/%3E%3Cpath d='M46.8 196.0 Q49.1 200.0 47.0 204.2 Q44.9 208.3 41.1 210.8 Q37.3 213.2 32.6 212.7 Q27.9 212.2 26.4 208.0 Q24.9 203.7 24.0 199.7 Q23.1 195.7 25.5 191.7 Q27.9 187.8 32.7 187.0 Q37.4 186.2 41.0 189.1 Q44.5 192.0 46.8 196.0'/%3E%3Cpath d='M46.8 436.0 Q49.1 440.0 47.0 444.2 Q44.9 448.3 41.1 450.8 Q37.3 453.2 32.6 452.7 Q27.9 452.2 26.4 448.0 Q24.9 443.7 24.0 439.7 Q23.1 435.7 25.5 431.7 Q27.9 427.8 32.7 427.0 Q37.4 426.2 41.0 429.1 Q44.5 432.0 46.8 436.0'/%3E%3Cpath d='M286.8 -44.0 Q289.1 -40.0 287.0 -35.8 Q284.9 -31.7 281.1 -29.2 Q277.3 -26.8 272.6 -27.3 Q267.9 -27.8 266.4 -32.0 Q264.9 -36.3 264.0 -40.3 Q263.1 -44.3 265.5 -48.3 Q267.9 -52.2 272.7 -53.0 Q277.4 -53.8 281.0 -50.9 Q284.5 -48.0 286.8 -44.0'/%3E%3Cpath d='M286.8 196.0 Q289.1 200.0 287.0 204.2 Q284.9 208.3 281.1 210.8 Q277.3 213.2 272.6 212.7 Q267.9 212.2 266.4 208.0 Q264.9 203.7 264.0 199.7 Q263.1 195.7 265.5 191.7 Q267.9 187.8 272.7 187.0 Q277.4 186.2 281.0 189.1 Q284.5 192.0 286.8 196.0'/%3E%3Cpath d='M286.8 436.0 Q289.1 440.0 287.0 444.2 Q284.9 448.3 281.1 450.8 Q277.3 453.2 272.6 452.7 Q267.9 452.2 266.4 448.0 Q264.9 443.7 264.0 439.7 Q263.1 435.7 265.5 431.7 Q267.9 427.8 272.7 427.0 Q277.4 426.2 281.0 429.1 Q284.5 432.0 286.8 436.0'/%3E%3Cpath d='M-183.9 -48.4 Q-182.8 -40.0 -183.1 -30.9 Q-183.4 -21.9 -191.8 -17.4 Q-200.2 -12.9 -209.0 -15.3 Q-217.9 -17.7 -222.1 -25.0 Q-226.4 -32.2 -229.5 -41.1 Q-232.6 -50.0 -226.2 -57.8 Q-219.8 -65.6 -210.1 -65.7 Q-200.5 -65.7 -192.7 -61.2 Q-185.0 -56.7 -183.9 -48.4'/%3E%3Cpath d='M-183.9 191.6 Q-182.8 200.0 -183.1 209.1 Q-183.4 218.1 -191.8 222.6 Q-200.2 227.1 -209.0 224.7 Q-217.9 222.3 -222.1 215.0 Q-226.4 207.8 -229.5 198.9 Q-232.6 190.0 -226.2 182.2 Q-219.8 174.4 -210.1 174.3 Q-200.5 174.3 -192.7 178.8 Q-185.0 183.3 -183.9 191.6'/%3E%3Cpath d='M-183.9 431.6 Q-182.8 440.0 -183.1 449.1 Q-183.4 458.1 -191.8 462.6 Q-200.2 467.1 -209.0 464.7 Q-217.9 462.3 -222.1 455.0 Q-226.4 447.8 -229.5 438.9 Q-232.6 430.0 -226.2 422.2 Q-219.8 414.4 -210.1 414.3 Q-200.5 414.3 -192.7 418.8 Q-185.0 423.3 -183.9 431.6'/%3E%3Cpath d='M56.1 -48.4 Q57.2 -40.0 56.9 -30.9 Q56.6 -21.9 48.2 -17.4 Q39.8 -12.9 31.0 -15.3 Q22.1 -17.7 17.9 -25.0 Q13.6 -32.2 10.5 -41.1 Q7.4 -50.0 13.8 -57.8 Q20.2 -65.6 29.9 -65.7 Q39.5 -65.7 47.3 -61.2 Q55.0 -56.7 56.1 -48.4'/%3E%3Cpath d='M56.1 191.6 Q57.2 200.0 56.9 209.1 Q56.6 218.1 48.2 222.6 Q39.8 227.1 31.0 224.7 Q22.1 222.3 17.9 215.0 Q13.6 207.8 10.5 198.9 Q7.4 190.0 13.8 182.2 Q20.2 174.4 29.9 174.3 Q39.5 174.3 47.3 178.8 Q55.0 183.3 56.1 191.6'/%3E%3Cpath d='M56.1 431.6 Q57.2 440.0 56.9 449.1 Q56.6 458.1 48.2 462.6 Q39.8 467.1 31.0 464.7 Q22.1 462.3 17.9 455.0 Q13.6 447.8 10.5 438.9 Q7.4 430.0 13.8 422.2 Q20.2 414.4 29.9 414.3 Q39.5 414.3 47.3 418.8 Q55.0 423.3 56.1 431.6'/%3E%3Cpath d='M296.1 -48.4 Q297.2 -40.0 296.9 -30.9 Q296.6 -21.9 288.2 -17.4 Q279.8 -12.9 271.0 -15.3 Q262.1 -17.7 257.9 -25.0 Q253.6 -32.2 250.5 -41.1 Q247.4 -50.0 253.8 -57.8 Q260.2 -65.6 269.9 -65.7 Q279.5 -65.7 287.3 -61.2 Q295.0 -56.7 296.1 -48.4'/%3E%3Cpath d='M296.1 191.6 Q297.2 200.0 296.9 209.1 Q296.6 218.1 288.2 222.6 Q279.8 227.1 271.0 224.7 Q262.1 222.3 257.9 215.0 Q253.6 207.8 250.5 198.9 Q247.4 190.0 253.8 182.2 Q260.2 174.4 269.9 174.3 Q279.5 174.3 287.3 178.8 Q295.0 183.3 296.1 191.6'/%3E%3Cpath d='M296.1 431.6 Q297.2 440.0 296.9 449.1 Q296.6 458.1 288.2 462.6 Q279.8 467.1 271.0 464.7 Q262.1 462.3 257.9 455.0 Q253.6 447.8 250.5 438.9 Q247.4 430.0 253.8 422.2 Q260.2 414.4 269.9 414.3 Q279.5 414.3 287.3 418.8 Q295.0 423.3 296.1 431.6'/%3E%3Cpath d='M-163.0 -55.1 Q-156.9 -40.0 -168.1 -29.2 Q-179.2 -18.4 -189.4 -13.6 Q-199.5 -8.9 -214.4 -3.3 Q-229.4 2.2 -233.4 -13.0 Q-237.4 -28.2 -236.8 -39.8 Q-236.3 -51.4 -231.3 -64.2 Q-226.3 -76.9 -212.4 -76.8 Q-198.5 -76.7 -183.8 -73.4 Q-169.1 -70.1 -163.0 -55.1'/%3E%3Cpath d='M-163.0 184.9 Q-156.9 200.0 -168.1 210.8 Q-179.2 221.6 -189.4 226.4 Q-199.5 231.1 -214.4 236.7 Q-229.4 242.2 -233.4 227.0 Q-237.4 211.8 -236.8 200.2 Q-236.3 188.6 -231.3 175.8 Q-226.3 163.1 -212.4 163.2 Q-198.5 163.3 -183.8 166.6 Q-169.1 169.9 -163.0 184.9'/%3E%3Cpath d='M-163.0 424.9 Q-156.9 440.0 -168.1 450.8 Q-179.2 461.6 -189.4 466.4 Q-199.5 471.1 -214.4 476.7 Q-229.4 482.2 -233.4 467.0 Q-237.4 451.8 -236.8 440.2 Q-236.3 428.6 -231.3 415.8 Q-226.3 403.1 -212.4 403.2 Q-198.5 403.3 -183.8 406.6 Q-169.1 409.9 -163.0 424.9'/%3E%3Cpath d='M77.0 -55.1 Q83.1 -40.0 71.9 -29.2 Q60.8 -18.4 50.6 -13.6 Q40.5 -8.9 25.6 -3.3 Q10.6 2.2 6.6 -13.0 Q2.6 -28.2 3.2 -39.8 Q3.7 -51.4 8.7 -64.2 Q13.7 -76.9 27.6 -76.8 Q41.5 -76.7 56.2 -73.4 Q70.9 -70.1 77.0 -55.1'/%3E%3Cpath d='M77.0 184.9 Q83.1 200.0 71.9 210.8 Q60.8 221.6 50.6 226.4 Q40.5 231.1 25.6 236.7 Q10.6 242.2 6.6 227.0 Q2.6 211.8 3.2 200.2 Q3.7 188.6 8.7 175.8 Q13.7 163.1 27.6 163.2 Q41.5 163.3 56.2 166.6 Q70.9 169.9 77.0 184.9'/%3E%3Cpath d='M77.0 424.9 Q83.1 440.0 71.9 450.8 Q60.8 461.6 50.6 466.4 Q40.5 471.1 25.6 476.7 Q10.6 482.2 6.6 467.0 Q2.6 451.8 3.2 440.2 Q3.7 428.6 8.7 415.8 Q13.7 403.1 27.6 403.2 Q41.5 403.3 56.2 406.6 Q70.9 409.9 77.0 424.9'/%3E%3Cpath d='M317.0 -55.1 Q323.1 -40.0 311.9 -29.2 Q300.8 -18.4 290.6 -13.6 Q280.5 -8.9 265.6 -3.3 Q250.6 2.2 246.6 -13.0 Q242.6 -28.2 243.2 -39.8 Q243.7 -51.4 248.7 -64.2 Q253.7 -76.9 267.6 -76.8 Q281.5 -76.7 296.2 -73.4 Q310.9 -70.1 317.0 -55.1'/%3E%3Cpath d='M317.0 184.9 Q323.1 200.0 311.9 210.8 Q300.8 221.6 290.6 226.4 Q280.5 231.1 265.6 236.7 Q250.6 242.2 246.6 227.0 Q242.6 211.8 243.2 200.2 Q243.7 188.6 248.7 175.8 Q253.7 163.1 267.6 163.2 Q281.5 163.3 296.2 166.6 Q310.9 169.9 317.0 184.9'/%3E%3Cpath d='M317.0 424.9 Q323.1 440.0 311.9 450.8 Q300.8 461.6 290.6 466.4 Q280.5 471.1 265.6 476.7 Q250.6 482.2 246.6 467.0 Q242.6 451.8 243.2 440.2 Q243.7 428.6 248.7 415.8 Q253.7 403.1 267.6 403.2 Q281.5 403.3 296.2 406.6 Q310.9 409.9 317.0 424.9'/%3E%3Cpath d='M-155.1 -55.0 Q-140.9 -40.0 -148.2 -19.2 Q-155.5 1.6 -174.7 12.0 Q-194.0 22.4 -210.5 10.3 Q-227.1 -1.8 -242.4 -11.3 Q-257.8 -20.8 -255.9 -39.3 Q-254.0 -57.8 -243.2 -72.6 Q-232.4 -87.4 -214.8 -86.0 Q-197.1 -84.5 -183.2 -77.3 Q-169.2 -70.0 -155.1 -55.0'/%3E%3Cpath d='M-155.1 185.0 Q-140.9 200.0 -148.2 220.8 Q-155.5 241.6 -174.7 252.0 Q-194.0 262.4 -210.5 250.3 Q-227.1 238.2 -242.4 228.7 Q-257.8 219.2 -255.9 200.7 Q-254.0 182.2 -243.2 167.4 Q-232.4 152.6 -214.8 154.0 Q-197.1 155.5 -183.2 162.7 Q-169.2 170.0 -155.1 185.0'/%3E%3Cpath d='M-155.1 425.0 Q-140.9 440.0 -148.2 460.8 Q-155.5 481.6 -174.7 492.0 Q-194.0 502.4 -210.5 490.3 Q-227.1 478.2 -242.4 468.7 Q-257.8 459.2 -255.9 440.7 Q-254.0 422.2 -243.2 407.4 Q-232.4 392.6 -214.8 394.0 Q-197.1 395.5 -183.2 402.7 Q-169.2 410.0 -155.1 425.0'/%3E%3Cpath d='M84.9 -55.0 Q99.1 -40.0 91.8 -19.2 Q84.5 1.6 65.3 12.0 Q46.0 22.4 29.5 10.3 Q12.9 -1.8 -2.4 -11.3 Q-17.8 -20.8 -15.9 -39.3 Q-14.0 -57.8 -3.2 -72.6 Q7.6 -87.4 25.2 -86.0 Q42.9 -84.5 56.8 -77.3 Q70.8 -70.0 84.9 -55.0'/%3E%3Cpath d='M84.9 185.0 Q99.1 200.0 91.8 220.8 Q84.5 241.6 65.3 252.0 Q46.0 262.4 29.5 250.3 Q12.9 238.2 -2.4 228.7 Q-17.8 219.2 -15.9 200.7 Q-14.0 182.2 -3.2 167.4 Q7.6 152.6 25.2 154.0 Q42.9 155.5 56.8 162.7 Q70.8 170.0 84.9 185.0'/%3E%3Cpath d='M84.9 425.0 Q99.1 440.0 91.8 460.8 Q84.5 481.6 65.3 492.0 Q46.0 502.4 29.5 490.3 Q12.9 478.2 -2.4 468.7 Q-17.8 459.2 -15.9 440.7 Q-14.0 422.2 -3.2 407.4 Q7.6 392.6 25.2 394.0 Q42.9 395.5 56.8 402.7 Q70.8 410.0 84.9 425.0'/%3E%3Cpath d='M324.9 -55.0 Q339.1 -40.0 331.8 -19.2 Q324.5 1.6 305.3 12.0 Q286.0 22.4 269.5 10.3 Q252.9 -1.8 237.6 -11.3 Q222.2 -20.8 224.1 -39.3 Q226.0 -57.8 236.8 -72.6 Q247.6 -87.4 265.2 -86.0 Q282.9 -84.5 296.8 -77.3 Q310.8 -70.0 324.9 -55.0'/%3E%3Cpath d='M324.9 185.0 Q339.1 200.0 331.8 220.8 Q324.5 241.6 305.3 252.0 Q286.0 262.4 269.5 250.3 Q252.9 238.2 237.6 228.7 Q222.2 219.2 224.1 200.7 Q226.0 182.2 236.8 167.4 Q247.6 152.6 265.2 154.0 Q282.9 155.5 296.8 162.7 Q310.8 170.0 324.9 185.0'/%3E%3Cpath d='M324.9 425.0 Q339.1 440.0 331.8 460.8 Q324.5 481.6 305.3 492.0 Q286.0 502.4 269.5 490.3 Q252.9 478.2 237.6 468.7 Q222.2 459.2 224.1 440.7 Q226.0 422.2 236.8 407.4 Q247.6 392.6 265.2 394.0 Q282.9 395.5 296.8 402.7 Q310.8 410.0 324.9 425.0'/%3E%3Cpath d='M-28.3 -199.7 Q-27.8 -195.0 -29.7 -191.5 Q-31.7 -188.0 -35.0 -186.8 Q-38.3 -185.6 -42.4 -184.8 Q-46.4 -183.9 -48.1 -187.7 Q-49.8 -191.4 -50.0 -195.0 Q-50.1 -198.7 -47.9 -201.8 Q-45.7 -204.9 -41.8 -206.2 Q-37.8 -207.6 -33.3 -206.0 Q-28.8 -204.4 -28.3 -199.7'/%3E%3Cpath d='M-28.3 40.3 Q-27.8 45.0 -29.7 48.5 Q-31.7 52.0 -35.0 53.2 Q-38.3 54.4 -42.4 55.2 Q-46.4 56.1 -48.1 52.3 Q-49.8 48.6 -50.0 45.0 Q-50.1 41.3 -47.9 38.2 Q-45.7 35.1 -41.8 33.8 Q-37.8 32.4 -33.3 34.0 Q-28.8 35.6 -28.3 40.3'/%3E%3Cpath d='M-28.3 280.3 Q-27.8 285.0 -29.7 288.5 Q-31.7 292.0 -35.0 293.2 Q-38.3 294.4 -42.4 295.2 Q-46.4 296.1 -48.1 292.3 Q-49.8 288.6 -50.0 285.0 Q-50.1 281.3 -47.9 278.2 Q-45.7 275.1 -41.8 273.8 Q-37.8 272.4 -33.3 274.0 Q-28.8 275.6 -28.3 280.3'/%3E%3Cpath d='M211.7 -199.7 Q212.2 -195.0 210.3 -191.5 Q208.3 -188.0 205.0 -186.8 Q201.7 -185.6 197.6 -184.8 Q193.6 -183.9 191.9 -187.7 Q190.2 -191.4 190.0 -195.0 Q189.9 -198.7 192.1 -201.8 Q194.3 -204.9 198.2 -206.2 Q202.2 -207.6 206.7 -206.0 Q211.2 -204.4 211.7 -199.7'/%3E%3Cpath d='M211.7 40.3 Q212.2 45.0 210.3 48.5 Q208.3 52.0 205.0 53.2 Q201.7 54.4 197.6 55.2 Q193.6 56.1 191.9 52.3 Q190.2 48.6 190.0 45.0 Q189.9 41.3 192.1 38.2 Q194.3 35.1 198.2 33.8 Q202.2 32.4 206.7 34.0 Q211.2 35.6 211.7 40.3'/%3E%3Cpath d='M211.7 280.3 Q212.2 285.0 210.3 288.5 Q208.3 292.0 205.0 293.2 Q201.7 294.4 197.6 295.2 Q193.6 296.1 191.9 292.3 Q190.2 288.6 190.0 285.0 Q189.9 281.3 192.1 278.2 Q194.3 275.1 198.2 273.8 Q202.2 272.4 206.7 274.0 Q211.2 275.6 211.7 280.3'/%3E%3Cpath d='M451.7 -199.7 Q452.2 -195.0 450.3 -191.5 Q448.3 -188.0 445.0 -186.8 Q441.7 -185.6 437.6 -184.8 Q433.6 -183.9 431.9 -187.7 Q430.2 -191.4 430.0 -195.0 Q429.9 -198.7 432.1 -201.8 Q434.3 -204.9 438.2 -206.2 Q442.2 -207.6 446.7 -206.0 Q451.2 -204.4 451.7 -199.7'/%3E%3Cpath d='M451.7 40.3 Q452.2 45.0 450.3 48.5 Q448.3 52.0 445.0 53.2 Q441.7 54.4 437.6 55.2 Q433.6 56.1 431.9 52.3 Q430.2 48.6 430.0 45.0 Q429.9 41.3 432.1 38.2 Q434.3 35.1 438.2 33.8 Q442.2 32.4 446.7 34.0 Q451.2 35.6 451.7 40.3'/%3E%3Cpath d='M451.7 280.3 Q452.2 285.0 450.3 288.5 Q448.3 292.0 445.0 293.2 Q441.7 294.4 437.6 295.2 Q433.6 296.1 431.9 292.3 Q430.2 288.6 430.0 285.0 Q429.9 281.3 432.1 278.2 Q434.3 275.1 438.2 273.8 Q442.2 272.4 446.7 274.0 Q451.2 275.6 451.7 280.3'/%3E%3Cpath d='M-21.4 -202.1 Q-19.6 -195.0 -21.5 -188.1 Q-23.5 -181.1 -29.6 -175.9 Q-35.7 -170.6 -44.9 -170.6 Q-54.1 -170.7 -57.3 -179.1 Q-60.5 -187.5 -60.4 -194.9 Q-60.3 -202.4 -55.9 -208.6 Q-51.5 -214.9 -43.2 -219.2 Q-35.0 -223.5 -29.1 -216.3 Q-23.2 -209.1 -21.4 -202.1'/%3E%3Cpath d='M-21.4 37.9 Q-19.6 45.0 -21.5 51.9 Q-23.5 58.9 -29.6 64.1 Q-35.7 69.4 -44.9 69.4 Q-54.1 69.3 -57.3 60.9 Q-60.5 52.5 -60.4 45.1 Q-60.3 37.6 -55.9 31.4 Q-51.5 25.1 -43.2 20.8 Q-35.0 16.5 -29.1 23.7 Q-23.2 30.9 -21.4 37.9'/%3E%3Cpath d='M-21.4 277.9 Q-19.6 285.0 -21.5 291.9 Q-23.5 298.9 -29.6 304.1 Q-35.7 309.4 -44.9 309.4 Q-54.1 309.3 -57.3 300.9 Q-60.5 292.5 -60.4 285.1 Q-60.3 277.6 -55.9 271.4 Q-51.5 265.1 -43.2 260.8 Q-35.0 256.5 -29.1 263.7 Q-23.2 270.9 -21.4 277.9'/%3E%3Cpath d='M218.6 -202.1 Q220.4 -195.0 218.5 -188.1 Q216.5 -181.1 210.4 -175.9 Q204.3 -170.6 195.1 -170.6 Q185.9 -170.7 182.7 -179.1 Q179.5 -187.5 179.6 -194.9 Q179.7 -202.4 184.1 -208.6 Q188.5 -214.9 196.8 -219.2 Q205.0 -223.5 210.9 -216.3 Q216.8 -209.1 218.6 -202.1'/%3E%3Cpath d='M218.6 37.9 Q220.4 45.0 218.5 51.9 Q216.5 58.9 210.4 64.1 Q204.3 69.4 195.1 69.4 Q185.9 69.3 182.7 60.9 Q179.5 52.5 179.6 45.1 Q179.7 37.6 184.1 31.4 Q188.5 25.1 196.8 20.8 Q205.0 16.5 210.9 23.7 Q216.8 30.9 218.6 37.9'/%3E%3Cpath d='M218.6 277.9 Q220.4 285.0 218.5 291.9 Q216.5 298.9 210.4 304.1 Q204.3 309.4 195.1 309.4 Q185.9 309.3 182.7 300.9 Q179.5 292.5 179.6 285.1 Q179.7 277.6 184.1 271.4 Q188.5 265.1 196.8 260.8 Q205.0 256.5 210.9 263.7 Q216.8 270.9 218.6 277.9'/%3E%3Cpath d='M458.6 -202.1 Q460.4 -195.0 458.5 -188.1 Q456.5 -181.1 450.4 -175.9 Q444.3 -170.6 435.1 -170.6 Q425.9 -170.7 422.7 -179.1 Q419.5 -187.5 419.6 -194.9 Q419.7 -202.4 424.1 -208.6 Q428.5 -214.9 436.8 -219.2 Q445.0 -223.5 450.9 -216.3 Q456.8 -209.1 458.6 -202.1'/%3E%3Cpath d='M458.6 37.9 Q460.4 45.0 458.5 51.9 Q456.5 58.9 450.4 64.1 Q444.3 69.4 435.1 69.4 Q425.9 69.3 422.7 60.9 Q419.5 52.5 419.6 45.1 Q419.7 37.6 424.1 31.4 Q428.5 25.1 436.8 20.8 Q445.0 16.5 450.9 23.7 Q456.8 30.9 458.6 37.9'/%3E%3Cpath d='M458.6 277.9 Q460.4 285.0 458.5 291.9 Q456.5 298.9 450.4 304.1 Q444.3 309.4 435.1 309.4 Q425.9 309.3 422.7 300.9 Q419.5 292.5 419.6 285.1 Q419.7 277.6 424.1 271.4 Q428.5 265.1 436.8 260.8 Q445.0 256.5 450.9 263.7 Q456.8 270.9 458.6 277.9'/%3E%3Cpath d='M-6.1 -209.8 Q-7.4 -195.0 -10.3 -183.8 Q-13.2 -172.5 -23.4 -165.8 Q-33.7 -159.0 -48.6 -156.6 Q-63.5 -154.3 -70.5 -167.8 Q-77.5 -181.3 -79.4 -195.7 Q-81.2 -210.0 -68.9 -216.8 Q-56.5 -223.5 -44.8 -229.0 Q-33.0 -234.5 -18.9 -229.6 Q-4.7 -224.6 -6.1 -209.8'/%3E%3Cpath d='M-6.1 30.2 Q-7.4 45.0 -10.3 56.2 Q-13.2 67.5 -23.4 74.2 Q-33.7 81.0 -48.6 83.4 Q-63.5 85.7 -70.5 72.2 Q-77.5 58.7 -79.4 44.3 Q-81.2 30.0 -68.9 23.2 Q-56.5 16.5 -44.8 11.0 Q-33.0 5.5 -18.9 10.4 Q-4.7 15.4 -6.1 30.2'/%3E%3Cpath d='M-6.1 270.2 Q-7.4 285.0 -10.3 296.2 Q-13.2 307.5 -23.4 314.2 Q-33.7 321.0 -48.6 323.4 Q-63.5 325.7 -70.5 312.2 Q-77.5 298.7 -79.4 284.3 Q-81.2 270.0 -68.9 263.2 Q-56.5 256.5 -44.8 251.0 Q-33.0 245.5 -18.9 250.4 Q-4.7 255.4 -6.1 270.2'/%3E%3Cpath d='M233.9 -209.8 Q232.6 -195.0 229.7 -183.8 Q226.8 -172.5 216.6 -165.8 Q206.3 -159.0 191.4 -156.6 Q176.5 -154.3 169.5 -167.8 Q162.5 -181.3 160.6 -195.7 Q158.8 -210.0 171.1 -216.8 Q183.5 -223.5 195.2 -229.0 Q207.0 -234.5 221.1 -229.6 Q235.3 -224.6 233.9 -209.8'/%3E%3Cpath d='M233.9 30.2 Q232.6 45.0 229.7 56.2 Q226.8 67.5 216.6 74.2 Q206.3 81.0 191.4 83.4 Q176.5 85.7 169.5 72.2 Q162.5 58.7 160.6 44.3 Q158.8 30.0 171.1 23.2 Q183.5 16.5 195.2 11.0 Q207.0 5.5 221.1 10.4 Q235.3 15.4 233.9 30.2'/%3E%3Cpath d='M233.9 270.2 Q232.6 285.0 229.7 296.2 Q226.8 307.5 216.6 314.2 Q206.3 321.0 191.4 323.4 Q176.5 325.7 169.5 312.2 Q162.5 298.7 160.6 284.3 Q158.8 270.0 171.1 263.2 Q183.5 256.5 195.2 251.0 Q207.0 245.5 221.1 250.4 Q235.3 255.4 233.9 270.2'/%3E%3Cpath d='M473.9 -209.8 Q472.6 -195.0 469.7 -183.8 Q466.8 -172.5 456.6 -165.8 Q446.3 -159.0 431.4 -156.6 Q416.5 -154.3 409.5 -167.8 Q402.5 -181.3 400.6 -195.7 Q398.8 -210.0 411.1 -216.8 Q423.5 -223.5 435.2 -229.0 Q447.0 -234.5 461.1 -229.6 Q475.3 -224.6 473.9 -209.8'/%3E%3Cpath d='M473.9 30.2 Q472.6 45.0 469.7 56.2 Q466.8 67.5 456.6 74.2 Q446.3 81.0 431.4 83.4 Q416.5 85.7 409.5 72.2 Q402.5 58.7 400.6 44.3 Q398.8 30.0 411.1 23.2 Q423.5 16.5 435.2 11.0 Q447.0 5.5 461.1 10.4 Q475.3 15.4 473.9 30.2'/%3E%3Cpath d='M473.9 270.2 Q472.6 285.0 469.7 296.2 Q466.8 307.5 456.6 314.2 Q446.3 321.0 431.4 323.4 Q416.5 325.7 409.5 312.2 Q402.5 298.7 400.6 284.3 Q398.8 270.0 411.1 263.2 Q423.5 256.5 435.2 251.0 Q447.0 245.5 461.1 250.4 Q475.3 255.4 473.9 270.2'/%3E%3Cpath d='M9.9 -213.5 Q15.7 -195.0 9.7 -176.6 Q3.8 -158.3 -12.8 -146.3 Q-29.3 -134.4 -46.8 -143.6 Q-64.4 -152.8 -79.2 -164.1 Q-94.1 -175.3 -96.8 -196.0 Q-99.5 -216.6 -85.7 -233.4 Q-71.9 -250.2 -51.9 -245.5 Q-31.9 -240.8 -13.9 -236.4 Q4.1 -232.0 9.9 -213.5'/%3E%3Cpath d='M9.9 26.5 Q15.7 45.0 9.7 63.4 Q3.8 81.7 -12.8 93.7 Q-29.3 105.6 -46.8 96.4 Q-64.4 87.2 -79.2 75.9 Q-94.1 64.7 -96.8 44.0 Q-99.5 23.4 -85.7 6.6 Q-71.9 -10.2 -51.9 -5.5 Q-31.9 -0.8 -13.9 3.6 Q4.1 8.0 9.9 26.5'/%3E%3Cpath d='M9.9 266.5 Q15.7 285.0 9.7 303.4 Q3.8 321.7 -12.8 333.7 Q-29.3 345.6 -46.8 336.4 Q-64.4 327.2 -79.2 315.9 Q-94.1 304.7 -96.8 284.0 Q-99.5 263.4 -85.7 246.6 Q-71.9 229.8 -51.9 234.5 Q-31.9 239.2 -13.9 243.6 Q4.1 248.0 9.9 266.5'/%3E%3Cpath d='M249.9 -213.5 Q255.7 -195.0 249.7 -176.6 Q243.8 -158.3 227.2 -146.3 Q210.7 -134.4 193.2 -143.6 Q175.6 -152.8 160.8 -164.1 Q145.9 -175.3 143.2 -196.0 Q140.5 -216.6 154.3 -233.4 Q168.1 -250.2 188.1 -245.5 Q208.1 -240.8 226.1 -236.4 Q244.1 -232.0 249.9 -213.5'/%3E%3Cpath d='M249.9 26.5 Q255.7 45.0 249.7 63.4 Q243.8 81.7 227.2 93.7 Q210.7 105.6 193.2 96.4 Q175.6 87.2 160.8 75.9 Q145.9 64.7 143.2 44.0 Q140.5 23.4 154.3 6.6 Q168.1 -10.2 188.1 -5.5 Q208.1 -0.8 226.1 3.6 Q244.1 8.0 249.9 26.5'/%3E%3Cpath d='M249.9 266.5 Q255.7 285.0 249.7 303.4 Q243.8 321.7 227.2 333.7 Q210.7 345.6 193.2 336.4 Q175.6 327.2 160.8 315.9 Q145.9 304.7 143.2 284.0 Q140.5 263.4 154.3 246.6 Q168.1 229.8 188.1 234.5 Q208.1 239.2 226.1 243.6 Q244.1 248.0 249.9 266.5'/%3E%3Cpath d='M489.9 -213.5 Q495.7 -195.0 489.7 -176.6 Q483.8 -158.3 467.2 -146.3 Q450.7 -134.4 433.2 -143.6 Q415.6 -152.8 400.8 -164.1 Q385.9 -175.3 383.2 -196.0 Q380.5 -216.6 394.3 -233.4 Q408.1 -250.2 428.1 -245.5 Q448.1 -240.8 466.1 -236.4 Q484.1 -232.0 489.9 -213.5'/%3E%3Cpath d='M489.9 26.5 Q495.7 45.0 489.7 63.4 Q483.8 81.7 467.2 93.7 Q450.7 105.6 433.2 96.4 Q415.6 87.2 400.8 75.9 Q385.9 64.7 383.2 44.0 Q380.5 23.4 394.3 6.6 Q408.1 -10.2 428.1 -5.5 Q448.1 -0.8 466.1 3.6 Q484.1 8.0 489.9 26.5'/%3E%3Cpath d='M489.9 266.5 Q495.7 285.0 489.7 303.4 Q483.8 321.7 467.2 333.7 Q450.7 345.6 433.2 336.4 Q415.6 327.2 400.8 315.9 Q385.9 304.7 383.2 284.0 Q380.5 263.4 394.3 246.6 Q408.1 229.8 428.1 234.5 Q448.1 239.2 466.1 243.6 Q484.1 248.0 489.9 266.5'/%3E%3C/g%3E%3C/svg%3E"); --pat-size: 240px 240px; }
-[data-bg="leaves"] { --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg stroke='%237f7f7f' stroke-opacity='.28' fill='none' stroke-width='1.1'%3E%3Cg transform='translate(28 30) rotate(-30) scale(1)'%3E%3Cpath d='M0 -18 C10 -10 10 8 0 18 C-10 8 -10 -10 0 -18 Z'/%3E%3Cpath d='M0 -14 L0 16'/%3E%3C/g%3E%3Cg transform='translate(88 62) rotate(40) scale(0.9)'%3E%3Cpath d='M0 -18 C10 -10 10 8 0 18 C-10 8 -10 -10 0 -18 Z'/%3E%3Cpath d='M0 -14 L0 16'/%3E%3C/g%3E%3Cg transform='translate(36 94) rotate(15) scale(0.75)'%3E%3Cpath d='M0 -18 C10 -10 10 8 0 18 C-10 8 -10 -10 0 -18 Z'/%3E%3Cpath d='M0 -14 L0 16'/%3E%3C/g%3E%3Cg transform='translate(98 12) rotate(-60) scale(0.6)'%3E%3Cpath d='M0 -18 C10 -10 10 8 0 18 C-10 8 -10 -10 0 -18 Z'/%3E%3Cpath d='M0 -14 L0 16'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); --pat-size: 120px 120px; }
-[data-bg="sparkle"] { --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cg fill='%238a8a8a' fill-opacity='.28'%3E%3Cpath transform='translate(30 34) scale(1)' d='M0 -8 Q1 -1 8 0 Q1 1 0 8 Q-1 1 -8 0 Q-1 -1 0 -8 Z'/%3E%3Cpath transform='translate(112 70) scale(0.7)' d='M0 -8 Q1 -1 8 0 Q1 1 0 8 Q-1 1 -8 0 Q-1 -1 0 -8 Z'/%3E%3Cpath transform='translate(58 118) scale(0.55)' d='M0 -8 Q1 -1 8 0 Q1 1 0 8 Q-1 1 -8 0 Q-1 -1 0 -8 Z'/%3E%3Ccircle cx='96' cy='20' r='1.6'/%3E%3Ccircle cx='20' cy='92' r='1.3'/%3E%3Ccircle cx='128' cy='128' r='1.8'/%3E%3Ccircle cx='78' cy='60' r='1.1'/%3E%3C/g%3E%3C/svg%3E"); --pat-size: 150px 150px; }
-[data-bg="terrazzo"] { --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg fill-opacity='.55'%3E%3Cpolygon points='43.7,95.8 48.4,95.5 47.5,100.7 43.1,100.4' fill='%23c9b8e8'/%3E%3Cpolygon points='87.8,111.4 86.9,115.5 82.9,113.0' fill='%23e8cf86'/%3E%3Cpolygon points='55.0,4.7 61.7,7.9 60.6,13.6 53.6,15.9 52.4,9.8' fill='%23d9a3b8'/%3E%3Cpolygon points='38.0,170.9 40.1,166.1 44.6,167.6 44.1,171.4' fill='%23e8cf86'/%3E%3Cpolygon points='58.0,106.9 53.7,111.6 47.3,109.0 51.7,104.8' fill='%23e8cf86'/%3E%3Cpolygon points='151.6,171.8 151.6,174.8 148.1,175.0 148.8,171.2' fill='%23e9a87c'/%3E%3Cpolygon points='97.8,164.8 97.2,159.7 101.6,161.2' fill='%238fb5d8'/%3E%3Cpolygon points='37.6,11.0 32.8,17.2 26.2,13.6 30.2,7.0' fill='%23a8c99a'/%3E%3Cpolygon points='165.2,95.8 161.5,92.6 163.2,88.6 166.9,89.0 168.7,92.1' fill='%23e8cf86'/%3E%3Cpolygon points='12.7,109.3 17.7,108.0 17.3,113.8 12.7,114.2' fill='%23e8cf86'/%3E%3Cpolygon points='107.0,37.3 104.0,36.0 105.6,33.3 109.1,32.8 109.5,36.1' fill='%23a8c99a'/%3E%3Cpolygon points='122.9,114.8 121.2,118.5 118.5,116.3 119.6,112.9' fill='%23c9b8e8'/%3E%3Cpolygon points='52.0,137.0 52.9,139.7 50.1,141.4 49.0,138.2' fill='%238fb5d8'/%3E%3Cpolygon points='52.1,141.4 51.8,138.3 55.5,136.4 58.4,140.4 55.2,143.8' fill='%23a8c99a'/%3E%3Cpolygon points='158.6,42.3 161.9,39.4 166.9,40.8 166.7,45.1 160.2,47.5' fill='%23e8cf86'/%3E%3Cpolygon points='168.0,157.8 159.5,162.1 159.8,153.0' fill='%23c9b8e8'/%3E%3Cpolygon points='160.8,109.5 163.4,106.0 167.5,107.2 168.1,111.0 164.0,113.0' fill='%23a8c99a'/%3E%3Cpolygon points='6.3,117.0 2.6,111.9 6.2,105.7 12.2,111.8' fill='%23e9a87c'/%3E%3Cpolygon points='11.2,86.9 14.5,85.3 14.4,88.9' fill='%23e8cf86'/%3E%3Cpolygon points='54.1,173.1 51.1,175.5 47.1,175.2 47.1,170.6 50.9,168.8' fill='%238fb5d8'/%3E%3Cpolygon points='18.3,110.6 15.2,115.5 9.3,113.4 12.8,108.2' fill='%23a8c99a'/%3E%3Cpolygon points='14.1,65.1 5.5,65.1 5.8,56.9 12.6,56.9' fill='%23c9b8e8'/%3E%3C/g%3E%3C/svg%3E"); --pat-size: 180px 180px; }
-[data-bg="memphis"] { --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='170'%3E%3Cg fill='none' stroke-width='2' stroke-linecap='round' stroke-opacity='.45'%3E%3Cpath d='M18 30 q6 -8 12 0 t12 0' stroke='%23e88f6a'/%3E%3Ccircle cx='100' cy='26' r='6' stroke='%236f9bd6'/%3E%3Cpath d='M60 80 l10 -14 l10 14 z' stroke='%23e2b44f'/%3E%3Cpath d='M130 90 l12 12 M142 90 l-12 12' stroke='%23c784b0'/%3E%3Cpath d='M24 120 h18' stroke='%237fb889'/%3E%3Ccircle cx='96' cy='132' r='3' fill='%23e88f6a' stroke='none' fill-opacity='.5'/%3E%3Cpath d='M120 150 q6 -8 12 0 t12 0' stroke='%236f9bd6'/%3E%3C/g%3E%3C/svg%3E"); --pat-size: 160px 170px; }
-[data-bg="plaid"] { --pat: repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, transparent) 0 22px, transparent 22px 44px), repeating-linear-gradient(0deg, color-mix(in srgb, var(--accent) 9%, transparent) 0 22px, transparent 22px 44px), repeating-linear-gradient(90deg, transparent 0 10px, color-mix(in srgb, var(--accent) 16%, transparent) 10px 11px, transparent 11px 44px), repeating-linear-gradient(0deg, transparent 0 10px, color-mix(in srgb, var(--accent) 16%, transparent) 10px 11px, transparent 11px 44px); --pat-size: auto, auto, auto, auto; --pat-pos: 0 0, 0 0, 0 0, 0 0; }
+/* 🎨 ลายเพิ่ม v95: ลายใหญ่ย้ายไป bgpat.css (โหลดเมื่อใช้) · เหลือส่วนเล็กที่นี่ */
 [data-bg="photo"] { --pat: linear-gradient(var(--wash), var(--wash)), var(--photo, none); --pat-size: cover, cover; --pat-pos: center, center; }
 :root { --wash: color-mix(in srgb, var(--bg) 45%, transparent); }
 [data-soft="1"] { --wash: color-mix(in srgb, var(--bg) 68%, transparent); }
@@ -2292,7 +1902,6 @@ body[data-bg="photo"][data-soft="1"]::before { filter: blur(5px); inset: -16px; 
 .ui-photo { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 .ui-photo .ui-seg { flex: 1; }
 .ui-mini { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 10px; padding: 9px 12px; font: inherit; font-size: calc(13.5px * var(--fs, 1)); min-height: 40px; cursor: pointer; }
-
 /* รูปตัวอย่างในตั้งค่า: ย่อลายใหญ่ให้เห็นทั้งลาย */
 .ui-sw .pv[data-bg="sparkle"] { --pat-size: 80px 80px; }
 .ui-sw .pv[data-bg="terrazzo"] { --pat-size: 90px 90px; }
@@ -2305,12 +1914,10 @@ body[data-bg="photo"][data-soft="1"]::before { filter: blur(5px); inset: -16px; 
 .fs-lg .top-actions .icon-btn.lab { min-width: 44px; padding: 0 10px; }
 .fs-lg .sync-pill { white-space: nowrap; }
 .fs-lg .top h1 + .sub, .fs-lg .top .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fs-lg .resched { flex-wrap: wrap; }
 .ui-seg button { white-space: normal; line-height: 1.25; }
 .fs-lg .mo-sec .sec-ico { display: none; }
 /* ส่วนลด: เลือกว่าส่วนลดท้ายบิลลดเมนูไหน */
 .disc-hint { margin: 0 12px 6px; font-size: calc(12px * var(--fs, 1)); color: var(--muted); }
-.disc-r .disc-move { display: block; margin-top: 6px; width: 100%; max-width: 260px; font-size: calc(13px * var(--fs, 1)); padding: 6px 8px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--save) 40%, var(--line)); background: var(--card); color: var(--text); }
 .disc-pick { margin-top: 8px; display: grid; gap: 6px; }
 .disc-pick > span { font-size: calc(12px * var(--fs, 1)); color: var(--muted); }
 .disc-pick .when-chips button { font-size: calc(12.5px * var(--fs, 1)); }

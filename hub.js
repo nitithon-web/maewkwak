@@ -135,10 +135,20 @@ document.addEventListener('DOMContentLoaded', () => {
     ['circles', 'วงกลมซ้อน'], ['hex', 'รังผึ้ง'], ['topo', 'เส้นแผนที่'], ['leaves', 'ใบไม้'], ['sparkle', 'ประกาย'], ['terrazzo', 'หินขัด'], ['memphis', 'รูปทรงสนุก'], ['plaid', 'ผ้าขาวม้า']];
   const TINTS = [['auto', 'ตามหมวด'], ['mono', 'เทา'], ['sky', 'ฟ้า'], ['mint', 'มินต์'], ['peach', 'พีช'], ['lavender', 'ลาเวนเดอร์'], ['sand', 'ทราย'],
     ['g-dawn', 'รุ่งเช้า'], ['g-sea', 'ทะเล'], ['g-leaf', 'ใบไม้'], ['g-dusk', 'พลบค่ำ'], ['g-sunset', 'ตะวันตก']];
+  // 🎨 ลายใหญ่ (SVG ~43KB) อยู่ใน bgpat.css โหลดเฉพาะตอนใช้ลายเหล่านี้ หรือเปิดตั้งค่า (เดิมทุกหน้าโหลดตลอด)
+  const BIG_BG = /^(circles|hex|topo|leaves|sparkle|terrazzo|memphis|plaid)$/;
+  const bgCss = () => {
+    if (document.getElementById('bgPat')) return;
+    const v = ((document.querySelector('script[src*="hub.js"]') || {}).src || '').match(/v=(\d+)/);
+    const l = document.createElement('link'); l.id = 'bgPat'; l.rel = 'stylesheet'; l.href = 'bgpat.css' + (v ? '?v=' + v[1] : '');
+    document.head.appendChild(l);
+  };
+  window.hubBgCss = bgCss;
   const applyBg = () => {
     const ph = get('bgPhoto', '');
     let bg = get('bgStyle', 'dots'); if (bg === 'photo' && !ph) bg = 'dots';
     if (document.body.classList.contains('activity')) { document.body.dataset.bg = 'plain'; document.body.dataset.tint = 'mono'; document.body.dataset.soft = '1'; document.documentElement.style.removeProperty('--photo'); return; }   // 🎁 หน้ากิจกรรมล็อกพื้นของตัวเอง
+    if (BIG_BG.test(bg)) bgCss();
     document.body.dataset.bg = bg; document.body.dataset.tint = get('bgTint', 'auto'); document.body.dataset.soft = get('bgSoft', true) ? '1' : '';
     if (ph) document.documentElement.style.setProperty('--photo', `url("${ph}")`); else document.documentElement.style.removeProperty('--photo');
   };
@@ -196,6 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const mo = dlg.querySelector('.ui-more'); if (mo) mo.addEventListener('toggle', () => { window.__uiMore = mo.open; });   // วาดใหม่ทุกครั้งที่กด ไม่ให้พับกลับเอง
   }
   function uiOpen() {
+    bgCss();   // ตัวอย่างลายในตั้งค่า
     let dlg = document.getElementById('uiDlg');
     if (!dlg) {
       dlg = document.createElement('dialog');
@@ -342,6 +353,45 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   new MutationObserver(ms => { if (ms.some(m => m.addedNodes.length)) decorateEmpty(document); }).observe(document.body, { childList: true, subtree: true });
   setTimeout(() => decorateEmpty(document), 0);
+
+  /* ---------- 👆 แผ่นเลื่อน (dialog บนมือถือ): ปัดลงเพื่อปิด ----------
+   * เริ่มปัดจากขีดเทา/หัวแผ่น ได้เสมอ · กลางแผ่น = ได้เมื่อเนื้อหาเลื่อนอยู่บนสุดแล้ว (ไม่แย่งการเลื่อนดูเนื้อหา)
+   * ปัดเกิน 25% ของความสูงแผ่น หรือ 120px = ปิด · น้อยกว่า = เด้งกลับ (แบบเดียวกับแผ่นจดเงิน) */
+  (() => {
+    let dlg = null, y0 = 0, x0 = 0, dy = 0, on = null, scroller = null;
+    const sheet = d => d && d.open && window.innerWidth <= 600 && Math.abs(d.getBoundingClientRect().bottom - window.innerHeight) < 4;
+    const scrollTopOf = (el, root) => { for (let n = el; n && n !== root.parentNode; n = n.parentNode) { if (n.nodeType !== 1) continue; const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1) return n; } return null; };
+    document.addEventListener('touchstart', e => {
+      const d = e.target.closest && e.target.closest('dialog[open]');
+      dlg = null; on = null; dy = 0;
+      if (!sheet(d) || e.touches.length !== 1 || e.target.closest('input[type=range], .no-drag')) return;
+      const t = e.touches[0], top = d.getBoundingClientRect().top;
+      dlg = d; y0 = t.clientY; x0 = t.clientX; scroller = scrollTopOf(e.target, d);
+      dlg._grab = t.clientY - top < 56 || !scroller || scroller.scrollTop <= 0;   // หัวแผ่น หรือเนื้อหาอยู่บนสุด
+    }, { passive: true });
+    document.addEventListener('touchmove', e => {
+      if (!dlg || !dlg._grab) return;
+      const t = e.touches[0], ddy = t.clientY - y0, ddx = t.clientX - x0;
+      if (on === null) { if (Math.abs(ddy) < 6 && Math.abs(ddx) < 6) return; on = ddy > 0 && Math.abs(ddy) > Math.abs(ddx); if (!on) { dlg = null; return; } }
+      if (scroller && scroller.scrollTop > 0 && t.clientY - dlg.getBoundingClientRect().top >= 56) { dlg = null; return; }
+      e.preventDefault();
+      dy = Math.max(0, ddy);
+      dlg.style.transition = 'none'; dlg.style.animation = 'none'; dlg.style.transform = 'translateY(' + dy + 'px)';
+    }, { passive: false });
+    const end = () => {
+      if (!dlg || !on) { dlg = null; return; }
+      const d = dlg, h = d.getBoundingClientRect().height; dlg = null;
+      d.style.transition = 'transform .22s cubic-bezier(.2,.9,.25,1)';
+      if (dy > Math.min(120, h * 0.25) || dy > h * 0.25) {
+        d.style.transform = 'translateY(' + h + 'px)';
+        setTimeout(() => { d.style.transform = ''; d.style.transition = ''; d.style.animation = ''; const ev = new Event('cancel', { cancelable: true }); if (d.dispatchEvent(ev)) d.close(); }, 200);
+      } else {
+        d.style.transform = 'translateY(0)';
+        setTimeout(() => { d.style.transform = ''; d.style.transition = ''; d.style.animation = ''; }, 230);
+      }
+    };
+    document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+  })();
 
   /* ---------- 1) ป้ายสถานะซิงก์ ---------- */
   let inflight = 0, lastOk = get('hubLastSync', 0), lastErr = '';
