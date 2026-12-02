@@ -46,9 +46,17 @@ setInterval(() => document.querySelectorAll('.ld').forEach(el => {
 }), 1600);
 
 /* ---------- ต่อระบบ ---------- */
-async function call(action, payload) {
-  const res = await fetch(window.HK_API || API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, idt: IDT, g: G }, payload || {})), redirect: 'follow' });
-  const d = await res.json();
+async function call(action, payload, tries) {
+  // 🩹 ข้อความภาษาไทยเสมอ (เดิมขึ้น "Unexpected token '<'" / "Failed to fetch") · หมดเวลา 25 วิ · ระบบไม่ว่าง = ลองใหม่เอง 2 ครั้ง
+  const ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 25000) : 0;
+  let res, d;
+  try { res = await fetch(window.HK_API || API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, idt: IDT, g: G }, payload || {})), redirect: 'follow', signal: ac ? ac.signal : undefined }); }
+  catch (e) { clearTimeout(tm); throw new Error(e && e.name === 'AbortError' ? 'ระบบตอบช้าเกินไป ลองใหม่อีกครั้ง' : 'เน็ตหลุด ตรวจสัญญาณแล้วลองใหม่'); }
+  try { d = await res.json(); } catch (e) { d = null; } finally { clearTimeout(tm); }
+  if (!d || d.busy) {
+    if ((tries || 0) < 2) { await new Promise(r => setTimeout(r, 2000)); return call(action, payload, (tries || 0) + 1); }
+    throw new Error(d ? 'ระบบกำลังยุ่ง ลองใหม่อีกครั้ง' : 'ระบบหลังบ้านไม่ตอบ ลองใหม่อีกครั้ง');
+  }
   if (!d.ok) throw new Error(d.error || 'ทำรายการไม่สำเร็จ');
   await ldDone();
   return d;
@@ -60,7 +68,9 @@ function ldDone() {
   return new Promise(r => MKCat.finish(w, r));
 }
 function toast(t) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());   // ไม่ซ้อนกัน
   const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t;
+  const ft = $('#foot'); if (ft && !ft.classList.contains('hide')) el.style.bottom = (ft.offsetHeight + 16) + 'px';   // ไม่บังปุ่มล่าง
   document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
 }
 function busy(btn, on) { if (!btn) return; btn.disabled = on; if (on) { btn.dataset.t = btn.textContent; btn.textContent = 'กำลังส่ง…'; } else if (btn.dataset.t) btn.textContent = btn.dataset.t; }
@@ -108,7 +118,7 @@ async function boot() {
     else if (Q.get('act')) show({ name: 'act' }, true);
     else if (Q.get('v') === 'new' && home.group) openCreate(null, true);
     else show('home', true);
-  } catch (e) { $('#app').innerHTML = `<div class="sec msg">${esc(e.message)}</div>`; }
+  } catch (e) { errPage(e); }
 }
 async function loadHome() {
   home = await call('hk_home');
@@ -121,12 +131,39 @@ function refreshing(on) {
   if (!on && el) el.remove();
 }
 
+/** หน้า error ที่มีทางไปต่อ (เดิมเหลือข้อความลอยๆ ไม่มีปุ่ม) */
+function errPage(e) {
+  $('#app').innerHTML = `<div class="sec msg">${esc(e && e.message || 'ทำรายการไม่สำเร็จ')}</div>
+    <div style="display:flex;gap:10px;justify-content:center;margin:14px 0"><button type="button" class="btn ink" id="errRe">ลองใหม่</button>${G ? '<button type="button" class="btn" id="errHome">กลับหน้าแรก</button>' : ''}</div>`;
+  $('#errRe').onclick = () => location.reload();
+  const h = $('#errHome'); if (h) h.onclick = () => { const u = new URL(location.href); ['b', 'p', 'f', 'act', 'fr'].forEach(k => u.searchParams.delete(k)); location.replace(u.href); };
+}
 /* ---------- เปลี่ยนหน้า ---------- */
+/* ปุ่มย้อนกลับของเครื่อง (Android) = ย้อนหน้าในเว็บ ไม่ใช่ปิดเว็บ: ทุกหน้าที่ซ้อนเพิ่ม history 1 ขั้น */
+let hDepth = 0;
 function show(v, root) {
-  if (root) stack = []; else if (view) stack.push(view);
+  if (root) stack = [];
+  else if (view) { stack.push(view); try { history.pushState({ hk: 1 }, ''); hDepth++; } catch (e) {} }
   view = v; draw();
 }
-function back() { view = stack.pop() || { name: 'home' }; if (typeof view === 'string') view = { name: view }; draw(); }
+function leaveOk() {   // ออกจากหน้าสร้างบิลที่กรอกไว้แล้ว = ถามก่อน (เดิมหายเงียบ)
+  if (!view || view.name !== 'create' || !cs || cs.sent) return true;
+  const filled = cs.title || cs.total || (cs.items || []).length || (cs.parts || []).length;
+  return !filled || confirm('ออกจากหน้านี้? บิลที่กรอกไว้จะหาย');
+}
+function backNow() { view = stack.pop() || { name: 'home' }; if (typeof view === 'string') view = { name: view }; draw(); }
+function back() {
+  if (!leaveOk()) return;
+  if (hDepth > 0) { cs && (cs.sent = true); history.back(); return; }   // popstate ทำ backNow ต่อ
+  backNow();
+}
+addEventListener('popstate', () => {
+  const dl = [...document.querySelectorAll('dialog[open]')].pop();
+  if (dl) { dl.close(); try { history.pushState({ hk: 1 }, ''); } catch (e) {} return; }   // มีแผ่นเปิดอยู่ = ปิดแผ่นก่อน
+  if (hDepth > 0) hDepth--;
+  if (!leaveOk()) { try { history.pushState({ hk: 1 }, ''); hDepth++; } catch (e) {} return; }
+  backNow();
+});
 $('#back').onclick = back;
 $('#meBtn').onclick = () => openMe();
 function draw() {
@@ -285,7 +322,7 @@ async function openBill(id, root) {
   try {
     const d = await call('hk_bill', { b: id });
     show({ name: d.bill.isPayer ? 'track' : 'pay', bill: d.bill }, root);
-  } catch (e) { $('#app').innerHTML = `<div class="sec msg">${esc(e.message)}</div>`; if (!root) setTimeout(() => draw(), 1800); }
+  } catch (e) { if (root) errPage(e); else { $('#app').innerHTML = `<div class="sec msg">${esc(e.message)}</div>`; setTimeout(() => draw(), 1800); } }
 }
 
 /* ===================== โหมดคนจ่ายก่อน: สร้าง / แก้บิล ===================== */
@@ -379,13 +416,14 @@ function compute() {
   const on = cs.people.filter(p => p.on), amt = {}, sub = {};
   if (cs.calc) { const t = Math.round(toS(cs.rate) * calcQty()); cs.total = t ? plain(t) : ''; cs.touched = true; }
   let T = fxS(cs.total);
+  let orphan = 0;
   if (cs.mode === 'items') {
     const keys = on.map(p => p.key);
     let itemsS = 0;
     cs.items.forEach(it => {
       const P = toS(it.price), who = it.who.filter(k => keys.indexOf(k) > -1);
       itemsS += P;
-      if (!who.length) return;
+      if (!who.length) { if (P > 0) orphan++; return; }   // เมนูที่ยังไม่มีใครกิน = ห้ามส่ง (เดิมเกลี่ยให้ทุกคนเงียบๆ)
       const o = {}; spread(P, who.map(k => ({ key: k })), null, () => 1, o);
       who.forEach(k => { sub[k] = (sub[k] || 0) + o[k]; });
     });
@@ -399,7 +437,7 @@ function compute() {
     if (me) amt.me = Math.max(0, T - others);
   } else spread(T, on, 'me', p => cs.mode === 'hours' ? p.units : cs.mode === 'share' ? (p.share || 1) : 1, amt);
   const sum = on.reduce((s, p) => s + (amt[p.key] || 0), 0);
-  return { T, amt, sub, sum, diff: T - sum };
+  return { T, amt, sub, sum, diff: T - sum, orphan };
 }
 const DISC_RE = /^\s*(?:ส่วนลด|ลด\s|discount|disc\.?\s|โปรโมชั่น|โปร\s|คูปอง|coupon|[A-Za-z0-9]{1,6}\s?(?:ลด|คูปอง))/i;
 function discTarget(discName, list) {   // เหมือน owe.js: ชื่อซ้อนกัน หรือคำร่วมยาว ≥4 ตัว
@@ -444,13 +482,13 @@ function partDel() {
 }
 /** คิดทุกรายการ → ยอดรวมของแต่ละคนทั้งบิล */
 function computeAll() {
-  if (!cs.parts) { const r = compute(); return { list: [r], T: r.T, amt: r.amt, bad: r.T && r.diff === 0 ? -1 : 0 }; }
+  if (!cs.parts) { const r = compute(); return { list: [r], T: r.T, amt: r.amt, bad: r.T && r.diff === 0 && !r.orphan ? -1 : 0 }; }
   cs.parts[cs.cur] = partSnap();
   const list = cs.parts.map((pt, i) => { partLoad(pt); const r = compute(); cs.parts[i] = partSnap(); return r; });
   partLoad(cs.parts[cs.cur]);
   const amt = {};
   list.forEach(r => Object.keys(r.amt).forEach(k => { amt[k] = (amt[k] || 0) + (r.amt[k] || 0); }));
-  return { list: list, T: list.reduce((a, r) => a + r.T, 0), amt: amt, bad: list.findIndex(r => !(r.T && r.diff === 0)) };
+  return { list: list, T: list.reduce((a, r) => a + r.T, 0), amt: amt, bad: list.findIndex(r => !(r.T && r.diff === 0 && !r.orphan)) };
 }
 const autoTitle = () => cs.parts.map((pt, i) => pt.title.trim() || 'รายการ ' + (i + 1)).join(' + ').slice(0, 60);
 function partsBar() {
@@ -664,8 +702,10 @@ function refresh() {
   }
   const ee = $('#eqEach'); if (ee) ee.textContent = r.T ? 'คนละ ' + baht(Math.floor(r.T / Math.max(1, cs.poolN))) : '';
   if (fl) fl.textContent = cs.pool ? 'จ่ายจากกอง · ' + (others.length + 1) + ' คนใช้ร่วมกัน' : others.length + ' คนต้องจ่ายให้คุณ · รวม ' + baht(others.reduce((s, p) => s + (r.amt[p.key] || 0), 0));
-  if (fr) { fr.textContent = !r.T ? 'ใส่ยอดรวม' : r.diff === 0 ? 'ยอดครบ ' + baht(r.T) : r.diff > 0 ? 'ยังขาด ' + baht(r.diff) : 'เกิน ' + baht(-r.diff); fr.style.color = r.T && r.diff === 0 ? 'var(--ok)' : 'var(--bad)'; }
-  const s = $('#send'); if (s) s.disabled = !(r.T && r.diff === 0 && others.some(p => (r.amt[p.key] || 0) > 0));
+  const anyone = others.some(p => (r.amt[p.key] || 0) > 0);
+  const ready = r.T && r.diff === 0 && !r.orphan && anyone;
+  if (fr) { fr.textContent = !r.T ? 'ใส่ยอดรวม' : r.orphan ? 'เมนูที่ยังไม่เลือกคน ' + r.orphan + ' รายการ' : r.diff > 0 ? 'ยังขาด ' + baht(r.diff) : r.diff < 0 ? 'เกิน ' + baht(-r.diff) : !anyone ? 'ติ๊กเพื่อนที่หารด้วย' : 'ยอดครบ ' + baht(r.T); fr.style.color = ready ? 'var(--ok)' : 'var(--bad)'; }
+  const s = $('#send'); if (s) s.disabled = !ready;
   return r;
 }
 function dlg(html, bind) { $('#dlgIn').innerHTML = html; const d = $('#dlg'); if (!d.open) d.showModal(); bind && bind(d); }
@@ -1021,7 +1061,7 @@ function askDefer(b) {
     const go = d.querySelector('#dfGo');
     const set = v => { pick = v; go.disabled = !v; go.textContent = v ? 'ขอเลื่อนถึง ' + thDate(v) : 'ขอเลื่อน'; d.querySelectorAll('[data-d]').forEach(x => x.classList.toggle('ink', x.dataset.d === v)); };
     d.querySelectorAll('[data-d]').forEach(x => x.onclick = () => set(x.dataset.d));
-    d.querySelector('#dfDate').onchange = e => set(e.target.value);
+    d.querySelector('#dfDate').onchange = e => { const v = e.target.value; if (v && (v < day(1) || v > day(14))) { toast('ขอเลื่อนได้ตั้งแต่พรุ่งนี้ถึง 14 วัน'); e.target.value = ''; return; } set(v); };   // iOS ไม่สน min/max
     d.querySelector('#dfX').onclick = () => d.close();
     go.onclick = async () => {
       busy(go, true);
@@ -1214,7 +1254,7 @@ function drawPay() {
   const mb = $('#moreBtn'); if (mb) mb.onclick = () => { view.more = !view.more; const y = scrollY; drawPay(); scrollTo(0, y); };
   if (st === 'wait') {
     foot(`<button class="btn ink" type="button" id="paid">${cash ? 'ฉันจ่ายเงินสดแล้ว' : 'ฉันจ่ายแล้ว'}</button>`);
-    $('#paid').onclick = () => markPaid();
+    $('#paid').onclick = () => { if (confirm('แจ้ง ' + (b.payer || 'คนจ่ายก่อน') + ' ว่าจ่าย ' + baht(due) + (cash ? ' เป็นเงินสด' : '') + ' แล้ว?' + (cash || slipData ? '' : '\n(แนบสลิปด้วยได้ ระบบตรวจให้อัตโนมัติ)'))) markPaid(); };
     $('#app').querySelectorAll('[data-m]').forEach(t => t.onclick = () => { view.method = t.dataset.m; drawPay(); });
     const sl = $('#slip'); if (sl) sl.onclick = attachSlip;
     const sq = $('#saveQr'); if (sq) sq.onclick = saveQr;
@@ -1280,7 +1320,7 @@ async function markPaid(b2) {
 }
 
 /* ===================== 🎁 กิจกรรม (การ์ดแมวสะสม · mkcard.js + หลังบ้าน Gacha.gs) ===================== */
-/* ⚡ mkcard.js + eventbg.js (~280 KB) โหลดเฉพาะตอนใช้กิจกรรม ไม่ถ่วงตอนเปิดเว็บในไลน์ · โหลดล่วงหน้าเงียบๆ หลังหน้าแรกขึ้น 4 วิ */
+/* ⚡ mkcard.js + eventbg.js (~280 KB) โหลดเฉพาะตอนเข้ากิจกรรม/ได้ตั๋ว ไม่ถ่วงตอนเปิดเว็บในไลน์ และไม่เปลืองเน็ตคนที่ไม่ได้ใช้ */
 let ACT_OK = true, actP = null;
 function actLib() {
   if (window.MKCard && window.MKEventBg) return Promise.resolve();
@@ -1291,7 +1331,6 @@ function actLib() {
     .catch(e => { actP = null; throw e; });
   return actP;
 }
-setTimeout(() => { const go = () => actLib().catch(() => {}); window.requestIdleCallback ? requestIdleCallback(go, { timeout: 3000 }) : go(); }, 4000);
 const gcall = (op, b) => call('hk_gacha', Object.assign({ op: op }, b || {})).catch(e => ({ ok: false, error: e.message }));
 function drawAct() {
   $('#ttl').textContent = 'กิจกรรม';

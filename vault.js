@@ -70,7 +70,7 @@ function paintSpace() {
   $('#vSetupHint').textContent = space === 'personal'
     ? 'รหัสหลักยาวอย่างน้อย 8 ตัว ทุกรายการเข้ารหัสในเครื่องก่อนบันทึก รหัสหลักไม่ถูกส่งไปที่ไหน'
     : 'รหัสหลักยาวอย่างน้อย 12 ตัว รหัสหลักไม่ถูกส่งไปที่ไหน';
-  $('#vUnlockTitle').textContent = '🔒 ' + SPACE_NAME[space] + ' ล็อกอยู่';
+  $('#vUnlockTitle').textContent = SPACE_NAME[space] + ' ล็อกอยู่';   // SPACE_NAME มี 🔒 อยู่แล้ว
   $('#vSub').textContent = 'เข้ารหัสในเครื่องก่อนบันทึก';
 }
 async function switchSpace(s) {

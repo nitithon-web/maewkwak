@@ -381,8 +381,11 @@ async function handle(b) {
     case 'money_flink': {
       const d = DB.Owe[String(b.id)];
       if (!d || d.kind !== 'debt') throw new Error('ไม่พบรายการนี้');
+      if (d.gbill || d.splitId) throw new Error('รายการนี้มาจากบิลหาร เพื่อนเห็นในบิลอยู่แล้ว');   // กันยอดซ้ำ 2 ที่
+      if (d.status === 'forgiven') throw new Error('รายการนี้ไม่ทวงแล้ว');
       const S = v => Math.round(Number(String(v || '').replace(/[,\s฿]/g, '')) * 100) || 0;
       const paid = (d.payments || []).map(x => ({ amtS: S(x.amount), at: x.date || '' })).filter(x => x.amtS > 0);
+      if (S(d.amount) - paid.reduce((a, x) => a + x.amtS, 0) <= 0) throw new Error('รายการนี้คืนครบแล้ว');
       const r = await remote({ action: 'money_fr', op: 'new', with: b.with, dir: d.dir === 'me' ? 'me' : 'they', amtS: S(d.amount), title: d.title || '', date: d.date || '', due: d.due || '', paid, from: 'app', notify: b.notify !== false });
       del('Owe', d.id);
       return { fr: r.fr, msg: 'ลิงก์กับเพื่อนแล้ว', docs: list('Owe') };

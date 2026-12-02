@@ -2643,8 +2643,29 @@ body.activity .top { padding-left: 16px; padding-right: 16px; }
 /* 🩹 แผ่นเลื่อนขึ้นบน iPhone (2 ธ.ค. 2569): เลื่อนหน้าข้างหลังแทนแผ่น + ช่องวันที่ล้นขอบ */
 html:has(dialog[open]), html:has(dialog[open]) body { overflow: hidden; }   /* เปิดแผ่นอยู่ = ล็อกหน้าข้างหลัง นิ้วเลื่อนเฉพาะในแผ่น */
 dialog { overscroll-behavior: contain; }
-dialog > form { overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+dialog > form { overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-y pinch-zoom; }
 dialog .row > *, dialog label { min-width: 0; }
 dialog input, dialog select, dialog textarea { min-width: 0; max-width: 100%; box-sizing: border-box; }
 dialog input[type=date], dialog input[type=time], dialog input[type=month] { -webkit-appearance: none; appearance: none; display: block; text-align: left; }
 dialog input[type=date]::-webkit-date-and-time-value, dialog input[type=time]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+dialog .row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 340px) { dialog .row { grid-template-columns: minmax(0, 1fr); } }   /* จอ 320: ช่องวันที่แคบเกิน → เรียงลง */
+
+/* 🩹 จากรีวิว UX 2 ธ.ค. 2569 */
+.v-card { grid-template-columns: minmax(0, 1fr); }   /* หน้าปลดล็อกตู้: ช่องไม่ล้นการ์ดที่จอ 320 */
+.v-card input, .v-card button { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.bud-rows, .rec-rows { max-height: none; overflow: visible; }   /* ไม่เลื่อนซ้อนเลื่อนในแผ่น (นิ้วติดกล่องใน) */
+@media (max-width: 600px) {
+  dialog.wide, dialog#sDlg, dialog.exp-dlg { width: 100%; max-width: none; padding: 0; border: 0; min-height: 0; border-radius: 26px 26px 0 0; }   /* class wide ชนกับปุ่ม .wide */
+}
+@media (max-width: 360px) {
+  .mo-tbl { font-size: calc(12px * var(--fs, 1)); }
+  .mo-tbl th, .mo-tbl td { padding: 5px 2px; }
+}
+.mo-tbl { table-layout: auto; }
+.mo-tbl td { white-space: nowrap; }
+.mo-tbl td:first-child { white-space: normal; }
+dialog .dlg-actions button { min-height: 44px; }
+dialog .dlg-actions .danger { padding: 0 12px; }
+.dlg-err { margin: 0; color: var(--out, #c2410c); font-size: calc(14px * var(--fs, 1)); font-weight: 500; }
+.dlg-err:empty { display: none; }

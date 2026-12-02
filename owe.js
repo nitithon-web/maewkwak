@@ -255,7 +255,7 @@ function paintPerson() {
     const el = document.createElement('div');
     el.className = 'p-debt';
     el.innerHTML = `<div class="grow"><b>${esc(d.title || (d.dir === 'they' ? 'ยืม' : 'เรายืม'))}</b><div class="meta">${fmtD(d.date)} · ${d.dir === 'they' ? 'เขาค้าง' : 'เราค้าง'} ${bahtS(leftS(d))} จาก ${bahtS(toS(d.amount))}${d.due ? ' · นัดคืน ' + fmtD(d.due) : ''}</div></div>
-      <button type="button" class="mini e" aria-label="แก้">✏️</button>${FRD && FRD.friends.length && !d.splitId ? '<button type="button" class="mini l" aria-label="ลิงก์กับเพื่อนในแมวกวัก">🔗</button>' : ''}<button type="button" class="mini f">${d.dir === 'they' ? 'ไม่ทวงแล้ว' : 'เขายกให้'}</button>`;
+      <button type="button" class="mini e" aria-label="แก้">✏️</button>${FRD && FRD.friends.length && !d.splitId && !d.gbill ? '<button type="button" class="mini l" aria-label="ลิงก์กับเพื่อนในแมวกวัก">🔗</button>' : ''}<button type="button" class="mini f">${d.dir === 'they' ? 'ไม่ทวงแล้ว' : 'เขายกให้'}</button>`;
     el.querySelector('.e').onclick = () => d.splitId ? ($('#sDlg') ? openSplit(splits().find(s => s.id === d.splitId)) : (location.href = 'split.html#' + d.splitId)) : ($('#oDlg') ? openLoan(null, d) : (location.href = 'money.html'));
     el.querySelector('.f').onclick = () => forgive(d);
     const lb = el.querySelector('.l'); if (lb) lb.onclick = () => frLink(d);

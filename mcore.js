@@ -58,7 +58,22 @@ async function api(action, payload = {}) {
   if (!data.ok) throw new Error(data.error || 'เกิดข้อผิดพลาด');
   return data;
 }
-function showStatus(msg, ok) { const el = $('#status'); el.textContent = msg || ''; el.hidden = !msg; el.classList.toggle('ok', !!ok); }
+function showStatus(msg, ok) {
+  // 🩹 มีแผ่น/หน้าต่างเปิดอยู่ = ข้อความเตือนขึ้นในแผ่นนั้น (เดิมไปขึ้นที่ #status หลังแผ่น มองไม่เห็น แล้วค้างอยู่หลังปิด)
+  const dlg = !ok && msg ? [...document.querySelectorAll('dialog[open]')].pop() : null;
+  const jod = !ok && msg && !dlg && document.body.classList.contains('jod') ? document.querySelector('.mo-comp') : null;
+  const host = dlg ? (dlg.querySelector('form') || dlg) : jod;
+  if (host) {
+    let e = host.querySelector(':scope > .dlg-err');
+    if (!e) { e = document.createElement('p'); e.className = 'dlg-err'; e.setAttribute('role', 'alert'); const act = host.querySelector(':scope > .dlg-actions'); host.insertBefore(e, act || null); }
+    e.textContent = msg;
+    const close = () => { e.textContent = ''; };
+    (dlg || document).addEventListener(dlg ? 'close' : 'input', close, { once: true });
+    if (dlg) dlg.addEventListener('input', close, { once: true });
+    return;
+  }
+  const el = $('#status'); el.textContent = msg || ''; el.hidden = !msg; el.classList.toggle('ok', !!ok);
+}
 function upsert(m) { const i = items.findIndex(x => x.id === m.id); if (i > -1) items[i] = m; else items.push(m); LS.set('money', items); }
 
 async function sync() {
