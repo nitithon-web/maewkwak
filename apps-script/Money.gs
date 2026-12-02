@@ -48,7 +48,7 @@ function moneyGuessCat_(type, text, all) {
 
 function moneySheet_() {
   const id = props.getProperty('SHEET_ID');
-  const ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  const ss = ss_();
   let sh = ss.getSheetByName(MONEY_SHEET);
   if (!sh) {
     sh = ss.insertSheet(MONEY_SHEET);
@@ -80,6 +80,13 @@ function moneyRow_(id) {
   return i < 0 ? 0 : i + 2;
 }
 
+function moneyAt_(row) {
+  const r = moneySheet_().getRange(row, 1, 1, MONEY_HEADERS.length).getDisplayValues()[0];
+  const m = Object.fromEntries(MONEY_HEADERS.map((h, i) => [h, r[i]]));
+  try { m.file = m.file ? JSON.parse(m.file) : null; } catch (e) { m.file = null; }
+  return m;
+}
+
 function moneyWrite_(m, row) {
   const sh = moneySheet_();
   const out = Object.assign({}, m, { file: m.file ? JSON.stringify(m.file) : '' });
@@ -91,7 +98,7 @@ function moneyWrite_(m, row) {
 function moneySave_(t) {
   if (!t) throw new Error('ไม่มีข้อมูล');
   const row = moneyRow_(t.id);
-  const cur = row ? moneyAll_().find(x => x.id === t.id) : null;
+  const cur = row ? moneyAt_(row) : null;   // ⚡ อ่านเฉพาะแถวนั้น (เดิมอ่านทั้งแท็บ)
   const now = stamp_();
   const m = cur || { id: t.id || Utilities.getUuid().replace(/-/g, ''), type: 'out', amount: '0', created: now, file: null };
   ['date', 'cat', 'note', 'pay'].forEach(k => { if (t[k] !== undefined) m[k] = String(t[k]).trim().slice(0, 300); });
@@ -110,7 +117,7 @@ function moneySave_(t) {
 function moneyDelete_(id) {
   const row = moneyRow_(id);
   if (!row) return;
-  const m = moneyAll_().find(x => x.id === id);
+  const m = moneyAt_(row);
   if (m && m.file) (Array.isArray(m.file) ? m.file : [m.file]).forEach(f => { if (f && f.id) { try { DriveApp.getFileById(f.id).setTrashed(true); } catch (e) {} } });
   moneySheet_().deleteRow(row);
 }
@@ -288,7 +295,7 @@ function moneyDaily_() {
   const due = c.recur.filter(r => r.last !== month && (r.day === dd || (r.day > lastDay && dd === lastDay)));
   const done = [], remind = [];
   due.forEach(r => {
-    if (r.auto) { moneySave_({ date: today, type: r.type, amount: r.amount, cat: r.cat, note: '🔁 ' + r.note }); done.push(r); }
+    if (r.auto) { moneySave_({ id: 'rc' + String(r.id || r.note).replace(/\W/g, '').slice(0, 24) + month.replace('-', ''), date: today, type: r.type, amount: r.amount, cat: r.cat, note: '🔁 ' + r.note }); done.push(r); }   // ไอดีตายตัวต่อเดือน: รันซ้ำ = ทับรายการเดิม ไม่จดซ้ำ
     else remind.push(r);
     r.last = month; changed = true;
   });

@@ -41,7 +41,7 @@ function sessUser_(tok) {
 /** ออกจากระบบทุกเครื่องของคนนี้ (หน้าผู้ดูแล) · ลบแถว sess + ป้าย sk: กันแคชเก่า 6 ชม. */
 function sessKill_(uid) {
   const sh = lnkSheet_(), rows = lnkRows_().filter(r => r.kind === 'sess' && r.a === uid).map(r => r._row).sort((a, b) => b - a);
-  rows.forEach(n => sh.deleteRow(n));
+  rows.forEach(n => sh.deleteRow(n)); LNK_MEMO = null;
   CacheService.getScriptCache().put('sk:' + uid.slice(-16), '1', 21600);
   return rows.length;
 }

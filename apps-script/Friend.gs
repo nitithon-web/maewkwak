@@ -10,15 +10,18 @@ const FR_MAX = 300;
 const FR_OA_URL = 'https://line.me/R/ti/p/@912spdex';   // ลิงก์แอด OA แมวกวัก (ไม่ใช่ความลับ)
 
 function lnkSheet_() { return grpTab_(LNK_SHEET, LNK_HEADERS); }
+// ⚡ อ่านแท็บ Link ครั้งเดียวต่อคำขอ (เดิมอ่านซ้ำ 6+ ครั้ง) · เขียน/ลบ = ล้างที่จำไว้ · คืนสำเนาตื้นทุกครั้ง (กันแก้ทับกันข้ามฟังก์ชัน)
+let LNK_MEMO = null;
 function lnkRows_() {
-  const sh = lnkSheet_(), last = sh.getLastRow();
-  if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, LNK_HEADERS.length).getDisplayValues().map((r, i) => {
-    if (!r[0]) return null;
+  if (!LNK_MEMO) {
+    const sh = lnkSheet_(), last = sh.getLastRow();
+    LNK_MEMO = last < 2 ? [] : sh.getRange(2, 1, last - 1, LNK_HEADERS.length).getDisplayValues().map((r, i) => r[0] ? { r: r, row: i + 2 } : null).filter(Boolean);
+  }
+  return LNK_MEMO.map(({ r, row }) => {
     let d = {};
     try { d = JSON.parse(r[4] || '{}'); } catch (e) {}
-    return { id: r[0], kind: r[1], a: r[2], b: r[3], d: d, _row: i + 2 };
-  }).filter(Boolean);
+    return { id: r[0], kind: r[1], a: r[2], b: r[3], d: d, _row: row };
+  });
 }
 function lnkSave_(x, rows) {
   const sh = lnkSheet_();
@@ -26,12 +29,29 @@ function lnkSave_(x, rows) {
   const json = JSON.stringify(x.d || {});
   if (json.length > 40000) throw new Error('ข้อมูลยาวเกินไป');
   const cur = (rows || lnkRows_()).find(r => r.id === x.id);
-  const row = x._row || (cur && cur._row) || sh.getLastRow() + 1;
+  let row = x._row || (cur && cur._row) || 0;
+  // 🛡 แถวที่จำไว้ต้องยังเป็นไอดีนี้ (แถวเลื่อนเพราะมีการลบ → หาใหม่) · กันเขียนทับรายการอื่น
+  if (row && sh.getRange(row, 1).getDisplayValue() !== x.id) {
+    const ids = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getDisplayValues().map(r => r[0]) : [];
+    const i = ids.indexOf(x.id); row = i > -1 ? i + 2 : 0;
+  }
+  if (!row) row = sh.getLastRow() + 1;
   sh.getRange(row, 1, 1, LNK_HEADERS.length).setNumberFormat('@').setValues([[x.id, x.kind, x.a, x.b, json, stamp_()]]);
   x._row = row;
+  if (LNK_MEMO) {   // อัปเดตที่จำไว้ตรงแถวนั้น (ไม่ต้องอ่านทั้งแท็บใหม่ · วนทวงหลายคนเร็วขึ้นมาก)
+    const v = [x.id, x.kind, x.a, x.b, json, ''], e = LNK_MEMO.find(m => m.row === row);
+    if (e) e.r = v; else LNK_MEMO.push({ r: v, row: row });
+  }
   return x;
 }
-function lnkDel_(x) { if (x && x._row) lnkSheet_().deleteRow(x._row); }
+function lnkDel_(x) {
+  if (!x || !x._row) return;
+  const sh = lnkSheet_();
+  let row = x._row;
+  if (sh.getRange(row, 1).getDisplayValue() !== x.id) { const ids = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 1).getDisplayValues().map(r => r[0]); const i = ids.indexOf(x.id); row = i > -1 ? i + 2 : 0; }
+  if (row) sh.deleteRow(row);
+  LNK_MEMO = null;
+}
 
 /* ---------- ชื่อ + ช่วยเหลือ ---------- */
 function frName_(uid, users) {
@@ -127,12 +147,41 @@ function frAdd_(me, p) {
     if (!/^U[0-9a-f]{4,32}$/.test(o) || !frShareGroup_(me.uid, o)) throw new Error('เพิ่มได้เฉพาะคนที่เคยอยู่กลุ่มเดียวกัน หรือใช้ลิงก์ชวนของเพื่อน');
   }
   if (o === me.uid) throw new Error('นี่คือลิงก์ของคุณเอง ส่งให้เพื่อนกดแทนนะ');
+  // 🤝 เพิ่มจากคนในกลุ่ม (ไม่มีลิงก์ชวน) = ส่งคำขอ อีกฝ่ายต้องกดรับก่อน (เจ้าของตัดสิน 3 ธ.ค. 2569) · ลิงก์ชวน/QR = เป็นเพื่อนทันทีเหมือนเดิม
+  if (!p.code && !frIs_(rows, me.uid, o)) {
+    const back = rows.find(r => r.kind === 'freq' && r.a === o && r.b === me.uid);
+    if (!back) {
+      if (!rows.some(r => r.kind === 'freq' && r.a === me.uid && r.b === o)) {
+        if (rows.filter(r => r.kind === 'freq' && r.a === me.uid).length >= 30) throw new Error('ส่งคำขอค้างไว้เยอะแล้ว รอเพื่อนกดรับก่อนนะ');
+        lnkSave_({ kind: 'freq', a: me.uid, b: o, d: { at: todayStr_() } }, rows);
+        frNotify_(o, frName_(me.uid) + ' ขอเป็นเพื่อนในแมวกวัก แตะเปิดดูเพื่อกดรับ');
+      }
+      return { req: frName_(o) };
+    }
+    lnkDel_(back);   // อีกฝ่ายขอเรามาก่อน = กดรับไปในตัว
+  }
   if (!frIs_(rows, me.uid, o)) {
     if (frList_(me.uid, rows, {}).length >= FR_MAX) throw new Error('มีเพื่อนครบ ' + FR_MAX + ' คนแล้ว');
     const pr = frPair_(me.uid, o);
     rows.push(lnkSave_({ kind: 'fr', a: pr[0], b: pr[1], d: { since: todayStr_(), by: me.uid } }, rows));
   }
   return { added: frName_(o) };
+}
+/** 🤝 รับ / ปฏิเสธคำขอเป็นเพื่อน */
+function frReq_(me, p, ok) {
+  const rows = lnkRows_(), o = String(p.uid || '');
+  const x = rows.find(r => r.kind === 'freq' && r.a === o && r.b === me.uid);
+  if (!x) throw new Error('ไม่พบคำขอนี้แล้ว');
+  lnkDel_(x);
+  if (!ok) return { msg: 'ปฏิเสธคำขอแล้ว' };
+  const all = lnkRows_();
+  if (!frIs_(all, me.uid, o)) {
+    if (frList_(me.uid, all, {}).length >= FR_MAX) throw new Error('มีเพื่อนครบ ' + FR_MAX + ' คนแล้ว');
+    const pr = frPair_(me.uid, o);
+    lnkSave_({ kind: 'fr', a: pr[0], b: pr[1], d: { since: todayStr_(), by: o } }, all);
+    frNotify_(o, frName_(me.uid) + ' รับเป็นเพื่อนแล้ว');
+  }
+  return { msg: 'เป็นเพื่อนกับ ' + frName_(o) + ' แล้ว' };
 }
 function frDel_(me, p) {
   const rows = lnkRows_(), pr = frPair_(me.uid, String(p.uid || ''));
@@ -292,15 +341,21 @@ function fdUnshare_(me, body) {
     doc.status = oweLeftS_(doc) ? 'open' : 'done';
     restore.push(doc); gone.push(r);
   });
+  // 🛡 บันทึกกลับเข้าค้างกันก่อน แล้วค่อยลบจากที่แชร์ (เดิมลบก่อน ถ้าบันทึกพลาด = รายการหาย)
+  if (frIsOwner_(me) && restore.length) oweSave_(restore);
   gone.sort((x, y) => y._row - x._row).forEach(r => lnkDel_(r));   // ลบจากล่างขึ้นบน แถวไม่เลื่อนทับกัน
   const out = { msg: restore.length ? 'ดึงกลับเป็นของส่วนตัวแล้ว ' + restore.length + ' รายการ' + (skipped ? ' · อีก ' + skipped + ' รายการเพื่อนยืนยัน/แจ้งคืนแล้ว อยู่กับเพื่อนต่อ' : '') : (skipped ? 'ดึงกลับไม่ได้ เพื่อนยืนยันหรือแจ้งคืนแล้ว' : 'ไม่มีรายการที่ดึงกลับได้'), restore: restore, skipped: skipped };
-  if (frIsOwner_(me) && restore.length) { oweSave_(restore); out.docs = oweAll_(); }
+  if (frIsOwner_(me) && restore.length) out.docs = oweAll_();
   return out;
 }
 
 /** แจ้งเตือนส่วนตัว (push 1 ข้อความ = 1 โควตา) · ส่งไม่ถึงถ้าเพื่อนยังไม่ได้แอด OA ก็ไม่เป็นไร */
 function frNotify_(uid, text) {
   if (!uid || props.getProperty('FR_NOTIFY') === '0') return;
+  // 🔐 กันสแปม/เปลืองโควตา: ส่งหาคนเดียวกันไม่เกินวันละ 6 ข้อความ
+  const c = CacheService.getScriptCache(), ck = 'frn:' + uid.slice(-16) + todayStr_(), n = Number(c.get(ck) || 0);
+  if (n >= 6) return;
+  c.put(ck, String(n + 1), 86400);
   try {
     line_('push', { to: uid, messages: [{ type: 'text', text: '🐱 ' + String(text).slice(0, 900), quickReply: { items: [{ type: 'action', action: { type: 'uri', label: 'เปิดดู', uri: frUrl_('fr=1') } }] } }] });
     CacheService.getScriptCache().remove('quota');
@@ -317,7 +372,10 @@ function frHome_(me, extra) {
   friends.forEach(x => frTag_(x, users, oa)); suggest.forEach(x => frTag_(x, users, oa));
   const tag = {}; friends.forEach(x => { tag[x.uid] = x; });
   debts.forEach(d => { const t = tag[d.with.uid]; d.with.app = t ? t.app : !!users[d.with.uid]; d.with.oa = t ? t.oa : null; });
-  return Object.assign({ fr: { code: code, url: frUrl_('f=' + code), oaUrl: FR_OA_URL, name: frName_(me.uid, users), friends: friends, suggest: suggest, debts: debts } }, extra || {});
+  const reqIn = rows.filter(r => r.kind === 'freq' && r.b === me.uid).map(r => ({ uid: r.a, name: frName_(r.a, users), at: r.d.at || '' }));
+  const sent = {}; rows.filter(r => r.kind === 'freq' && r.a === me.uid).forEach(r => { sent[r.b] = 1; });
+  suggest.forEach(x => { if (sent[x.uid]) x.sent = true; });
+  return Object.assign({ fr: { code: code, url: frUrl_('f=' + code), oaUrl: FR_OA_URL, name: frName_(me.uid, users), friends: friends, suggest: suggest, debts: debts, reqIn: reqIn } }, extra || {});
 }
 /** สรุปสั้นในหน้าแรกของเว็บ */
 function frBrief_(uid) {
@@ -325,7 +383,7 @@ function frBrief_(uid) {
   const all = rows.filter(r => r.kind === 'debt' && fdOpen_(r)), pend = all.filter(r => r.d.ack === false && r.d.by !== uid);
   const open = all.filter(r => pend.indexOf(r) < 0);   // รายการที่เพื่อนส่งมาแต่เรายังไม่ยืนยัน ไม่นับในยอดหัว
   return { n: rows.filter(r => r.kind === 'fr').length, getS: open.filter(r => r.a === uid).reduce((s, r) => s + fdLeft_(r), 0), oweS: open.filter(r => r.b === uid).reduce((s, r) => s + fdLeft_(r), 0),
-    wait: open.filter(r => r.a === uid && fdPaid_(r.d, 'told')).length, pend: pend.length };
+    wait: open.filter(r => r.a === uid && fdPaid_(r.d, 'told')).length, pend: pend.length, req: lnkRows_().filter(r => r.kind === 'freq' && r.b === uid).length };
 }
 
 /** เส้นทางเดียวกันของเว็บและแอป */
@@ -333,7 +391,9 @@ function frRoute_(a, me, body) {
   switch (a) {
     case 'friends':  return frHome_(me);
     case 'peek':     return frPeek_(me, body);
-    case 'add':      { const r = frAdd_(me, body); return frHome_(me, { msg: 'เป็นเพื่อนกับ ' + r.added + ' แล้ว' }); }
+    case 'add':      { const r = frAdd_(me, body); return frHome_(me, { msg: r.req ? 'ส่งคำขอถึง ' + r.req + ' แล้ว รอเขากดรับ' : 'เป็นเพื่อนกับ ' + r.added + ' แล้ว' }); }
+    case 'accept':   return frHome_(me, frReq_(me, body, true));
+    case 'decline':  return frHome_(me, frReq_(me, body, false));
     case 'del':      frDel_(me, body); return frHome_(me, { msg: 'ลบเพื่อนแล้ว' });
     case 'code':     frCode_(me.uid, lnkRows_(), true); return frHome_(me, { msg: 'ขอลิงก์ใหม่แล้ว ลิงก์เก่าใช้ไม่ได้' });
     case 'new':      fdNew_(me, body); return frHome_(me, { msg: 'บันทึกแล้ว แจ้งเพื่อนให้แล้ว' });

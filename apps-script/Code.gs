@@ -5,16 +5,14 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 35;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 36;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
-// ปฏิทินที่ดึงผ่านสะพาน (Bridge.gs ในบัญชีอื่น) ตั้งค่าใน Script properties: BRIDGE_URL, BRIDGE_KEY
-const BRIDGE_LABEL = 'พี่วุฒิ';
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า
      // ตรวจงานที่ต้องเตือนทุก 15 นาที
 const props = PropertiesService.getScriptProperties();
 const APP_URL = 'https://nitithon-web.github.io/maewkwak/';   // 🐱 หน้าเว็บแมวกวัก (รีโป nitithon-web/maewkwak)
-const MONEY_ACTIONS = /^(status|ai_debug|ai_status|ai_health|ai_flag|ai_regress|ai_compare|ai_bench|ai_read|ai_reread|ai_voice|backup_now|backup_check|money_\w+|owe_\w+|hk_setup|vault_\w+)$/;   // คำสั่งจากหน้าเว็บที่รับ
+const MONEY_ACTIONS = /^(status|ai_debug|ai_status|ai_health|ai_flag|ai_regress|ai_compare|ai_bench|ai_read|ai_reread|ai_voice|backup_now|backup_check|money_\w+|owe_\w+|hk_setup|vault_\w+|client_err)$/;   // คำสั่งจากหน้าเว็บที่รับ
 
 /** ลิงก์ส่วนตัว: ฝัง API key ไว้หลัง # (ไม่ถูกส่งไปที่เซิร์ฟเวอร์) เปิดแล้วใช้ได้ทันที */
 function magicMsg_() {
@@ -68,6 +66,10 @@ function doGet() {
 }
 
 /** 🔐 webhook มาจาก LINE จริงไหม: true = รหัสตรง · false = ตั้งรหัสไว้แต่ไม่ตรง (ทิ้ง) · null = ยังไม่ได้ตั้ง WEBHOOK_SECRET (รับไว้ก่อน + หน้าสถานะเตือน) */
+/** ⚡ เปิดชีตครั้งเดียวต่อคำขอ (เดิมเปิดใหม่ 8–9 ครั้งต่อคำขอ) */
+let SS_MEMO = null;
+function ss_() { if (!SS_MEMO) { const id = props.getProperty('SHEET_ID'); SS_MEMO = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet(); } return SS_MEMO; }
+
 function webhookOk_(e) {
   const sec = String(props.getProperty('WEBHOOK_SECRET') || '').trim();
   if (!sec) return null;
@@ -84,6 +86,24 @@ function makeWebhookSecret() {
   Logger.log('Webhook URL ใหม่ = (URL deployment เดิม)?wh=' + sec + '\nวางใน LINE Developers Console แล้วกด Verify');
 }
 
+/** event นี้ทำไปแล้วหรือยัง (จำไว้ 6 ชม.) · ไม่มีไอดี = ถือว่ายังไม่เคย */
+function whSeen_(id) {
+  if (!id) return false;
+  const c = CacheService.getScriptCache(), k = 'wh:' + id;
+  try { if (c.get(k)) return true; c.put(k, '1', 21600); } catch (e) {}
+  return false;
+}
+/** 🐞 error จากหน้าเว็บ → แท็บ ErrLog (เก็บ 500 แถวล่าสุด) */
+function clientErr_(b, who) {
+  const ss = ss_();
+  let sh = ss.getSheetByName('ErrLog');
+  if (!sh) { sh = ss.insertSheet('ErrLog'); sh.appendRow(['at', 'who', 'page', 'cv', 'msg', 'src', 'ua']); }
+  const cut = s => String(s == null ? '' : s).replace(/^[=+\-@\t\r]/, "'$&").slice(0, 300);
+  sh.appendRow([stamp_(), cut(who), cut(b.page), cut(b.cv), cut(b.msg), cut(b.src), cut(b.ua)]);
+  const n = sh.getLastRow(); if (n > 600) sh.deleteRows(2, n - 500);
+  return {};
+}
+
 function doPost(e) {
   let body;
   try {
@@ -96,8 +116,11 @@ function doPost(e) {
   if (body.destination !== undefined && Array.isArray(body.events)) {
     // 🔐 Apps Script อ่าน header ลายเซ็นของ LINE ไม่ได้ → ใส่รหัสลับไว้ท้าย webhook URL (…/exec?wh=รหัส) แล้วเช็กตรงนี้
     const wh = webhookOk_(e);
-    if (wh === false) { console.warn('webhook: รหัส wh ไม่ตรง ทิ้ง ' + body.events.length + ' events'); return json_({ ok: true }); }
-    handleLine_(body.events, wh === true);
+    // 🔐 ไม่ตรง = ทิ้ง · ยังไม่ตั้งรหัสแต่มีเจ้าของแล้ว = ทิ้งด้วย (ปิดไว้ก่อน ไม่เปิดรับใครก็ได้)
+    if (wh === false || (wh === null && props.getProperty('LINE_USER_ID'))) { console.warn('webhook: รหัส wh ไม่ตรง/ไม่ได้ตั้ง ทิ้ง ' + body.events.length + ' events'); return json_({ ok: true }); }
+    // 🔁 LINE ส่งซ้ำ (redelivery / ตอบช้า) → ข้าม event ที่เคยทำแล้ว (เดิมจดเงินซ้ำ)
+    const evs = body.events.filter(ev => !whSeen_(ev && ev.webhookEventId));
+    if (evs.length) handleLine_(evs, wh === true);
     return json_({ ok: true });
   }
 
@@ -134,6 +157,12 @@ function doPost(e) {
       case 'ai_regress': return json_({ ok: true, ...aiRegress_(body) });    // 🧪 อ่านชุดตัวอย่างซ้ำทั้งหมด
       case 'ai_health':  return json_({ ok: true, ...aiHealthInfo_() });
       case 'ai_voice':   return json_({ ok: true, ...aiVoice_(body) });   // 🎙 ปุ่มไมค์ในแอป
+      // 📖 อ่านอย่างเดียว ไม่ต้องรอล็อก (เปิดแอปยิง 5 คำขอพร้อมกัน เดิมต่อคิวทีละคำขอ + ชน busy)
+      case 'money_list':   adminSeen_(props.getProperty('LINE_USER_ID') || 'owner'); return json_({ ok: true, items: moneyAll_(), bv: BACKEND_VER });
+      case 'owe_list':     return json_({ ok: true, docs: oweAll_() });
+      case 'money_cfg':    { const c = moneyCfg_(); return json_({ ok: true, budgets: c.budgets, recur: c.recur, pp: c.pp || '', goals: c.goals || [] }); }
+      case 'vault_list':   return json_({ ok: true, ...vaultList_(body.space) });
+      case 'client_err':   return json_({ ok: true, ...clientErr_(body, 'owner') });
       case 'money_snap': adminAiCount_(props.getProperty('LINE_USER_ID') || 'owner'); body.__pre = preRead_(body, () => moneyFolder_(), moneyCatList_(body.type === 'in' ? 'in' : 'out')); break;
     }
   } catch (err) {
@@ -258,7 +287,10 @@ function handleLine_(events, verified) {
 
 /** สรุปงานวันนี้ + งานค้าง + ใกล้กำหนด ส่ง 1 ข้อความตอนเช้า (ไม่มีอะไร = ไม่ส่ง) */
 function morningSummary() {
-  moneyMorning_();
+  // 🔒 จดรายการประจำ + แก้ค่าตั้ง → ต้องถือล็อก (เดิมไม่ล็อก ชนกับการจดจากแอปได้)
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(60000)) { console.warn('morning: ล็อกไม่ว่าง'); return; }
+  try { moneyMorning_(); } finally { lock.releaseLock(); }
 }
 
 function daysBetween_(a, b) {
@@ -274,7 +306,8 @@ function checkReminders() {
     try { quotaWatch_(); } catch (e) { console.warn('quotaWatch: ' + e); }    // 🔔 เตือนโควตาใกล้เต็ม
     try { grpYearly_(); } catch (e) { console.warn('grpYearly: ' + e); }      // 🎊 สรุปปีของกลุ่ม คืน 31 ธ.ค.
     try { grpDaily_(); } catch (e) { console.warn('grpDaily: ' + e); }        // 👥 ทวงคนที่ยังไม่จ่ายในกลุ่ม 09:00 (วันที่ 1 3 5 7 แล้วทุก 7 วัน)
-    try { weeklyBackup_(); } catch (e) { console.warn('backup: ' + e); }     // 💾 สำรองชีตทุกวันอาทิตย์
+    try { weeklyBackup_(); } catch (e) { console.warn('backup: ' + e); }
+    try { const d = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); if (props.getProperty('PROPS_BK') !== d) { propsBackup_(); props.setProperty('PROPS_BK', d); } } catch (e) { console.warn('propsBackup: ' + e); }   // 💾 ค่าตั้งวันละครั้ง     // 💾 สำรองชีตทุกวันอาทิตย์
     try { splitMonthly_(); } catch (e) { console.warn('splitMonthly: ' + e); }  // 🗓 ชุดที่หารทุกเดือน
     try { grpRecurring_(); } catch (e) { console.warn('grpRec: ' + e); }      // 🔁 บิลประจำเดือนในกลุ่ม LINE
   } finally {
@@ -283,33 +316,6 @@ function checkReminders() {
 }
 
 /* ===================== Google Calendar ===================== */
-
-let BRIDGE_ERROR = '';
-/** ขอรายการนัดจากสคริปต์สะพาน */
-function bridgeEvents_(days) {
-  const url = props.getProperty('BRIDGE_URL'), key = props.getProperty('BRIDGE_KEY');
-  if (!url || !key) return [];
-  try {
-    const res = UrlFetchApp.fetch(url, {
-      method: 'post', contentType: 'text/plain',
-      payload: JSON.stringify({ key: key, days: days }),
-      muteHttpExceptions: true, followRedirects: true,
-    });
-    const data = JSON.parse(res.getContentText());
-    if (!data.ok) { BRIDGE_ERROR = data.error || 'ดึงไม่สำเร็จ'; return []; }
-    return data.events || [];
-  } catch (e) {
-    BRIDGE_ERROR = 'เชื่อมต่อไม่ได้';
-    return [];
-  }
-}
-
-/** กด Run เพื่อทดสอบการเชื่อมสะพาน */
-function testBridge() {
-  const list = bridgeEvents_(14);
-  Logger.log(BRIDGE_ERROR ? '❌ ' + BRIDGE_ERROR : '✅ ได้นัดจาก' + BRIDGE_LABEL + ' ' + list.length + ' นัด');
-  list.slice(0, 5).forEach(b => Logger.log('• ' + b.start + ' ' + b.title));
-}
 
 /* ===================== รหัสผ่าน (เก็บเฉพาะข้อมูลที่เข้ารหัสแล้ว) ===================== */
 // ถอดรหัสได้เฉพาะในเครื่องที่รู้รหัสหลักเท่านั้น หลังบ้านอ่านไม่ได้ และไม่มีคำสั่ง LINE ที่แตะส่วนนี้
@@ -324,7 +330,7 @@ function vs_() {
 function vaultSheet_(space) {
   const V = vs_(space);
   const id = props.getProperty('SHEET_ID');
-  const ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  const ss = ss_();
   let sh = ss.getSheetByName(V.sheet);
   if (!sh) {
     sh = ss.insertSheet(V.sheet);
@@ -489,6 +495,7 @@ function weeklyBackup_(force) {
     folder = it.hasNext() ? it.next() : parent.createFolder(NAME);
     props.setProperty('BACKUP_FOLDER_ID', folder.getId());
   }
+  try { propsBackup_(); } catch (e) { console.warn('propsBackup: ' + e); }   // ค่าตั้งใน Script Properties ไปอยู่ในไฟล์สำรองด้วย
   const copy = src.makeCopy(src.getName() + ' (สำรอง ' + ymd + ')', folder);
   // เก็บ 8 ฉบับล่าสุด (เฉพาะสำเนาที่ระบบสร้าง ชื่อขึ้นต้นตามไฟล์ต้นฉบับ + "(สำรอง ")
   const old = [], files = folder.getFiles(), pre = src.getName() + ' (สำรอง ';
@@ -496,6 +503,25 @@ function weeklyBackup_(force) {
   old.sort((a, b) => b.getDateCreated() - a.getDateCreated()).slice(8).forEach(f => f.setTrashed(true));
   props.setProperty('BACKUP_SENT', ymd);
   return copy.getId();
+}
+
+/* 💾 สำรอง Script Properties (ค่าตั้งเงิน ตั้งค่ากลุ่ม เกลือตู้รหัส ฯลฯ) ลงแท็บ Props · ไม่รวมค่าลับ (เจ้าของใส่เองอยู่แล้ว)
+ * กู้: รัน propsRestore() ใน editor (เขียนกลับเฉพาะคีย์ที่หายไป ไม่ทับของที่มีอยู่) */
+const PROPS_SECRET = /^(LINE_TOKEN|GEMINI_API_KEY|API_KEY|WEBHOOK_SECRET|LINE_CHANNEL_SECRET)$/;
+function propsBackup_() {
+  const ss = ss_();
+  let sh = ss.getSheetByName('Props'); if (!sh) sh = ss.insertSheet('Props');
+  const all = props.getProperties(), rows = Object.keys(all).filter(k => !PROPS_SECRET.test(k)).sort().map(k => [k, all[k], stamp_()]);
+  sh.clearContents(); sh.getRange(1, 1, 1, 3).setValues([['key', 'value', 'at']]);
+  if (rows.length) sh.getRange(2, 1, rows.length, 3).setNumberFormat('@').setValues(rows);
+  return rows.length;
+}
+function propsRestore() {
+  const ss = ss_();
+  const sh = ss.getSheetByName('Props'); if (!sh || sh.getLastRow() < 2) { Logger.log('ไม่มีแท็บ Props'); return; }
+  const have = props.getProperties(); let n = 0;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(([k, v]) => { if (k && !(k in have) && !PROPS_SECRET.test(k)) { props.setProperty(String(k), String(v)); n++; } });
+  Logger.log('กู้คืน ' + n + ' ค่า');
 }
 
 /* ===================== 🧪 ทดสอบกู้ข้อมูลสำรอง (อ่านอย่างเดียว ไม่แก้ชีตจริง) ===================== */

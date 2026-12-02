@@ -21,6 +21,10 @@ for g in $GS_ORDER; do [ -f "apps-script/$g.gs" ] || bad "ไม่มี apps-s
 for f in apps-script/*.gs; do b=$(basename "$f" .gs); case " $GS_ORDER " in *" $b "*) ;; *) bad "$f ไม่อยู่ในลำดับรวม (แก้ GS_ORDER + CLAUDE.md)";; esac; done
 if node --check "$tmp" 2>/tmp/chk.err; then ok "รวมแล้ว $(wc -l < "$tmp") บรรทัด · BACKEND_VER $(grep -o 'BACKEND_VER = [0-9]*' apps-script/Code.gs | grep -o '[0-9]*$')"; else bad "รวมแล้วไวยากรณ์ผิด: $(head -3 /tmp/chk.err | tr '\n' ' ')"; fi
 if [ "${1:-}" = "--gs" ]; then mkdir -p out; cp "$tmp" "out/รหัส.gs"; ok "สร้าง out/รหัส.gs แล้ว (out/ ไม่ขึ้นรีโป)"; fi
+if [ -f tests/rounding.test.js ]; then if node tests/rounding.test.js > /tmp/chk.rt 2>&1; then ok "ทดสอบปัดเศษเว็บ=แอป ผ่าน $(grep -c '✅' /tmp/chk.rt) ข้อ"; else bad "ทดสอบปัดเศษไม่ผ่าน: $(grep '❌' /tmp/chk.rt | head -2 | tr '\n' ' ')"; fi; fi
+if [ -f tests/backend.test.js ]; then
+  if node tests/backend.test.js "$tmp" > /tmp/chk.test 2>&1; then ok "ทดสอบหลังบ้าน ผ่าน $(grep -c '✅' /tmp/chk.test) ข้อ (tests/backend.test.js)"; else bad "ทดสอบหลังบ้านไม่ผ่าน: $(grep '❌' /tmp/chk.test | head -3 | tr '\n' ' ')$(tail -2 /tmp/chk.test | tr '\n' ' ')"; fi
+fi
 rm -f "$tmp"
 
 echo "3) sw.js + ?v="

@@ -11,7 +11,7 @@ const OWE_HEADERS = ['id', 'kind', 'data', 'updated'];
 
 function oweSheet_() {
   const id = props.getProperty('SHEET_ID');
-  const ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  const ss = ss_();
   let sh = ss.getSheetByName(OWE_SHEET);
   if (!sh) {
     sh = ss.insertSheet(OWE_SHEET);
@@ -174,10 +174,10 @@ function oweSplitLine_(total, names, title) {
   names = [...new Set(names.map(n => owePerson_(n, docs)).filter(n => n && n !== 'ฉัน'))];
   if (!names.length) return 'ใส่ชื่อคนหารด้วย เช่น หาร 1200 เอ็ม เจ';
   const people = ['ฉัน'].concat(names), T = Math.round(total * 100), n = people.length;
-  const unit = T % (100 * n) === 0 ? 100 : 1, base = Math.floor(T / unit / n) * unit;
-  let extra = T - base * n;
-  const shares = {};
-  people.forEach(p => { const add = extra > 0 ? unit : 0; extra -= add; shares[p] = base + add; });   // เศษไปที่เราก่อน
+  // 🪙 กฎปัดเศษ: เพื่อนปัดขึ้นเป็นบาทเต็ม เรา (คนจ่ายก่อน) ได้เศษ · ติดลบ = เพื่อนปัดลง
+  const shares = {}, up = Math.ceil(T / n / 100) * 100, each = T - up * (n - 1) >= 0 ? up : Math.floor(T / n / 100) * 100;
+  names.forEach(p => { shares[p] = each; });
+  shares['ฉัน'] = T - each * (n - 1);
   title = String(title || '').trim().slice(0, 80) || 'หารกัน';
   const date = todayStr_(), sid = oweId_();
   const bill = { id: oweId_(), title: '', payer: 'ฉัน', method: 'equal', total: String(total), who: people.slice(), custom: {}, items: [], svc: false, vat: false, disc: '',
