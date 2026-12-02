@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>หารกัน · แมวกวัก</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1c201c" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icon-192.png">
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -19,7 +19,7 @@
     button, input, select { font: inherit; color: inherit; }
     .h { font-family: Anuphan, sans-serif; }
     .num { font-variant-numeric: tabular-nums; }
-    .top { position: sticky; top: 0; z-index: 5; height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; background: #fff; border-bottom: 1px solid var(--line); }
+    .top { position: sticky; top: 0; z-index: 5; height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; background: var(--card); border-bottom: 1px solid var(--line); }
     .top .t { flex: 1; font: 600 15px Anuphan, sans-serif; display: flex; align-items: center; gap: 8px; min-width: 0; }
     .top .t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .top img { width: 28px; height: 28px; }
@@ -33,7 +33,7 @@
     .sec-h { padding: 10px 14px 4px; font-size: 12.5px; color: var(--mute); }
     .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
     .pill.ink { background: var(--ink); color: var(--on-ink); }
-    .pill.soft { background: var(--card); border: 1px solid var(--line); color: #3a3f39; }
+    .pill.soft { background: var(--card); border: 1px solid var(--line); color: var(--mute); }
     .pill.ok { background: var(--ok-bg); color: var(--ok); }
     .pill.warn { background: var(--warn-bg); color: var(--warn); }
     .btn { all: unset; box-sizing: border-box; display: block; text-align: center; font: 600 15px Anuphan, sans-serif; border-radius: 12px; padding: 12px 14px; cursor: pointer; background: var(--card); border: 1px solid var(--line); }
@@ -60,19 +60,19 @@
     .field input:focus { border-bottom-color: var(--ink); }
     .tabs { display: flex; gap: 4px; background: var(--soft); border-radius: 12px; padding: 4px; }
     .tab { all: unset; box-sizing: border-box; flex: 1; text-align: center; padding: 9px 0; border-radius: 9px; font: 600 13px Anuphan, sans-serif; cursor: pointer; color: #4f544e; }
-    .tab[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
-    .chk { all: unset; box-sizing: border-box; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; flex: none; border: 1.5px solid #b9bdb4; background: #fff; }
+    .tab[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+    .chk { all: unset; box-sizing: border-box; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; flex: none; border: 1.5px solid #b9bdb4; background: var(--card); }
     .chk[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); }
     .chk svg { opacity: 0; } .chk[aria-pressed="true"] svg { opacity: 1; }
     .step { display: flex; align-items: center; gap: 4px; }
-    .step button { all: unset; box-sizing: border-box; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); display: grid; place-items: center; cursor: pointer; background: #fff; font-weight: 600; }
+    .step button { all: unset; box-sizing: border-box; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); display: grid; place-items: center; cursor: pointer; background: var(--card); font-weight: 600; }
     .step span { min-width: 46px; text-align: center; font: 600 13px Anuphan, sans-serif; }
-    .amt-in { width: 84px; text-align: right; border: 1px solid var(--line); border-radius: 10px; padding: 8px; font: 600 14px Anuphan, sans-serif; background: #fff; }
+    .amt-in { width: 84px; text-align: right; border: 1px solid var(--line); border-radius: 10px; padding: 8px; font: 600 14px Anuphan, sans-serif; background: var(--card); }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 12px; }
-    .chip { all: unset; box-sizing: border-box; cursor: pointer; font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; }
+    .chip { all: unset; box-sizing: border-box; cursor: pointer; font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); }
     .chip[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
     .dim { opacity: .45; }
-    .foot { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); z-index: 6; }
+    .foot { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); z-index: 6; }
     .foot > div { max-width: 452px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
     .foot .sum { display: flex; justify-content: space-between; font-size: 13px; }
     .bar { height: 8px; border-radius: 4px; background: var(--line2); overflow: hidden; }
@@ -159,7 +159,23 @@
     .pl-bar{display:flex;flex-direction:column;gap:4px}
     .pl-ic{flex:none;width:28px;text-align:center;font-size:18px}
     @media (prefers-reduced-motion: reduce){.pl-sw .sw,.pl-sw .sw::after{transition:none}}
-      /* 🩹 รีวิว UX 2 ธ.ค. 2569 */
+      .qtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .qt { all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); text-align: center; min-height: 76px; }
+    .qt .qi { font-size: 22px; } .qt b { font-size: 13px; } .qt small { font-size: 11px; color: var(--mute); overflow-wrap: anywhere; line-height: 1.2; }
+    .qt .qd { position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad, #dc2626); }
+    .hk-intro { position: fixed; inset: 0; z-index: 60; background: rgba(10, 12, 10, .55); display: flex; align-items: flex-end; justify-content: center; }
+    .hk-in { background: var(--card); width: 100%; max-width: 480px; border-radius: 22px 22px 0 0; padding: 26px 20px calc(18px + env(safe-area-inset-bottom)); text-align: center; display: flex; flex-direction: column; gap: 10px; }
+    .hk-in .hk-ic { font-size: 54px; } .hk-in h2 { margin: 0; font: 600 21px Anuphan, sans-serif; } .hk-in p { margin: 0; color: var(--mute); }
+    .hk-dots { display: flex; gap: 6px; justify-content: center; margin: 6px 0; } .hk-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); } .hk-dots i.on { background: var(--ink); width: 20px; border-radius: 4px; }
+    .item .pill.soft { border-color: transparent; background: var(--soft); }   /* ป้ายสถานะ ไม่ใช่ปุ่ม */
+    /* 🌙 โหมดมืดตามเครื่อง (เดิมสว่างอย่างเดียว) */
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #121512; --card: #1c201c; --line: #2f352f; --line2: #282d28; --ink: #eef0ec; --on-ink: #151815; --mute: #a3aaa1; --ok: #7cc48b; --ok-bg: #1e3324; --warn: #e2a36a; --warn-bg: #3a2b1d; --bad: #f08a6a; --link: #8bb9e6; --soft: #262b26; color-scheme: dark; }
+      .mad.lv3 { background: #3b1d1a; color: #ffb4a8; }
+      img[src*="jod"], .qrbox img, .qrbox canvas { background: transparent; }
+      .qrbox img[alt^="QR"], .qrbox canvas, #frQr canvas { background: #fff; border-radius: 10px; padding: 6px; }   /* QR ต้องพื้นขาวให้สแกนได้ */
+    }
+    /* 🩹 รีวิว UX 2 ธ.ค. 2569 */
     input, select, textarea { font-size: 16px !important; }   /* iOS ใน LINE ซูมเข้าเองถ้าช่องเล็กกว่า 16px แล้วไม่ซูมกลับ */
     .amt-in { width: 92px; }
     #people .item { flex-wrap: wrap; }
@@ -173,17 +189,17 @@
 <body>
   <header class="top">
     <button class="ib hide" id="back" type="button" aria-label="ย้อนกลับ"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="t"><img src="jod.png?v=160" alt=""><span id="ttl">หารกัน</span></div>
+    <div class="t"><img src="jod.png?v=161" alt=""><span id="ttl">หารกัน</span></div>
     <button class="ib" id="meBtn" type="button" aria-label="ชื่อและช่องทางรับเงินของฉัน"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </header>
   <main id="app"><div class="ld a" role="status" data-k="a" data-t0=""><div class="cat"><img src="jod.png?v=3" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>แมวกวักกำลังนับเหรียญ…</span></div></div></main>
-  <script src="mkcat.js?v=160"></script>
+  <script src="mkcat.js?v=161"></script>
   <script>(function(){var l=document.querySelector('#app .ld');if(l&&window.MKCat)l.outerHTML='<div class="mkc-wrap">'+MKCat.html('wave')+'</div>';})();</script>
   <div class="foot hide" id="foot"><div id="footIn"></div></div>
   <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
   <input type="file" id="file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="qrcode.js?v=160"></script>
-  <script src="hk.js?v=160"></script>
+  <script src="qrcode.js?v=161"></script>
+  <script src="hk.js?v=161"></script>
 </body>
 </html>

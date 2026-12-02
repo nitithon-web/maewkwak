@@ -180,6 +180,9 @@ function personCard(p, closed) {
     ${closed ? '' : `<b class="${net >= 0 ? 'in' : 'out'}">${bahtS(Math.abs(net))}</b>`}</div>
     ${closed ? '' : `<div class="ow-bar"><i style="width:${pct}%"></i></div>
     <div class="btns"><button type="button" class="mini p">💵 ${net >= 0 ? 'รับคืน' : 'จ่ายคืน'}</button><button type="button" class="mini d">✅ ครบแล้ว</button><button type="button" class="mini n">💬 ทวง</button></div>`}`;
+  // 🔗 ชื่อตรงกับเพื่อนในแมวกวักแต่ยังไม่ได้เชื่อม = ชวนเชื่อม (แตะเดียว)
+  const sg = !closed && !p.alias && FRD && FRD.friends.find(f => nk(f.name) === nk(p.name) && !persons().some(a => a.uid === f.uid));
+  if (sg) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mini ow-sg'; b.textContent = '🔗 น่าจะเป็น ' + sg.name + ' ในแมวกวัก · เชื่อม'; b.onclick = ev => { ev.stopPropagation(); pName = p.name; linkPerson(p.name); }; el.querySelector('.ow-mid').appendChild(b); }
   el.querySelector('.ow-row').onclick = () => openPerson(p.name);
   if (!closed) {
     el.querySelector('.p').onclick = () => openPerson(p.name, true);
@@ -212,8 +215,32 @@ function paintLoanPick() {
   const f = $('#oForm').elements, box = $('#oPick');
   if (!box) return;
   const cur = f.person.value.trim();
-  quickPick(box, peopleStats().filter(s => s.name !== cur).map(s => ({ key: s.name, label: s.name, n: s.n, last: s.last })),
-    n => { f.person.value = n; paintLoanPick(); f.amount.focus(); }, { plus: false });
+  // 👥 เพื่อนในแมวกวักขึ้นในแถวเลือกชื่อด้วย (ป้าย 🔗) = ปุ่มจดเดียวใช้ได้ทั้งจดเองและส่งให้เพื่อนเห็น
+  const known = new Set(peopleStats().map(x => nk(x.name)));
+  const frs = FRD ? FRD.friends.filter(x => !known.has(nk(x.name)) && !persons().some(a => a.uid === x.uid) && nk(x.name) !== nk(cur)) : [];
+  const pick = n => { f.person.value = n; paintLoanPick(); f.amount.focus(); };
+  quickPick(box, peopleStats().filter(s => s.name !== cur).map(s => ({ key: s.name, label: (aliasOf(s.name) ? '🔗 ' : '') + s.name, n: s.n, last: s.last })), pick, { plus: false });
+  if (frs.length) {
+    const r = document.createElement('div'); r.className = 'pk-row';
+    r.innerHTML = `<span class="pk-l">👥 เพื่อน</span><div class="pk-c">${frs.map(x => `<button type="button" data-fr="${esc(x.name)}">🔗 ${esc(x.name)}</button>`).join('')}</div>`;
+    r.onclick = e => { const b = e.target.closest('[data-fr]'); if (b) { e.stopPropagation(); pick(b.dataset.fr); } };
+    box.classList.add('s-pick'); box.appendChild(r);
+  }
+  loanFrTarget();
+}
+/** ชื่อนี้เป็นเพื่อนในแมวกวักไหม (ผูกชื่อไว้ หรือชื่อตรงกับเพื่อน) → สวิตช์ "ส่งให้ X เห็นด้วย" */
+function loanTarget(name) {
+  if (!FRD || !name) return null;
+  const al = aliasOf(name); if (al && FRD.friends.some(x => x.uid === al.uid)) return { uid: al.uid, name: al.fname };
+  const f = FRD.friends.find(x => nk(x.name) === nk(name)); return f ? { uid: f.uid, name: f.name } : null;
+}
+function loanFrTarget() {
+  const f = $('#oForm').elements; let row = $('#oFr');
+  if (!row) { row = document.createElement('label'); row.id = 'oFr'; row.className = 'cchk'; $('#oPick').after(row); }
+  const t = !oEditing && loanTarget(f.person.value.trim());
+  row.hidden = !t;
+  if (t && row.dataset.uid !== t.uid) { row.dataset.uid = t.uid; row.innerHTML = `<input type="checkbox" name="toFr" checked><span>👥 ส่งให้ <b>${esc(t.name)}</b> เห็นด้วย <small>(เขากดยืนยัน/แจ้งคืนในเว็บได้ · ไม่ติ๊ก = จดไว้ในแอปของฉันอย่างเดียว)</small></span>`; }
+  if (!t) row.dataset.uid = '';
 }
 if ($('#oDlg')) $('#oForm').elements.person.addEventListener('input', () => paintLoanPick());
 function paintDir() { $('#oDir').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === $('#oForm').dataset.dir)); }
@@ -229,10 +256,10 @@ if ($('#oDlg')) $('#oForm').addEventListener('submit', e => {
     title: f.title.value.trim(), due: f.due.value, note: f.note.value.trim(),
   });
   if (!d.person) return;
-  const al = !oEditing && aliasOf(d.person), fok = al && FRD && FRD.friends.some(x => x.uid === al.uid);
-  if (fok && confirm(`ส่งให้ ${al.fname} เห็นด้วยไหม?\nตกลง = ${al.fname} เห็นยอดในเว็บและกดยืนยัน/แจ้งคืนได้\nยกเลิก = จดไว้ในแอปของฉันอย่างเดียว`)) {
+  const tg = !oEditing && loanTarget(d.person), sendFr = tg && f.toFr && f.toFr.checked;
+  if (sendFr) {
     $('#oDlg').close();
-    frOp('new', { with: al.uid, dir: d.dir, amtS: a, title: d.title, due: d.due, date: d.date }).catch(() => {});
+    frOp('new', { with: tg.uid, dir: d.dir, amtS: a, title: d.title, due: d.due, date: d.date }).catch(() => {});
     return;
   }
   d.status = d.status === 'forgiven' ? 'forgiven' : leftS(d) ? 'open' : 'done';
@@ -1205,7 +1232,7 @@ function renderFr() {
     ${!fo.list.length ? `<p class="hint">${FRD.friends.length ? 'ไม่มียอดค้างกับเพื่อน · รายการเดิมด้านบนกด 🔗 ในหน้าคนนั้นเพื่อลิงก์กับเพื่อนได้' : 'ชวนเพื่อนที่ใช้ LINE มาเป็นเพื่อนกัน จดยืม-คืนแล้วเพื่อนเห็นยอดและกดแจ้งคืนได้เอง'}</p>` : ''}
     <div class="ow-fr-b">${FRD.friends.length ? '<button type="button" class="mini pri" id="frNewB">+ จดกับเพื่อน</button>' : ''}<button type="button" class="mini" id="frInvB">ชวนเพื่อน / รายชื่อ</button></div></section>`;
   box.querySelectorAll('[data-fa]').forEach(b => b.onclick = () => { const [k, id] = b.dataset.fa.split(':'); frAct(k, FRD.debts.find(x => x.id === id), b); });
-  const nb = $('#frNewB'); if (nb) nb.onclick = () => frNew();
+  const nb = $('#frNewB'); if (nb) nb.onclick = () => ($('#oDlg') ? openLoan('they') : frNew());   // ฟอร์มเดียวกับ ให้ยืม/ยืมเขา (เลือกเพื่อน 🔗 = ส่งให้เห็น)
   $('#frInvB').onclick = () => frPeople();
 }
 function frDlg(html, bind) { const d = $('#frDlg'); $('#frForm').innerHTML = html; bind(d); if (!d.open) d.showModal(); return d; }

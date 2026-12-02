@@ -160,21 +160,25 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function uiPaint(dlg) {
     dlg.querySelector('#uiBody').innerHTML = `${window.acctHtml ? window.acctHtml() : ''}
+      <div class="ui-grp">👀 หน้าตา</div>
       <h3>โหมดสี</h3>${seg('theme', [['auto', 'อัตโนมัติ'], ['light', 'กลางวัน'], ['dark', 'กลางคืน']], window.hubTheme ? hubTheme.get() : 'auto')}
       <h3>ขนาดตัวอักษร</h3>${seg('scale', [[1, 'ปกติ'], [1.1, 'ใหญ่'], [1.2, 'ใหญ่มาก']], get('fontScale', 1))}
       ${window.MKCat ? `<h3>เสียงและการสั่น</h3>${seg('sound', [['1', '🔊 เปิด (เสียงเหรียญตอนจด)'], ['0', 'ปิด']], MKCat.soundOn() ? '1' : '0')}<label class="ui-bday">🎂 วันเกิดของคุณ (แมวจะใส่หมวกฉลองให้วันนั้น) <input type="date" id="uiBday" value="${(() => { try { const b = localStorage.getItem('m:bday'); return b ? '2000-' + b : ''; } catch (x) { return ''; } })()}"></label>` : ''}
+      <details class="ui-more"${window.__uiMore || hubBg.get() !== 'dots' || hubBg.tint() !== 'auto' ? ' open' : ''}><summary>🎨 ลายและสีพื้นหลัง</summary>
       <h3>ลายพื้นหลัง</h3>
       <div class="ui-sw" data-k="bg">${BGS.map(([v, l]) => `<button type="button" aria-pressed="${v === hubBg.get()}" data-v="${v}"><i class="pv" data-bg="${v}" data-tint="${hubBg.tint()}"></i><span>${l}</span></button>`).join('')}
         <button type="button" aria-pressed="${hubBg.get() === 'photo'}" data-v="photo"><i class="pv pv-photo" data-bg="${get('bgPhoto', '') ? 'photo' : 'plain'}" data-tint="${hubBg.tint()}">${get('bgPhoto', '') ? '' : ICO.cam}</i><span>รูปของฉัน</span></button></div>
       ${hubBg.get() === 'photo' ? `<div class="ui-photo">${seg('soft', [['1', 'จางนุ่ม (อ่านง่าย)'], ['0', 'ชัด']], get('bgSoft', true) ? '1' : '0')}<button type="button" class="ui-mini" data-go="photo">🖼 เปลี่ยนรูป</button></div>` : ''}
       <h3>สีพื้นหลัง</h3>
       <div class="ui-sw tint" data-k="tint">${TINTS.map(([v, l]) => `<button type="button" aria-pressed="${v === hubBg.tint()}" data-v="${v}"><i class="pv" data-bg="${hubBg.get()}" data-tint="${v}"></i><span>${l}</span></button>`).join('')}</div>
-      <h3>อื่นๆ</h3>
+      </details>
+      <div class="ui-grp">🛠 ระบบ</div>
       <div class="ui-links">
         ${document.getElementById('btnSettings') ? `<button type="button" data-go="conn">${ICO.link}<span>เชื่อมเครื่อง / ดึงข้อมูลใหม่</span></button>` : ''}
         ${window.JK_APP === "money" ? (window.JK_ROLE === 'owner' ? `<button type="button" data-go="stat">${ICO.pulse}<span>สถานะระบบและโควตา</span></button>` : '') : `<a href="status.html">${ICO.pulse}<span>สถานะระบบ</span></a>`}
         ${window.JK_APP === "money" && window.JK_ROLE === 'owner' ? `<a href="admin.html">${ICO.pulse}<span>หน้าผู้ดูแลระบบ (ผู้ใช้ · โควตา · ตั้งค่า)</span></a>` : ''}
       </div>`;
+    const mo = dlg.querySelector('.ui-more'); if (mo) mo.addEventListener('toggle', () => { window.__uiMore = mo.open; });   // วาดใหม่ทุกครั้งที่กด ไม่ให้พับกลับเอง
   }
   function uiOpen() {
     let dlg = document.getElementById('uiDlg');

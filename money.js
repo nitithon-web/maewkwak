@@ -59,6 +59,7 @@ function render() {
   { const h1 = document.querySelector('header h1'); if (h1) h1.textContent = view === 'owe' ? 'ค้างกัน' : 'รายรับ-รายจ่าย'; }
   document.querySelectorAll('.tabbar a').forEach(a => { const h = a.getAttribute('href'); if (h === (view === 'owe' ? 'money.html#owe' : 'money.html')) a.setAttribute('aria-current', 'page'); else if (/^money\.html/.test(h)) a.removeAttribute('aria-current'); });
   $('#vList').hidden = view !== 'list';
+  { const sb = $('#mSearch'); if (sb) sb.hidden = view !== 'list'; }
   $('#vCal').hidden = view !== 'cal';
   $('#vChart').hidden = view !== 'chart';
   $('#vSave').hidden = view !== 'save';
@@ -88,8 +89,28 @@ function catsByUse(type) {
   const all = allCats(type), base = all.map((c, i) => [c, i]);
   return base.sort((a, b) => (n[b[0]] || 0) - (n[a[0]] || 0) || a[1] - b[1]).map(x => x[0]);
 }
+/* ⚡ จดบ่อย: รายการเดิมที่จดซ้ำ (ชื่อ+ยอดเดียวกัน ≥2 ครั้งใน 60 วัน) แตะเดียวจดเลย (ยกเลิกได้จาก toast) */
+function renderQFreq() {
+  let box = $('#qFreq');
+  if (!box) { box = document.createElement('div'); box.id = 'qFreq'; box.className = 'mo-freq'; $('#qCats').before(box); }
+  const since = ymd(new Date(Date.now() - 60 * 864e5)), m = {};
+  items.forEach(x => {
+    if (x.type !== qType || x.date < since || !x.note || /^(รายจ่าย|รายรับ)$/.test(x.note) || x.goal || x.hkb) return;
+    const k = x.note.trim() + '|' + Number(x.amount);
+    const o = m[k] = m[k] || { note: x.note.trim(), amount: Number(x.amount), cat: x.cat || '', n: 0, last: '' };
+    o.n++; if (x.date > o.last) { o.last = x.date; o.cat = x.cat || o.cat; }
+  });
+  const top = Object.values(m).filter(o => o.n >= 2 && o.amount > 0).sort((a, b) => b.n - a.n || b.last.localeCompare(a.last)).slice(0, 6);
+  box.hidden = !top.length;
+  box.innerHTML = top.length ? '<span class="lbl">⚡ จดบ่อย</span>' + top.map((o, i) => `<button type="button" data-qf="${i}" title="แตะเพื่อจดทันที">${esc(icon(qType, o.cat))} ${esc(o.note)} <b>${esc(baht(o.amount))}</b></button>`).join('') : '';
+  box.querySelectorAll('[data-qf]').forEach(b => b.onclick = () => {
+    const o = top[+b.dataset.qf]; qCat = o.cat; $('#mInput').value = o.amount + ' ' + o.note;
+    $('#mQuick').requestSubmit ? $('#mQuick').requestSubmit() : $('#mQuick').dispatchEvent(new Event('submit', { cancelable: true }));
+  });
+}
 function renderQCats() {
   const box = $('#qCats');
+  try { renderQFreq(); } catch (e) { console.warn(e); }
   box.innerHTML = '';
   const list = catsByUse(qType);
   const SHOW = 7;
@@ -143,13 +164,65 @@ function row(x) {
   const a = el.querySelector('.mo-amt');
   a.textContent = (x.type === 'in' ? '+' : '−') + Number(x.amount || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
   a.classList.add(x.type === 'in' ? 'in' : 'out');
-  el.querySelector('.body').onclick = () => openDlg(x);
+  el.querySelector('.body').onclick = () => { if (el.classList.contains('sw')) { el.classList.remove('sw'); return; } openDlg(x); };
   el.querySelector('.mo-ic').onclick = () => openDlg(x);
+  swipeRow(el, x);
   return el;
+}
+/* 👈 ปัดซ้าย = ปุ่ม แก้ / ลบ (ลบแล้วยกเลิกได้จาก toast) · ปัดขวาหรือแตะ = ปิด */
+function swipeRow(el, x) {
+  const act = document.createElement('div'); act.className = 'mo-act';
+  act.innerHTML = '<button type="button" class="e">✏️ แก้</button><button type="button" class="d">🗑 ลบ</button>';
+  el.appendChild(act);
+  act.querySelector('.e').onclick = () => { el.classList.remove('sw'); openDlg(x); };
+  act.querySelector('.d').onclick = () => {
+    const keep = Object.assign({}, x); el.classList.remove('sw'); del(x.id);
+    toast('ลบ ' + (x.note || x.cat || 'รายการ') + ' ' + baht(x.amount) + ' แล้ว', async () => { upsert(keep); render(); try { upsert((await api('money_save', { item: keep })).item); render(); } catch (e) { showStatus('กู้คืนไม่สำเร็จ: ' + e.message); } });
+  };
+  let x0 = 0, y0 = 0, dx = 0, on = false;
+  el.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; on = null; }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    const t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
+    if (on === null) on = Math.abs(ddx) > 12 && Math.abs(ddx) > Math.abs(ddy) * 1.5;   // แนวนอนชัดๆ เท่านั้น ไม่กวนการเลื่อนขึ้นลง
+    if (!on) return;
+    dx = ddx; el.style.setProperty('--sx', Math.max(-150, Math.min(0, (el.classList.contains('sw') ? -140 : 0) + dx)) + 'px'); el.classList.add('drag');
+  }, { passive: true });
+  el.addEventListener('touchend', () => {
+    if (!on) return; el.classList.remove('drag'); el.style.removeProperty('--sx');
+    const was = el.classList.contains('sw');
+    document.querySelectorAll('.mo-item.sw').forEach(o => o !== el && o.classList.remove('sw'));
+    el.classList.toggle('sw', was ? dx > -40 && dx < 40 ? true : dx < 0 : dx < -60);
+  });
+}
+/* 🔎 ค้นหาทุกเดือน (ชื่อ หมวด ยอด) */
+let mq = '';
+function searchBar() {
+  let bar = $('#mSearch');
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'mSearch'; bar.className = 'mo-search';
+    bar.innerHTML = '<input type="search" placeholder="🔎 ค้นหารายการ เช่น กาแฟ, 65, อาหาร" aria-label="ค้นหารายการทุกเดือน" enterkeyhint="search"><span class="mo-sres" aria-live="polite"></span>';
+    $('#vList').before(bar);
+    let t = 0;
+    bar.querySelector('input').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { mq = e.target.value.trim(); render(); }, 180); });
+  }
+  bar.hidden = view !== 'list';
+  return bar;
+}
+function searchHits(q) {
+  const n = q.toLowerCase(), num = Number(q.replace(/[,฿\s]/g, ''));
+  return items.filter(x => String(x.note || '').toLowerCase().includes(n) || String(x.cat || '').toLowerCase().includes(n) || (num > 0 && Number(x.amount) === num));
 }
 
 function renderList(mm, only) {
   const box = only || $('#vList');
+  if (!only) {
+    const bar = searchBar(), res = bar.querySelector('.mo-sres');
+    if (mq) {
+      mm = searchHits(mq);
+      const o = sum(mm.filter(x => x.type === 'out')), i = sum(mm.filter(x => x.type === 'in'));
+      res.textContent = mm.length ? `พบ ${mm.length} รายการ (ทุกเดือน)${o ? ' · จ่าย ' + baht(o) : ''}${i ? ' · รับ ' + baht(i) : ''}` : 'ไม่พบรายการ';
+    } else res.textContent = '';
+  }
   box.innerHTML = '';
   if (!mm.length) { box.innerHTML = `<p class="empty">${only ? 'ไม่มีรายการวันนี้' : 'ยังไม่มีรายการเดือนนี้ พิมพ์ยอดกับชื่อในกล่องด้านบน แล้วกด จด'}</p>`; return; }
   const days = {};
@@ -367,11 +440,16 @@ function renderTodo() {
   const due = view === 'owe' || month !== ym ? [] : (mcfg.recur || []).filter(r => !r.auto && String(r.last || '').slice(0, 7) !== ym && r.day - d <= 3)
     .filter(r => !items.some(x => inMonth(x, ym) && x.type === (r.type || 'out') && Number(x.amount) === Number(r.amount) && String(x.note || '').includes(String(r.note || '').slice(0, 6))));
   const dues = view === 'owe' || month !== ym ? [] : dueDebts();
-  box.hidden = !due.length && !dues.length;
-  if (!due.length && !dues.length) { box.innerHTML = ''; return; }
+  // 🎯 งบหมวดที่ใช้ถึง 80% แล้ว (เดือนนี้) · ไม่ส่ง LINE · ปิดได้ทีละหมวดจนสิ้นเดือน
+  const hid = LS.get('budHide', {}), buds = view === 'owe' || month !== ym ? [] : budUse(items.filter(x => inMonth(x, ym))).filter(b => b.pct >= 80 && hid[b.k] !== ym);
+  box.hidden = !due.length && !dues.length && !buds.length;
+  if (!due.length && !dues.length && !buds.length) { box.innerHTML = ''; return; }
   const when = s => { const n = Math.round((new Date(s + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5); return n < 0 ? 'เลยนัดมา ' + (-n) + ' วัน' : n === 0 ? 'นัดคืนวันนี้' : 'นัดคืนพรุ่งนี้'; };
   box.innerHTML = `<h3>ต้องจัดการ</h3>` + due.map((r, i) => `<button type="button" class="todo-r" data-i="${i}"><span><b>${esc(r.note)} ${baht(r.amount)}</b><small>รายการประจำ · ${r.day < d ? 'เลยกำหนดวันที่ ' + r.day : r.day === d ? 'ครบกำหนดวันนี้' : 'ครบกำหนดอีก ' + (r.day - d) + ' วัน'}</small></span><em>จดเลย</em></button>`).join('')
-    + dues.map((x, i) => `<button type="button" class="todo-r" data-d="${i}"><span><b>${esc(x.they ? x.name + ' ค้างเรา' : 'เราค้าง ' + x.name)} ${baht(x.left)}</b><small>${esc([x.title, when(x.due)].filter(Boolean).join(' · '))}</small></span><em>${x.they ? 'ทวง' : 'ดู'}</em></button>`).join('');
+    + dues.map((x, i) => `<button type="button" class="todo-r" data-d="${i}"><span><b>${esc(x.they ? x.name + ' ค้างเรา' : 'เราค้าง ' + x.name)} ${baht(x.left)}</b><small>${esc([x.title, when(x.due)].filter(Boolean).join(' · '))}</small></span><em>${x.they ? 'ทวง' : 'ดู'}</em></button>`).join('')
+    + buds.map(b => `<div class="todo-r bud" data-b="${esc(b.k)}"><span><b>${icon('out', b.k)} ${esc(b.k)} ใช้ไป ${Math.round(b.pct)}% ของงบ</b><small>${baht(b.used)} / ${baht(b.lim)} · เหลือ ${baht(Math.max(0, b.lim - b.used))}${b.pct >= 100 ? ' · เกินงบแล้ว' : ''}</small></span><button type="button" class="link-btn" data-bh="${esc(b.k)}">ซ่อน</button></div>`).join('');
+  box.querySelectorAll('[data-bh]').forEach(b => b.onclick = e => { e.stopPropagation(); const h = LS.get('budHide', {}); h[b.dataset.bh] = ym; LS.set('budHide', h); renderTodo(); });
+  box.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { view = 'chart'; LS.set('moneyView', view); render(); });
   box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const r = due[+b.dataset.i]; qType = r.type || 'out'; qCat = r.cat || ''; render(); openJod(`${r.amount} ${r.note}`); });
   box.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const x = dues[+b.dataset.d]; location.hash = 'owe'; setTimeout(() => { if (x.person && typeof openPerson === 'function') openPerson(x.person, false, x.they); }, 60); });
 }
@@ -458,10 +536,10 @@ let recDraft = [];
 function paintRec() {
   const opts = t => allCats(t).map(c => `<option>${esc(c)}</option>`).join('');
   $('#recRows').innerHTML = recDraft.length ? recDraft.map((r, i) => `<div class="rec-r" data-i="${i}">
-      <div class="rec-l1"><select data-f="type"><option value="out"${r.type !== 'in' ? ' selected' : ''}>💸 จ่าย</option><option value="in"${r.type === 'in' ? ' selected' : ''}>💰 รับ</option></select>
-        <input data-f="note" placeholder="ชื่อ เช่น ค่าเน็ต" value="${esc(r.note)}"><input data-f="amount" inputmode="decimal" placeholder="ยอด" value="${r.amount || ''}"></div>
-      <div class="rec-l2"><label>ทุกวันที่ <input data-f="day" inputmode="numeric" value="${r.day || 1}"></label><select data-f="cat">${opts(r.type === 'in' ? 'in' : 'out')}</select>
-        <label class="rec-auto"><input type="checkbox" data-f="auto"${r.auto ? ' checked' : ''}> จดให้เลย</label><button type="button" class="ck-x" data-x="${i}" aria-label="ลบ">✕</button></div>
+      <div class="rec-l1"><select data-f="type" aria-label="ประเภท"><option value="out"${r.type !== 'in' ? ' selected' : ''}>💸 จ่าย</option><option value="in"${r.type === 'in' ? ' selected' : ''}>💰 รับ</option></select>
+        <input data-f="note" aria-label="ชื่อรายการประจำ" placeholder="ชื่อ เช่น ค่าเน็ต" value="${esc(r.note)}"><input data-f="amount" inputmode="decimal" aria-label="ยอด" placeholder="ยอด" value="${r.amount || ''}"></div>
+      <div class="rec-l2"><label>ทุกวันที่ <input data-f="day" inputmode="numeric" value="${r.day || 1}"></label><select data-f="cat" aria-label="หมวด">${opts(r.type === 'in' ? 'in' : 'out')}</select>
+        <label class="rec-auto"><input type="checkbox" data-f="auto"${r.auto ? ' checked' : ''}> จดให้เลย</label><button type="button" class="ck-x" data-x="${i}" aria-label="ลบรายการนี้">🗑</button></div>
     </div>`).join('') : '<p class="hint">ยังไม่มีรายการ</p>';
   $('#recRows').querySelectorAll('.rec-r').forEach(el => { const r = recDraft[el.dataset.i]; const sel = el.querySelector('[data-f=cat]'); sel.value = r.cat || guessCat(r.type, r.note || '') || sel.options[0].value; r.cat = sel.value; });
 }
@@ -474,7 +552,7 @@ $('#recRows').addEventListener('input', e => {
   if (f === 'note' && !r.catSet) { const g = guessCat(r.type, r.note); const sel = el.querySelector('[data-f=cat]'); if (g && [...sel.options].some(o => o.value === g)) { sel.value = g; r.cat = g; } }
 });
 $('#recRows').addEventListener('change', e => { const el = e.target.closest('.rec-r'), f = e.target.dataset.f; if (!el || !f) return; const r = recDraft[el.dataset.i]; r[f] = f === 'auto' ? e.target.checked : e.target.value; if (f === 'cat') r.catSet = true; if (f === 'type') { r.cat = ''; r.catSet = false; paintRec(); } });
-$('#recRows').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) { recDraft.splice(+b.dataset.x, 1); paintRec(); } });
+$('#recRows').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) { const r = recDraft[+b.dataset.x]; if ((r.note || r.amount) && !confirm('ลบ ' + (r.note || 'รายการนี้') + '?')) return; recDraft.splice(+b.dataset.x, 1); paintRec(); } });
 $('#recCancel').onclick = () => $('#recDlg').close();
 $('#recForm').addEventListener('submit', async () => {
   const list = recDraft.filter(r => r.note && Number(r.amount) > 0).map(({ catSet, ...r }) => ({ ...r, amount: Number(r.amount), day: Math.min(31, Math.max(1, parseInt(r.day) || 1)) }));
