@@ -314,7 +314,7 @@ function goalCard(mm) {
     const was = Number(g.saved) || 0;
     g.saved = Math.max(0, was + a); g.log = [...(g.log || []), { d: today(), a }];
     saveGoals(); toast(`🐷 ${g.name} ${a > 0 ? '+' : ''}${baht(a)} → ${baht(g.saved)}`);
-    if (window.MKCat) { if (was < g.target && g.saved >= g.target) { MKCat.rain(); toast(`🎉 ครบเป้า "${g.name}" แล้ว! แมวกวักโปรยเหรียญฉลองให้`); } else if (a > 0) MKCat.ding(); }
+    if (window.MKCat) { if (was < g.target && g.saved >= g.target) { MKCat.rain(); if (MKCat.transform) MKCat.transform(null, { say: '✨ ครบเป้าแล้ว! แปลงร่างแมวทองคำ' }); toast(`🎉 ครบเป้า "${g.name}" แล้ว! แมวกวักโปรยเหรียญฉลองให้`); } else if (a > 0) MKCat.ding(); }
   });
   return c;
 }
@@ -713,6 +713,8 @@ window.addEventListener('hashchange', () => { if (secFromHash()) render(); });
 document.querySelectorAll('.tabbar a[href="money.html"], .tabbar a[href="money.html#owe"]').forEach(a => a.addEventListener('click', e => {
   e.preventDefault();
   const owe = a.getAttribute('href').endsWith('#owe');
+  // 💰 ปุ่มกลาง = หน้าเงิน + จด: อยู่หน้าเงินแล้วแตะ = เปิด/ปิดแผ่นจด
+  if (!owe && view !== 'owe') { document.body.classList.contains('jod') ? closeJod() : openJod(); return; }
   history.replaceState(null, '', location.pathname + location.search.replace(/[?&]fix=\d+/, '') + (owe ? '#owe' : ''));
   view = owe ? 'owe' : (view === 'owe' ? 'list' : view); LS.set('moneyView', view); render(); window.scrollTo(0, 0);
 }));

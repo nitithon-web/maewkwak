@@ -108,9 +108,10 @@ document.addEventListener('DOMContentLoaded', () => {
     split: sv('<path d="M5 12h14"/><circle cx="12" cy="6.3" r="1.5"/><circle cx="12" cy="17.7" r="1.5"/>'),
     cam: sv('<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.3"/>'),
     plus: sv('<path d="M12 5v14M5 12h14"/>'),
+    gift: sv('<rect x="4" y="9" width="16" height="4" rx="1"/><path d="M5.5 13v6.5h13V13M12 9v10.5"/><path d="M12 9c-1.5-3.5-5.5-4-5.5-1.5S10 9 12 9zM12 9c1.5-3.5 5.5-4 5.5-1.5S14 9 12 9z"/>'),
     pulse: sv('<path d="M3 12h4.2l2.3-5.5 5 11 2.3-5.5H21"/>'),
   };
-  const TAB = { 'money.html': 'money', 'vault.html': 'vault', 'split.html': 'split', 'money.html#owe': 'users', 'money.html#jod': 'plus' };
+  const TAB = { 'money.html': 'money', 'vault.html': 'vault', 'split.html': 'split', 'money.html#owe': 'users', 'money.html#jod': 'plus', 'activity.html': 'gift' };
   document.querySelectorAll('.tabbar a').forEach(a => { const k = TAB[a.getAttribute('href')], sp = a.querySelector('span'); if (k && sp) { sp.innerHTML = ICO[k]; sp.classList.add('ico'); } });
   document.querySelectorAll('[data-ico]').forEach(el => { if (ICO[el.dataset.ico]) el.innerHTML = ICO[el.dataset.ico]; });
 
@@ -551,7 +552,8 @@ if (window.JK_APP === 'money') (() => {
     if (a && a !== want) return;
     clearTimeout(t1); clearInterval(t2);
     document.body && document.body.classList.remove('mk-skel');
-    if (el) { el.classList.add('out'); const x = el; el = null; setTimeout(() => x.remove(), 350); }
+    if (el) { const x = el; el = null; const out = () => { x.classList.add('out'); setTimeout(() => x.remove(), 350); };
+      if (window.MKCat && MKCat.finish) MKCat.finish(x, out); else out(); }   // 🚪 แมวกำลังโชว์ของ = แตะเพื่อเข้า / รอจบ (ไม่เกิน 4 วิ)
     window.hubLoaded = () => {};
   };
   if (cfgK && noCache) {
@@ -593,4 +595,27 @@ if (window.JK_APP === 'money') (() => {
       c.remove();
     });
   }, 4000);
+})();
+
+/* 🎁 กิจกรรม: เปิดแอป = เช็กอินอัตโนมัติวันละครั้ง · เจอของ 1% ในหน้ารอโหลด = รับรางวัล (หลังบ้านตรวจถี่ผิดปกติ → แมวตำรวจ) */
+(() => {
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const ready = () => window.api && (window.JK_ROLE === 'owner' || window.JK_ROLE === 'user');
+  const note = m => { if (typeof window.toast === 'function') window.toast(m); };
+  setTimeout(async () => {
+    if (!ready() || localStorage.getItem('mk:checkin') === today()) return;
+    try {
+      const r = await window.api('money_gacha', { op: 'daily' });
+      localStorage.setItem('mk:checkin', today());
+      const dy = r && r.daily; if (dy) { const m = [dy.got ? 'ลุ้นได้ตั๋ว 1 ใบ' : '', dy.special ? dy.special.name + ' +' + dy.special.t + ' ตั๋ว' : '', dy.monthly ? 'ประทับครบ ' + dy.monthly.n + ' วันเดือนนี้ ' + (dy.monthly.rw.g ? '+ใบการันตี Epic' : '+' + dy.monthly.rw.t + ' ตั๋ว') : ''].filter(Boolean); if (m.length) note('📅 เช็กอินวันนี้ · ' + m.join(' · ') + ' 🎟'); }
+    } catch (e) {}
+  }, 2500);
+  document.addEventListener('mk:lucky', async () => {
+    if (!ready()) return;
+    try {
+      const r = await window.api('money_gacha', { op: 'lucky' }), x = r && r.lucky;
+      if (!x) return;
+      if (x.suspect && window.MKCat && MKCat.police) MKCat.police(x.msg); else if (x.msg) note(x.msg);
+    } catch (e) {}
+  });
 })();

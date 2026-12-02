@@ -389,6 +389,7 @@ async function handle(b) {
     }
     case 'money_fr': case 'ai_read': case 'ai_voice': return remote(b);
     case 'money_gpools': return remote(b);
+    case 'money_gacha': return remote(Object.assign({}, b, { action: 'app_gacha' }));   // 🎁 กิจกรรม: การ์ด/ภารกิจของบัญชีนี้ (หลังบ้าน Gacha.gs)
     case 'owe_slip': canWrite(); return { file: await slipUp(b) };
     default: throw new Error(NOT_OWNER);
   }

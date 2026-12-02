@@ -50,7 +50,14 @@ async function call(action, payload) {
   const res = await fetch(window.HK_API || API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, idt: IDT, g: G }, payload || {})), redirect: 'follow' });
   const d = await res.json();
   if (!d.ok) throw new Error(d.error || 'ทำรายการไม่สำเร็จ');
+  await ldDone();
   return d;
+}
+/** 🚪 ข้อมูลมาแล้วแต่แมวในหน้ารอโหลดกำลังโชว์ของ/เต้น → ปุ่ม "แตะเพื่อเข้า ›" หรือรอให้จบ (ไม่เกิน 4 วิ) */
+function ldDone() {
+  const w = document.querySelector('#app .mkc-wrap');
+  if (!w || !window.MKCat || !MKCat.finish) return Promise.resolve();
+  return new Promise(r => MKCat.finish(w, r));
 }
 function toast(t) {
   const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t;
@@ -93,10 +100,12 @@ async function boot() {
       loadHome().then(() => { refreshing(false); if (view && view.name === 'home' && !$('#dlg').open && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) drawHome(); })
         .catch(e => { refreshing(false); toast('อัปเดตไม่สำเร็จ: ' + e.message); });
     } else await loadHome();
+    gachaBoot();
     if (Q.get('f')) await openFriends(true, Q.get('f'));
     else if (Q.get('fr')) await openFriends(true);
     else if (Q.get('b')) await openBill(Q.get('b'), true);
     else if (Q.get('p')) await openPool(Q.get('p'), true);
+    else if (Q.get('act')) show({ name: 'act' }, true);
     else if (Q.get('v') === 'new' && home.group) openCreate(null, true);
     else show('home', true);
   } catch (e) { $('#app').innerHTML = `<div class="sec msg">${esc(e.message)}</div>`; }
@@ -125,7 +134,7 @@ function draw() {
   $('#back').classList.toggle('hide', !stack.length);
   $('#foot').classList.add('hide');
   scrollTo(0, 0);
-  ({ friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool }[view.name] || drawHome)();
+  ({ act: drawAct, friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool }[view.name] || drawHome)();
 }
 function foot(html) { $('#footIn').innerHTML = html; $('#foot').classList.remove('hide'); }
 
@@ -145,8 +154,9 @@ function drawHome() {
       <div class="sec"><div class="lbl">ต้องจ่าย</div><div class="big">${baht(due)}</div><div class="lbl">${home.owe.filter(x => x.st === 'wait').length} บิล</div></div>
       <div class="dark"><div class="lbl">รอรับคืน</div><div class="big">${baht(get)}</div><div class="lbl">${home.get.filter(x => x.leftS).length} บิล · ฉันจ่ายก่อน</div></div>
     </div>
-    ${home.badge && home.badge.n ? `<div class="sec" style="padding:12px 14px;display:flex;gap:12px;align-items:center"><img src="${home.badge.tier && home.badge.tier.img ? home.badge.tier.img : home.badge.first ? 'jod-gold.png?v=3' : 'jod.png?v=3'}" alt="" width="56" height="56"><div class="mid"><div class="nm" style="font-weight:600">🏅 เหรียญของฉันในกลุ่มนี้ ${home.badge.s ? esc(home.badge.s) : ''}</div>${home.badge.tier ? `<div class="nm" style="font-size:14px">${esc(home.badge.tier.e + ' ' + home.badge.tier.name)}</div>` : ''}<div class="lbl">ที่ 1 × ${home.badge.first} · จ่ายเฉลี่ย ${fmtDur(home.badge.avg)} · จ่ายไวติดกัน ${home.badge.streak} บิล</div><div class="lbl" style="font-size:11.5px">${esc(home.badgeHelp || '')}</div></div></div>` : ''}
+    ${home.badge && home.badge.n ? `<div class="sec" style="padding:12px 14px;display:flex;gap:12px;align-items:center">${tierPic(home.badge.tier, 64) || `<img src="${home.badge.tier && home.badge.tier.img ? home.badge.tier.img : home.badge.first ? 'jod-gold.png?v=3' : 'jod.png?v=3'}" alt="" width="56" height="56">`}<div class="mid"><div class="nm" style="font-weight:600">🏅 เหรียญของฉันในกลุ่มนี้ ${home.badge.s ? esc(home.badge.s) : ''}</div>${home.badge.tier ? `<div class="nm" style="font-size:14px">${esc(home.badge.tier.e + ' ' + home.badge.tier.name)}</div>` : ''}<div class="lbl">ที่ 1 × ${home.badge.first} · จ่ายเฉลี่ย ${fmtDur(home.badge.avg)} · จ่ายไวติดกัน ${home.badge.streak} บิล</div><div class="lbl" style="font-size:11.5px">${esc(home.badgeHelp || '')}</div></div></div>` : ''}
     ${frEntry()}
+    ${window.MKCard ? `<button class="row-btn item" type="button" id="actGo" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit;margin-top:10px"><span style="font-size:22px" aria-hidden="true">🎁</span><div class="mid"><div class="nm">กิจกรรมแมวกวัก</div><div class="lbl">หมุนการ์ดแมวสะสม ภารกิจ ฉายา · จ่ายบิลได้ตั๋วสุ่ม</div></div><span class="lnk">เปิด</span></button>` : ''}
     ${netBlock()}
     ${(home.unclaimed || []).length ? `<div class="sec list"><div class="sec-h">✋ ชื่อในบิลที่ยังไม่มีเจ้าของ</div><div class="lbl" style="padding:2px 16px 8px">คนจ่ายก่อนพิมพ์ชื่อไว้ ถ้าเป็นคุณ กด "นี่คือฉัน" ยอดจะย้ายมาเป็นของคุณ</div>${home.unclaimed.map((x, i) => `<div class="item"><div class="mid"><div class="nm">${esc(x.name)} · ${baht(x.amtS)}</div><div class="lbl">${esc(x.title)} · ${esc(x.payer)}จ่ายก่อน${x.date ? ' · ' + thDate(x.date) : ''}</div></div><button type="button" class="btn sm" data-claim="${i}">นี่คือฉัน</button></div>`).join('')}</div>` : ''}
     <div class="sec list"><div class="sec-h">ต้องจ่าย</div>${oweRows || '<div class="empty">ไม่มียอดที่ต้องจ่าย</div>'}</div>
@@ -170,6 +180,7 @@ function drawHome() {
   const np = $('#newPool'); if (np) np.onclick = () => { ps = { name: '', each: '', my: '', equal: true, people: ((home.group && home.group.members) || []).map(m => ({ uid: m.uid, name: m.name, on: false, inS: '' })) }; show({ name: 'poolNew' }); };
   const sp = $('#setPay'); if (sp) sp.onclick = () => openMe();
   const fe = $('#frGo'); if (fe) fe.onclick = () => openFriends();
+  const ac = $('#actGo'); if (ac) ac.onclick = () => show({ name: 'act' });
   const ag = $('#appGo'); if (ag) ag.onclick = () => { const u = location.origin + location.pathname.replace(/hk\.html$/, '') + 'money.html'; if (LIFF && liff.openWindow) liff.openWindow({ url: u, external: true }); else location.href = u; };
   foot(home.group ? '<button class="btn ink" type="button" id="newBill">สร้างบิลใหม่ (ฉันจ่ายก่อน)</button>' : '<div class="lbl" style="text-align:center">สร้างบิลได้จากในกลุ่ม: พิมพ์ หาร แล้วกดสร้างบิลใหม่</div>');
   const nb = $('#newBill'); if (nb) nb.onclick = () => openCreate();
@@ -217,8 +228,8 @@ function drawGsum() {
   const H = view.hall;
   if (H && (H.top.length || H.sleepy || H.fast)) $('#app').insertAdjacentHTML('beforeend', `<div class="sec list"><div class="sec-h">🏆 ทำเนียบแมวกวักของกลุ่ม</div>
     ${H.top.map((p, i) => `<div class="item"><span class="pl-ic" aria-hidden="true">${['👑', '🥈', '🥉'][i]}</span><div class="mid"><div class="nm">${esc(p.name)} ${p.badge ? `<span class="lbl">${esc(p.badge)}</span>` : ''}</div><div class="lbl">แมวทองคำ ${p.first} ครั้ง · จ่ายเฉลี่ย ${fmtDur(p.avg)}${p.tier ? ' · ' + esc(p.tier.e + ' ' + p.tier.name) : ''}</div></div></div>`).join('')}
-    ${H.fast ? `<div class="item" style="background:#fff4d6"><img src="${H.fast.tier && H.fast.tier.img || 'jod-flash.png?v=3'}" alt="" width="48" height="48"><div class="mid"><div class="nm">${esc(H.fast.tier ? H.fast.tier.e + ' ' + H.fast.tier.name : '⚡ แมวไว')}ประจำกลุ่ม · ${esc(H.fast.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.fast.avg)} (${H.fast.n} บิล)</div></div></div>` : ''}
-    ${H.sleepy ? `<div class="item" style="background:#eaf2fb"><img src="${H.sleepy.tier && H.sleepy.tier.img || 'jod-sleep.png?v=3'}" alt="" width="48" height="48"><div class="mid"><div class="nm">${esc(H.sleepy.tier ? H.sleepy.tier.e + ' ' + H.sleepy.tier.name : '😴 แมวหลับ')}ประจำกลุ่ม · ${esc(H.sleepy.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.sleepy.avg)} (${H.sleepy.n} บิล)</div></div></div>` : ''}
+    ${H.fast ? `<div class="item" style="background:#fff4d6">${tierPic(H.fast.tier, 52) || `<img src="${H.fast.tier && H.fast.tier.img || 'jod-flash.png?v=3'}" alt="" width="48" height="48">`}<div class="mid"><div class="nm">${esc(H.fast.tier ? H.fast.tier.e + ' ' + H.fast.tier.name : '⚡ แมวไว')}ประจำกลุ่ม · ${esc(H.fast.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.fast.avg)} (${H.fast.n} บิล)</div></div></div>` : ''}
+    ${H.sleepy ? `<div class="item" style="background:#eaf2fb">${tierPic(H.sleepy.tier, 52) || `<img src="${H.sleepy.tier && H.sleepy.tier.img || 'jod-sleep.png?v=3'}" alt="" width="48" height="48">`}<div class="mid"><div class="nm">${esc(H.sleepy.tier ? H.sleepy.tier.e + ' ' + H.sleepy.tier.name : '😴 แมวหลับ')}ประจำกลุ่ม · ${esc(H.sleepy.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.sleepy.avg)} (${H.sleepy.n} บิล)</div></div></div>` : ''}
     <div class="lbl" style="padding:6px 14px 10px">${esc(H.help)}</div></div>`);
   $('#foot').classList.add('hide');
   const shift = k => { const d = new Date(y, mo - 1 + k, 1); openGsum(ymOf(d)); };
@@ -870,6 +881,12 @@ function poolDash(P) {
     ${cats.length ? `<div class="sec pl-dash"><div class="sec-h" style="padding:0 0 4px">ใช้ไปกับอะไร</div>${cats.map(([k, v]) => { const c = catOf(k); return bar(c ? c[2] : 'อื่นๆ', v, cMax, c ? c[1] : '🧾'); }).join('')}</div>` : ''}
     ${days.length > 1 ? `<div class="sec pl-dash"><div class="sec-h" style="padding:0 0 4px">ใช้รายวัน</div>${days.map(([d, v]) => bar(thDate(d), v, dMax)).join('')}</div>` : ''}`;
 }
+/** 🐷 กระปุกกองกลาง: ขนาดหมู = เงินที่อยู่ในกองตอนนี้ (ลงแล้ว − ใช้ไป) เทียบกับกองเต็ม (ยอดที่ตั้งไว้ให้ลง หรือยอดที่ลงจริงถ้ามากกว่า) */
+function poolPig(P) {
+  if (!window.MKCat || !MKCat.piggyBank) return '';
+  const full = Math.max(P.planS || 0, P.inS || 0), cash = Math.max(0, P.leftS || 0), r = full > 0 ? cash / full : 0;
+  return `<div class="sec pl-pig">${MKCat.piggyBank(r, { w: 230, label: `เงินในกองตอนนี้ ${baht(cash)}${full ? ' จาก ' + baht(full) : ''}` })}</div>`;
+}
 async function openPool(id, root) {
   $('#app').innerHTML = loader('b', true);
   try { const d = await call('hk_pool', { p: id }); show({ name: 'pool', pool: d.pool }, root); }
@@ -898,6 +915,7 @@ function drawPool() {
       <div class="sec"><div class="lbl">ลงกองแล้ว</div><div class="big">${baht(P.inS)}</div><div class="lbl">ใช้ไป ${baht(P.spentS)}</div></div>
       <div class="dark"><div class="lbl">${P.leftS >= 0 ? 'เงินกองเหลือ' : 'กองขาด'}</div><div class="big">${baht(Math.abs(P.leftS))}</div><div class="lbl">${P.bills.length} บิลจากกอง</div></div>
     </div>
+    ${poolPig(P)}
     ${poolDash(P)}
     <div class="sec list"><div class="sec-h">แต่ละคน (ลง − ใช้)${P.rounds > 1 ? ' · เก็บเงิน ' + P.rounds + ' รอบ' : ''}</div>${P.rows.map(row).join('')}</div>
     <div class="sec list"><div class="sec-h">บิลที่จ่ายจากกอง${open && H ? ' · แตะเพื่อแก้หรือลบ' : ''}</div>${P.bills.map(b => { const c = catOf(b.cat); const inner = `<span class="pl-ic" aria-hidden="true">${c ? c[1] : '🧾'}</span><div class="mid"><div class="nm">${esc(b.title)}</div><div class="lbl">${esc(thDate(b.date))}${c ? ' · ' + esc(c[2]) : ''}</div></div><div class="amt">${baht(b.totalS)}</div>`; return open && H ? `<button type="button" class="row-btn item" data-pb="${esc(b.id)}">${inner}</button>` : `<div class="item">${inner}</div>`; }).join('') || '<div class="empty">ยังไม่มีบิลที่จ่ายจากกอง</div>'}</div>
@@ -1012,6 +1030,8 @@ function askDefer(b) {
     };
   });
 }
+/** ⚡🐢 รูประดับความไวแบบขยับได้ (mkcat.js MKCat.tier) · '' = ใช้รูปเดิม */
+function tierPic(tr, w) { return tr && window.MKCat && MKCat.tier ? MKCat.tier(tr.name, { w }) : ''; }
 /** 💢 ค้างนาน: 3 วัน = แมวเบ่ง · 5 วันขึ้นไป = แมวโกรธหน้าแดงควันออกหู */
 function madBanner(b, st) {
   if (st !== 'wait' || !b.date) return '';
@@ -1020,7 +1040,8 @@ function madBanner(b, st) {
   const days = Math.round((Date.parse(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) - Date.parse(b.date)) / 864e5);
   if (days < 3) return '';
   const lv3 = days >= 5;
-  return `<div class="mad${lv3 ? ' lv3' : ''}" role="status">${lv3 ? '<span class="mcat"><img src="jod-mad.png?v=3" alt=""><span class="st l"><i></i><i></i><i></i></span><span class="st r"><i></i><i></i><i></i></span></span>' : '<img src="jod-flex.png?v=3" alt="">'}<div><b>${lv3 ? '💢 แมวกวักโกรธแล้ว!' : '😾 ผ่านมา ' + days + ' วันแล้วนะ'}</b><span>ค้าง ${esc(b.payer)} มา ${days} วัน${lv3 ? ' จ่ายด่วนเลย' : ' จ่ายหน่อยนะ'}</span></div></div>`;
+  const live = window.MKCat && MKCat.mood ? MKCat.mood(lv3 ? 'mad2' : 'mad1', { w: lv3 ? 82 : 70 }) : '';   // 🐱 แมวขยับได้ (mkcat.js)
+  return `<div class="mad${lv3 ? ' lv3' : ''}${live ? ' live' : ''}" role="status">${live || (lv3 ? '<span class="mcat"><img src="jod-mad.png?v=3" alt=""><span class="st l"><i></i><i></i><i></i></span><span class="st r"><i></i><i></i><i></i></span></span>' : '<img src="jod-flex.png?v=3" alt="">')}<div><b>${lv3 ? '💢 แมวกวักโกรธแล้ว!' : '😾 ผ่านมา ' + days + ' วันแล้วนะ'}</b><span>ค้าง ${esc(b.payer)} มา ${days} วัน${lv3 ? ' จ่ายด่วนเลย' : ' จ่ายหน่อยนะ'}</span></div></div>`;
 }
 /** 🔎 ยอดรวมบิล (ตัวเลข) + ดูเพิ่มเติม = ที่มาของยอด + ยอดของทุกคน · คนในบิลเท่านั้น (หลังบ้านส่ง b.full มาให้) */
 function fullView(b) {
@@ -1254,7 +1275,51 @@ async function markPaid(b2) {
     toast(d.auto ? 'แมวกวักตรวจสลิปแล้ว ติ๊กจ่ายให้เรียบร้อย' : d.why ? d.why + ' · แจ้ง ' + view.bill.payer + ' ให้ยืนยันแทน' : 'แจ้ง ' + view.bill.payer + ' แล้ว');
     loadHome().catch(() => {});
     drawPay();
+    if (d.ticket && window.MKCard) gachaAfterPay(view.bill);
   } catch (e) { toast(e.message); busy(btn, false); }
+}
+
+/* ===================== 🎁 กิจกรรม (การ์ดแมวสะสม · mkcard.js + หลังบ้าน Gacha.gs) ===================== */
+const gcall = (op, b) => call('hk_gacha', Object.assign({ op: op }, b || {})).catch(e => ({ ok: false, error: e.message }));
+function drawAct() {
+  $('#ttl').textContent = 'กิจกรรม';
+  if (!window.MKCard) { $('#app').innerHTML = '<div class="sec msg">โหลดหน้ากิจกรรมไม่สำเร็จ ลองเปิดใหม่อีกครั้ง</div>'; return; }
+  $('#app').innerHTML = '<div id="actBox"></div>';
+  MKCard.activity($('#actBox'), { call: gcall, heading: false, name: (home.me && (home.me.nick || home.me.name)) || '' });
+}
+/** จ่ายบิลแล้วได้ตั๋ว → แมวขอบคุณ → หมุนกาชาปอง (หมุนต่อได้ / ไปสมุดสะสม) */
+async function gachaAfterPay(b) {
+  try {
+    const a = await gcall('album');
+    const go = await MKCard.thanks(null, { name: (home.me && (home.me.nick || home.me.name)) || '', amount: b && (b.sumS || b.dueS) ? (b.sumS || b.dueS) / 100 : 0, tickets: a.album ? a.album.t : 1 });
+    if (go !== 'spin') return;
+    let n = 1;
+    for (;;) {
+      const r = await gcall('pull', { n: n });
+      if (!r.ok) { toast(r.error || 'หมุนไม่สำเร็จ'); return; }
+      const res = r.pulls.map(x => ({ id: x.id, isNew: x.isNew, count: r.album.c[x.id] || 1 }));
+      const nx = await MKCard.spin(null, res.length > 1 ? res : res[0], { tickets: r.album.t });
+      if (nx === 'album') { show({ name: 'act' }); return; }
+      if (nx !== 'again' || !r.album.t) return;
+      n = res.length > 1 && r.album.t >= 10 ? 10 : 1;
+    }
+  } catch (e) { console.warn(e); }
+}
+/* เช็กอินอัตโนมัติวันละครั้งตอนเปิดเว็บ · เจอของ 1% ในหน้ารอโหลด = รับรางวัล (ถี่ผิดปกติ = แมวตำรวจ) */
+function gachaBoot() {
+  const t = new Date(), today = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  let seen = ''; try { seen = localStorage.getItem('hk:checkin') || ''; } catch (e) {}
+  if (seen !== today) setTimeout(async () => {
+    const r = await gcall('daily');
+    if (!r.ok) return;
+    try { localStorage.setItem('hk:checkin', today); } catch (e) {}
+    const dy = r && r.daily; if (dy) { const m = [dy.got ? 'ลุ้นได้ตั๋ว 1 ใบ' : '', dy.special ? dy.special.name + ' +' + dy.special.t + ' ตั๋ว' : '', dy.monthly ? 'ประทับครบ ' + dy.monthly.n + ' วันเดือนนี้ ' + (dy.monthly.rw.g ? '+ใบการันตี Epic' : '+' + dy.monthly.rw.t + ' ตั๋ว') : ''].filter(Boolean); if (m.length) toast('📅 เช็กอินวันนี้ · ' + m.join(' · ') + ' 🎟'); }
+  }, 2000);
+  document.addEventListener('mk:lucky', async () => {
+    const r = await gcall('lucky'), x = r.ok && r.lucky;
+    if (!x) return;
+    if (x.suspect && window.MKCat && MKCat.police) MKCat.police(x.msg); else if (x.msg) toast(x.msg);
+  });
 }
 
 /* ===================== ชื่อ + ช่องทางรับเงิน ===================== */
