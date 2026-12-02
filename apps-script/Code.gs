@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 29;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 30;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 // ปฏิทินที่ดึงผ่านสะพาน (Bridge.gs ในบัญชีอื่น) ตั้งค่าใน Script properties: BRIDGE_URL, BRIDGE_KEY
 const BRIDGE_LABEL = 'พี่วุฒิ';
@@ -134,6 +134,7 @@ function doPost(e) {
       case 'money_admin':  return json_(Object.assign({ ok: true }, adminInfo_()));   // 🛡 หน้าผู้ดูแล (Admin.gs)
       case 'money_admin_set': return json_(Object.assign({ ok: true }, adminSet_(body)));
       case 'money_fr':     return json_(Object.assign({ ok: true }, frRoute_(String(body.op || ''), frOwner_(), body)));   // 👥 เพื่อนในแมวกวัก (Friend.gs)
+      case 'money_gacha':  return json_(Object.assign({ ok: true }, gachaApi_(frOwner_().uid, String(body.op || ''), body)));   // 🎰 การ์ดแมวสะสม (Gacha.gs)
       case 'money_richmenu': return json_(Object.assign({ ok: true }, richMenuSetup_()));   // 📱 ตั้งเมนูด้านล่างแชท OA
       case 'money_flink':  return json_(Object.assign({ ok: true }, frLinkOwe_(body)));   // 🔗 ลิงก์ค้างกันเดิมกับเพื่อน
       case 'money_gpools': return json_({ ok: true, pools: grpOwnerPools_() });   // 🏦 กองกลางในกลุ่ม LINE ที่เจ้าของอยู่ (ดูจากแอป)

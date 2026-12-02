@@ -22,7 +22,7 @@
 const GRP_SHEET = 'Group';
 const GRP_HEADERS = ['id', 'gid', 'token', 'data', 'updated'];
 const HKU_SHEET = 'HkUsers';
-const HKU_HEADERS = ['uid', 'name', 'nick', 'pp', 'qr', 'qrFile', 'updated', 'bank', 'acct', 'acctName'];
+const HKU_HEADERS = ['uid', 'name', 'nick', 'pp', 'qr', 'qrFile', 'updated', 'bank', 'acct', 'acctName', 'ttl'];   // ttl = ฉายาที่ติดไว้ (Gacha.gs)
 /** ธนาคารที่เลือกได้ (รหัสสั้น → ชื่อ) ต้องตรงกับ BANKS ใน hk.js */
 const HK_BANKS = { kbank: 'กสิกรไทย', scb: 'ไทยพาณิชย์', bbl: 'กรุงเทพ', ktb: 'กรุงไทย', bay: 'กรุงศรีอยุธยา', ttb: 'ทหารไทยธนชาต', gsb: 'ออมสิน', baac: 'ธ.ก.ส.', ghb: 'อาคารสงเคราะห์', uob: 'ยูโอบี', cimb: 'ซีไอเอ็มบี', kkp: 'เกียรตินาคินภัทร', lhb: 'แลนด์ แอนด์ เฮ้าส์', tisco: 'ทิสโก้', icbc: 'ไอซีบีซี', other: 'อื่นๆ' };
 const HK_WEB = 'https://nitithon-web.github.io/maewkwak/';   // แอปเล็ก + รูปมาสคอต อยู่รีโปแมวกวัก
@@ -113,15 +113,15 @@ function hkUsers_() {
   const sh = hkuSheet_(), last = sh.getLastRow(), out = {};
   if (last < 2) return out;
   sh.getRange(2, 1, last - 1, HKU_HEADERS.length).getDisplayValues().forEach((r, i) => {
-    if (r[0]) out[r[0]] = { uid: r[0], name: r[1], nick: r[2], pp: r[3], qr: r[4], qrFile: r[5], bank: r[7] || '', acct: r[8] || '', acctName: r[9] || '', _row: i + 2 };
+    if (r[0]) out[r[0]] = { uid: r[0], name: r[1], nick: r[2], pp: r[3], qr: r[4], qrFile: r[5], bank: r[7] || '', acct: r[8] || '', acctName: r[9] || '', ttl: r[10] || '', _row: i + 2 };
   });
   return out;
 }
-function hkUser_(uid) { return hkUsers_()[uid] || { uid: uid, name: '', nick: '', pp: '', qr: '', qrFile: '', bank: '', acct: '', acctName: '' }; }
+function hkUser_(uid) { return hkUsers_()[uid] || { uid: uid, name: '', nick: '', pp: '', qr: '', qrFile: '', bank: '', acct: '', acctName: '', ttl: '' }; }
 function hkUserSave_(uid, patch) {
-  const sh = hkuSheet_(), all = hkUsers_(), cur = Object.assign({ uid: uid, name: '', nick: '', pp: '', qr: '', qrFile: '', bank: '', acct: '', acctName: '' }, all[uid] || {}, patch);
+  const sh = hkuSheet_(), all = hkUsers_(), cur = Object.assign({ uid: uid, name: '', nick: '', pp: '', qr: '', qrFile: '', bank: '', acct: '', acctName: '', ttl: '' }, all[uid] || {}, patch);
   const row = (all[uid] && all[uid]._row) || sh.getLastRow() + 1;
-  sh.getRange(row, 1, 1, HKU_HEADERS.length).setNumberFormat('@').setValues([[uid, cur.name, cur.nick, cur.pp, cur.qr, cur.qrFile, stamp_(), cur.bank, cur.acct, cur.acctName]]);
+  sh.getRange(row, 1, 1, HKU_HEADERS.length).setNumberFormat('@').setValues([[uid, cur.name, cur.nick, cur.pp, cur.qr, cur.qrFile, stamp_(), cur.bank, cur.acct, cur.acctName, cur.ttl]]);
   CacheService.getScriptCache().remove('gn:' + uid);
   return cur;
 }
@@ -493,11 +493,14 @@ function grpSetSt_(b, list, st) {
     if (was === 'wait' && st !== 'wait') { if (!m.paidAt) m.paidAt = m.at; try { grpOwePay_(b, m); } catch (e) { console.warn('grpOwePay: ' + e); } }
     if (st === 'wait') delete m.paidAt;
   });
+  if (st !== 'wait') { try { b._tk = gachaPayEvent_(b, list.filter(m => m.paidAt)); } catch (e) { console.warn('gacha: ' + e); } }   // 🎰 ตั๋ว + สถิติภารกิจ
   b.status = b.members.every(x => x.st === 'ok') ? 'done' : 'open';
   const podium = b.status === 'done' && !b.poolRole && !b.podium;
   if (podium) b.podium = stamp_();
+  const tk = b._tk; delete b._tk;
   grpSave_(b);
-  if (podium) { try { grpPodiumPush_(b); } catch (e) { console.warn('podium: ' + e); } }
+  b._tk = tk;
+  if (podium) { try { grpPodiumPush_(b); } catch (e) { console.warn('podium: ' + e); } try { gachaPodium_(b); } catch (e) { console.warn('gacha: ' + e); } }
 }
 
 /* ===================== 🏆 โพเดียม: จ่ายครบแล้วใครจ่ายก่อน (รอบนี้ + ตลอดการหารของกลุ่ม) ===================== */
@@ -719,6 +722,7 @@ function grpAutoNag_(gid) {
     });
   });
   if (!top) return null;
+  Object.values(per).forEach(p => { try { gachaStat_(p.uid, { nagged: 1 }); } catch (e) { console.warn('gacha: ' + e); } });   // 😹 ภารกิจโดนทวง
   const parts = [GRP_NAG[top].head + '\n'];
   Object.values(per).forEach(p => { parts.push(p.uid ? { uid: p.uid, name: p.name } : p.name, ' ' + Object.keys(p.bills).join(', ') + '\n'); });
   parts.push('\nจ่ายแล้วกด ฉันจ่ายแล้ว ในเว็บ หรือส่งสลิปในกลุ่มได้เลย');
@@ -1027,6 +1031,7 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_qrimg':  return hkQrImg_(me, hkGet_(body.b, grp));
       case 'hk_rcptimg': return hkRcptImg_(me, hkGet_(body.b, grp));
       case 'hk_me_set': return { me: hkMeSet_(me, body, grp) };
+      case 'hk_gacha':  return gachaApi_(me.uid, String(body.op || ''), body);   // 🎰 การ์ดแมวสะสม (Gacha.gs)
       case 'hk_fr':     return frRoute_(String(body.op || ''), me, body);   // 👥 เพื่อน + 🔗 ค้างกันที่ลิงก์ (Friend.gs)
       case 'hk_card':   { const b = hkGet_(body.b, grp); if (b.payer.uid !== me.uid) throw new Error('เฉพาะคนจ่ายก่อน'); return { msg: hkCardFlex_(b, 'บิล') }; }
       default: throw new Error('unknown action');
@@ -1255,7 +1260,9 @@ function hkCreate_(me, grp, p, old) {
   if (pool) {
     return { pool: poolView_(pool, me), msg: poolFlex_(pool, b, old ? 'แก้' : '') };
   }
-  return { bill: hkView_(b, me), msg: hkCardFlex_(b, old ? 'แก้บิล' : 'บิลใหม่') };
+  let gacha = null;   // 🎰 สร้างบิลหาร = ลุ้นตั๋ววันละครั้ง
+  if (!old) { try { if (b.members.some(m => grpResp_(m) !== me.uid)) gachaStat_(me.uid, { host: 1 }); gacha = gachaChance_(me.uid, 'create'); } catch (e) { console.warn('gacha: ' + e); } }
+  return { bill: hkView_(b, me), msg: hkCardFlex_(b, old ? 'แก้บิล' : 'บิลใหม่'), gacha: gacha };
 }
 
 /** 💱 สกุลเงินต่างประเทศ: เก็บแค่รหัส + เรต (ยอดในบิลเป็นบาทแล้วเสมอ) */
@@ -1620,6 +1627,7 @@ function poolNew_(me, grp, p) {
   const pool = { id: Utilities.getUuid().replace(/-/g, ''), gid: grp.gid, token: grpTok_(), kind: 'pool', v: 2, name: name, created: stamp_(), status: 'open',
     holder: { uid: me.uid, name: me.disp }, members: members.map(m => ({ k: m.k, uid: m.uid, name: m.name })), equal: !!p.equal, fx: hkFx_(p.fx), contribs: [], refunds: [] };
   const msg = poolRound_(me, pool, Math.max(0, Math.round(Number(p.myInS) || 0)), members.filter(m => m.amtS > 0), 'ลงกอง');
+  try { gachaStat_(me.uid, { pool: 1 }); } catch (e) { console.warn('gacha: ' + e); }
   grpSave_(pool);
   return { pool: poolView_(pool, me), msg: msg };
 }
@@ -1768,7 +1776,8 @@ function hkPaid_(me, b, p) {
   }
   mine.forEach(m => { m.via = cash ? 'cash' : 'transfer'; if (slip) { m.slip = slip; m.slipRef = v && v.ok ? v.ref : ''; m.auto = !!(v && v.ok); } });
   grpSetSt_(b, mine, v && v.ok ? 'ok' : 'told');
-  return { bill: hkView_(b, me), auto: !!(v && v.ok), why: v && !v.ok ? v.why : '',
+  const ticket = (b._tk || []).indexOf(me.uid) >= 0 ? 1 : 0;   // 🎰 ได้ตั๋วจากบิลนี้ (grpSetSt_ → gachaPayEvent_)
+  return { bill: hkView_(b, me), auto: !!(v && v.ok), why: v && !v.ok ? v.why : '', ticket: ticket,
     text: me.disp + (v && v.ok ? ' จ่ายแล้ว ✅ (แมวกวักตรวจสลิปแล้ว) ' : cash ? ' จ่ายเงินสดแล้ว ✅ ' : ' จ่ายแล้ว ✅ ') + b.title + ' → ' + b.payer.name,
     msg: grpCatMsg_('cheer', '✅ ' + me.disp + (cash ? ' จ่ายเงินสดแล้ว' : ' จ่ายแล้ว') + (v && v.ok ? ' · แมวกวักตรวจสลิปแล้ว' : ''), b.title + ' → ' + b.payer.name + (v && v.ok ? '' : ' · รอ ' + b.payer.name + ' ยืนยัน')) };
 }
@@ -1783,6 +1792,7 @@ function hkDefer_(me, b, p) {
   const at = stamp_();
   mine.forEach(m => { m.defer = until; m.deferAt = at; });
   grpSave_(b);
+  try { gachaStat_(me.uid, { defer: 1 }); } catch (e) { console.warn('gacha: ' + e); }
   const d = until.split('-').map(Number);
   return { bill: hkView_(b, me), msg: grpCatMsg_('sleep', '🙏 ' + me.disp + ' ขอเลื่อนจ่ายถึง ' + d[2] + ' ' + TH_MON[d[1] - 1] + ' นะ', b.title + ' → ' + b.payer.name + ' · แมวกวักจะไม่ทวงจนถึงวันนั้น') };
 }

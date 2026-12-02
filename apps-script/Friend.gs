@@ -194,7 +194,9 @@ function fdPay_(me, p) {
   if (!fdLeft_(r)) r.d.closed = todayStr_();
   lnkSave_(r, rows);
   if (!lender) frNotify_(r.a, frName_(me.uid) + ' แจ้งว่าคืนเงินแล้ว ' + grpB_(amtS) + (r.d.title ? ' (' + r.d.title + ')' : '') + '\nเช็กแล้วกดยืนยันว่าได้รับ');
-  return { msg: lender ? 'บันทึกว่าได้รับ ' + grpB_(amtS) + ' แล้ว' : 'แจ้งคืน ' + grpB_(amtS) + ' แล้ว รอเพื่อนยืนยัน' };
+  let gacha = null;   // 🎰 คืนเงินเพื่อน = ลุ้นตั๋ววันละครั้ง
+  if (!lender) { try { if (r.d.due && todayStr_() <= r.d.due && amtS === room) gachaStat_(me.uid, { ontime: 1 }); gacha = gachaChance_(me.uid, 'friend'); } catch (e) { console.warn('gacha: ' + e); } }
+  return { msg: lender ? 'บันทึกว่าได้รับ ' + grpB_(amtS) + ' แล้ว' : 'แจ้งคืน ' + grpB_(amtS) + ' แล้ว รอเพื่อนยืนยัน', gacha: gacha };
 }
 /** เจ้าหนี้ยืนยันว่าได้รับ (ทุกยอดที่แจ้งมา หรือ pid เดียว) · no = ยังไม่ได้รับ */
 function fdOk_(me, p) {
