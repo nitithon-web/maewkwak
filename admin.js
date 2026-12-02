@@ -28,8 +28,17 @@ function userRow(u) {
   return `<details class="ad-u${u.off ? ' off' : ''}" data-uid="${esc(u.uid)}"><summary><span class="ad-un">${esc(u.name)}${u.off ? ' <em>ระงับ</em>' : ''}</span><small>${u.last ? thd(u.last) : '-'}</small><small class="ad-ua${u.ai && u.ai >= lim ? ' bad' : ''}">AI ${n(u.ai)}/${lim}</small></summary>
     <p class="st-mute">${tags}</p>
     <label class="ad-f">AI อ่านใบเสร็จต่อวัน <select data-u="lim">${opts.map(([v, l]) => `<option value="${v}"${(u.lim == null ? '' : String(u.lim)) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <div class="ad-f" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">🎁 เติมของ <select data-g="k"><option value="t">ตั๋วสุ่ม</option><option value="pt">แต้ม</option><option value="g_e">ใบการันตี Epic</option><option value="g_l">ใบการันตี Legend</option></select><input data-g="n" type="number" min="1" max="50" value="1" inputmode="numeric" style="width:64px" aria-label="จำนวน"><input data-g="why" placeholder="เหตุผล เช่น ช่วยทดสอบ" style="flex:1;min-width:120px" aria-label="เหตุผล"><button type="button" class="mini" data-g="go">เติม</button></div>
     <div class="ad-btns"><button type="button" class="mini" data-u="logout"${u.app ? '' : ' disabled'}>ออกจากระบบทุกเครื่อง</button><button type="button" class="mini${u.off ? '' : ' danger'}" data-u="off">${u.off ? 'เลิกระงับ' : 'ระงับการใช้แอป'}</button></div>
   </details>`;
+}
+/** 🎁 ประวัติเติมของ + เพดานกันเฟ้อ (หลังบ้าน GACHA_GRANT_CAP) */
+function grantLog() {
+  const g = (D && D.grants) || [], cap = (D && D.grantCap) || {}, nm = {};
+  ((D && D.users && D.users.list) || []).forEach(u => { nm[u.uid] = u.name; });
+  const lb = { t: 'ตั๋ว', pt: 'แต้ม', g_e: 'การันตี Epic', g_l: 'การันตี Legend' };
+  const capTxt = Object.keys(cap).map(k => `${lb[k]} ≤ ${cap[k][0]}/${cap[k][1]} วัน`).join(' · ');
+  return `<p class="st-mute" style="margin-top:10px">🎁 เพดานเติมต่อคน (กันเฟ้อ): ${capTxt || '-'}</p>` + (g.length ? `<div class="st-mute">${g.map(x => `${thd(x.d)} · ${esc(nm[x.uid] || x.uid.slice(0, 6))} · ${Object.keys(lb).filter(k => x[k]).map(k => lb[k] + ' ' + x[k]).join(', ')} · ${esc(x.why)}`).join('<br>')}</div>` : '');
 }
 function aiChart(days, rpd) {
   if (!days.length) return '';
@@ -59,7 +68,7 @@ function draw() {
   $('#ad').innerHTML = `
   <section class="ad-sec"><h2>ผู้ใช้</h2>
     <div class="ad-kpis">${kpi(n(U.total), 'ทั้งหมด', 'เคยเปิดเว็บหรือแอป')}${kpi(n(U.today), 'วันนี้')}${kpi(n(U.d7), '7 วัน')}${kpi(n(U.d30), '30 วัน')}</div>
-    ${(U.list || []).length ? `<p class="st-mute">แตะชื่อเพื่อตั้ง AI รายคน ระงับ หรือให้ออกจากระบบ</p><div class="ad-users">${U.list.map(userRow).join('')}</div>` : '<p class="st-mute">ยังไม่มีเพื่อนเข้าใช้ ตัวเลขจะขึ้นเมื่อมีคนเปิดเว็บหรือแอป</p>'}
+    ${(U.list || []).length ? `<p class="st-mute">แตะชื่อเพื่อตั้ง AI รายคน ระงับ หรือให้ออกจากระบบ</p><div class="ad-users">${U.list.map(userRow).join('')}</div>${grantLog()}` : '<p class="st-mute">ยังไม่มีเพื่อนเข้าใช้ ตัวเลขจะขึ้นเมื่อมีคนเปิดเว็บหรือแอป</p>'}
   </section>
   <section class="ad-sec"><h2>โควตา</h2>
     ${q ? bar('ข้อความ LINE เดือนนี้', q.used, q.limit, q.limit ? n(q.used) + ' / ' + n(q.limit) : n(q.used) + ' (ไม่จำกัด)', 'การ์ดทวง รางวัล แจ้งเตือนเพื่อน นับตามจำนวนคนที่ได้รับ · ข้อความตอบกลับไม่นับ') : row('ข้อความ LINE', 'ดูไม่ได้', 'bad')}
@@ -120,6 +129,14 @@ function draw() {
     d.querySelector('[data-u="lim"]').onchange = e => userSet(uid, { lim: e.target.value === '' ? null : Number(e.target.value) }, e.target);
     d.querySelector('[data-u="logout"]').onclick = e => userSet(uid, { logout: true }, e.target);
     d.querySelector('[data-u="off"]').onclick = e => userSet(uid, { off: !d.classList.contains('off') }, e.target);
+    d.querySelector('[data-g="go"]').onclick = async e => {
+      const k = d.querySelector('[data-g="k"]').value, n = Number(d.querySelector('[data-g="n"]').value), why = d.querySelector('[data-g="why"]').value.trim();
+      if (!why) { alert('ใส่เหตุผลที่เติมให้ด้วย'); return; }
+      if (!confirm(`เติม ${d.querySelector('[data-g="k"]').selectedOptions[0].text} ${n} ให้คนนี้?`)) return;
+      e.target.disabled = true;
+      try { D = await api('money_admin_set', { grant: { uid, [k]: n, why } }); draw(); alert('เติมแล้ว'); }
+      catch (er) { alert(er.message); e.target.disabled = false; }
+    };
   });
   $('#sSave').onclick = async e => {
     e.target.disabled = true;

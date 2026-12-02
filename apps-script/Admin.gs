@@ -94,9 +94,11 @@ function adminInfo_() {
   if (out.ai.callsToday) days[today] = out.ai.callsToday;
   out.ai.days = Object.keys(days).sort().slice(-14).map(d => ({ d: d, n: days[d] }));
   out.settings = { aiReserve: P.AI_RESERVE != null && P.AI_RESERVE !== '' ? Number(P.AI_RESERVE) : 100, aiDay: adminAiDay_(), aiRpd: out.ai.rpd, frNotify: P.FR_NOTIFY !== '0', richMenu: (() => { try { return JSON.parse(P.RICH_MENU || 'null'); } catch (e) { return null; } })() };
+  try { out.grants = gachaGrantLog_(); out.grantCap = GACHA_GRANT_CAP; } catch (e) {}
   return out;
 }
 function adminSet_(b) {
+  if (b.grant) { const g = gachaAdminGrant_(b.grant); return Object.assign(adminInfo_(), { granted: g }); }   // 🎁 เติมของ (Gacha.gs กันเฟ้อ)
   if (b.aiDay != null) { const n = Math.round(Number(b.aiDay)); if (!(n >= 0 && n <= 100)) throw new Error('จำนวนรูปต่อวันต้องอยู่ระหว่าง 0 ถึง 100'); props.setProperty('HK_AI_DAY', String(n)); }
   if (b.aiRpd != null) { const n = Math.round(Number(b.aiRpd)); if (!(n >= 1 && n <= 1e6)) throw new Error('โควตาต่อวันไม่ถูกต้อง'); props.setProperty('AI_RPD', String(n)); }
   if (b.aiReserve != null) { const n = Math.round(Number(b.aiReserve)); if (!(n >= 0 && n <= 1e6)) throw new Error('จำนวนที่กันไว้ไม่ถูกต้อง'); props.setProperty('AI_RESERVE', String(n)); }

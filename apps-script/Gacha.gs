@@ -15,12 +15,12 @@ const GACHA_TIERS = [   // ระดับ: id, ชื่อ, เรต (%)
 const GACHA_POSES = 10;
 const GACHA_PITY_E = 10;    // ครบ 10 ครั้งไม่ได้ Epic ขึ้นไป → ครั้งที่ 10 ได้แน่
 const GACHA_PITY_L = 80;    // ครบ 80 ครั้งไม่ได้ Legend ขึ้นไป → ครั้งที่ 80 ได้แน่
-const GACHA_PT = { n: 1, r: 2, e: 6, l: 20, m: 60 };   // แลกการ์ดซ้ำ 1 ใบ = แต้มตามระดับ
+const GACHA_PT = { n: 1, r: 1, e: 3, l: 10, m: 30 };   // เจ้าของปรับ 2 ธ.ค.: ตั๋ว 3 แต้ม → ลดแต้มการ์ดซ้ำลงครึ่ง กันวนสุ่มไม่รู้จบ (คืนเฉลี่ย ~1.6 แต้ม/ครั้ง ≈ 53% ของตั๋ว)   // แลกการ์ดซ้ำ 1 ใบ = แต้มตามระดับ
 const GACHA_SHOP = [   // 🛒 ร้านแลกแต้ม · g = ใบการันตี (สุ่ม 1 ครั้งได้ระดับนั้นขึ้นไปแน่นอน)
-  { id: 'ticket', name: 'ตั๋วสุ่ม 1 ใบ', cost: 5 },
-  { id: 'g_e', name: 'ใบการันตี Epic ขึ้นไป', cost: 30, g: 'e' },
-  { id: 'g_l', name: 'ใบการันตี Legend ขึ้นไป', cost: 200, g: 'l' },
-  { id: 'g_m', name: 'ใบการันตี Mythic', cost: 800, g: 'm' }
+  { id: 'ticket', name: 'ตั๋วสุ่ม 1 ใบ', cost: 3 },
+  { id: 'g_e', name: 'ใบการันตี Epic ขึ้นไป', cost: 20, g: 'e' },
+  { id: 'g_l', name: 'ใบการันตี Legend ขึ้นไป', cost: 80, g: 'l' },
+  { id: 'g_m', name: 'ใบการันตี Mythic', cost: 400, g: 'm' }
 ];
 const GACHA_CHANCE = { create: 0.3, friend: 0.3, daily: 0.25 };   // โอกาสได้ตั๋ว (วันละครั้งต่อเรื่อง)
 const GACHA_WHY = { cal: 'ปฏิทินเช็กอิน', shop: 'แลกแต้มในร้าน', ach: 'รางวัลภารกิจ', lucky: 'ดวงดีตอนรอโหลด', pay: 'จ่ายบิลในกลุ่ม', create: 'สร้างบิลหาร', friend: 'คืนเงินเพื่อน', daily: 'เช็กอินรายวัน', swap: 'แลกการ์ดซ้ำ', gift: 'ของขวัญ' };
@@ -91,9 +91,6 @@ function gachaView_(r, extra) {
 function gachaApi_(uid, op, body) {
   if (!uid) throw new Error('ไม่รู้จักบัญชีนี้');
   body = body || {};
-  // 🎁 ของขวัญครั้งเดียวให้เจ้าของ 10 ตั๋ว (2 ธ.ค. 2569 · prop GACHA_GIFT_1 กันซ้ำ) · ระบบเติมจริงทำในหน้าผู้ดูแลทีหลัง
-  const P_ = PropertiesService.getScriptProperties();
-  if (uid === P_.getProperty('LINE_USER_ID') && !P_.getProperty('GACHA_GIFT_1')) { P_.setProperty('GACHA_GIFT_1', stamp_()); gachaGrant_(uid, 10, 'gift'); }
   if (op === 'daily') {
     const r0 = gachaRow_(uid), ck = gachaCheckin_(r0);
     if (ck) lnkSave_(r0);
@@ -324,3 +321,32 @@ function gachaPodium_(b) {
   gachaStat_(rank[0].k, { first: 1 });
   if (rank.length >= 3) gachaStat_(rank[rank.length - 1].k, { last: 1 });
 }
+
+/** 🎁 เจ้าของเติมของให้ผู้ใช้จากหน้าผู้ดูแล (money_admin_set {grant}) · กันเฟ้อ: เพดานต่อคนแบบนับย้อนหลัง + ต้องใส่เหตุผล + เก็บประวัติ prop GACHA_GRANTS */
+const GACHA_GRANT_CAP = { t: [10, 7], pt: [50, 7], g_e: [1, 7], g_l: [1, 30] };   // ของ: [สูงสุด, ต่อกี่วัน] · ใบการันตี Mythic เติมไม่ได้
+function gachaAdminGrant_(g) {
+  const P = PropertiesService.getScriptProperties(), uid = String(g.uid || '');
+  if (!/^U\w{3,40}$/.test(uid)) throw new Error('ผู้ใช้ไม่ถูกต้อง');
+  const why = String(g.why || '').trim().slice(0, 80);
+  if (why.length < 2) throw new Error('ใส่เหตุผลที่เติมให้ด้วย');
+  const want = { t: Math.floor(Number(g.t) || 0), pt: Math.floor(Number(g.pt) || 0), g_e: Math.floor(Number(g.g_e) || 0), g_l: Math.floor(Number(g.g_l) || 0) };
+  if (Object.values(want).some(n => n < 0) || !Object.values(want).some(n => n > 0)) throw new Error('ใส่จำนวนที่จะเติม');
+  let log = []; try { log = JSON.parse(P.getProperty('GACHA_GRANTS') || '[]'); } catch (e) {}
+  const today = todayStr_();
+  Object.keys(want).forEach(k => {
+    if (!want[k]) return;
+    const cap = GACHA_GRANT_CAP[k], used = log.filter(x => x.uid === uid && daysBetween_(x.d, today) < cap[1]).reduce((s, x) => s + (x[k] || 0), 0);
+    if (used + want[k] > cap[0]) throw new Error('เกินเพดานกันเฟ้อ: ' + ({ t: 'ตั๋ว', pt: 'แต้ม', g_e: 'ใบการันตี Epic', g_l: 'ใบการันตี Legend' })[k] + ' ได้ไม่เกิน ' + cap[0] + ' ต่อ ' + cap[1] + ' วัน (ให้ไปแล้ว ' + used + ')');
+  });
+  return grpLocked_(null, () => {
+    const r = gachaRow_(uid);
+    r.d.pt = (r.d.pt || 0) + want.pt; r.d.inv = Object.assign({}, r.d.inv);
+    if (want.g_e) r.d.inv.g_e = (r.d.inv.g_e || 0) + want.g_e;
+    if (want.g_l) r.d.inv.g_l = (r.d.inv.g_l || 0) + want.g_l;
+    if (want.t) gachaGrant_(uid, want.t, 'gift', r); else lnkSave_(r);
+    log.unshift(Object.assign({ uid: uid, d: today, at: stamp_(), why: why }, want));
+    P.setProperty('GACHA_GRANTS', JSON.stringify(log.slice(0, 100)));
+    return { ok: true, uid: uid, got: want, why: why };
+  });
+}
+function gachaGrantLog_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('GACHA_GRANTS') || '[]').slice(0, 15); } catch (e) { return []; } }

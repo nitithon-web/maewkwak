@@ -17,10 +17,10 @@ let UID = 0;
 /* ระดับ */
 const TIERS = [
   { k: 'n', en: 'Normal', th: 'ธรรมดา', stars: 1, color: '#8d949b', cap: '#e9edf0', pt: 1 },
-  { k: 'r', en: 'Rare', th: 'หายาก', stars: 2, color: '#2f7fe0', cap: '#4aa3ff', pt: 2 },
-  { k: 'e', en: 'Epic', th: 'หายากมาก', stars: 3, color: '#8a4dff', cap: '#a46bff', pt: 6 },
-  { k: 'l', en: 'Legend', th: 'ตำนาน', stars: 4, color: '#d99a12', cap: '#f6c443', pt: 20 },
-  { k: 'm', en: 'Mythic', th: 'ในตำนาน', stars: 5, color: '#e0458f', cap: 'rainbow', pt: 60 }
+  { k: 'r', en: 'Rare', th: 'หายาก', stars: 2, color: '#2f7fe0', cap: '#4aa3ff', pt: 1 },
+  { k: 'e', en: 'Epic', th: 'หายากมาก', stars: 3, color: '#8a4dff', cap: '#a46bff', pt: 3 },
+  { k: 'l', en: 'Legend', th: 'ตำนาน', stars: 4, color: '#d99a12', cap: '#f6c443', pt: 10 },
+  { k: 'm', en: 'Mythic', th: 'ในตำนาน', stars: 5, color: '#e0458f', cap: 'rainbow', pt: 30 }
 ];
 const TI = { n: 0, r: 1, e: 2, l: 3, m: 4 };
 const RATES = [{ k: 'm', p: 0.5 }, { k: 'l', p: 3 }, { k: 'e', p: 10 }, { k: 'r', p: 26.5 }, { k: 'n', p: 60 }];
@@ -694,7 +694,7 @@ function album(el, data) {
   host.appendChild(root);
   function norm(d) {
     const c = d.c && typeof d.c === 'object' ? d.c : d.have && typeof d.have === 'object' ? d.have : {};
-    const ptOf = d.ptOf || { n: 1, r: 2, e: 6, l: 20, m: 60 };
+    const ptOf = d.ptOf || { n: 1, r: 1, e: 3, l: 10, m: 30 };
     return { c, t: Math.max(0, +(d.t != null ? d.t : d.tickets) || 0), total: +d.total || 50, pt: Math.max(0, +d.pt || 0), swap: +d.swap || 5, ptOf, pity: d.pity || null, rates: Array.isArray(d.rates) && d.rates.length ? d.rates : null, got: Array.isArray(d.got) ? d.got : [], daily: d.daily, embed: !!d.embed,
       onSpin: d.onSpin, onSwap: d.onSwap, onClose: d.onClose };
   }
