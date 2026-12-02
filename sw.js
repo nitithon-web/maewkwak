@@ -1,15 +1,15 @@
-/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v162)
+/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v163)
  * เปิดจากเครื่องทันที (ไม่รอเน็ต) · ติดตั้งเวอร์ชันใหม่เบื้องหลัง: ดึงทุกไฟล์สด แล้วเช็กลายนิ้วมือ (SHA-1) ต้องตรงชุดทุกไฟล์ ไม่ตรง = ไม่ติดตั้ง (กันไฟล์เก่า/ใหม่ปนกัน)
  * ติดตั้งเสร็จแล้วรอ (หน้าแอปขึ้นแถบ "มีเวอร์ชันใหม่" → แตะ = ข้อความ skip) · hk.html/hk.js (แอปเล็กใน LINE) ใช้เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง
  * ไฟล์นี้สร้างด้วย build_sw.py (อย่าแก้ HASH เอง) */
-const VER = '162';
+const VER = '163';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
- "money.html": "80816eaffc6e",
- "split.html": "a29b0df91424",
- "vault.html": "3ba517316047",
- "hk.html": "99d4b256d10d",
- "hk.js": "4b29d463eea8",
+ "money.html": "4bdb74f5342d",
+ "split.html": "e5d8286df224",
+ "vault.html": "d3c5dc63d0b1",
+ "hk.html": "10a41e63d378",
+ "hk.js": "554a618f92e8",
  "jod.png": "71ef6400d87f",
  "jod-flex.png": "1910a4299331",
  "jod-cheer.png": "fca26bd56cc5",
@@ -25,20 +25,20 @@ const HASH = {
  "jod-sloth.png": "b3ee213a8729",
  "manifest.json": "9bd7b3b4ea31",
  "style.css": "7660271002cc",
- "hub.js": "21c1d3f86676",
- "mcore.js": "844bff6a54c5",
- "money.js": "30146388463a",
- "owe.js": "23bb8490cb89",
+ "hub.js": "8f4f88422535",
+ "mcore.js": "9519d6c49009",
+ "money.js": "f31e81c27dc2",
+ "owe.js": "c2a2c66ec72b",
  "scat.js": "af401954b3f5",
  "qrcode.js": "e84be42f244b",
- "vault.js": "20ba4fc55eff",
- "admin.html": "ccd16214ebab",
+ "vault.js": "e95b8f1f9b02",
+ "admin.html": "a6489d8ff6c1",
  "admin.js": "8a3529a651a2",
- "acct.js": "ffa468743e7f",
- "mkcat.js": "e35664280f83",
+ "acct.js": "d8de04f4b93b",
+ "mkcat.js": "c19640688f7b",
  "mkcard.js": "1e7956503b5b",
  "eventbg.js": "3b27c46e3083",
- "activity.html": "d54dc7be7605",
+ "activity.html": "11f4e65a216a",
  "activity.js": "05ae7a924fa5",
  "icon-192.png": "ff9b9b11a836",
  "icon-512.png": "9a24e3a2b937",
@@ -52,13 +52,27 @@ self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     try {
-    for (const f of Object.keys(HASH)) {
+    // ⚡ ไฟล์ที่ไม่เปลี่ยน (ลายนิ้วมือตรงกับในแคชเก่า) = คัดลอกจากแคชเก่า · ที่เปลี่ยนดึงใหม่ทีละ 6 ไฟล์พร้อมกัน (เดิมโหลดใหม่ทั้งชุด ~1MB ทีละไฟล์)
+    const olds = (await caches.keys()).filter(k => k.startsWith('ngoen-') && k !== CACHE);
+    const reuse = async f => {
+      const href = new URL(f, self.registration.scope).href;
+      for (const k of olds) {
+        const r = await (await caches.open(k)).match(href); if (!r) continue;
+        const buf = await r.arrayBuffer();
+        if ((await sha1(buf)) === HASH[f]) { await c.put(href, new Response(buf, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'text/html' } })); return true; }
+      }
+      return false;
+    };
+    const get = async f => {
+      if (await reuse(f)) return;
       const res = await fetch(new Request(f + '?sw=' + VER, { cache: 'reload' }));
       if (!res.ok) throw new Error('fetch ' + f + ' ' + res.status);
       const buf = await res.clone().arrayBuffer();
       if ((await sha1(buf)) !== HASH[f]) throw new Error('ไฟล์ยังไม่ตรงชุด ' + f);   // GitHub ยังอัปไม่ครบ/แคชเก่า → ไม่ติดตั้ง ลองใหม่รอบหน้า
       await c.put(new URL(f, self.registration.scope).href, new Response(buf, { headers: { 'Content-Type': res.headers.get('Content-Type') || 'text/html' } }));
-    }
+    };
+    const todo = Object.keys(HASH);
+    await Promise.all(Array.from({ length: 6 }, async () => { while (todo.length) await get(todo.shift()); }));
     } catch (err) {   // ไม่ครบชุด: ทิ้งของที่โหลดมาครึ่งๆ + จดไว้ให้หน้าสถานะระบบเห็น (ไม่ใช่เงียบหาย)
       await caches.delete(CACHE);
       try { await (await caches.open(LOG)).put(LOG_URL(), new Response(JSON.stringify({ ver: VER, err: String(err && err.message || err), at: new Date().toISOString() }), { headers: { 'Content-Type': 'application/json' } })); } catch (e) {}
@@ -72,7 +86,7 @@ self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('ngoen-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-const keyOf = req => { const u = new URL(req.url); u.search = ''; u.hash = ''; if (u.href === self.registration.scope) u.href = new URL('money.html', self.registration.scope).href; return u.href; };
+const keyOf = req => { const u = new URL(req.url); u.search = ''; u.hash = ''; if (u.href === self.registration.scope || u.href === self.registration.scope + 'index.html') u.href = new URL('money.html', self.registration.scope).href; return u.href; };
 function timed(req, ms) {
   const net = fetch(req);
   return new Promise(resolve => {

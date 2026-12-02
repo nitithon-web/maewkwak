@@ -627,7 +627,20 @@ const discOpen = {};
 /* ชื่อบรรทัดส่วนลดแบบเก่า (AI เคยอ่านเป็นเมนูที่ไม่มีใครกิน) ใช้เป็นชื่อของส่วนลดท้ายบิล */
 const oldDiscNames = (b, people) => (b.items || []).filter(it => DISC_RE.test(it.name || '') && !(it.who || []).filter(p => people.includes(p)).length).map(it => it.name).join(', ');
 document.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('disc-box')) discOpen[d.dataset.key] = d.open; }, true);
-function billShares(b) {
+/* 🪙 กฎปัดเศษ (เจ้าของตัดสิน 3 ธ.ค. 2569): เพื่อนปัดขึ้นเป็นบาทเต็ม คนจ่ายก่อนได้เศษ (ตรงกับเว็บในกลุ่มและหลังบ้าน)
+ * ไม่ใช้กับ "รายคน" (ยอดที่พิมพ์เอง) และบิลที่จ่ายจากกองกลาง · ส่วนของคนจ่ายก่อนติดลบ = ใช้ยอดตามจริง */
+function payerRoundUp(r, b) {
+  if (!r || b.method === 'custom' || !b.payer || b.payer === '__pool' || !(b.payer in r.shares)) return r;
+  const keys = Object.keys(r.shares).filter(p => p !== b.payer);
+  if (!keys.length) return r;
+  const up = {}; let sum = 0;
+  keys.forEach(p => { up[p] = Math.ceil(r.shares[p] / 100) * 100; sum += up[p]; });
+  const mine = r.total - sum;
+  if (mine < 0) return r;
+  return Object.assign({}, r, { shares: Object.assign({}, r.shares, up, { [b.payer]: mine }) });
+}
+function billShares(b) { return payerRoundUp(billSharesRaw(b), b); }
+function billSharesRaw(b) {
   if (b.method === 'unit' && typeof unitShares === 'function') return unitShares(b);
   const sh = {};
   if (b.method === 'custom') {
@@ -1209,9 +1222,9 @@ function frSet(r) {
   return r;
 }
 async function syncFr() { try { frSet(await api('money_fr', { op: 'friends' })); } catch (e) { if (!/LINE ของคุณ/.test(e.message)) console.warn(e); } }
-async function frOp(op, body, btn) {
+async function frOp(op, body, btn, opt) {
   if (btn) btn.disabled = true;
-  try { return frSet(await api('money_fr', Object.assign({ op }, body || {}))); }
+  try { return frSet(await api('money_fr', Object.assign({ op }, body || {}), opt)); }
   catch (e) { showStatus(e.message); throw e; }
   finally { if (btn) btn.disabled = false; }
 }
@@ -1290,7 +1303,8 @@ function frPeople() {
     <h3>เพื่อน ${FRD.friends.length} คน</h3>
     ${FRD.friends.length ? '<p class="hint">✅ ใช้แล้ว · 🔕 ใช้แล้วแต่ยังไม่ได้แอด OA (ไม่ได้รับแจ้งเตือน) · ⏳ ยังไม่เคยเปิดเว็บ</p>' : ''}
     ${FRD.friends.map(f => `<div class="fr-p"><span>${esc(f.name)} <small>${frTagT(f)}</small></span><span>${f.app === false ? '<button type="button" class="mini" data-share>ส่งลิงก์</button>' : f.oa === false ? '<button type="button" class="mini" data-oa>ชวนแอด OA</button>' : ''}<button type="button" class="mini" data-del="${esc(f.uid)}">ลบ</button></span></div>`).join('') || '<p class="hint">ยังไม่มี</p>'}
-    ${FRD.suggest.length ? `<h3>คนที่เคยอยู่กลุ่มเดียวกัน</h3>${FRD.suggest.map(s => `<div class="fr-p"><span>${esc(s.name)} <small>${esc([frTagT(s), ...s.groups].filter(Boolean).join(' · '))}</small></span><button type="button" class="mini pri" data-add="${esc(s.uid)}">+ เพิ่ม</button></div>`).join('')}` : ''}
+    ${(FRD.reqIn || []).length ? `<h3>🤝 ขอเป็นเพื่อนกับคุณ</h3>${FRD.reqIn.map(s => `<div class="fr-p"><span>${esc(s.name)}</span><span style="display:flex;gap:6px"><button type="button" class="mini" data-rno="${esc(s.uid)}">ไม่รับ</button><button type="button" class="mini pri" data-rok="${esc(s.uid)}">รับ</button></span></div>`).join('')}` : ''}
+    ${FRD.suggest.length ? `<h3>คนที่เคยอยู่กลุ่มเดียวกัน</h3>${FRD.suggest.map(s => `<div class="fr-p"><span>${esc(s.name)} <small>${esc([frTagT(s), ...s.groups].filter(Boolean).join(' · '))}</small></span>${s.sent ? '<small>ส่งคำขอแล้ว</small>' : `<button type="button" class="mini pri" data-add="${esc(s.uid)}">+ ขอเป็นเพื่อน</button>`}</div>`).join('')}` : ''}
     <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" data-x>ปิด</button></div>`, d => {
     try { const q = qrcode(0, 'M'); q.addData(FRD.url); q.make(); const n = q.getModuleCount(), c = d.querySelector('#frQrC'), cell = 6, pad = 3 * cell; c.width = c.height = n * cell + pad * 2; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#111'; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(pad + k * cell, pad + r * cell, cell, cell); } catch (e) {}
     d.querySelector('[data-x]').onclick = () => d.close();
@@ -1299,6 +1313,7 @@ function frPeople() {
     d.querySelectorAll('[data-share]').forEach(b => b.onclick = async () => { const text = 'มาเป็นเพื่อนกันในแมวกวัก จดยืม-คืนกันได้ ยอดขึ้นทั้งสองฝั่ง 🐱\n' + FRD.url; try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; } location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text); });
     d.querySelector('[data-renew]').onclick = async e => { if (confirm('ขอลิงก์ใหม่? ลิงก์และ QR เดิมจะใช้ไม่ได้')) { await frOp('code', {}, e.target).catch(() => {}); frPeople(); } };
     d.querySelectorAll('[data-add]').forEach(b => b.onclick = async () => { await frOp('add', { uid: b.dataset.add }, b).catch(() => {}); frPeople(); });
+    d.querySelectorAll('[data-rok],[data-rno]').forEach(b => b.onclick = async () => { await frOp(b.dataset.rok ? 'accept' : 'decline', { uid: b.dataset.rok || b.dataset.rno }, b).catch(() => {}); frPeople(); });
     d.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const f = FRD.friends.find(x => x.uid === b.dataset.del); if (confirm('ลบ ' + f.name + ' ออกจากเพื่อน?')) { await frOp('del', { uid: f.uid }, b).catch(() => {}); frPeople(); } });
   });
 }
@@ -1334,7 +1349,7 @@ function shareStep(name, al, dl) {
       const items = can.filter(d => ids.includes(d.id)).map(d => ({ src: { id: d.id, doc: d }, dir: d.dir, amtS: toS(d.amount), title: d.title || '', date: d.date, due: d.due || '',
         paid: (d.payments || []).map(x => ({ amtS: toS(x.amount), at: x.date })).filter(x => x.amtS > 0) }));
       if (!items.length) { showStatus('เลือกอย่างน้อย 1 รายการ'); return; }
-      try { await frOp('share', { with: al.uid, notify: f.n.checked, items, delOwe: true }, e.target); d2.close(); }
+      try { await frOp('share', { with: al.uid, notify: f.n.checked, items, delOwe: true }, e.target, { say: 'กำลังส่งให้ ' + (al.fname || 'เพื่อน') + '… รอสักครู่', done: '✓ ส่งให้ ' + (al.fname || 'เพื่อน') + ' แล้ว · รอเขายืนยัน' }); d2.close(); }
       catch (x) {}
     };
   });

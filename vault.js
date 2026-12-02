@@ -113,10 +113,20 @@ async function decryptJSON(k, iv, ct) {
 
 /* ---------- API ---------- */
 async function api(action, payload = {}) {
-  const res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ action, key: cfg.key, ...(action.startsWith('vault_') ? { space } : {}), ...payload }), redirect: 'follow' });
-  const data = await res.json();
-  if (!data.ok) throw new Error(data.error || 'เกิดข้อผิดพลาด');
-  return data;
+  const sv = /^vault_(save|save_many|delete)$/.test(action) && window.MKCat && MKCat.saving ? MKCat.saving() : null;
+  const ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 25000) : 0;
+  try {
+    let res, data = null;
+    try { res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ action, key: cfg.key, ...(action.startsWith('vault_') ? { space } : {}), ...payload }), redirect: 'follow', signal: ac ? ac.signal : undefined }); }
+    catch (e) { throw new Error(e && e.name === 'AbortError' ? 'ระบบตอบช้าเกินไป ลองใหม่อีกครั้ง' : 'ติดต่อระบบไม่ได้ ตรวจสอบเน็ตแล้วลองใหม่'); }
+    try { data = await res.json(); } catch (e) {}
+    if (!data) throw new Error('ระบบหลังบ้านตอบไม่ถูกต้อง ลองใหม่อีกครั้ง');
+    if (data.busy) throw new Error('ระบบกำลังยุ่ง ลองใหม่อีกครั้ง');
+    if (!data.ok) throw new Error(data.error || 'เกิดข้อผิดพลาด');
+    if (sv) sv('ok');
+    return data;
+  } catch (e) { if (sv) sv('err'); throw e; }
+  finally { clearTimeout(tm); }
 }
 function showStatus(msg, ok) {
   const el = $('#status');

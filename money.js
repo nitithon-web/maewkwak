@@ -563,7 +563,7 @@ setTimeout(syncCfg, 800);
 
 /* ---------- จดเร็ว ---------- */
 function parseQuick(text) {
-  let s = text.trim(), type = qType, date = '', m;
+  let s = normNum(text).trim(), type = qType, date = '', m;
   if ((m = s.match(/^(\+|รับ\s*)/))) { type = 'in'; s = s.slice(m[0].length); }
   else if ((m = s.match(/^(-|จ่าย\s*)/))) { type = 'out'; s = s.slice(m[0].length); }
   if ((m = s.match(/^(เมื่อวาน(นี้)?)\s*/))) { date = ymd(new Date(Date.now() - 864e5)); s = s.slice(m[0].length); }

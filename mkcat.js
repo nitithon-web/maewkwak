@@ -1,5 +1,5 @@
 /* แมวกวัก — 🐱 หน้ารอโหลด + เสียง (ใช้ทั้งแอปและเว็บ hk.html · ไม่โหลดรูป ตัวแมววาดด้วย SVG แยกชิ้นให้ขยับได้)
- * MKCat.html(ท่า, {small, xs, calm, say, acc}) → markup · ท่า: wave fish piggy calc rocket detective magic friends sleep astro
+ * MKCat.html(ท่า, {small, xs, calm, say, acc}) → markup · ท่า: wave fish piggy write(จดบันทึก) calc rocket detective magic friends sleep astro
  * ตัวแมว catSVG: มือกวัก (.arm/.paw) · กระพริบตา (.eyeO) · หูกระดิก (.earL/.earR) · หางแกว่ง (.tail) · กระดิ่งแกว่ง · ผมตั้ง (.tuft) ตอนเพิ่มพลัง
  * MKCat.pick(ท่า): 1 ใน 20 = astro (ท่าหายาก) · 22:00–05:00 = sleep (ยกเว้นท่าเฉพาะงาน) · ของตามเทศกาล season() ใส่ให้เอง
  * ⚡ เพิ่มพลังตามเวลาที่รอ: 3 วิ = ผมเริ่มตั้ง + เรืองทอง + เหรียญหมุนรอบ · 6 วิ = ขนทองทั้งตัว + ผมตั้งสุด + รัศมี + ประกายไฟ
@@ -11,6 +11,7 @@ const SAY = {
   wave: ['แมวกวักกำลังนับเหรียญ…', 'กวักเงินกลับมาให้อยู่…', 'เปิดสมุดบัญชีแป๊บนึง…'],
   fish: ['ตกเงินขึ้นมาให้อยู่…', 'ปลาไม่กิน เหรียญกินเบ็ด…', 'รอเบ็ดกระตุกแป๊บนึง…'],
   piggy: ['หยอดกระปุกทีละเหรียญ…', 'หมูอ้วนขึ้นทุกวัน…', 'ออมไว้ อนาคตสบาย…'],
+  write: ['กำลังบันทึก… รอสักครู่นะ', 'จดลงสมุดให้อยู่…', 'อย่าเพิ่งปิดหน้านะ…'],
   calc: ['กดเครื่องคิดเลขรัวๆ…', 'หารให้ยุติธรรมทุกบาท…', 'ใบเสร็จยาวเหยียดเลย…'],
   rocket: ['ส่งขึ้นไดรฟ์ของคุณ…', 'จรวดเหรียญกำลังบิน…', 'เก็บไว้ในที่ปลอดภัย…'],
   detective: ['ส่องใบเสร็จทีละบรรทัด…', 'หายอดเงินกับวันที่…', 'ไม่มีตัวเลขไหนรอดสายตา…'],
@@ -25,7 +26,7 @@ const FEST_SAY = {
   kinje: '🟨 ช่วงกินเจ ทำบุญได้บุญ', halloween: '🎃 Happy Halloween!', loy: '🪷 ลอยกระทงกันนะ', payday: '💰 เงินเดือนออกแล้ว!'
 };
 const POWER = ['⚡ รวบรวมพลัง…', '⚡ ผมตั้งแล้ว!', '✨ แปลงร่าง!! แมวทองคำ', '💪 พลังเต็มร้อย!'];   // ข้อความตอนแปลงร่าง (MKCat.transform)
-const TASK = { calc: 1, rocket: 1, detective: 1, magic: 1, piggy: 1 };   // ท่าเฉพาะงาน ไม่เปลี่ยนเป็นแมวง่วง
+const TASK = { write: 1, calc: 1, rocket: 1, detective: 1, magic: 1, piggy: 1 };   // ท่าเฉพาะงาน ไม่เปลี่ยนเป็นแมวง่วง
 
 /* 🌙 ข้างขึ้นข้างแรมแบบประมาณ (คลาดได้ไม่ถึงวัน) ใช้หาวันลอยกระทง / กินเจ / ตรุษจีน ทุกปีโดยไม่ต้องแก้โค้ด */
 const SYN = 29.530588853, NM0 = Date.UTC(2000, 0, 6, 18, 14) / 864e5;
@@ -426,6 +427,9 @@ const SCENE = {
     <circle cx="11" cy="178" r="2" fill="${K}"/><circle cx="11" cy="187" r="2" fill="${K}"/><circle cx="34" cy="166" r="3.5" fill="${K}"/><path d="M70 140l10 -14 6 18" fill="#f39aae" stroke="${K}" stroke-width="2"/>
     <rect x="48" y="146" width="24" height="5" rx="2.5" fill="${K}"/><path d="M28 216v10M86 216v10" stroke="${K}" stroke-width="6" stroke-linecap="round"/><path d="M108 178q10 -6 6 6" fill="none" stroke="${K}" stroke-width="2"/></g>
     <g class="toss"><g transform="translate(120 70)"><g class="cv">${DRAW.coin(11)}</g></g></g>`,
+  write: () => `<g class="book"><rect x="14" y="112" width="92" height="112" rx="6" fill="#fff8e6" stroke="${K}" stroke-width="2.5"/><path d="M22 112v112" stroke="#e8503a" stroke-width="2"/>
+    ${[0, 1, 2, 3, 4].map(i => `<path class="ln ln${i}" d="M32 ${136 + i * 18}h${[60, 52, 64, 44, 56][i]}" stroke="#7a8a96" stroke-width="3.5" stroke-linecap="round" pathLength="1"/>`).join('')}
+    <g class="pen"><g transform="translate(70 150) rotate(35)"><rect x="-4" y="-46" width="8" height="40" rx="2" fill="#f7c948" stroke="${K}" stroke-width="2"/><path d="M-4 -6 L0 4 L4 -6Z" fill="#f3d9b1" stroke="${K}" stroke-width="2"/><rect x="-4" y="-50" width="8" height="6" rx="2" fill="#e8503a" stroke="${K}" stroke-width="2"/></g></g></g>`,
   calc: () => `<g class="rcpt"><rect x="22" y="40" width="64" height="120" fill="#fff" stroke="${K}" stroke-width="2"/><path d="M30 60h40M30 76h48M30 92h30M30 108h44M30 124h36M30 140h46" stroke="#b9bfba" stroke-width="3"/></g>
     <g class="calc"><rect x="10" y="140" width="88" height="88" rx="10" fill="#4b5b67" stroke="${K}" stroke-width="2.5"/><rect x="20" y="150" width="68" height="20" rx="3" fill="#cfe7c8"/><text class="num" x="84" y="166" text-anchor="end" font-size="14" font-family="monospace" fill="${K}">1,250</text>
     ${[0, 1, 2].map(r => [0, 1, 2, 3].map(c => `<rect class="k k${(r * 4 + c) % 5}" x="${20 + c * 17}" y="${178 + r * 15}" width="13" height="11" rx="2" fill="#e8ece9"/>`).join('')).join('')}</g>`,
@@ -858,6 +862,33 @@ function police(text) {
     try { b.focus({ preventScroll: true }); } catch (e) {}
   });
 }
+/* ✍️ หน้ากำลังบันทึก: แมวจดสมุด "กำลังบันทึก… รอสักครู่" · ขึ้นเฉพาะงานที่ช้ากว่า 250ms (ไม่กะพริบ)
+ * คืน done(state): 'ok' = ✓ บันทึกแล้ว · 'queued' = เก็บไว้ในเครื่อง (ออฟไลน์) · 'err' = ปิดเงียบ (ข้อความผิดพลาดขึ้นที่เดิม) */
+let svEl = null, svN = 0, svT = 0, svOff = 0;
+function saving(say, doneMsg) {
+  svN++; clearTimeout(svOff);
+  const show = () => {
+    if (svEl) return;
+    svEl = document.createElement('div'); svEl.className = 'mkc-sv'; svEl.setAttribute('role', 'status'); svEl.setAttribute('aria-live', 'polite');
+    svEl.innerHTML = '<div class="mkc-svc">' + html('write', { small: 1, say: say || 'กำลังบันทึก… รอสักครู่นะ' }) + '</div>';
+    document.body.appendChild(svEl);
+  };
+  if (svN === 1 && !svEl) svT = setTimeout(show, 250);
+  let used = false;
+  return state => {
+    if (used) return; used = true;
+    svN = Math.max(0, svN - 1);
+    if (svN) return;
+    clearTimeout(svT);
+    if (state === 'queued') show();
+    if (!svEl) return;
+    const msg = state === 'ok' ? (doneMsg || '✓ บันทึกแล้ว') : state === 'queued' ? (navigator.onLine ? '⏳ ระบบยุ่งอยู่ · เก็บไว้ในเครื่องแล้ว จะส่งให้เองอีกสักครู่' : '📴 ยังไม่มีเน็ต · เก็บไว้ในเครื่องแล้ว จะส่งให้เองเมื่อมีเน็ต') : '';
+    const sy = svEl.querySelector('.say'), mk = svEl.querySelector('.mkc'); if (mk) mk.dataset.lock = '1';
+    if (msg && sy) { sy.innerHTML = '<span>' + msg + '</span>'; svEl.classList.add(state === 'ok' ? 'done' : 'q'); }
+    const x = svEl;
+    svOff = setTimeout(() => { if (svEl === x) svEl = null; x.classList.add('out'); setTimeout(() => x.remove(), 250); }, msg ? (state === 'ok' ? 650 : 1600) : 0);
+  };
+}
 /* แสดงเต็มจอ (ใช้ตอนรองานยาว เช่น เชื่อมไดรฟ์) → คืนฟังก์ชันปิด */
 function overlay(pose, say, delay) {   // delay = ขึ้นเฉพาะงานที่ช้ากว่านี้ (ไม่กะพริบ)
   let d = null;
@@ -963,6 +994,11 @@ const CSS = `
 .p-piggy .toss{animation:mkcToss 1.2s cubic-bezier(.4,0,.6,1) infinite}
 @keyframes mkcToss{0%{transform:translate(0,0);opacity:0}10%{opacity:1}50%{transform:translate(-30px,-40px)}85%{transform:translate(-60px,70px);opacity:1}100%{transform:translate(-60px,80px);opacity:0}}
 /* เครื่องคิดเลข */
+.p-write .ln{stroke-dasharray:1;stroke-dashoffset:1;animation:mkcWr 2.5s linear infinite}.p-write .ln1{animation-delay:.5s}.p-write .ln2{animation-delay:1s}.p-write .ln3{animation-delay:1.5s}.p-write .ln4{animation-delay:2s}
+.p-write .pen{animation:mkcPen .5s ease-in-out infinite alternate;transform-box:fill-box}
+@keyframes mkcWr{0%{stroke-dashoffset:1}40%,100%{stroke-dashoffset:0}}
+@keyframes mkcPen{from{transform:translate(-14px,0)}to{transform:translate(12px,4px)}}
+@media (prefers-reduced-motion:reduce){.p-write .ln{animation:none;stroke-dashoffset:0}.p-write .pen{animation:none}}
 .p-calc .arm,.p-calc .paw{animation-duration:.5s}
 .p-calc .k{animation:mkcKey .8s steps(1) infinite}
 .p-calc .k1{animation-delay:.16s}.p-calc .k2{animation-delay:.32s}.p-calc .k3{animation-delay:.48s}.p-calc .k4{animation-delay:.64s}
@@ -1145,6 +1181,13 @@ ${[0, 1, 2, 3, 4, 5, 6].map(i => `.p-detective .ln${i}{animation-delay:${(i * 0.
 /* เต็มจอ + ฉลอง */
 .mkc-ov{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:var(--bg,#eff2ee);transition:opacity .3s}
 .mkc-ov.out{opacity:0;pointer-events:none}
+.mkc-sv{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(239,242,238,.86);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:mkcSvIn .2s ease-out;transition:opacity .25s;touch-action:none}
+.mkc-sv.out{opacity:0;pointer-events:none}
+.mkc-svc{background:var(--card,#fff);border-radius:22px;padding:18px 8px 16px;width:min(300px,84vw);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.mkc-sv .mkc.sm svg{width:min(190px,52vw);max-height:min(30vh,190px)}
+.mkc-sv.done .say{color:#2f8a4e;font-weight:600}.mkc-sv.q .say{color:#a4661a}
+@keyframes mkcSvIn{from{opacity:0}}
+@media (prefers-color-scheme:dark){.mkc-sv{background:rgba(20,22,21,.8)}}
 .mkc-rain{position:fixed;inset:0;z-index:120;pointer-events:none;overflow:hidden}
 .mkc-rain i{position:absolute;top:-40px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7d27a,#e0a63a 60%,#b9821f);border:2px solid #1c1f1c;display:grid;place-items:center;font:700 16px Anuphan,sans-serif;font-style:normal;color:#1c1f1c;animation:mkcRain 2s cubic-bezier(.4,0,.8,.6) forwards}
 @keyframes mkcRain{to{transform:translateY(110vh) rotate(var(--r))}}
@@ -1320,5 +1363,5 @@ const st = document.createElement('style'); st.id = 'mkcCss'; st.textContent = C
 
 /* แมวตัวเดียวพร้อมของเทศกาล (ไม่มีฉาก/ของสุ่ม) · ใช้ในป้ายงาน eventbg.js */
 const festCat = f => catSVG({ hat: f && HAT[f] ? HAT[f]() : '', held: f && HELD[f] ? HELD[f]() : '' });
-window.MKCat = { html: (p, o) => html(pick(p, o), o), raw: html, festCat, transform, finish, mood, tier, piggyBank, party: nyParty, police, loot: { draw, lootSVG, DRAW, LOOT, RATE, dance, beat, DANCE }, pick, ding, rain, overlay, season, soundOn, catSVG };
+window.MKCat = { html: (p, o) => html(pick(p, o), o), raw: html, festCat, transform, finish, mood, tier, piggyBank, party: nyParty, police, loot: { draw, lootSVG, DRAW, LOOT, RATE, dance, beat, DANCE }, pick, ding, rain, overlay, saving, season, soundOn, catSVG };
 })();

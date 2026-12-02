@@ -58,12 +58,14 @@ const CLEAR = ['money', 'owe', 'moneyCfg', 'ppId', 'ppChecked', 'frData', 'gpool
 window.acctAct = async (k, dlg) => {
   if (k === 'drive') { dlg && dlg.close(); return driveConnect(); }
   if (k !== 'logout') return;
-  const dirty = L.get('dirty', []).length;
+  let ob = 0; try { ob = JSON.parse(localStorage.getItem('hubOutbox') || '[]').length; } catch (e) {}
+  const dirty = L.get('dirty', []).length + ob;
   if (!confirm(dirty ? `ยังมี ${dirty} รายการที่ยังไม่ได้บันทึกขึ้นไดรฟ์ ออกตอนนี้รายการนั้นจะหาย\nออกจากระบบ?` : 'ออกจากระบบเครื่องนี้? ข้อมูลไม่หาย เข้าใหม่ด้วย LINE ได้ตลอด')) return;
   if (ROLE === 'user') { try { await remote({ action: 'app_logout' }); } catch (e) {} }
   ['cfg', 'user', 'drive', 'gtok', 'dcache', 'dirty', 'slipdir'].forEach(L.del);
   CLEAR.forEach(x => { try { localStorage.removeItem(x); } catch (e) {} });
-  Object.keys(localStorage).filter(x => /^vault/.test(x)).forEach(x => localStorage.removeItem(x));
+  Object.keys(localStorage).filter(x => /^(vault|hub|hk:|m:)/.test(x)).forEach(x => localStorage.removeItem(x));   // 🧹 รวมกล่องรอส่ง/แคชเว็บหาร (เดิมค้าง คนถัดไปบนเครื่องเดียวกันเห็น)
+  try { sessionStorage.clear(); } catch (e) {}
   location.href = 'money.html';
 };
 

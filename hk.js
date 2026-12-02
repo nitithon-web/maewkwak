@@ -46,7 +46,13 @@ setInterval(() => document.querySelectorAll('.ld').forEach(el => {
 }), 1600);
 
 /* ---------- ต่อระบบ ---------- */
+const HK_SAVE = /^hk_(create|edit|paid|ok|void|settle|settle_ok|refund|rec_set|defer|me_set|pool_new|pool_add|pool_ok|pool_close|pool_cancel|units)$/;
 async function call(action, payload, tries) {
+  // ✍️ คำสั่งบันทึก = หน้าแมวจดบันทึก "กำลังบันทึก… รอสักครู่" (เฉพาะที่ช้ากว่า 250ms · ครั้งแรกเท่านั้น ไม่ซ้อนตอนลองใหม่)
+  if (!tries && HK_SAVE.test(action) && window.MKCat && MKCat.saving) {
+    const sv = MKCat.saving();
+    try { const d = await call(action, payload, 1e-9); sv('ok'); return d; } catch (e) { sv('err'); throw e; }
+  }
   // 🩹 ข้อความภาษาไทยเสมอ (เดิมขึ้น "Unexpected token '<'" / "Failed to fetch") · หมดเวลา 25 วิ · ระบบไม่ว่าง = ลองใหม่เอง 2 ครั้ง
   const ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 25000) : 0;
   let res, d;
@@ -178,9 +184,9 @@ function foot(html) { $('#footIn').innerHTML = html; $('#foot').classList.remove
 /* ===================== ยอดของฉัน ===================== */
 /** หน้าแรก: ทางลัดย่อเป็นไอคอนแถวเดียว (เดิมเป็นแถวยาวทีละอัน ดัน "ต้องจ่าย" ลงไปไกล) */
 function quickTiles() {
-  const f = home.fr || {}, fr = f.pend ? '📨 ' + f.pend : f.wait ? 'รอยืนยัน ' + f.wait : f.getS || f.oweS ? baht((f.getS || 0) - (f.oweS || 0)) : f.n ? f.n + ' คน' : 'ชวนเพื่อน';
+  const f = home.fr || {}, fr = f.req ? '🤝 ' + f.req + ' คำขอ' : f.pend ? '📨 ' + f.pend : f.wait ? 'รอยืนยัน ' + f.wait : f.getS || f.oweS ? baht((f.getS || 0) - (f.oweS || 0)) : f.n ? f.n + ' คน' : 'ชวนเพื่อน';
   const t = (id, ic, nm, sub, dot) => `<button type="button" class="qt" id="${id}"><span class="qi" aria-hidden="true">${ic}</span><b>${nm}</b><small>${esc(sub)}</small>${dot ? '<i class="qd" aria-label="มีเรื่องใหม่"></i>' : ''}</button>`;
-  return `<div class="qtiles">${t('frGo', '👥', 'เพื่อน', fr, f.pend || f.wait)}${home.group ? t('gSum', '📊', 'สรุปกลุ่ม', 'เดือนนี้') : ''}${ACT_OK ? t('actGo', '🎁', 'กิจกรรม', 'การ์ดแมว') : ''}${t('appGo', '📒', 'แอปจดเงิน', 'ของฉัน')}</div>`;
+  return `<div class="qtiles">${t('frGo', '👥', 'เพื่อน', fr, f.req || f.pend || f.wait)}${home.group ? t('gSum', '📊', 'สรุปกลุ่ม', 'เดือนนี้') : ''}${ACT_OK ? t('actGo', '🎁', 'กิจกรรม', 'การ์ดแมว') : ''}${t('appGo', '📒', 'แอปจดเงิน', 'ของฉัน')}</div>`;
 }
 function drawHome() {
   $('#ttl').textContent = home.group && home.group.name ? 'หารกัน · ' + home.group.name : 'หารกัน';
@@ -403,7 +409,10 @@ function spread(R, list, payerKey, w, out) {
   let sum = 0;
   const payer = list.find(p => p.key === payerKey);
   if (payer && list.length > 1) {
-    list.forEach(p => { if (p !== payer) { out[p.key] = Math.floor(R * w(p) / W / 100) * 100; sum += out[p.key]; } });
+    // 🪙 กฎปัดเศษ (เจ้าของตัดสิน 3 ธ.ค. 2569): เพื่อนปัดขึ้นเป็นบาทเต็ม คนจ่ายก่อนได้เศษ · ส่วนของคนจ่ายก่อนติดลบ (บิลเล็กมาก) = ถอยไปปัดลง
+    const up = list.filter(p => p !== payer).map(p => [p, Math.ceil(R * w(p) / W / 100) * 100]), upSum = up.reduce((a, x) => a + x[1], 0);
+    const pick = R - upSum >= 0 ? up : list.filter(p => p !== payer).map(p => [p, Math.floor(R * w(p) / W / 100) * 100]);
+    pick.forEach(([p, v]) => { out[p.key] = v; sum += v; });
     out[payer.key] = R - sum;
   } else {
     list.forEach(p => { out[p.key] = Math.floor(R * w(p) / W); sum += out[p.key]; });
@@ -846,6 +855,8 @@ async function submitCreate() {
   return sendCreate(payload, btn);
 }
 async function sendCreate(payload, btn) {
+  // 🔁 รหัสคำขอ: กดส่งซ้ำ / เน็ตหลุดแล้วลองใหม่ = หลังบ้านไม่สร้างบิลซ้ำ
+  if (!cs.edit) { cs.rid = cs.rid || (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)); payload.rid = cs.rid; }
   busy(btn, true);
   try {
     const d = await call(cs.edit ? 'hk_edit' : 'hk_create', payload);
@@ -1545,12 +1556,14 @@ function drawFriends() {
       <div class="row2" style="width:100%"><button class="btn" type="button" id="frCopy">คัดลอกลิงก์</button><button class="btn ink" type="button" id="frShare">ส่งลิงก์ชวน</button></div>
       <button class="lnk" type="button" id="frRenew">ขอลิงก์ใหม่ (ลิงก์เก่าจะใช้ไม่ได้)</button>
     </div>
-    ${F.suggest.length ? `<div class="sec list"><div class="sec-h">คนที่เคยอยู่กลุ่มเดียวกัน</div>${F.suggest.map(s => `<div class="item"><div class="mid"><div class="nm">${esc(s.name)} ${frTag(s)}</div><div class="lbl">${esc(s.groups.join(' · '))}</div></div><button class="btn sm" type="button" data-fradd="${esc(s.uid)}">+ เพิ่ม</button></div>`).join('')}</div>` : ''}`;
+    ${(F.reqIn || []).length ? `<div class="sec list"><div class="sec-h">🤝 ขอเป็นเพื่อนกับคุณ</div>${F.reqIn.map(s => `<div class="item"><div class="mid"><div class="nm">${esc(s.name)}</div><div class="lbl">ส่งคำขอมาในแมวกวัก</div></div><button class="btn sm ghost" type="button" data-frno="${esc(s.uid)}">ไม่รับ</button><button class="btn sm" type="button" data-frok="${esc(s.uid)}">รับ</button></div>`).join('')}</div>` : ''}
+    ${F.suggest.length ? `<div class="sec list"><div class="sec-h">คนที่เคยอยู่กลุ่มเดียวกัน</div>${F.suggest.map(s => `<div class="item"><div class="mid"><div class="nm">${esc(s.name)} ${frTag(s)}</div><div class="lbl">${esc(s.groups.join(' · '))}</div></div>${s.sent ? '<span class="pill soft">ส่งคำขอแล้ว</span>' : `<button class="btn sm" type="button" data-fradd="${esc(s.uid)}">+ ขอเป็นเพื่อน</button>`}</div>`).join('')}</div>` : ''}`;
   const c = qrCanvas(F.url, 'แมวกวัก', 'เป็นเพื่อนกับ ' + F.name); c.style.width = '100%'; c.style.height = 'auto'; c.setAttribute('aria-label', 'QR ชวนเป็นเพื่อน'); $('#frQr').appendChild(c);
   $('#frCopy').onclick = () => copyText(F.url, 'คัดลอกลิงก์ชวนแล้ว');
   $('#frShare').onclick = () => frShare();
   $('#frRenew').onclick = async e => { if (!confirm('ขอลิงก์ใหม่? ลิงก์และ QR เดิมที่เคยส่งไปจะใช้ไม่ได้')) return; try { await frCall('code', {}, e.target); draw(); } catch (x) {} };
   $('#app').querySelectorAll('[data-fradd]').forEach(b => b.onclick = async () => { try { await frCall('add', { uid: b.dataset.fradd }, b); draw(); } catch (x) {} });
+  $('#app').querySelectorAll('[data-frok],[data-frno]').forEach(b => b.onclick = async () => { const ok = !!b.dataset.frok; try { await frCall(ok ? 'accept' : 'decline', { uid: b.dataset.frok || b.dataset.frno }, b); draw(); } catch (x) {} });
   $('#app').querySelectorAll('[data-frinv]').forEach(b => b.onclick = () => frShare());
   $('#app').querySelectorAll('[data-froa]').forEach(b => b.onclick = () => frShareOa());
   $('#app').querySelectorAll('[data-frdel]').forEach(b => b.onclick = async () => { const f = F.friends.find(x => x.uid === b.dataset.frdel); if (!confirm('ลบ ' + f.name + ' ออกจากเพื่อน?')) return; try { await frCall('del', { uid: f.uid }, b); draw(); } catch (x) {} });

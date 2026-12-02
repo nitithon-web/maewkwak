@@ -2,7 +2,13 @@
 const $ = s => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  set(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+    catch (e) {   // 🩹 ที่เก็บเต็ม (เดิมเงียบ แคชค้างของเก่า) → เตือนครั้งเดียวต่อการเปิดหน้า
+      if (!LS.full) { LS.full = 1; setTimeout(() => { try { showStatus('ที่เก็บข้อมูลในเครื่องเต็ม ข้อมูลยังอยู่ในระบบ แต่เครื่องนี้จำไม่ได้ ลองลบรูปพื้นหลังในตั้งค่า'); } catch (x) {} }, 0); }
+      return false;
+    }
+  },
 };
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwzD8Bffxcrd4Md_RgM-XcxiBWssGCvqV3zasNlXL-UR1Ulet2XySmBAz5MV6iERtJA/exec';
 const cfg = LS.get('cfg', { url: '', key: '' });
@@ -50,14 +56,36 @@ const monthShort = m => new Date(m + '-01T00:00:00').toLocaleDateString('th-TH',
 const addMonth = (m, n) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
 const inMonth = (x, m) => (x.date || '').slice(0, 7) === m;
 const dayLabel = s => { const t = today(); const y = ymd(new Date(Date.now() - 864e5)); const d = new Date(s + 'T00:00:00'); return (s === t ? 'วันนี้ · ' : s === y ? 'เมื่อวาน · ' : '') + d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }); };
+/* เลขไทย ๑๒๓ → 123 · ตัด ฿ ออก (พิมพ์ยอดจากแป้นไทย) */
+const normNum = s => String(s ?? '').replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)).replace(/฿\s*/g, '');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-async function api(action, payload = {}) {
-  const res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ action, key: cfg.key, ...payload }), redirect: 'follow' });
-  const data = await res.json();
-  if (!data.ok) throw new Error(data.error || 'เกิดข้อผิดพลาด');
-  return data;
+/* เรียกหลังบ้าน: หมดเวลา 25 วิ · ข้อความไทยเสมอ · ระบบไม่ว่าง = ลองใหม่ 2 ครั้ง
+ * คำสั่งบันทึก = ขึ้นหน้าแมวจดบันทึก "กำลังบันทึก… รอสักครู่" (เฉพาะที่ช้ากว่า 250ms) */
+const SAVE_ACT = /^(money_save|money_delete|owe_save|owe_delete|money_cfg_set|money_flink|vault_save|vault_save_many|vault_delete)$/;
+async function apiCall(body, opt = {}) {
+  // 📨 ส่งให้เพื่อน (money_fr) = "กำลังส่ง… / ✓ ส่งแล้ว"
+  const send = body.action === 'money_fr' && /^(share|unshare|new|pay|ok|forgive|reject|ack|add|accept|decline|del)$/.test(body.op || '');
+  const sv = opt.saving !== false && (send || SAVE_ACT.test(body.action)) && window.MKCat && MKCat.saving
+    ? MKCat.saving(opt.say || (send ? 'กำลังส่ง… รอสักครู่นะ' : ''), opt.done || (send ? '✓ ส่งแล้ว' : '')) : null;
+  try {
+    for (let n = 0; ; n++) {
+      const ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), opt.timeout || 25000) : 0;
+      let res, d = null;
+      try { res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', signal: ac ? ac.signal : undefined }); }
+      catch (e) { clearTimeout(tm); throw new Error(e && e.name === 'AbortError' ? 'ระบบตอบช้าเกินไป ลองใหม่อีกครั้ง' : navigator.onLine ? 'ติดต่อระบบไม่ได้ ลองใหม่อีกครั้ง' : 'ไม่มีเน็ต ลองใหม่เมื่อมีสัญญาณ'); }
+      try { d = await res.json(); } catch (e) {} finally { clearTimeout(tm); }
+      if (!d || d.busy) {
+        if (n < 2) { await new Promise(r => setTimeout(r, 1500 * (n + 1))); continue; }
+        throw new Error(d ? 'ระบบกำลังยุ่ง ลองใหม่อีกครั้ง' : 'ระบบหลังบ้านตอบไม่ถูกต้อง ลองใหม่อีกครั้ง');
+      }
+      if (!d.ok) throw new Error(d.error || 'ทำรายการไม่สำเร็จ');
+      if (sv) sv(d.queued ? 'queued' : 'ok');
+      return d;
+    }
+  } catch (e) { if (sv) sv('err'); throw e; }
 }
+async function api(action, payload = {}, opt) { return apiCall({ action, key: cfg.key, ...payload }, opt); }
 function showStatus(msg, ok) {
   // 🩹 มีแผ่น/หน้าต่างเปิดอยู่ = ข้อความเตือนขึ้นในแผ่นนั้น (เดิมไปขึ้นที่ #status หลังแผ่น มองไม่เห็น แล้วค้างอยู่หลังปิด)
   const dlg = !ok && msg ? [...document.querySelectorAll('dialog[open]')].pop() : null;
