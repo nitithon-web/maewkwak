@@ -19,7 +19,7 @@ const ROLE = window.JK_ROLE = !cfg.key ? 'none' : /^u-/.test(cfg.key) ? 'user' :
 const SESS = ROLE === 'user' ? cfg.key.slice(2) : '';
 const page = () => (location.pathname.split('/').pop() || 'money.html') + (location.hash || '');
 const loginUrl = () => 'hk.html?login=1&back=' + encodeURIComponent(page());
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const stamp = () => { const d = new Date(); return today() + 'T' + d.toTimeString().slice(0, 8); };
 const rid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replace(/[-.]/g, '').slice(0, 24);

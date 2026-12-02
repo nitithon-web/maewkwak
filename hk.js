@@ -156,7 +156,7 @@ function drawHome() {
     </div>
     ${home.badge && home.badge.n ? `<div class="sec" style="padding:12px 14px;display:flex;gap:12px;align-items:center">${tierPic(home.badge.tier, 64) || `<img src="${home.badge.tier && home.badge.tier.img ? home.badge.tier.img : home.badge.first ? 'jod-gold.png?v=3' : 'jod.png?v=3'}" alt="" width="56" height="56">`}<div class="mid"><div class="nm" style="font-weight:600">🏅 เหรียญของฉันในกลุ่มนี้ ${home.badge.s ? esc(home.badge.s) : ''}</div>${home.badge.tier ? `<div class="nm" style="font-size:14px">${esc(home.badge.tier.e + ' ' + home.badge.tier.name)}</div>` : ''}<div class="lbl">ที่ 1 × ${home.badge.first} · จ่ายเฉลี่ย ${fmtDur(home.badge.avg)} · จ่ายไวติดกัน ${home.badge.streak} บิล</div><div class="lbl" style="font-size:11.5px">${esc(home.badgeHelp || '')}</div></div></div>` : ''}
     ${frEntry()}
-    ${window.MKCard ? `<button class="row-btn item" type="button" id="actGo" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit;margin-top:10px"><span style="font-size:22px" aria-hidden="true">🎁</span><div class="mid"><div class="nm">กิจกรรมแมวกวัก</div><div class="lbl">หมุนการ์ดแมวสะสม ภารกิจ ฉายา · จ่ายบิลได้ตั๋วสุ่ม</div></div><span class="lnk">เปิด</span></button>` : ''}
+    ${ACT_OK ? `<button class="row-btn item" type="button" id="actGo" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit;margin-top:10px"><span style="font-size:22px" aria-hidden="true">🎁</span><div class="mid"><div class="nm">กิจกรรมแมวกวัก</div><div class="lbl">หมุนการ์ดแมวสะสม ภารกิจ ฉายา · จ่ายบิลได้ตั๋วสุ่ม</div></div><span class="lnk">เปิด</span></button>` : ''}
     ${netBlock()}
     ${(home.unclaimed || []).length ? `<div class="sec list"><div class="sec-h">✋ ชื่อในบิลที่ยังไม่มีเจ้าของ</div><div class="lbl" style="padding:2px 16px 8px">คนจ่ายก่อนพิมพ์ชื่อไว้ ถ้าเป็นคุณ กด "นี่คือฉัน" ยอดจะย้ายมาเป็นของคุณ</div>${home.unclaimed.map((x, i) => `<div class="item"><div class="mid"><div class="nm">${esc(x.name)} · ${baht(x.amtS)}</div><div class="lbl">${esc(x.title)} · ${esc(x.payer)}จ่ายก่อน${x.date ? ' · ' + thDate(x.date) : ''}</div></div><button type="button" class="btn sm" data-claim="${i}">นี่คือฉัน</button></div>`).join('')}</div>` : ''}
     <div class="sec list"><div class="sec-h">ต้องจ่าย</div>${oweRows || '<div class="empty">ไม่มียอดที่ต้องจ่าย</div>'}</div>
@@ -1275,15 +1275,31 @@ async function markPaid(b2) {
     toast(d.auto ? 'แมวกวักตรวจสลิปแล้ว ติ๊กจ่ายให้เรียบร้อย' : d.why ? d.why + ' · แจ้ง ' + view.bill.payer + ' ให้ยืนยันแทน' : 'แจ้ง ' + view.bill.payer + ' แล้ว');
     loadHome().catch(() => {});
     drawPay();
-    if (d.ticket && window.MKCard) gachaAfterPay(view.bill);
+    if (d.ticket) { const b0 = view.bill; actLib().then(() => gachaAfterPay(b0)).catch(() => {}); }
   } catch (e) { toast(e.message); busy(btn, false); }
 }
 
 /* ===================== 🎁 กิจกรรม (การ์ดแมวสะสม · mkcard.js + หลังบ้าน Gacha.gs) ===================== */
+/* ⚡ mkcard.js + eventbg.js (~280 KB) โหลดเฉพาะตอนใช้กิจกรรม ไม่ถ่วงตอนเปิดเว็บในไลน์ · โหลดล่วงหน้าเงียบๆ หลังหน้าแรกขึ้น 4 วิ */
+let ACT_OK = true, actP = null;
+function actLib() {
+  if (window.MKCard && window.MKEventBg) return Promise.resolve();
+  if (actP) return actP;
+  const me = document.querySelector('script[src*="hk.js"]'), v = me ? (me.getAttribute('src').split('?')[1] || '') : '';
+  const one = f => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = f + (v ? '?' + v : ''); sc.onload = ok; sc.onerror = () => no(new Error('โหลด ' + f + ' ไม่สำเร็จ')); document.head.appendChild(sc); });
+  actP = (window.MKCard ? Promise.resolve() : one('mkcard.js')).then(() => window.MKEventBg ? null : one('eventbg.js'))
+    .catch(e => { actP = null; throw e; });
+  return actP;
+}
+setTimeout(() => { const go = () => actLib().catch(() => {}); window.requestIdleCallback ? requestIdleCallback(go, { timeout: 3000 }) : go(); }, 4000);
 const gcall = (op, b) => call('hk_gacha', Object.assign({ op: op }, b || {})).catch(e => ({ ok: false, error: e.message }));
 function drawAct() {
   $('#ttl').textContent = 'กิจกรรม';
-  if (!window.MKCard) { $('#app').innerHTML = '<div class="sec msg">โหลดหน้ากิจกรรมไม่สำเร็จ ลองเปิดใหม่อีกครั้ง</div>'; return; }
+  if (!window.MKCard || !window.MKEventBg) {   // ยังไม่ได้โหลด → แมวมายากลรอ แล้ววาดใหม่
+    $('#app').innerHTML = window.MKCat ? '<div class="mkc-wrap">' + MKCat.html('magic') + '</div>' : '<div class="sec msg">กำลังโหลด…</div>';
+    actLib().then(() => { if (view && view.name === 'act') drawAct(); }).catch(() => { if (view && view.name === 'act') $('#app').innerHTML = '<div class="sec msg">โหลดหน้ากิจกรรมไม่สำเร็จ ลองเปิดใหม่อีกครั้ง</div>'; });
+    return;
+  }
   $('#app').innerHTML = (window.MKCat ? '<div id="actLd" class="mkc-wrap">' + MKCat.html('magic') + '</div>' : '') + '<div id="actBox" hidden></div>';
   let first = true;   // 🎩 แมวมายากลรอโหลด จนข้อมูลกิจกรรมมาครั้งแรก (แมวกำลังโชว์ของ = แตะเพื่อเข้า)
   const call1 = async (op, b) => { const r = await gcall(op, b); if (first) { first = false; const ld = $('#actLd'), show = () => { if (ld) ld.remove(); const bx = $('#actBox'); if (bx) bx.hidden = false; }; if (ld && MKCat.finish) MKCat.finish(ld, show); else show(); } return r; };

@@ -689,7 +689,7 @@ function rain(n) {
    MKCat.mood('mad1'|'mad2', {w}) แบนเนอร์ค้างจ่าย · MKCat.tier(ชื่อระดับ|คีย์, {w}) ระดับความไว 7 แบบ
    MKCat.piggyBank(สัดส่วน 0..1, {label, w}) กระปุกกองกลาง · คืน '' ถ้าไม่รู้จัก (ผู้เรียกใช้รูปเดิมแทน) */
 const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-const escA = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const escA = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function miniWrap(kind, svg, vb, o) {
   o = o || {};
   return `<span class="mkc mk-mini k-${kind}" data-pose="${kind}" data-fit="1"${o.label ? ` role="img" aria-label="${escA(o.label)}"` : ' aria-hidden="true"'} style="--mw:${o.w || 72}px"><svg viewBox="${vb}" focusable="false" aria-hidden="true">${svg}</svg>${o.after || ''}</span>`;

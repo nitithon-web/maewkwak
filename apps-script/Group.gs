@@ -15,7 +15,7 @@
  * ตอบด้วย reply (ไม่กินโควตา) · การ์ดบิล/ข้อความโอนแล้ว ส่งจากแอปในชื่อผู้ใช้เอง (liff.sendMessages ไม่กินโควตา)
  * ทวงอัตโนมัติ 09:00 ทุกกลุ่ม (ปิดได้: เตือนทุกวัน ปิด) · ระดับตามวันที่ค้าง 1 / 3 / 5,7 แล้วทุก 7 วัน (push = นับโควตาตามจำนวนคนในกลุ่ม)
  *
- * Script Properties: LIFF_ID, LIFF_CHANNEL (Channel ID ของ LINE Login ใน provider เดียวกับบอท), LINE_GROUPS, HK_FOLDER_ID, GRP_DAILY_SENT
+ * Script Properties: LIFF_ID, LIFF_CHANNEL (Channel ID ของ LINE Login ใน provider เดียวกับบอท), LG_<gid> (ตั้งค่ารายกลุ่ม, เดิม LINE_GROUPS), HK_FOLDER_ID, GRP_DAILY_SENT
  * แท็บ: Group (id, gid, token, data, updated) · HkUsers (uid, name, nick, pp, qr, qrFile, updated)
  */
 
@@ -95,12 +95,33 @@ function grpSave_(b) {
   return b;
 }
 
-function grpCfg_() { try { return JSON.parse(props.getProperty('LINE_GROUPS') || '{}'); } catch (e) { return {}; } }
+/* ตั้งค่ากลุ่ม: 1 Script Property ต่อกลุ่ม `LG_<gid>` (เดิมรวมทุกกลุ่มใน LINE_GROUPS ค่าเดียว จำกัด 9 KB = เต็มที่ 3–5 กลุ่ม)
+ * อ่านครั้งแรกหลังอัปเดต = ย้าย LINE_GROUPS เดิมมาเป็นรายกลุ่มให้เอง · ขนาดต่อค่านับเป็นไบต์ (ชื่อไทย 3 ไบต์/ตัว) */
+const GRP_PROP_MAX = 8800;   // ไบต์ต่อกลุ่ม (เพดานจริงของ Script Property 9 KB)
+function grpCfg_() {
+  const P = props.getProperties(), c = {};
+  Object.keys(P).forEach(k => { if (k.indexOf('LG_') === 0) { try { c[k.slice(3)] = JSON.parse(P[k]); } catch (e) {} } });
+  if (P.LINE_GROUPS) {   // 🔁 ย้ายของเดิมครั้งเดียว
+    let old = {}; try { old = JSON.parse(P.LINE_GROUPS) || {}; } catch (e) {}
+    Object.keys(old).forEach(g => { if (!c[g]) c[g] = old[g]; });
+    try { grpCfgSave_(c); props.deleteProperty('LINE_GROUPS'); } catch (e) { console.error('ย้าย LINE_GROUPS: ' + e); }
+  }
+  Object.defineProperty(c, '__snap', { value: {}, enumerable: false });
+  Object.keys(c).forEach(g => { c.__snap[g] = JSON.stringify(c[g]); });
+  return c;
+}
+function grpBytes_(s) { return Utilities.newBlob(s).getBytes().length; }
 function grpCfgSave_(c) {
-  Object.keys(c).forEach(g => { const s = c[g].seen || {}; const k = Object.keys(s); if (k.length > 40) k.slice(0, k.length - 40).forEach(x => delete s[x]); });
-  const json = JSON.stringify(c);
-  if (json.length > 9000) throw new Error('ตั้งค่ากลุ่มเต็มแล้ว');
-  props.setProperty('LINE_GROUPS', json);
+  const snap = c.__snap || {};
+  Object.keys(c).forEach(g => {
+    const o = c[g], s = o.seen || {};
+    let k = Object.keys(s); if (k.length > 40) k.slice(0, k.length - 40).forEach(x => delete s[x]);
+    let json = JSON.stringify(o);
+    while (grpBytes_(json) > GRP_PROP_MAX && (k = Object.keys(o.seen || {})).length) { delete o.seen[k[0]]; json = JSON.stringify(o); }   // เกิน = ลืมชื่อเก่าสุดก่อน ไม่ให้ทั้งระบบพัง
+    if (grpBytes_(json) > GRP_PROP_MAX) throw new Error('ตั้งค่ากลุ่มนี้ใหญ่เกิน');
+    if (snap[g] !== json) { props.setProperty('LG_' + g, json); snap[g] = json; }
+  });
+  Object.keys(snap).forEach(g => { if (!(g in c)) { props.deleteProperty('LG_' + g); delete snap[g]; } });
 }
 
 /* ---------- ผู้ใช้ (ชื่อเล่น, พร้อมเพย์, QR) ---------- */
@@ -924,7 +945,10 @@ function grpOweVoid_(b) {
 /** ตรวจ ID token กับ LINE → {uid, name} */
 function hkAuth_(idt) {
   idt = String(idt || '');
-  if (props.getProperty('HK_DEV') === '1' && /^dev:U[0-9a-f]{4,32}$/.test(idt)) return { uid: idt.slice(4), name: 'ทดสอบ ' + idt.slice(-4) };
+  if (/^dev:/.test(idt)) {   // 🧪 โหมดทดสอบนอกไลน์: ใช้ได้เฉพาะไอดีปลอมที่สั้นกว่าของจริง (ของจริง U+32 ตัว = สวมรอยคนจริงไม่ได้) และปิดเองใน 24 ชม.
+    if (!hkDevOn_() || !/^dev:U[0-9a-f]{4,16}$/.test(idt)) throw new Error('โหมดทดสอบปิดอยู่');
+    return { uid: idt.slice(4), name: 'ทดสอบ ' + idt.slice(-4) };
+  }
   if (!idt) throw new Error('เปิดจากในไลน์เท่านั้นครับ');
   const cache = CacheService.getScriptCache();
   const key = 'idt:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, idt)).slice(0, 40);
@@ -941,6 +965,15 @@ function hkAuth_(idt) {
   return u;
 }
 
+/** 🧪 HK_DEV=1 เปิดได้ครั้งละไม่เกิน 24 ชม. (จำเวลาเปิดใน HK_DEV_SINCE แล้วปิดเอง กันลืมเปิดค้าง) */
+function hkDevOn_() {
+  if (props.getProperty('HK_DEV') !== '1') return false;
+  const since = Number(props.getProperty('HK_DEV_SINCE') || 0), now = Date.now();
+  if (!since) { props.setProperty('HK_DEV_SINCE', String(now)); return true; }
+  if (now - since > 86400000) { props.deleteProperty('HK_DEV'); props.deleteProperty('HK_DEV_SINCE'); return false; }
+  return true;
+}
+
 /** กลุ่มจาก token ในลิงก์ + เช็กว่าเป็นสมาชิกจริง */
 function hkGroup_(tok, uid) {
   tok = String(tok || '');
@@ -950,7 +983,7 @@ function hkGroup_(tok, uid) {
   const cache = CacheService.getScriptCache(), ck = 'gm:' + gid.slice(-12) + uid.slice(-12);
   let nm = cache.get(ck);
   if (!nm) {
-    if (props.getProperty('HK_DEV') === '1' && (c[gid].seen || {})[uid]) nm = c[gid].seen[uid];
+    if (/^U[0-9a-f]{4,16}$/.test(uid) && hkDevOn_() && (c[gid].seen || {})[uid]) nm = c[gid].seen[uid];
     else {
       const p = grpProfile_(gid, c[gid].type === 'room' ? 'room' : 'group', uid);
       if (!p) throw new Error('คุณไม่ได้อยู่ในกลุ่มนี้');

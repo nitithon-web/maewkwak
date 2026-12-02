@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
 (() => {
   const get = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ymd = d => d.toLocaleDateString('sv-SE');
   const baht = n => '฿' + Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 0 });
   const isApi = u => /script\.google(usercontent)?\.com\/macros\/|x\.test\/exec/.test(String(u && u.url || u || ''));
@@ -277,7 +277,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!r.text || !r.cmd) { say('🎙 ไม่ได้ยินคำพูดชัดๆ ลองใหม่ใกล้ไมค์อีกนิด', 5000); return; }
           const cmd = r.cmd;
           input.value = cmd; input.focus(); input.dispatchEvent(new Event('input', { bubbles: true }));
-          const esc2 = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+          const esc2 = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
           say(`🎙 ได้ยินว่า "${esc2(r.text)}" · ตรวจแล้วแตะ ＋ เพื่อ${T[1]}`, 12000);
         } catch (e) { say('🎙 ' + (e.message || 'ถอดเสียงไม่สำเร็จ'), 6000); }
         finally { mic.classList.remove('busy'); input.placeholder = ph; }
@@ -389,7 +389,8 @@ document.addEventListener('DOMContentLoaded', () => {
           let res;
           try { res = await realFetch(rec.url, { method: 'POST', body: JSON.stringify(rec.body), redirect: 'follow' }); }
           catch (e) { lastErr = 'ยังส่งไม่ได้'; break; }          // เน็ตยังไม่มา: เก็บไว้ลองรอบหน้า
-          let d = {}; try { d = await res.json(); } catch (e) {}
+          let d = null; try { d = await res.json(); } catch (e) {}
+          if (!d || d.busy) { lastErr = d && d.busy ? 'ระบบกำลังยุ่ง · จะลองส่งใหม่' : 'หลังบ้านตอบไม่ถูกต้อง · จะลองส่งใหม่'; setTimeout(() => flush(), 15000); break; }   // ไม่ใช่ JSON / ล็อกไม่ว่าง = ยังไม่ได้บันทึก → เก็บไว้ในกล่องรอส่ง (เดิมนับว่าส่งแล้ว = หาย)
           const q = outbox(); if (q.length && q[0].k === rec.k && q[0].at === rec.at) q.shift(); else { const j = q.findIndex(x => x.k === rec.k && x.at === rec.at); if (j > -1) q.splice(j, 1); }
           put('hubOutbox', q);
           if (d.ok === false) { const f = get('hubOutboxFail', []); f.push({ body: rec.body, error: d.error, at: Date.now() }); put('hubOutboxFail', f.slice(-20)); lastErr = d.error || 'ส่งไม่สำเร็จ'; }
@@ -493,7 +494,7 @@ function hubStatus() {
   if (!d) { d = document.createElement('dialog'); d.id = 'stDlg'; d.className = 'ui-dlg st-dlg'; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }); }
   d.innerHTML = '<div class="st-in"><h2>สถานะระบบและโควตา</h2><p class="st-mute">กำลังโหลด…</p></div>';
   if (!d.open) d.showModal();
-  const esc2 = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc2 = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const n = v => Number(v || 0).toLocaleString('th-TH');
   const gb = v => (v / 1073741824).toLocaleString('th-TH', { maximumFractionDigits: v > 1073741824 * 10 ? 0 : 1 }) + ' GB';
   const bar = (label, used, limit, txt, note) => {
@@ -501,8 +502,10 @@ function hubStatus() {
     return `<div class="st-row"><div class="st-top"><span>${label}</span><b class="${lv}">${txt}</b></div>${limit ? `<div class="st-bar ${lv}"><i style="width:${Math.max(pct, used ? 2 : 0)}%"></i></div>` : ''}${note ? `<div class="st-mute">${note}</div>` : ''}</div>`;
   };
   const when = s => { if (!s) return 'ยังไม่เคย'; const t = new Date(String(s).replace(' ', 'T')); if (isNaN(t)) return esc2(s); const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'เมื่อกี้' : m < 60 ? m + ' นาทีที่แล้ว' : m < 1440 ? Math.round(m / 60) + ' ชม.ที่แล้ว' : Math.round(m / 1440) + ' วันที่แล้ว'; };
-  api('status').then(s => {
-    const q = (s.line || {}).quota, ai = s.ai || {}, h = ai.health || {}, g = s.groups || {}, dr = s.drive;
+  api('status').then(async s => {
+    const q = (s.line || {}).quota, ai = s.ai || {}, h = ai.health || {}, g = s.groups || {}, dr = s.drive, sec = s.security;
+    let swFail = null;   // 🛠 sw.js จดไว้ถ้าติดตั้งเวอร์ชันใหม่ไม่ผ่าน (ไฟล์บนเว็บยังไม่ครบชุด)
+    try { const r = window.caches && await caches.match('mk-swlog'); if (r) swFail = await r.json(); } catch (e) {}
     const rows = Object.entries(s.rows || {}).filter(([k]) => /^(Money|Owe|Group|HkUsers|Vault2|AiSamples)$/.test(k)).map(([k, v]) => k + ' ' + n(v)).join(' · ');
     const tick = s.lastTick ? (Date.now() - new Date(String(s.lastTick).replace(' ', 'T')) > 3600e3 ? 'bad' : '') : 'bad';
     d.innerHTML = `<div class="st-in"><div class="st-head"><h2>สถานะระบบและโควตา</h2><button type="button" class="st-x" data-x aria-label="ปิด">✕</button></div>
@@ -515,7 +518,11 @@ function hubStatus() {
       ${dr ? bar('พื้นที่ Drive (รูปสลิป/ใบเสร็จ)', dr.used, dr.limit, gb(dr.used) + (dr.limit ? ' / ' + gb(dr.limit) : '')) : ''}
       ${s.cells ? bar('ขนาดชีตข้อมูล', s.cells, 10000000, n(s.cells) + ' / 10 ล้านช่อง', esc2(rows)) : ''}
       ${s.props != null ? bar('ที่เก็บตั้งค่า (Script Properties)', s.props, 500000, n(s.props) + ' / 500,000 ตัวอักษร') : ''}
-      ${s.groupsCfg != null ? bar('ตั้งค่ากลุ่ม LINE', s.groupsCfg, 9000, n(s.groupsCfg) + ' / 9,000', 'เก็บรายชื่อคนในกลุ่มละไม่เกิน 40 คน') : ''}
+      ${s.groupsCfg != null ? (s.groupsCfgMax ? bar('ตั้งค่ากลุ่ม LINE (กลุ่มที่ใหญ่สุด)', s.groupsCfg, s.groupsCfgMax, n(s.groupsCfg) + ' / ' + n(s.groupsCfgMax) + ' ไบต์', 'แยกเก็บกลุ่มละช่อง · เต็มแล้วลืมชื่อเก่าสุดเอง ไม่กระทบกลุ่มอื่น') : bar('ตั้งค่ากลุ่ม LINE', s.groupsCfg, 9000, n(s.groupsCfg) + ' / 9,000', 'เก็บรายชื่อคนในกลุ่มละไม่เกิน 40 คน')) : ''}
+      ${sec ? `<h3>ความปลอดภัย</h3>
+      <div class="st-row"><div class="st-top"><span>ล็อก webhook LINE</span><b class="${sec.webhook ? '' : 'bad'}">${sec.webhook ? '✅ ล็อกแล้ว' : '⚠️ ยังไม่ได้ล็อก'}</b></div><div class="st-mute">${sec.webhook ? 'รับเฉพาะข้อความที่มาจาก LINE จริง (รหัส wh ท้าย Webhook URL)' : 'ใน Apps Script รัน makeWebhookSecret แล้วเอา URL จาก Log ไปวางใน LINE Developers Console → Webhook URL'}</div></div>
+      ${sec.dev ? `<div class="st-row"><div class="st-top"><span>โหมดทดสอบเว็บ (HK_DEV)</span><b class="bad">⚠️ เปิดอยู่</b></div><div class="st-mute">ปิดเองภายใน 24 ชม. หลังใช้ครั้งแรก · ปิดทันที = ลบ HK_DEV ใน Script Properties</div></div>` : ''}` : ''}
+      ${swFail ? `<div class="st-row"><div class="st-top"><span>อัปเดตแอปในเครื่องนี้</span><b class="bad">⚠️ ติดตั้ง v${esc2(swFail.ver)} ไม่สำเร็จ</b></div><div class="st-mute">${esc2(swFail.err)} · ${esc2(String(swFail.at || '').replace('T', ' ').slice(0, 16))} · จะลองใหม่เองตอนเปิดหน้าครั้งถัดไป</div></div>` : ''}
       <h3>รอบทำงาน</h3>
       <div class="st-row"><div class="st-top"><span>รอบเตือน (ทุก 15 นาที)</span><b class="${tick}">${when(s.lastTick)}</b></div><div class="st-mute">ตัวตั้งเวลา: ${esc2((s.triggers || []).join(', ') || 'ไม่มี')} · Apps Script ให้ตัวตั้งเวลารันรวมวันละ 90 นาที</div></div>
       <div class="st-row"><div class="st-top"><span>สำรองชีตล่าสุด</span><b>${esc2(s.backup || 'ยังไม่เคย')}</b></div>

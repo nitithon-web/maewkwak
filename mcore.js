@@ -50,7 +50,7 @@ const monthShort = m => new Date(m + '-01T00:00:00').toLocaleDateString('th-TH',
 const addMonth = (m, n) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
 const inMonth = (x, m) => (x.date || '').slice(0, 7) === m;
 const dayLabel = s => { const t = today(); const y = ymd(new Date(Date.now() - 864e5)); const d = new Date(s + 'T00:00:00'); return (s === t ? 'วันนี้ · ' : s === y ? 'เมื่อวาน · ' : '') + d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }); };
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 async function api(action, payload = {}) {
   const res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ action, key: cfg.key, ...payload }), redirect: 'follow' });

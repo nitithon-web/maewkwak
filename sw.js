@@ -1,15 +1,15 @@
-/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v155)
+/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v156)
  * เปิดจากเครื่องทันที (ไม่รอเน็ต) · ติดตั้งเวอร์ชันใหม่เบื้องหลัง: ดึงทุกไฟล์สด แล้วเช็กลายนิ้วมือ (SHA-1) ต้องตรงชุดทุกไฟล์ ไม่ตรง = ไม่ติดตั้ง (กันไฟล์เก่า/ใหม่ปนกัน)
  * ติดตั้งเสร็จแล้วรอ (หน้าแอปขึ้นแถบ "มีเวอร์ชันใหม่" → แตะ = ข้อความ skip) · hk.html/hk.js (แอปเล็กใน LINE) ใช้เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง
  * ไฟล์นี้สร้างด้วย build_sw.py (อย่าแก้ HASH เอง) */
-const VER = '155';
+const VER = '156';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
- "money.html": "d7db07165a52",
- "split.html": "f659168cd80b",
- "vault.html": "5d8895b599c7",
- "hk.html": "9cb74c981a6d",
- "hk.js": "31de70703a7a",
+ "money.html": "d6e7e150c5bd",
+ "split.html": "f2e66f0e6926",
+ "vault.html": "e182ddfdac58",
+ "hk.html": "ed8836d9ac2e",
+ "hk.js": "97368b070ba9",
  "jod.png": "71ef6400d87f",
  "jod-flex.png": "1910a4299331",
  "jod-cheer.png": "fca26bd56cc5",
@@ -25,25 +25,26 @@ const HASH = {
  "jod-sloth.png": "b3ee213a8729",
  "manifest.json": "9bd7b3b4ea31",
  "style.css": "597ee43d51d2",
- "hub.js": "1c1133b6056b",
- "mcore.js": "c43897cdcc99",
+ "hub.js": "ec32bd0b0ed6",
+ "mcore.js": "c4cadce7409b",
  "money.js": "b737aa6184f7",
  "owe.js": "5c7dc8a13ea3",
  "scat.js": "af401954b3f5",
  "qrcode.js": "e84be42f244b",
  "vault.js": "d5470d1096a5",
- "admin.html": "12f8419ed011",
- "admin.js": "649fa2da0e2d",
- "acct.js": "5e8fd4a02dc8",
- "mkcat.js": "2256ad6f36ca",
- "mkcard.js": "2274efbabfa7",
- "eventbg.js": "76ee3f005b5b",
- "activity.html": "bd056cc4f122",
+ "admin.html": "840f1b50c541",
+ "admin.js": "8a3529a651a2",
+ "acct.js": "a276bc1ff1fe",
+ "mkcat.js": "e35664280f83",
+ "mkcard.js": "1e7956503b5b",
+ "eventbg.js": "3b27c46e3083",
+ "activity.html": "27077bc030be",
  "activity.js": "05ae7a924fa5",
  "icon-192.png": "ff9b9b11a836",
  "icon-512.png": "9a24e3a2b937",
  "icon-180.png": "0992d0e67e43"
 };
+const LOG = 'mk-swlog', LOG_URL = () => new URL('mk-swlog', self.registration.scope).href;   // แคชแยก ไม่ขึ้นต้น ngoen- = activate ไม่ลบ
 const NET_FIRST = /\/(hk\.html|hk\.js)$/;
 
 async function sha1(buf) { const h = await crypto.subtle.digest('SHA-1', buf); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 12); }
@@ -58,7 +59,12 @@ self.addEventListener('install', e => {
       if ((await sha1(buf)) !== HASH[f]) throw new Error('ไฟล์ยังไม่ตรงชุด ' + f);   // GitHub ยังอัปไม่ครบ/แคชเก่า → ไม่ติดตั้ง ลองใหม่รอบหน้า
       await c.put(new URL(f, self.registration.scope).href, new Response(buf, { headers: { 'Content-Type': res.headers.get('Content-Type') || 'text/html' } }));
     }
-    } catch (err) { await caches.delete(CACHE); throw err; }   // ไม่ครบชุด: ทิ้งของที่โหลดมาครึ่งๆ
+    } catch (err) {   // ไม่ครบชุด: ทิ้งของที่โหลดมาครึ่งๆ + จดไว้ให้หน้าสถานะระบบเห็น (ไม่ใช่เงียบหาย)
+      await caches.delete(CACHE);
+      try { await (await caches.open(LOG)).put(LOG_URL(), new Response(JSON.stringify({ ver: VER, err: String(err && err.message || err), at: new Date().toISOString() }), { headers: { 'Content-Type': 'application/json' } })); } catch (e) {}
+      throw err;
+    }
+    try { await caches.delete(LOG); } catch (e) {}   // ติดตั้งผ่าน = ล้างบันทึกปัญหาเก่า
     if (!self.registration.active) self.skipWaiting();   // ติดตั้งครั้งแรก ใช้ได้เลย
   })());
 });

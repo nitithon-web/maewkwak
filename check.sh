@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# ตรวจรีโปแมวกวักก่อน/หลังอัปขึ้นระบบ
+#   ./check.sh          ตรวจในเครื่อง: ไวยากรณ์ js, รวม .gs, ลายนิ้วมือ sw.js, ?v= ตรงกัน, หาค่าลับหลุด
+#   ./check.sh --gs     + สร้าง out/รหัส.gs (รวมตามลำดับ) ไว้วางทับในโปรเจกต์ Apps Script
+#   ./check.sh --live   + เทียบ SHA-1 ทุกไฟล์ใน sw.js กับเว็บจริง (รันหลัง push ทุกครั้ง)
+set -u
+cd "$(dirname "$0")"
+GS_ORDER="Code Slip Money Chat Owe Ai Group Line Friend Admin Account Gacha"
+SITE="https://nitithon-web.github.io/maewkwak/"
+fail=0
+ok()  { printf '  ✅ %s\n' "$1"; }
+bad() { printf '  ❌ %s\n' "$1"; fail=1; }
+
+echo "1) ไวยากรณ์ js"
+n=0; for f in *.js; do if node --check "$f" 2>/tmp/chk.err; then n=$((n+1)); else bad "$f: $(head -3 /tmp/chk.err | tr '\n' ' ')"; fi; done
+ok "ผ่าน $n ไฟล์"
+
+echo "2) หลังบ้าน apps-script/*.gs"
+tmp=$(mktemp --suffix=.js)
+for g in $GS_ORDER; do [ -f "apps-script/$g.gs" ] || bad "ไม่มี apps-script/$g.gs"; cat "apps-script/$g.gs"; echo; done > "$tmp"
+for f in apps-script/*.gs; do b=$(basename "$f" .gs); case " $GS_ORDER " in *" $b "*) ;; *) bad "$f ไม่อยู่ในลำดับรวม (แก้ GS_ORDER + CLAUDE.md)";; esac; done
+if node --check "$tmp" 2>/tmp/chk.err; then ok "รวมแล้ว $(wc -l < "$tmp") บรรทัด · BACKEND_VER $(grep -o 'BACKEND_VER = [0-9]*' apps-script/Code.gs | grep -o '[0-9]*$')"; else bad "รวมแล้วไวยากรณ์ผิด: $(head -3 /tmp/chk.err | tr '\n' ' ')"; fi
+if [ "${1:-}" = "--gs" ]; then mkdir -p out; cp "$tmp" "out/รหัส.gs"; ok "สร้าง out/รหัส.gs แล้ว (out/ ไม่ขึ้นรีโป)"; fi
+rm -f "$tmp"
+
+echo "3) sw.js + ?v="
+python3 - <<'PY' || fail=1
+import re, hashlib, json, sys, glob
+s = open('sw.js').read()
+ver = re.search(r"const VER = '(\d+)'", s).group(1)
+H = json.loads(re.search(r'const HASH = (\{.*?\});', s, re.S).group(1))
+err = 0
+for f, h in H.items():
+    try: a = hashlib.sha1(open(f, 'rb').read()).hexdigest()[:12]
+    except FileNotFoundError: print('  ❌ sw.js อ้างถึงไฟล์ที่ไม่มี', f); err = 1; continue
+    if a != h: print('  ❌ ลายนิ้วมือไม่ตรง', f, '→ รัน python3 build_sw.py', ver, 'ใหม่ (ท้ายสุด)'); err = 1
+vs = {}
+for f in glob.glob('*.html'):
+    for v in re.findall(r'\.(?:js|css)\?v=(\d+)', open(f).read()): vs.setdefault(v, set()).add(f)
+if len(vs) > 1: print('  ❌ ?v= ไม่ตรงกัน', {k: sorted(x) for k, x in vs.items()}); err = 1
+elif vs and list(vs)[0] != ver: print('  ❌ ?v=' + list(vs)[0], 'แต่ sw.js เป็น v' + ver); err = 1
+if not err: print('  ✅ sw.js v' + ver, len(H), 'ไฟล์ตรงหมด · ?v=' + ver + ' ทุก html')
+sys.exit(err)
+PY
+
+echo "4) ค่าลับหลุด (รีโปสาธารณะ)"
+hits=$(grep -rnIE "AIza[0-9A-Za-z_-]{30,}|ya29\.[0-9A-Za-z_-]{20,}|\?wh=[0-9a-f]{16,}|#k=[0-9a-f]{20,}|Bearer [A-Za-z0-9+/=]{40,}|\b0[689][0-9]-?[0-9]{3}-?[0-9]{4}\b" --exclude-dir=.git --exclude-dir=out --exclude=check.sh --exclude=qrcode.js . | grep -v "vault.html.*0812345678" || true)
+if [ -n "$hits" ]; then bad "เจอข้อความที่หน้าตาเหมือนค่าลับ:"; echo "$hits" | cut -c1-160 | sed 's/^/     /'; else ok "ไม่พบ"; fi
+
+if [ "${1:-}" = "--live" ]; then
+  echo "5) เทียบเว็บจริง $SITE"
+  python3 - "$SITE" <<'PY' || fail=1
+import re, json, hashlib, sys, urllib.request, time
+site = sys.argv[1]
+H = json.loads(re.search(r'const HASH = (\{.*?\});', open('sw.js').read(), re.S).group(1))
+H['sw.js'] = hashlib.sha1(open('sw.js', 'rb').read()).hexdigest()[:12]
+bad = []
+for f, h in H.items():
+    try: b = urllib.request.urlopen(site + f + '?chk=' + str(int(time.time())), timeout=20).read()
+    except Exception as e: bad.append(f + ' (' + str(e)[:40] + ')'); continue
+    if hashlib.sha1(b).hexdigest()[:12] != h: bad.append(f)
+if bad: print('  ❌ บนเว็บยังไม่ตรง', len(bad), 'ไฟล์:', ', '.join(bad), '→ รอ 1–2 นาทีแล้วรันใหม่'); sys.exit(1)
+print('  ✅ เว็บจริงตรงในเครื่องครบ', len(H), 'ไฟล์')
+PY
+fi
+
+echo; [ $fail = 0 ] && echo "✅ ผ่านทั้งหมด" || echo "❌ มีจุดต้องแก้"
+exit $fail

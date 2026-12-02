@@ -367,7 +367,7 @@ function art(p, t, o) {
 /* ───────── การ์ด ───────── */
 const parse = id => { const m = /^p(\d)-?([nrelm])$/.exec(String(id || '')); return m ? { p: +m[1], t: TI[m[2]], k: m[2] } : null; };
 const num = (p, t) => 'No.' + String(p * 5 + t + 1).padStart(2, '0');
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const stars = n => '★'.repeat(n);
 const phr = s => String(s).split(' ').map(w => `<span class="nw">${esc(w)}</span>`).join(' ');
 function info(id) {

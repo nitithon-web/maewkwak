@@ -1,7 +1,7 @@
 /* แมวกวัก — 🛡 หน้าผู้ดูแล (เจ้าของเท่านั้น: ต้องมี key ของเครื่องนี้) · หลังบ้าน money_admin / money_admin_set (Admin.gs) */
 (() => {
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cfg = (() => { try { return JSON.parse(localStorage.getItem('cfg') || '{}'); } catch (e) { return {}; } })();
 async function api(action, body) {
   const r = await fetch(window.JK_MONEY_API, { method: 'POST', body: JSON.stringify(Object.assign({ action, key: cfg.key }, body || {})), redirect: 'follow' });

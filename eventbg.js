@@ -14,7 +14,7 @@ const MC = () => window.MKCat || {};
 const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const r1 = s => { s = (s >>> 0) || 7; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; };   // สุ่มแบบมีเมล็ด = ฉากเดิมทุกครั้ง
 const n1 = v => Math.round(v * 10) / 10;
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let UID = 0, LIVE = null;
 
 /* ───────── ธีม ─────────

@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 33;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 34;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 // ปฏิทินที่ดึงผ่านสะพาน (Bridge.gs ในบัญชีอื่น) ตั้งค่าใน Script properties: BRIDGE_URL, BRIDGE_KEY
 const BRIDGE_LABEL = 'พี่วุฒิ';
@@ -67,6 +67,23 @@ function doGet() {
   return ContentService.createTextOutput('Task API ทำงานอยู่');
 }
 
+/** 🔐 webhook มาจาก LINE จริงไหม: true = รหัสตรง · false = ตั้งรหัสไว้แต่ไม่ตรง (ทิ้ง) · null = ยังไม่ได้ตั้ง WEBHOOK_SECRET (รับไว้ก่อน + หน้าสถานะเตือน) */
+function webhookOk_(e) {
+  const sec = String(props.getProperty('WEBHOOK_SECRET') || '').trim();
+  if (!sec) return null;
+  const got = String((e && e.parameter && e.parameter.wh) || '');
+  if (got.length !== sec.length) return false;
+  let d = 0; for (let i = 0; i < sec.length; i++) d |= sec.charCodeAt(i) ^ got.charCodeAt(i);
+  return d === 0;
+}
+
+/** กด Run ครั้งเดียว: สร้างรหัสลับ webhook แล้วดู Log → เอา URL ไปวางใน LINE Developers Console → Messaging API → Webhook URL */
+function makeWebhookSecret() {
+  let sec = props.getProperty('WEBHOOK_SECRET');
+  if (!sec) { sec = Utilities.getUuid().replace(/-/g, ''); props.setProperty('WEBHOOK_SECRET', sec); }
+  Logger.log('Webhook URL ใหม่ = (URL deployment เดิม)?wh=' + sec + '\nวางใน LINE Developers Console แล้วกด Verify');
+}
+
 function doPost(e) {
   let body;
   try {
@@ -77,7 +94,10 @@ function doPost(e) {
 
   // ข้อความจาก LINE webhook (มี destination เสมอ)
   if (body.destination !== undefined && Array.isArray(body.events)) {
-    handleLine_(body.events);
+    // 🔐 Apps Script อ่าน header ลายเซ็นของ LINE ไม่ได้ → ใส่รหัสลับไว้ท้าย webhook URL (…/exec?wh=รหัส) แล้วเช็กตรงนี้
+    const wh = webhookOk_(e);
+    if (wh === false) { console.warn('webhook: รหัส wh ไม่ตรง ทิ้ง ' + body.events.length + ' events'); return json_({ ok: true }); }
+    handleLine_(body.events, wh === true);
     return json_({ ok: true });
   }
 
@@ -121,7 +141,7 @@ function doPost(e) {
   }
 
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  if (!lock.tryLock(20000)) return json_({ ok: false, busy: true, error: 'ระบบกำลังยุ่ง ลองใหม่อีกครั้ง' });   // ตอบเป็น JSON เสมอ (เดิม waitLock โยน error = Google ส่งหน้า HTML)
   try {
     switch (body.action) {
       case 'vault_list':   return json_({ ok: true, ...vaultList_(body.space) });
@@ -166,7 +186,7 @@ function doPost(e) {
 
 /* ===================== LINE webhook ===================== */
 
-function handleLine_(events) {
+function handleLine_(events, verified) {
   events.forEach(ev => {
     // 👥 กลุ่ม/ห้องแชท → หารกันในกลุ่ม (Group.gs) แยกจากแชทส่วนตัวของเจ้าของทั้งหมด
     const st = ev.source && ev.source.type;
@@ -189,6 +209,8 @@ function handleLine_(events) {
     // คนแรกที่ทักมา = เจ้าของระบบ
     let owner = props.getProperty('LINE_USER_ID');
     if (!owner) {
+      // 🔐 ยึดเป็นเจ้าของได้เฉพาะ webhook ที่ยืนยันแล้ว (กันคนปลอมข้อความมาเป็นคนแรก)
+      if (!verified) { console.warn('ยังไม่มีเจ้าของ แต่ webhook ยังไม่ได้ตั้ง WEBHOOK_SECRET → ไม่ตั้งเจ้าของ'); return; }
       props.setProperty('LINE_USER_ID', uid);
       owner = uid;
       reply_(ev.replyToken, ['🔗 เชื่อมบัญชีเรียบร้อย\n\n' + MONEY_HELP, magicMsg_()]);
@@ -553,7 +575,8 @@ function statusQuota_(P) {
     o.cells = ss.getSheets().reduce((a, sh) => a + sh.getMaxRows() * sh.getMaxColumns(), 0);
   } catch (e) {}
   o.props = Object.keys(P).reduce((a, k) => a + k.length + String(P[k]).length, 0);
-  o.groupsCfg = String(P.LINE_GROUPS || '').length;
+  o.groupsCfg = Object.keys(P).filter(k => k.indexOf('LG_') === 0).reduce((a, k) => Math.max(a, Utilities.newBlob(String(P[k])).getBytes().length), 0);   // กลุ่มที่ตั้งค่าใหญ่สุด (ไบต์)
+  o.groupsCfgMax = GRP_PROP_MAX;
   try {
     const c = grpCfg_(), all = grpRows_('all');
     o.groups = { on: Object.keys(c).filter(g => c[g].on).length, all: Object.keys(c).length,
@@ -581,6 +604,7 @@ function statusInfo_() {
     ai: (() => { const o = { key: has('GEMINI_API_KEY'), model: P.GEMINI_MODEL || AI_MODELS[0] }; try { o.health = aiHealthInfo_(); } catch (e) {} try { o.samples = aiSamples_().length; } catch (e) {} return o; })(),
     lastTick: P.LAST_TICK || '', weeklySent: P.WEEKLY_SENT || '', backup: P.BACKUP_SENT || '', backupCheck: (() => { try { return JSON.parse(P.BACKUP_CHECK || 'null'); } catch (e) { return null; } })(),
     vault: { personal: has('VAULT2_SALT') },
+    security: { webhook: has('WEBHOOK_SECRET'), dev: P.HK_DEV === '1', devSince: P.HK_DEV_SINCE || '' },   // 🔐 หน้าสถานะเตือนถ้ายังไม่ล็อก webhook หรือเปิดโหมดทดสอบค้าง
     triggers: triggers, rows: counts, ...statusQuota_(P),
   };
 }
