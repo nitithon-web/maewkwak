@@ -18,8 +18,8 @@ const bahtS = s => baht(fromS(s));
 const debts = () => owe.filter(d => d.kind === 'debt');
 const splits = () => owe.filter(d => d.kind === 'split');
 const paidS = d => (d.payments || []).reduce((s, p) => s + toS(p.amount), 0);
-const leftS = d => d.status === 'forgiven' ? 0 : Math.max(0, toS(d.amount) - paidS(d));
-const isOpen = d => d.status !== 'forgiven' && leftS(d) > 0;
+const leftS = d => d.status === 'forgiven' || d.status === 'void' ? 0 : Math.max(0, toS(d.amount) - paidS(d));   // void = บิลกลุ่มถูกลบ เก็บเป็นประวัติ
+const isOpen = d => d.status !== 'forgiven' && d.status !== 'void' && leftS(d) > 0;
 const peopleAll = () => [...new Set(owe.flatMap(d => d.kind === 'debt' ? [d.person] : (d.people || [])).filter(p => p && p !== ME))].sort((a, b) => a.localeCompare(b, 'th'));
 const initial = n => (String(n || '?').trim().replace(/^[เแโใไ]/, '') || '?').charAt(0);
 const fmtD = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : '';
@@ -127,15 +127,33 @@ function byPerson() {
   return Object.values(map);
 }
 
+/* 🔗 เชื่อมชื่อในค้างกันกับเพื่อนในแมวกวัก (เอกสาร kind:'person' {name, uid, fname}) · การ์ดเดียวรวมรายการส่วนตัว + ที่เห็นทั้งสองฝั่ง */
+const persons = () => owe.filter(d => d.kind === 'person');
+const nk = t => String(t || '').toLowerCase().replace(/\s+/g, '');
+const aliasOf = name => persons().find(a => nk(a.name) === nk(name)) || null;
+const frOf = uid => FRD ? FRD.debts.filter(x => x.with.uid === uid) : [];
+function frMerge(ps) {
+  const used = new Set();
+  persons().forEach(a => {
+    if (used.has(a.uid)) return; used.add(a.uid);
+    const list = frOf(a.uid).filter(x => x.status === 'open');
+    let p = ps.find(x => nk(x.name) === nk(a.name));
+    if (!p) { if (!list.length) return; p = { name: a.name, they: 0, me: 0, all: [], open: [], total: 0, paid: 0, due: '' }; ps.push(p); }
+    p.fr = list;
+    list.forEach(x => { p[x.dir] += x.leftS; p.total += x.amtS; p.paid += x.paidS; if (x.due && (!p.due || x.due < p.due)) p.due = x.due; });
+  });
+  ps.forEach(p => { p.fr = p.fr || []; p.alias = aliasOf(p.name); });
+  return ps;
+}
 function renderOwe() {
-  const ps = byPerson();
+  const ps = frMerge(byPerson());
   const fo = frOpen(), T = ps.reduce((s, p) => s + p.they, 0) + fo.getS, M = ps.reduce((s, p) => s + p.me, 0) + fo.oweS;
   $('#owThey').textContent = bahtS(T);
   $('#owMe').textContent = bahtS(M);
   $('#owThey').classList.toggle('zero', !T); $('#owMe').classList.toggle('zero', !M);
   $('#owPeople').innerHTML = peopleAll().map(p => `<option value="${esc(p)}">`).join('');
-  const open = ps.filter(p => p.open.length).sort((a, b) => (b.they + b.me) - (a.they + a.me));
-  const closed = ps.filter(p => !p.open.length);
+  const open = ps.filter(p => p.open.length || p.fr.length).sort((a, b) => (b.they + b.me) - (a.they + a.me));
+  const closed = ps.filter(p => !p.open.length && !p.fr.length);
   const box = $('#owList');
   if (!open.length) {
     box.innerHTML = `<p class="empty">${debts().length ? 'ไม่มีใครค้างแล้ว 🎉' : 'ยังไม่มีรายการ<br>แตะ 💸 ให้ยืม · 🙏 ยืมเขา ด้านบนเพื่อเริ่มจด<br><small>หารค่าใช้จ่ายกับเพื่อน ไปที่เมนู 🍜 หาร ด้านล่าง</small>'}</p>`;
@@ -153,7 +171,8 @@ function personCard(p, closed) {
   const el = document.createElement('div');
   el.className = 'ow-card' + (closed ? ' closed' : '');
   const net = p.they - p.me;
-  const sub = p.open.map(d => d.title || (d.splitId ? 'หารกัน' : d.dir === 'they' ? 'ยืม' : 'เรายืม')).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3).join(' · ');
+  const sub = p.open.map(d => d.title || (d.splitId ? 'หารกัน' : d.dir === 'they' ? 'ยืม' : 'เรายืม')).concat((p.fr || []).map(x => x.title || 'ยืม-คืน')).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3).join(' · ')
+    + (p.alias ? ' · 🔗 ' + p.alias.fname : '');
   const pct = p.total ? Math.round(p.paid / p.total * 100) : 0;
   const tag = closed ? '<span class="tag ok">ครบแล้ว</span>' : p.paid ? '<span class="tag">ทยอยคืน</span>' : p.me && !p.they ? '<span class="tag">เราค้าง</span>' : '';
   el.innerHTML = `<div class="ow-row"><span class="av${net < 0 ? ' neg' : ''}">${esc(initial(p.name))}</span>
@@ -210,6 +229,12 @@ if ($('#oDlg')) $('#oForm').addEventListener('submit', e => {
     title: f.title.value.trim(), due: f.due.value, note: f.note.value.trim(),
   });
   if (!d.person) return;
+  const al = !oEditing && aliasOf(d.person), fok = al && FRD && FRD.friends.some(x => x.uid === al.uid);
+  if (fok && confirm(`ส่งให้ ${al.fname} เห็นด้วยไหม?\nตกลง = ${al.fname} เห็นยอดในเว็บและกดยืนยัน/แจ้งคืนได้\nยกเลิก = จดไว้ในแอปของฉันอย่างเดียว`)) {
+    $('#oDlg').close();
+    frOp('new', { with: al.uid, dir: d.dir, amtS: a, title: d.title, due: d.due, date: d.date }).catch(() => {});
+    return;
+  }
   d.status = d.status === 'forgiven' ? 'forgiven' : leftS(d) ? 'open' : 'done';
   $('#oDlg').close();
   saveDocs([d]);
@@ -236,11 +261,18 @@ function openPerson(name, focusPay, focusNudge) {
 }
 function paintPerson() {
   const p = byPerson().find(x => x.name === pName) || { name: pName, they: 0, me: 0, all: [], open: [], total: 0, paid: 0 };
+  const P = frMerge(byPerson()).find(x => x.name === pName) || { fr: [], alias: aliasOf(pName) };
   const net = p.they - p.me, dir = net >= 0 ? 'they' : 'me';
+  let lk = $('#pLink');
+  if (!lk) { lk = document.createElement('div'); lk.id = 'pLink'; lk.className = 'p-link'; $('#pBal').after(lk); }
+  lk.innerHTML = P.alias ? `🔗 คือ <b>${esc(P.alias.fname)}</b> ในแมวกวัก <button type="button" class="link-btn" data-lk>แก้</button>`
+    : FRD && FRD.friends.length ? '<button type="button" class="mini" data-lk>🔗 เชื่อมกับเพื่อนในแมวกวัก</button>' : '';
+  const lb0 = lk.querySelector('[data-lk]'); if (lb0) lb0.onclick = () => P.alias ? editLink(pName) : linkPerson(pName);
   $('#pAv').textContent = initial(pName);
   $('#pAv').classList.toggle('neg', net < 0);
   $('#pName').textContent = pName;
-  $('#pBal').innerHTML = !p.open.length ? 'ไม่มียอดค้าง ✓' : `${net >= 0 ? 'ค้างเราอยู่' : 'เราค้างอยู่'} <b class="${net >= 0 ? 'in' : 'out'}">${bahtS(Math.abs(net))}</b> จาก ${bahtS(p.total)}`;
+  const N = P.fr && P.fr.length ? P.they - P.me : net, Tt = P.fr && P.fr.length ? P.total : p.total;
+  $('#pBal').innerHTML = !p.open.length && !(P.fr || []).length ? 'ไม่มียอดค้าง ✓' : `${N >= 0 ? 'ค้างเราอยู่' : 'เราค้างอยู่'} <b class="${N >= 0 ? 'in' : 'out'}">${bahtS(Math.abs(N))}</b> จาก ${bahtS(Tt)}${(P.fr || []).length ? ' <span class="meta">(รวมที่ ' + esc(P.alias.fname) + ' เห็นด้วย)</span>' : ''}`;
   $('#pBar').style.width = (p.total ? Math.round(p.paid / p.total * 100) : 0) + '%';
   $('#pPay').hidden = !p.open.length;
   $('#pPayTitle').textContent = dir === 'they' ? '💵 รับคืนเงิน' : '💵 เราจ่ายคืน';
@@ -261,6 +293,18 @@ function paintPerson() {
     const lb = el.querySelector('.l'); if (lb) lb.onclick = () => frLink(d);
     $('#pOpen').appendChild(el);
   });
+  // 👥 รายการที่เพื่อนเห็นด้วย (เชื่อมชื่อแล้ว)
+  if ((P.fr || []).length) {
+    const h = document.createElement('p'); h.className = 'hint'; h.textContent = '👥 ที่ ' + P.alias.fname + ' เห็นด้วย'; $('#pOpen').appendChild(h);
+    P.fr.forEach(x => {
+      const el = document.createElement('div'); el.className = 'p-debt';
+      const st = x.ack === false ? '⏳ รอ ' + P.alias.fname + ' ยืนยัน' : x.toldS ? (x.dir === 'they' ? P.alias.fname + ' แจ้งคืน ' + bahtS(x.toldS) : 'แจ้งคืนแล้ว ' + bahtS(x.toldS) + ' รอยืนยัน') : '';
+      el.innerHTML = `<div class="grow"><b>${esc(x.title || (x.dir === 'they' ? 'ยืม' : 'เรายืม'))}</b><div class="meta">${fmtD(x.date)} · ${x.dir === 'they' ? 'เขาค้าง' : 'เราค้าง'} ${bahtS(x.leftS)} จาก ${bahtS(x.amtS)}${st ? ' · ' + esc(st) : ''}</div></div>
+        ${x.dir === 'they' && x.toldS ? '<button type="button" class="mini pri" data-k="ok">ยืนยันได้รับ</button>' : x.dir === 'they' ? '<button type="button" class="mini pri" data-k="got">ได้รับ</button>' : x.leftS > x.toldS ? '<button type="button" class="mini pri" data-k="pay">แจ้งคืน</button>' : ''}<button type="button" class="mini" data-k="more">อื่นๆ</button>`;
+      el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => frAct(b.dataset.k, x, b));
+      $('#pOpen').appendChild(el);
+    });
+  }
   // ประวัติ
   const ev = [];
   p.all.forEach(d => {
@@ -1109,8 +1153,29 @@ if ($('#dDlg')) {
 // เริ่มทำงานหลังประกาศทุกฟังก์ชัน/ค่าคงที่แล้ว (เดิมเรียกกลางไฟล์ ทำให้ split.html พังทั้งหน้า: splitDebt ยังไม่ถูกประกาศ)
 rerender();
 /* ===================== 👥 เพื่อนในแมวกวัก + 🔗 ค้างกันที่ลิงก์ถึงกัน (หลังบ้าน Friend.gs · ข้อมูลอยู่ตรงกลาง เพื่อนเห็นในเว็บของเขา) ===================== */
-function frOpen() { const o = FRD ? FRD.debts.filter(x => x.status === 'open') : []; return { list: o, getS: o.filter(x => x.dir === 'they').reduce((s, x) => s + x.leftS, 0), oweS: o.filter(x => x.dir === 'me').reduce((s, x) => s + x.leftS, 0) }; }
-function frSet(r) { if (r.fr) { FRD = r.fr; LS.set('frData', FRD); } if (r.docs) { owe = r.docs; LS.set('owe', owe); } if (r.msg) toast(r.msg); rerender(); return r; }
+/* 💸 "ไม่ทวงแล้ว" ที่กดจากเว็บ (หรือเครื่องอื่น) → ยอดที่เหลือเป็นรายจ่ายหมวด อื่นๆ เหมือนกดในแอป · id คงที่ fdf<id> = ไม่จดซ้ำ */
+const FDF_FROM = '2026-12-03';   // ก่อนวันนี้แอปจดด้วย id สุ่ม ไม่ย้อนจด (กันซ้ำ)
+function fdfMark(id) { const s = LS.get('fdfDone', []); if (!s.includes(id)) { s.push(id); LS.set('fdfDone', s.slice(-300)); } }
+function fdfSync() {
+  if (!FRD || typeof moneyPut !== 'function' || typeof items === 'undefined') return;
+  const done = LS.get('fdfDone', []);
+  FRD.debts.filter(x => x.status === 'forgiven' && x.dir === 'they' && x.forgivenS > 0 && String(x.closed || '') >= FDF_FROM && !done.includes(x.id)).forEach(x => {
+    fdfMark(x.id);
+    if (items.some(m => m.id === 'fdf' + x.id)) return;
+    moneyPut('fdf' + x.id, { date: x.closed || today(), amount: String(fromS(x.forgivenS)), note: 'ไม่ทวงแล้ว · ' + x.with.name + (x.title ? ' (' + x.title + ')' : ''), cat: 'อื่นๆ' });
+  });
+}
+/* คนที่เชื่อมชื่อแล้วรวมอยู่ในการ์ดคนนั้น (ไม่นับซ้ำในกล่องเพื่อน/ยอดหัว) */
+function frOpen() { const lu = new Set(persons().map(a => a.uid)), o = FRD ? FRD.debts.filter(x => x.status === 'open' && !lu.has(x.with.uid)) : []; return { list: o, getS: o.filter(x => x.dir === 'they').reduce((s, x) => s + x.leftS, 0), oweS: o.filter(x => x.dir === 'me').reduce((s, x) => s + x.leftS, 0) }; }
+function frSet(r) {
+  if (r.fr) { FRD = r.fr; LS.set('frData', FRD); } if (r.docs) { owe = r.docs; LS.set('owe', owe); } if (r.msg) toast(r.msg); rerender();
+  fdfSync();
+  // 🔗 เพื่อนตีกลับรายการที่ส่งไป = ดึงกลับเป็นของส่วนตัวให้เอง (ยอดไม่หาย)
+  const back = FRD ? FRD.debts.filter(x => x.status === 'back' && x.src) : [];
+  if (back.length && !frSet.busy) { frSet.busy = true; api('money_fr', { op: 'unshare', ids: back.map(x => x.id) }).then(frSet).catch(e => console.warn(e)).finally(() => { frSet.busy = false; }); }
+  if ($('#pDlg') && $('#pDlg').open && typeof paintPerson === 'function') paintPerson();
+  return r;
+}
 async function syncFr() { try { frSet(await api('money_fr', { op: 'friends' })); } catch (e) { if (!/LINE ของคุณ/.test(e.message)) console.warn(e); } }
 async function frOp(op, body, btn) {
   if (btn) btn.disabled = true;
@@ -1161,7 +1226,7 @@ async function frAct(k, x, btn) {
         const f = d.querySelector('[data-f]'); if (f) f.onclick = async () => {
           if (!confirm('ไม่ทวง ' + bahtS(x.leftS) + ' แล้ว? ยอดนี้จะปิดทั้งสองฝั่ง และจดเป็นรายจ่าย (หมวด อื่นๆ)')) return;
           const r = await frOp('forgive', { id: x.id }, f); d.close();
-          if (r.forgivenS && typeof moneyPut === 'function') moneyPut(null, { date: today(), amount: String(fromS(r.forgivenS)), note: 'ไม่ทวงแล้ว · ' + x.with.name + (x.title ? ' (' + x.title + ')' : ''), cat: 'อื่นๆ', created: new Date().toISOString() });
+          if (r.forgivenS && typeof moneyPut === 'function') { fdfMark(x.id); moneyPut('fdf' + x.id, { date: today(), amount: String(fromS(r.forgivenS)), note: 'ไม่ทวงแล้ว · ' + x.with.name + (x.title ? ' (' + x.title + ')' : ''), cat: 'อื่นๆ', created: new Date().toISOString() }); }
         };
         const dd = d.querySelector('[data-d]'); if (dd) dd.onclick = async () => { if (confirm(del[1] + '?')) { await frOp('reject', { id: x.id }, dd); d.close(); } };
       });
@@ -1206,6 +1271,60 @@ function frPeople() {
   });
 }
 /** ลิงก์ค้างกันเดิม (ชื่อที่พิมพ์เอง) กับเพื่อนในแมวกวัก → ย้ายไปอยู่ตรงกลาง เพื่อนเห็นและกดแจ้งคืนได้ */
+/** 🔗 ขั้น 1: "อ๊อก คือใครในแมวกวัก?" → ขั้น 2: ส่งรายการที่ยังค้างให้เพื่อนเห็นไหม */
+function linkPerson(name, keep) {
+  const cur = aliasOf(name), guess = cur ? FRD.friends.find(f => f.uid === cur.uid) : FRD.friends.find(f => nk(f.name) === nk(name));
+  frDlg(`<h2>${esc(name)} คือใครในแมวกวัก?</h2>
+    <label>เพื่อน <select name="w">${FRD.friends.map(f => `<option value="${esc(f.uid)}"${guess && guess.uid === f.uid ? ' selected' : ''}>${esc(f.name)}${guess && guess.uid === f.uid ? ' (น่าจะใช่)' : ''}</option>`).join('')}</select></label>
+    <p class="hint">เชื่อมแล้วยอดของ ${esc(name)} กับเพื่อนคนนี้จะรวมเป็นการ์ดเดียว ยอดรวมไม่เปลี่ยน แก้หรือยกเลิกได้ทีหลัง · ยังไม่เป็นเพื่อน? ชวนจาก "ชวนเพื่อน / รายชื่อ" ก่อน</p>
+    <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" data-x>ยกเลิก</button><button type="button" class="primary" data-ok>ต่อไป</button></div>`, dl => {
+    dl.querySelector('[data-x]').onclick = () => dl.close();
+    dl.querySelector('[data-ok]').onclick = async () => {
+      const uidF = $('#frForm').w.value, f = FRD.friends.find(x => x.uid === uidF);
+      const doc = Object.assign(cur || { id: 'al' + uid(), kind: 'person', name: name }, { uid: uidF, fname: f.name, at: today() });
+      await saveDocs([doc]);
+      shareStep(name, doc, dl);
+    };
+  });
+}
+function shareStep(name, al, dl) {
+  const can = debts().filter(d => nk(d.person) === nk(name) && isOpen(d) && !d.gbill && !d.splitId);
+  const kept = debts().filter(d => nk(d.person) === nk(name) && (d.gbill || d.splitId) && isOpen(d)).length;
+  if (!can.length) { dl.close(); toast('เชื่อม ' + name + ' กับ ' + al.fname + ' แล้ว'); paintPerson(); return; }
+  frDlg(`<h2>ส่งรายการที่ยังค้างให้ ${esc(al.fname)} เห็นด้วยไหม?</h2>
+    ${can.map(d => `<label class="cchk"><input type="checkbox" name="s" value="${esc(d.id)}" checked><span>${esc(d.title || (d.dir === 'they' ? 'ยืม' : 'เรายืม'))} · ${d.dir === 'they' ? 'เขาค้าง' : 'เราค้าง'} ${bahtS(leftS(d))} <small>${fmtD(d.date)}</small></span></label>`).join('')}
+    <p class="hint">รายการที่จบแล้วเก็บเป็นประวัติส่วนตัว ${esc(al.fname)} ไม่เห็น${kept ? ' · รายการจากบิลหาร ' + kept + ' รายการยังอยู่ที่บิลเดิม (รวมยอดให้แล้ว)' : ''} · ถ้า ${esc(al.fname)} ตีกลับ รายการจะกลับมาเป็นของคุณเอง</p>
+    <label class="cchk"><input type="checkbox" name="n" checked><span>แจ้ง ${esc(al.fname)} ใน LINE (1 ข้อความ)</span></label>
+    <div class="dlg-actions"><button type="button" class="ghost" data-x>รวมแค่ในแอปของฉัน</button><span class="spacer"></span><button type="button" class="primary" data-ok>ส่งให้ ${esc(al.fname)} ยืนยัน</button></div>`, d2 => {
+    d2.querySelector('[data-x]').onclick = () => { d2.close(); toast('เชื่อมแล้ว · รายการยังเป็นของส่วนตัว'); paintPerson(); };
+    d2.querySelector('[data-ok]').onclick = async e => {
+      const f = $('#frForm'), ids = [...f.querySelectorAll('[name=s]:checked')].map(x => x.value);
+      const items = can.filter(d => ids.includes(d.id)).map(d => ({ src: { id: d.id, doc: d }, dir: d.dir, amtS: toS(d.amount), title: d.title || '', date: d.date, due: d.due || '',
+        paid: (d.payments || []).map(x => ({ amtS: toS(x.amount), at: x.date })).filter(x => x.amtS > 0) }));
+      if (!items.length) { showStatus('เลือกอย่างน้อย 1 รายการ'); return; }
+      try { await frOp('share', { with: al.uid, notify: f.n.checked, items, delOwe: true }, e.target); d2.close(); }
+      catch (x) {}
+    };
+  });
+}
+/** แก้การเชื่อม: เปลี่ยนเพื่อน / ยกเลิก (ดึงรายการที่ส่งไปกลับได้ถ้าเพื่อนยังไม่ยืนยัน) */
+function editLink(name) {
+  const al = aliasOf(name); if (!al) return;
+  const sent = FRD ? FRD.debts.filter(x => x.src && nk(x.src.person) === nk(name) && x.with.uid === al.uid) : [];
+  const pull = sent.filter(x => (x.ack === false || x.status === 'back') && !(x.pays || []).some(y => !y.byMe));
+  frDlg(`<h2>${esc(name)} ↔ ${esc(al.fname)}</h2>
+    <p class="hint">${sent.length ? 'ส่งให้ ' + esc(al.fname) + ' ไปแล้ว ' + sent.length + ' รายการ · ดึงกลับเป็นของส่วนตัวได้ ' + pull.length + ' รายการ' + (sent.length > pull.length ? ' · อีก ' + (sent.length - pull.length) + ' รายการ ' + esc(al.fname) + ' ยืนยัน/แจ้งคืนแล้ว จะอยู่ในส่วนเพื่อนต่อ' : '') : 'ยังไม่ได้ส่งรายการให้ ' + esc(al.fname)}</p>
+    <div class="dlg-actions" style="flex-wrap:wrap"><button type="button" class="ghost" data-x>ปิด</button><span class="spacer"></span><button type="button" class="ghost" data-c>เปลี่ยนเป็นเพื่อนคนอื่น</button><button type="button" class="danger" data-u>ยกเลิกการเชื่อม</button></div>`, dl => {
+    dl.querySelector('[data-x]').onclick = () => dl.close();
+    const unlink = async (btn, then) => {
+      if (pull.length && confirm('ดึงรายการที่ส่งให้ ' + al.fname + ' กลับเป็นของส่วนตัว ' + pull.length + ' รายการด้วยไหม?\nตกลง = ดึงกลับ · ยกเลิก = ปล่อยไว้กับเพื่อน แค่เลิกรวมชื่อ')) { try { await frOp('unshare', { ids: pull.map(x => x.id) }, btn); } catch (e) { return; } }
+      await delDocs([al.id]);
+      if (then) then(); else { dl.close(); toast('ยกเลิกการเชื่อมแล้ว'); paintPerson(); }
+    };
+    dl.querySelector('[data-u]').onclick = e => { if (confirm('ยกเลิกการเชื่อม ' + name + ' กับ ' + al.fname + '?')) unlink(e.target); };
+    dl.querySelector('[data-c]').onclick = e => unlink(e.target, () => linkPerson(name));
+  });
+}
 function frLink(d) {
   const guess = FRD.friends.find(f => f.name.replace(/\s/g, '').toLowerCase() === String(d.person || '').replace(/\s/g, '').toLowerCase());
   frDlg(`<h2>🔗 ลิงก์กับเพื่อนในแมวกวัก</h2>

@@ -772,9 +772,9 @@ async function exportOwe() {
   if (!list.length) { toast('ยังไม่มีรายการค้างกัน'); return; }
   const rows = [['วันที่', 'คน', 'ใครค้าง', 'เรื่อง', 'ยอด (บาท)', 'จ่ายแล้ว', 'เหลือ', 'สถานะ', 'นัดคืน']];
   list.forEach(d => {
-    const paid = (d.payments || []).reduce((s, p) => s + S(p.amount), 0), left = d.status === 'forgiven' ? 0 : Math.max(0, S(d.amount) - paid);
+    const paid = (d.payments || []).reduce((s, p) => s + S(p.amount), 0), left = d.status === 'forgiven' || d.status === 'void' ? 0 : Math.max(0, S(d.amount) - paid);
     rows.push([d.date || d.created || '', d.person || '', d.dir === 'they' ? 'เขาค้างเรา' : 'เราค้างเขา', d.title || '', S(d.amount), paid, left,
-      d.status === 'forgiven' ? 'ไม่ทวงแล้ว' : left ? 'ค้างอยู่' : 'จบแล้ว', d.due || '']);
+      d.status === 'forgiven' ? 'ไม่ทวงแล้ว' : d.status === 'void' ? 'บิลถูกลบ' : left ? 'ค้างอยู่' : 'จบแล้ว', d.due || '']);
   });
   csvDownload('แมวกวัก-ค้างกัน-' + today() + '.csv', rows);
   toast('📤 ส่งออก ' + list.length + ' รายการแล้ว');

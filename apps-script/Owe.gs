@@ -42,7 +42,7 @@ function oweSave_(docs) {
   if (!Array.isArray(docs)) docs = [docs];
   const sh = oweSheet_(), now = stamp_(), out = [];
   docs.forEach(d => {
-    if (!d || !/^(debt|split|tpl)$/.test(d.kind)) throw new Error('ข้อมูลไม่ถูกต้อง');
+    if (!d || !/^(debt|split|tpl|person)$/.test(d.kind)) throw new Error('ข้อมูลไม่ถูกต้อง');   // person = ชื่อที่ผูกกับเพื่อนในแมวกวัก {name, uid, fname}
     const id = /^[A-Za-z0-9]{8,64}$/.test(String(d.id || '')) ? String(d.id) : Utilities.getUuid().replace(/-/g, '');
     const doc = Object.assign({}, d, { id: id });
     delete doc.updated;
@@ -76,7 +76,7 @@ function oweSlip_(p) {
 /* ใครค้าง · ต้นยืม 500 · ยืมต้น 500 · ต้นคืน 200 · คืนต้น 200 · หาร 1200 เอ็ม เจ · หาร ชาบู 1200 เอ็ม เจ */
 const oweS_ = v => Math.round(Number(String(v == null ? '' : v).replace(/[,\s฿]/g, '')) * 100) || 0;
 const owePaidS_ = d => (d.payments || []).reduce((s, p) => s + oweS_(p.amount), 0);
-const oweLeftS_ = d => d.status === 'forgiven' ? 0 : Math.max(0, oweS_(d.amount) - owePaidS_(d));
+const oweLeftS_ = d => d.status === 'forgiven' || d.status === 'void' ? 0 : Math.max(0, oweS_(d.amount) - owePaidS_(d));   // void = บิลกลุ่มถูกลบ (เก็บไว้เป็นประวัติ)
 const oweB_ = s => fmtBaht_(s / 100);
 const oweId_ = () => Utilities.getUuid().replace(/-/g, '');
 
@@ -95,6 +95,20 @@ function oweNet_(docs) {
 
 function oweSummaryText_() {
   const ps = oweNet_();
+  // 👥 รวมยอดกับเพื่อนในแมวกวัก (ยืม-คืนที่ลิงก์ถึงกัน) ให้ตรงกับยอดในแอป · ชื่อที่ผูกไว้รวมเป็นคนเดียว
+  try {
+    const me = props.getProperty('LINE_USER_ID'), docs = oweAll_();
+    if (me) {
+      const users = hkUsers_(), nameOf = uid => { const al = docs.find(d => d.kind === 'person' && d.uid === uid); return al ? al.name : frName_(uid, users); };
+      lnkRows_().filter(r => r.kind === 'debt' && (r.a === me || r.b === me) && fdOpen_(r)).forEach(r => {
+        const o = r.a === me ? r.b : r.a, nm = nameOf(o), l = fdLeft_(r);
+        let p = ps.find(x => x.name === nm); if (!p) { p = { name: nm, net: 0, due: '' }; ps.push(p); }
+        p.net += r.a === me ? l : -l;
+        if (r.d.due && (!p.due || r.d.due < p.due)) p.due = r.d.due;
+      });
+    }
+  } catch (e) { console.warn('summary fr: ' + e); }
+  for (let i = ps.length - 1; i >= 0; i--) if (!ps[i].net) ps.splice(i, 1);
   if (!ps.length) return '🤝 ไม่มีใครค้างกันแล้ว 🎉';
   const they = ps.filter(p => p.net > 0).sort((a, b) => b.net - a.net), me = ps.filter(p => p.net < 0).sort((a, b) => a.net - b.net);
   const line = p => '• ' + p.name + ' ' + oweB_(Math.abs(p.net)) + (p.due ? ' (นัด ' + fmt_(p.due, '') + ')' : '');
@@ -105,13 +119,20 @@ function oweSummaryText_() {
   return out.join('\n');
 }
 
-/** ชื่อที่พิมพ์ → ชื่อที่มีอยู่แล้ว (ตรงกัน หรือขึ้นต้นเหมือนกันคนเดียว) */
+/** ชื่อที่พิมพ์ → ชื่อที่มีอยู่แล้ว: ตรงทุกตัว (ไม่สนตัวพิมพ์/เว้นวรรค) เท่านั้น
+ * เดิมเดาจากตัวอักษรต้น ("ต้น" → "ต้นข้าว", เพื่อนใหม่ "จอ" → "จอห์น") = ยอดลงผิดคนเงียบๆ จึงเลิกเดา */
 function owePerson_(name, docs) {
   name = String(name || '').trim();
+  const norm = x => String(x || '').toLowerCase().replace(/\s+/g, '');
   const all = [...new Set(docs.filter(d => d.kind === 'debt').map(d => d.person))];
   if (all.indexOf(name) > -1) return name;
-  const hit = all.filter(p => p.indexOf(name) === 0 || name.indexOf(p) === 0);
+  const hit = all.filter(p => norm(p) === norm(name));
   return hit.length === 1 ? hit[0] : name;
+}
+/** 🔗 ชื่อที่ผูกกับเพื่อน (เอกสาร kind:'person') */
+function oweAlias_(name, docs) {
+  const n = String(name || '').toLowerCase().replace(/\s+/g, '');
+  return (docs || oweAll_()).find(d => d.kind === 'person' && String(d.name || '').toLowerCase().replace(/\s+/g, '') === n) || null;
 }
 
 function oweLoanLine_(person, dir, amount, title) {

@@ -935,8 +935,12 @@ function grpOwePay_(b, m) {
 function grpOweVoid_(b) {
   if (!b.owe) return;
   const ids = [...new Set(Object.values(b.owe.debts || {}))];
-  if (b.owe.split) ids.push(b.owe.split);
-  if (ids.length) oweDelete_(ids);
+  // 🧾 รายการที่มีการคืนเงินแล้ว = เก็บเป็นประวัติ (status void) ไม่ลบทิ้ง · ที่ยังไม่มีใครคืน = ลบได้
+  const keep = oweAll_().filter(d => ids.indexOf(d.id) > -1 && (d.payments || []).length);
+  if (keep.length) oweSave_(keep.map(d => Object.assign(d, { status: 'void', voidAt: todayStr_(), title: (d.title || 'บิลกลุ่ม') + ' (บิลถูกลบ)' })));
+  const del = ids.filter(id => !keep.some(d => d.id === id));
+  if (b.owe.split) del.push(b.owe.split);
+  if (del.length) oweDelete_(del);
   [].concat(b.owe.money || []).forEach(id => { try { moneyDelete_(id); } catch (e) {} });
   b.owe = null;
 }

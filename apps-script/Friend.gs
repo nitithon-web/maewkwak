@@ -145,7 +145,7 @@ function frDel_(me, p) {
 
 /* ---------- 🔗 ค้างกัน (b ค้าง a) ---------- */
 const fdPaid_ = (d, st) => (d.pays || []).filter(x => !st || x.st === st).reduce((s, x) => s + x.amtS, 0);
-const fdLeft_ = r => r.d.status === 'forgiven' || r.d.status === 'reject' ? 0 : Math.max(0, r.d.amtS - fdPaid_(r.d, 'ok'));
+const fdLeft_ = r => r.d.status === 'forgiven' || r.d.status === 'reject' || r.d.status === 'back' ? 0 : Math.max(0, r.d.amtS - fdPaid_(r.d, 'ok'));   // back = เพื่อนตีกลับ รอแอปเจ้าของดึงคืน
 const fdOpen_ = r => r.d.status === 'open' && fdLeft_(r) > 0;
 function fdGet_(id, me, rows) {
   const r = rows.find(x => x.kind === 'debt' && x.id === String(id || ''));
@@ -156,7 +156,10 @@ function fdView_(r, uid, users) {
   const lender = r.a === uid, d = r.d, o = lender ? r.b : r.a;
   return { id: r.id, dir: lender ? 'they' : 'me', with: { uid: o, name: frName_(o, users) }, title: d.title || '', amtS: d.amtS, date: d.date || '', due: d.due || '',
     leftS: fdLeft_(r), toldS: fdPaid_(d, 'told'), paidS: fdPaid_(d, 'ok'), status: d.status === 'open' && !fdLeft_(r) ? 'done' : d.status, byMe: d.by === uid,
-    from: d.from || '', pays: (d.pays || []).map(x => ({ id: x.id, amtS: x.amtS, at: x.at, st: x.st, byMe: x.by === uid })) };
+    from: d.from || '', pays: (d.pays || []).map(x => ({ id: x.id, amtS: x.amtS, at: x.at, st: x.st, byMe: x.by === uid })),
+    ack: d.ack !== false,   // false = ส่งมาจากรายการเดิมของเพื่อน ยังไม่ได้ยืนยัน
+    forgivenS: d.forgivenS || 0, closed: d.closed || '',   // แอปเจ้าหนี้จดรายจ่ายให้ถ้า "ไม่ทวงแล้ว" กดจากเว็บ
+    src: d.by === uid && d.src ? { id: d.src.id, person: (d.src.doc && d.src.doc.person) || '' } : null };
 }
 function fdList_(uid, rows, users) {
   const today = todayStr_();
@@ -175,6 +178,12 @@ function fdNew_(me, p, rows) {
   const lender = p.dir === 'me' ? o : me.uid, borrower = lender === me.uid ? o : me.uid;
   const d = { title: String(p.title || '').trim().slice(0, 60), amtS: amtS, date: date, due: due, by: me.uid, status: 'open', pays: [] };
   if (p.from) d.from = String(p.from).slice(0, 20);
+  if (p.src && p.src.id) {   // 🔗 มาจากรายการเดิมในแอป (เชื่อมชื่อ) = เก็บสำเนาไว้ดึงกลับได้ครบ + รอเพื่อนยืนยัน
+    const doc = Object.assign({}, p.src.doc || {}); delete doc.thumb; delete doc.updated;
+    if (JSON.stringify(doc).length > 20000) throw new Error('รายการเดิมใหญ่เกิน');
+    d.src = { id: String(p.src.id).slice(0, 64), doc: doc, n: (Array.isArray(p.paid) ? p.paid : []).filter(x => Number(x.amtS) > 0).length };
+    d.ack = false;
+  }
   // ทยอยคืนไปแล้ว (ลิงก์จากรายการเดิมในแอป) = ได้รับแล้ว
   (Array.isArray(p.paid) ? p.paid : []).forEach(x => { const s = Math.round(Number(x.amtS) || 0); if (s > 0) d.pays.push({ id: grpTok_().slice(0, 8), amtS: s, at: String(x.at || date).slice(0, 10), by: lender, st: 'ok' }); });
   const r = lnkSave_({ kind: 'debt', a: lender, b: borrower, d: d }, rows);
@@ -227,11 +236,66 @@ function fdReject_(me, p) {
     lnkDel_(r);
     return { msg: 'ลบรายการแล้ว' };
   }
+  if (r.d.src && r.d.ack === false) {   // 🔗 รายการที่เพื่อนส่งมาจากของเดิม = ตีกลับ แอปเจ้าของดึงคืนเป็นของส่วนตัวเอง (ยอดไม่หาย)
+    r.d.status = 'back'; r.d.closed = todayStr_();
+    lnkSave_(r, rows);
+    frNotify_(r.d.by, frName_(me.uid) + ' แจ้งว่ารายการ ' + grpB_(r.d.amtS) + (r.d.title ? ' (' + r.d.title + ')' : '') + ' ไม่ใช่ของเขา · รายการกลับไปอยู่ในค้างกันของคุณแล้ว');
+    return { msg: 'ตีกลับแล้ว แจ้ง ' + frName_(r.d.by) + ' ให้แล้ว' };
+  }
   if ((r.d.pays || []).some(x => x.st === 'ok')) throw new Error('มีการคืนเงินไปแล้ว ปฏิเสธไม่ได้');
   r.d.status = 'reject'; r.d.closed = todayStr_();
   lnkSave_(r, rows);
   frNotify_(r.d.by, frName_(me.uid) + ' แจ้งว่ารายการ ' + grpB_(r.d.amtS) + (r.d.title ? ' (' + r.d.title + ')' : '') + ' ไม่ใช่ของเขา');
   return { msg: 'แจ้งเพื่อนแล้วว่าไม่ใช่ของคุณ' };
+}
+
+/* ---------- 🔗 เชื่อมชื่อในค้างกันกับเพื่อน: ส่ง / ยืนยัน / ดึงกลับ ---------- */
+const frIsOwner_ = me => me && me.uid === props.getProperty('LINE_USER_ID');
+/** ส่งรายการเดิม (ที่ยังค้าง) ให้เพื่อนเห็น · ทีละชุด แจ้งเพื่อน 1 ข้อความ · เจ้าของระบบ: ลบเอกสารเดิมในแท็บ Owe ให้ (ผู้ใช้ลบในไดรฟ์ของตัวเองเอง) */
+function fdShare_(me, body) {
+  const rows = lnkRows_(), o = String(body.with || ''), items = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
+  if (!frIs_(rows, me.uid, o)) throw new Error('ต้องเป็นเพื่อนกันในแมวกวักก่อน');
+  if (!items.length) throw new Error('ไม่มีรายการที่จะส่ง');
+  const already = {}; rows.forEach(r => { if (r.kind === 'debt' && r.d.src) already[r.d.src.id] = r.id; });
+  const shared = [];
+  items.forEach(it => {
+    const src = it && it.src; if (!src || !src.id || already[src.id]) return;   // ส่งซ้ำ = ข้าม (กันยอดซ้ำ)
+    const doc = src.doc || {};
+    if (doc.gbill || doc.splitId) return;
+    const r = fdNew_(me, { with: o, dir: it.dir === 'me' ? 'me' : 'they', amtS: it.amtS, title: it.title, date: it.date, due: it.due, paid: it.paid, from: 'app', notify: false, src: src }, rows);
+    shared.push({ srcId: src.id, linkId: r.id, amtS: r.d.amtS - fdPaid_(r.d, 'ok') });
+  });
+  if (shared.length && body.notify !== false) frNotify_(o, frName_(me.uid) + ' ส่งรายการยืม-คืนเก่ามาให้ดู ' + shared.length + ' รายการ รวม ' + grpB_(shared.reduce((s, x) => s + x.amtS, 0)) + '\nถ้าถูกต้องกดยืนยัน ถ้าไม่ใช่กด "ไม่ใช่ของฉัน" ได้');
+  const out = { msg: shared.length ? 'ส่งให้เพื่อนแล้ว ' + shared.length + ' รายการ รอยืนยัน' : 'ไม่มีรายการใหม่ที่ส่งได้', shared: shared };
+  if (frIsOwner_(me) && body.delOwe && shared.length) { oweDelete_(shared.map(x => x.srcId)); out.docs = oweAll_(); }
+  return out;
+}
+function fdAck_(me, body) {
+  const rows = lnkRows_(), ids = [].concat(body.ids || []).map(String);
+  let n = 0;
+  rows.filter(r => r.kind === 'debt' && ids.indexOf(r.id) > -1 && (r.a === me.uid || r.b === me.uid) && r.d.by !== me.uid && r.d.ack === false)
+    .forEach(r => { r.d.ack = true; r.d.ackAt = todayStr_(); lnkSave_(r, rows); n++; });
+  return { msg: n ? 'ยืนยันแล้ว ' + n + ' รายการ' : 'ไม่มีรายการรอยืนยัน' };
+}
+/** ดึงกลับ: เฉพาะรายการที่เราส่งเอง และเพื่อนยังไม่ได้แจ้งคืน/ยืนยันอะไร · คืนเอกสารเดิมพร้อมยอดที่เรารับคืนหลังส่ง */
+function fdUnshare_(me, body) {
+  const rows = lnkRows_(), ids = [].concat(body.ids || []).map(String), restore = [], gone = [];
+  let skipped = 0;
+  rows.filter(r => r.kind === 'debt' && ids.indexOf(r.id) > -1 && r.d.by === me.uid && r.d.src).forEach(r => {
+    const other = r.a === me.uid ? r.b : r.a;
+    if ((r.d.pays || []).some(x => x.by === other) || (r.d.ack !== false && r.d.status !== 'back') || r.d.status === 'forgiven') { skipped++; return; }
+    const doc = JSON.parse(JSON.stringify(r.d.src.doc || {}));
+    doc.id = r.d.src.id; doc.kind = 'debt';
+    const extra = (r.d.pays || []).filter(x => x.st === 'ok').slice(r.d.src.n || 0);
+    if (extra.length) doc.payments = (doc.payments || []).concat(extra.map(x => ({ id: x.id, date: x.at, amount: x.amtS / 100, via: 'โอน' })));
+    if (r.d.status === 'back') doc.note = ((doc.note ? doc.note + ' · ' : '') + frName_(other) + ' แจ้งว่าไม่ใช่ของเขา').slice(0, 300);
+    doc.status = oweLeftS_(doc) ? 'open' : 'done';
+    restore.push(doc); gone.push(r);
+  });
+  gone.sort((x, y) => y._row - x._row).forEach(r => lnkDel_(r));   // ลบจากล่างขึ้นบน แถวไม่เลื่อนทับกัน
+  const out = { msg: restore.length ? 'ดึงกลับเป็นของส่วนตัวแล้ว ' + restore.length + ' รายการ' + (skipped ? ' · อีก ' + skipped + ' รายการเพื่อนยืนยัน/แจ้งคืนแล้ว อยู่กับเพื่อนต่อ' : '') : (skipped ? 'ดึงกลับไม่ได้ เพื่อนยืนยันหรือแจ้งคืนแล้ว' : 'ไม่มีรายการที่ดึงกลับได้'), restore: restore, skipped: skipped };
+  if (frIsOwner_(me) && restore.length) { oweSave_(restore); out.docs = oweAll_(); }
+  return out;
 }
 
 /** แจ้งเตือนส่วนตัว (push 1 ข้อความ = 1 โควตา) · ส่งไม่ถึงถ้าเพื่อนยังไม่ได้แอด OA ก็ไม่เป็นไร */
@@ -258,9 +322,10 @@ function frHome_(me, extra) {
 /** สรุปสั้นในหน้าแรกของเว็บ */
 function frBrief_(uid) {
   const rows = lnkRows_().filter(r => (r.kind === 'debt' || r.kind === 'fr') && (r.a === uid || r.b === uid));
-  const open = rows.filter(r => r.kind === 'debt' && fdOpen_(r));
+  const all = rows.filter(r => r.kind === 'debt' && fdOpen_(r)), pend = all.filter(r => r.d.ack === false && r.d.by !== uid);
+  const open = all.filter(r => pend.indexOf(r) < 0);   // รายการที่เพื่อนส่งมาแต่เรายังไม่ยืนยัน ไม่นับในยอดหัว
   return { n: rows.filter(r => r.kind === 'fr').length, getS: open.filter(r => r.a === uid).reduce((s, r) => s + fdLeft_(r), 0), oweS: open.filter(r => r.b === uid).reduce((s, r) => s + fdLeft_(r), 0),
-    wait: open.filter(r => r.a === uid && fdPaid_(r.d, 'told')).length };
+    wait: open.filter(r => r.a === uid && fdPaid_(r.d, 'told')).length, pend: pend.length };
 }
 
 /** เส้นทางเดียวกันของเว็บและแอป */
@@ -276,6 +341,9 @@ function frRoute_(a, me, body) {
     case 'ok':       return frHome_(me, fdOk_(me, body));
     case 'forgive':  return frHome_(me, fdForgive_(me, body));
     case 'reject':   return frHome_(me, fdReject_(me, body));
+    case 'share':    return frHome_(me, fdShare_(me, body));     // 🔗 ส่งรายการเดิมในค้างกันให้เพื่อนเห็น (เชื่อมชื่อ)
+    case 'ack':      return frHome_(me, fdAck_(me, body));       // เพื่อนยืนยันรายการที่ส่งมา
+    case 'unshare':  return frHome_(me, fdUnshare_(me, body));   // ดึงกลับเป็นของส่วนตัว
     default: throw new Error('unknown action');
   }
 }
@@ -291,6 +359,7 @@ function frLinkOwe_(body) {
   const me = frOwner_(), docs = oweAll_(), d = docs.find(x => x.id === String(body.id || '') && x.kind === 'debt');
   if (!d) throw new Error('ไม่พบรายการนี้');
   if (d.status === 'forgiven') throw new Error('รายการนี้ไม่ทวงแล้ว');
+  if (d.gbill || d.splitId) throw new Error('รายการนี้มาจากบิลหาร เพื่อนเห็นในบิลอยู่แล้ว');   // กันยอดซ้ำ 2 ที่
   const S = v => grpS_(v);
   const paid = (d.payments || []).map(x => ({ amtS: S(x.amount), at: x.date || '' })).filter(x => x.amtS > 0);
   if (S(d.amount) - paid.reduce((s, x) => s + x.amtS, 0) <= 0) throw new Error('รายการนี้คืนครบแล้ว');

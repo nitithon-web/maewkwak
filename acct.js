@@ -170,8 +170,13 @@ function sync() {
       else if (row) data.push({ range: `${t}!A${row}:C${row}`, values: [[id, JSON.stringify(v), stamp()]] });
       else adds.push([t, id, v]);
     });
-    adds.forEach(([t, id, v]) => { const row = ROWS.next[t]++; ROWS[t][id] = row; data.push({ range: `${t}!A${row}:C${row}`, values: [[id, JSON.stringify(v), stamp()]] }); });
     if (data.length) await g(SH(dv.id) + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data }) });
+    // ➕ แถวใหม่: ให้ Sheets หาแถวว่างเอง (append) · เดิมจองเลขแถวจากตอน pull ล่าสุด → เปิด 2 เครื่องจดพร้อมกัน = เขียนทับแถวเดียวกัน รายการหาย
+    for (const [t, id, v] of adds) {
+      const r = await g(SH(dv.id) + '/values/' + encodeURIComponent(t + '!A:C') + ':append?valueInputOption=RAW&insertDataOption=OVERWRITE', { method: 'POST', body: JSON.stringify({ values: [[id, JSON.stringify(v), stamp()]] }) });
+      const m = String((r.updates && r.updates.updatedRange) || '').match(/![A-Z]+(\d+)/);
+      if (m) { ROWS[t][id] = +m[1]; ROWS.next[t] = Math.max(ROWS.next[t] || 0, +m[1] + 1); }
+    }
     const left = L.get('dirty', []).filter(x => !list.some(y => y[0] === x[0] && y[1] === x[1]));
     L.set('dirty', left);
     window.hubRepaint && window.hubRepaint();
@@ -354,7 +359,7 @@ async function handle(b) {
     case 'owe_save': {
       canWrite();
       const out = [].concat(b.docs || []).map(d => {
-        if (!d || !/^(debt|split|tpl)$/.test(d.kind)) throw new Error('ข้อมูลไม่ถูกต้อง');
+        if (!d || !/^(debt|split|tpl|person)$/.test(d.kind)) throw new Error('ข้อมูลไม่ถูกต้อง');   // person = ชื่อที่ผูกกับเพื่อน
         const doc = Object.assign({}, d, { id: VID(d.id) ? String(d.id) : rid() });
         doc.updated = stamp();
         if (JSON.stringify(doc).length > 45000) throw new Error('ข้อมูลยาวเกินไป');
@@ -390,7 +395,20 @@ async function handle(b) {
       del('Owe', d.id);
       return { fr: r.fr, msg: 'ลิงก์กับเพื่อนแล้ว', docs: list('Owe') };
     }
-    case 'money_fr': case 'ai_read': case 'ai_voice': return remote(b);
+    case 'money_fr': {   // 🔗 ส่ง/ดึงกลับรายการเดิม: ตรงกลางผ่านหลังบ้าน แต่ลบ/กู้เอกสารในไดรฟ์ของผู้ใช้ที่เครื่องนี้
+      if (b.op === 'share') {
+        const r = await remote(Object.assign({}, b, { delOwe: false }));
+        (r.shared || []).forEach(x => del('Owe', x.srcId));
+        return Object.assign(r, { docs: list('Owe') });
+      }
+      if (b.op === 'unshare') {
+        const r = await remote(b);
+        (r.restore || []).forEach(d => put('Owe', d.id, d));
+        return Object.assign(r, { docs: list('Owe') });
+      }
+      return remote(b);
+    }
+    case 'ai_read': case 'ai_voice': return remote(b);
     case 'money_gpools': return remote(b);
     case 'money_gacha': return remote(Object.assign({}, b, { action: 'app_gacha' }));   // 🎁 กิจกรรม: การ์ด/ภารกิจของบัญชีนี้ (หลังบ้าน Gacha.gs)
     case 'owe_slip': canWrite(); return { file: await slipUp(b) };
