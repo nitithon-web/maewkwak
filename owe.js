@@ -265,9 +265,14 @@ function paintPerson() {
   const net = p.they - p.me, dir = net >= 0 ? 'they' : 'me';
   let lk = $('#pLink');
   if (!lk) { lk = document.createElement('div'); lk.id = 'pLink'; lk.className = 'p-link'; $('#pBal').after(lk); }
+  // 📨 ส่งใหม่ได้เสมอ: รายการส่วนตัวที่ยังค้าง (รวมที่เพื่อนเคยตีกลับ แล้วกลับมาเป็นของเรา) → ส่งให้เพื่อนยืนยันอีกรอบ
+  const canShare = P.alias ? debts().filter(d => nk(d.person) === nk(pName) && isOpen(d) && !d.gbill && !d.splitId) : [];
+  const bounced = canShare.filter(d => /แจ้งว่าไม่ใช่ของเขา/.test(d.note || '')).length;
   lk.innerHTML = P.alias ? `🔗 คือ <b>${esc(P.alias.fname)}</b> ในแมวกวัก <button type="button" class="link-btn" data-lk>แก้</button>`
+      + (canShare.length ? `<div><button type="button" class="mini pri" data-sh>📨 ส่งให้ ${esc(P.alias.fname)} ยืนยัน (${canShare.length})</button>${bounced ? ` <span class="meta">${esc(P.alias.fname)} เคยตีกลับ ${bounced} รายการ</span>` : ''}</div>` : '')
     : FRD && FRD.friends.length ? '<button type="button" class="mini" data-lk>🔗 เชื่อมกับเพื่อนในแมวกวัก</button>' : '';
   const lb0 = lk.querySelector('[data-lk]'); if (lb0) lb0.onclick = () => P.alias ? editLink(pName) : linkPerson(pName);
+  const sh0 = lk.querySelector('[data-sh]'); if (sh0) sh0.onclick = () => shareStep(pName, P.alias, null);
   $('#pAv').textContent = initial(pName);
   $('#pAv').classList.toggle('neg', net < 0);
   $('#pName').textContent = pName;
@@ -1290,13 +1295,13 @@ function linkPerson(name, keep) {
 function shareStep(name, al, dl) {
   const can = debts().filter(d => nk(d.person) === nk(name) && isOpen(d) && !d.gbill && !d.splitId);
   const kept = debts().filter(d => nk(d.person) === nk(name) && (d.gbill || d.splitId) && isOpen(d)).length;
-  if (!can.length) { dl.close(); toast('เชื่อม ' + name + ' กับ ' + al.fname + ' แล้ว'); paintPerson(); return; }
+  if (!can.length) { if (dl) dl.close(); toast(dl ? 'เชื่อม ' + name + ' กับ ' + al.fname + ' แล้ว' : 'ไม่มีรายการที่ส่งได้'); paintPerson(); return; }
   frDlg(`<h2>ส่งรายการที่ยังค้างให้ ${esc(al.fname)} เห็นด้วยไหม?</h2>
     ${can.map(d => `<label class="cchk"><input type="checkbox" name="s" value="${esc(d.id)}" checked><span>${esc(d.title || (d.dir === 'they' ? 'ยืม' : 'เรายืม'))} · ${d.dir === 'they' ? 'เขาค้าง' : 'เราค้าง'} ${bahtS(leftS(d))} <small>${fmtD(d.date)}</small></span></label>`).join('')}
     <p class="hint">รายการที่จบแล้วเก็บเป็นประวัติส่วนตัว ${esc(al.fname)} ไม่เห็น${kept ? ' · รายการจากบิลหาร ' + kept + ' รายการยังอยู่ที่บิลเดิม (รวมยอดให้แล้ว)' : ''} · ถ้า ${esc(al.fname)} ตีกลับ รายการจะกลับมาเป็นของคุณเอง</p>
     <label class="cchk"><input type="checkbox" name="n" checked><span>แจ้ง ${esc(al.fname)} ใน LINE (1 ข้อความ)</span></label>
-    <div class="dlg-actions"><button type="button" class="ghost" data-x>รวมแค่ในแอปของฉัน</button><span class="spacer"></span><button type="button" class="primary" data-ok>ส่งให้ ${esc(al.fname)} ยืนยัน</button></div>`, d2 => {
-    d2.querySelector('[data-x]').onclick = () => { d2.close(); toast('เชื่อมแล้ว · รายการยังเป็นของส่วนตัว'); paintPerson(); };
+    <div class="dlg-actions"><button type="button" class="ghost" data-x>${dl ? 'รวมแค่ในแอปของฉัน' : 'ยกเลิก'}</button><span class="spacer"></span><button type="button" class="primary" data-ok>ส่งให้ ${esc(al.fname)} ยืนยัน</button></div>`, d2 => {
+    d2.querySelector('[data-x]').onclick = () => { d2.close(); if (dl) toast('เชื่อมแล้ว · รายการยังเป็นของส่วนตัว'); paintPerson(); };
     d2.querySelector('[data-ok]').onclick = async e => {
       const f = $('#frForm'), ids = [...f.querySelectorAll('[name=s]:checked')].map(x => x.value);
       const items = can.filter(d => ids.includes(d.id)).map(d => ({ src: { id: d.id, doc: d }, dir: d.dir, amtS: toS(d.amount), title: d.title || '', date: d.date, due: d.due || '',
