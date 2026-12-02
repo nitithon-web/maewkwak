@@ -321,9 +321,30 @@ function html(pose, o) {
   </svg><div class="say"><span>${say}</span></div></div>`;
 }
 
+/* 🎯 จัดฉากให้อยู่กึ่งกลาง: ตัด viewBox ให้พอดีของที่วาดจริงในท่านั้น (วัดตอนหยุดอนิเมชัน) */
+function fit(el) {
+  if (el.dataset.fit) return;
+  const svg = el.querySelector('svg'); if (!svg || !svg.getScreenCTM()) return;
+  el.dataset.fit = 1;
+  el.classList.add('mk-fit');
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  const inv = svg.getScreenCTM().inverse();
+  [...svg.children].forEach(c => {
+    if (/^(defs|style)$/i.test(c.tagName) || c.matches('.aura,.orb,.bolt')) return;
+    const r = c.getBoundingClientRect(); if (!r.width && !r.height) return;
+    [[r.left, r.top], [r.right, r.bottom]].forEach(([x, y]) => { const p = new DOMPoint(x, y).matrixTransform(inv); x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
+  });
+  el.classList.remove('mk-fit');
+  if (!(x1 > x0 && y1 > y0)) return;
+  const pad = Math.max(8, (x1 - x0) * 0.05);
+  svg.setAttribute('viewBox', [x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad * 2].map(v => Math.round(v)).join(' '));
+}
+const fitAll = () => document.querySelectorAll('.mkc:not([data-fit])').forEach(el => el.isConnected && el.offsetParent !== null && fit(el));
+new MutationObserver(() => requestAnimationFrame(fitAll)).observe(document.documentElement, { childList: true, subtree: true });
 /* ทุก 0.8 วิ: เปลี่ยนข้อความ + ขั้นพลัง */
 setInterval(() => document.querySelectorAll('.mkc').forEach(el => {
   if (!el.isConnected) return;
+  if (!el.dataset.fit) fit(el);
   const t = Date.now() - (Number(el.dataset.t0) || Date.now()), pose = el.dataset.pose;
   const st = el.dataset.calm ? 1 : t >= 6000 ? 3 : t >= 3000 ? 2 : 1;
   if (String(st) !== el.dataset.st) { el.dataset.st = st; el.classList.toggle('s2', st >= 2); el.classList.toggle('s3', st >= 3); }
@@ -380,9 +401,14 @@ function overlay(pose, say, delay) {   // delay = ขึ้นเฉพาะง
 
 const CSS = `
 .mkc{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
-.mkc svg{width:min(300px,78vw);height:auto;overflow:visible;display:block}
-.mkc.sm svg{width:min(210px,58vw)}
-.mkc.xs svg{width:min(150px,40vw)}.mkc.xs{gap:4px}.mkc.xs .say{font-size:calc(13px * var(--fs,1))}
+.mkc svg{width:min(320px,80vw);height:auto;max-height:min(46vh,340px);overflow:visible;display:block}
+.mkc.sm svg{width:min(220px,60vw);max-height:min(34vh,220px)}
+.mkc.xs svg{width:min(150px,40vw);max-height:150px}
+@media (min-width:768px) and (min-height:640px){.mkc:not(.sm):not(.xs) svg{width:380px;max-height:min(50vh,400px)}}
+@media (max-height:480px){.mkc:not(.xs) svg{max-height:52vh}.mkc{gap:6px}}
+.mkc-wrap{display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 140px);min-height:calc(100dvh - 140px);padding:16px 0}
+.mkc-wrap.sm{min-height:0;padding:12px 0}
+.mkc.mk-fit *{animation:none!important;transition:none!important}.mkc.xs{gap:4px}.mkc.xs .say{font-size:calc(13px * var(--fs,1))}
 .mkc .say{font:500 calc(16px * var(--fs,1)) Anuphan,sans-serif;color:var(--muted,var(--mute,#6b726c));min-height:22px;text-align:center;padding:0 16px}
 .mkc .say span{display:inline-block;animation:mkcSay .4s ease-out}
 @keyframes mkcSay{from{opacity:0;transform:translateY(6px)}}
@@ -506,7 +532,7 @@ ${[0, 1, 2, 3, 4, 5, 6].map(i => `.p-detective .ln${i}{animation-delay:${(i * 0.
 .p-magic .sp1{animation-delay:.3s}.p-magic .sp2{animation-delay:.6s}.p-magic .sp3{animation-delay:.9s}
 @keyframes mkcSp{40%{opacity:0;transform:scale(.3)}55%{opacity:1;transform:scale(1.2) rotate(45deg)}75%{opacity:0}}
 /* เพื่อน */
-.p-friends .box{animation:mkcBox 2.4s ease-in-out infinite}
+.p-friends .box{transform:translate(206px,150px);animation:mkcBox 2.4s ease-in-out infinite}
 @keyframes mkcBox{0%,10%{transform:translate(206px,150px)}45%,60%{transform:translate(90px,150px)}50%{transform:translate(148px,80px)}100%{transform:translate(206px,150px)}}
 .p-friends .buddy .arm,.p-friends .buddy .paw{animation-delay:-.6s}
 /* ง่วง: หลับตา หาว หัวสัปหงก */

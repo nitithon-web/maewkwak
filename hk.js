@@ -33,7 +33,7 @@ let home = null, view = null, stack = [];
 /* ---------- 🐱 หน้ารอโหลด (CSS ใน hk.html) · ก a = เปิดเว็บ · ข b = กองกลาง · ค c = บิล/สรุป ---------- */
 const LD_SAY = { a: ['แมวกวักกำลังนับเหรียญ…', 'กวักเงินกลับมาให้อยู่…', 'เปิดสมุดหนี้แป๊บนึง…'], b: ['กำลังยกยอดให้…', 'ทวงแล้วมีคนคืน…', 'เบ่งอีกนิด ใกล้เสร็จแล้ว…'], c: ['นับเหรียญทีละบาท…', 'ใครยังไม่จ่าย แมวรู้นะ…', 'กำลังรวมยอดของบิล…'] };
 function loader(k, small) {
-  if (window.MKCat) return MKCat.html(k === 'f' ? 'friends' : k === 'b' ? 'piggy' : k === 'c' ? 'calc' : 'wave', { small });   // 🐱 mkcat.js
+  if (window.MKCat) return `<div class="mkc-wrap${small ? ' sm' : ''}">${MKCat.html(k === 'f' ? 'friends' : k === 'b' ? 'piggy' : k === 'c' ? 'calc' : 'wave', { small })}</div>`;   // 🐱 mkcat.js กึ่งกลางจอ
   const img = { a: 'jod.png?v=3', b: 'jod-flex.png?v=3', c: 'jod-cheer.png?v=3' }[k];
   const extra = k === 'a' ? '<span class="co">฿</span><span class="co">฿</span><span class="co">฿</span>' : k === 'b' ? '<span class="sw"></span><span class="sw"></span>' : '<div class="stk"><i></i><i></i><i></i><i></i><i></i></div>';
   return `<div class="ld ${k}${small ? ' sm' : ''}" role="status" data-k="${k}" data-t0="${Date.now()}"><div class="cat"><img src="${img}" alt="">${extra}<span class="sh"></span></div><div class="say"><span>${LD_SAY[k][0]}</span></div></div>`;
