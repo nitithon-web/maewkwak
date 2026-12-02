@@ -4,7 +4,7 @@
 import hashlib, json, sys, os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 VER = sys.argv[1]
-FILES = ['money.html', 'split.html', 'vault.html', 'hk.html', 'hk.js', 'jod.png', 'jod-flex.png', 'jod-cheer.png', 'jod-angry.png', 'jod-mad.png', 'jod-sleep.png', 'jod-gold.png', 'jod-silver.png', 'jod-bronze.png', 'jod-flash.png', 'jod-turtle.png', 'jod-snail.png', 'jod-sloth.png', 'manifest.json', 'style.css', 'hub.js', 'mcore.js', 'money.js', 'owe.js', 'scat.js', 'qrcode.js', 'vault.js', 'admin.html', 'admin.js', 'acct.js', 'mkcat.js', 'mkcard.js', 'activity.html', 'activity.js', 'icon-192.png', 'icon-512.png', 'icon-180.png']
+FILES = ['money.html', 'split.html', 'vault.html', 'hk.html', 'hk.js', 'jod.png', 'jod-flex.png', 'jod-cheer.png', 'jod-angry.png', 'jod-mad.png', 'jod-sleep.png', 'jod-gold.png', 'jod-silver.png', 'jod-bronze.png', 'jod-flash.png', 'jod-turtle.png', 'jod-snail.png', 'jod-sloth.png', 'manifest.json', 'style.css', 'hub.js', 'mcore.js', 'money.js', 'owe.js', 'scat.js', 'qrcode.js', 'vault.js', 'admin.html', 'admin.js', 'acct.js', 'mkcat.js', 'mkcard.js', 'eventbg.js', 'activity.html', 'activity.js', 'icon-192.png', 'icon-512.png', 'icon-180.png']
 h = {f: hashlib.sha1(open(f, 'rb').read()).hexdigest()[:12] for f in FILES}
 t = open('tools_sw_template.js').read().replace('__VER__', VER).replace('__HASH__', json.dumps(h, indent=1))
 open('sw.js', 'w').write(t)

@@ -30,7 +30,7 @@
   /* กาชาปองจำลอง: เรตและการันตีเดียวกับหลังบ้าน (Gacha.gs) */
   const TI = [['m', 0.5], ['l', 3], ['e', 10], ['r', 26.5], ['n', 60]];
   let force = '';
-  const A = { t: 999, pt: 999, inv: { g_e: 9, g_l: 9, g_m: 9 }, shop: [], c: {}, have: 0, total: 50, n: 0, pity: { e: 10, l: 80 }, spare: 0, spareBy: {}, ptOf: { n: 1, r: 1, e: 3, l: 10, m: 30 },
+  const A = { t: 999, pt: 999, inv: { g_e: 9, g_l: 9, g_m: 9 }, shop: [], c: {}, have: 0, total: 50, n: 0, pity: { e: 10, l: 80 }, spare: 0, spareBy: {}, ptOf: { n: 1, r: 2, e: 4, l: 10, m: 30 },
     rates: [{ k: 'm', name: 'Mythic', p: 0.5 }, { k: 'l', name: 'Legend', p: 3 }, { k: 'e', name: 'Epic', p: 10 }, { k: 'r', name: 'Rare', p: 26.5 }, { k: 'n', name: 'Normal', p: 60 }], hist: [], got: [], daily: true, dStreak: 1, ach: [], titles: [], title: '' };
   let pe = 0, pl = 0;
   const roll = floor => {
@@ -51,5 +51,16 @@
   [['สุ่มตามเรตจริง', ''], ['บังคับ Mythic', 'm'], ['Legend', 'l'], ['Epic', 'e'], ['Rare', 'r'], ['Normal', 'n']]
     .forEach(([t, k], i) => { const b = btn(t, () => { force = k; }, 'force'); if (!i) b.setAttribute('aria-pressed', 'true'); $('#tbForce').append(b); });
   $('#tbForce').after(note('tbForceNote', 'ใช้ได้กับแท็บกาชา (หมุน ×1 / ×10) · แท็บอื่นในโหมดทดลองไม่มีข้อมูล'));
-  MKCard.activity($('#actBox'), { call, name: 'ทดลอง', heading: false, tab: 'gacha' });
+  MKCard.activity($('#actBox'), { call, name: 'ทดลอง', heading: false, tab: 'gacha', event: false });
+  /* 🎪 ป้ายงาน: เลือกวันที่/ธีม แล้ววาดใหม่ (MKEventBg.mount ตัวเดียวทั้งหน้า) */
+  if (window.MKEventBg) {
+    const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const ev = MKEventBg.mount($('#evbHost'), { safe: true });
+    const now = () => { $('#tbThemeNow').textContent = 'ธีมที่แสดง: ' + MKEventBg.THEMES[ev.key].label + ' (' + ev.key + ')'; };
+    const di = $('#tbDate'); di.value = iso(new Date());
+    di.onchange = () => { if (!di.value) return; const [y, m, d] = di.value.split('-').map(Number); ev.set({ date: new Date(y, m - 1, d), theme: '' }); now(); };
+    $('#tbToday').onclick = () => { di.value = iso(new Date()); ev.set({ date: null, theme: '' }); now(); };
+    MKEventBg.KEYS.forEach(k => $('#tbTheme').append(btn(MKEventBg.THEMES[k].label, () => { const d = MKEventBg.sample(k) || new Date(); if (MKEventBg.sample(k)) di.value = iso(d); ev.set({ date: d, theme: k }); now(); scrollTo(0, 0); })));
+    now();
+  }
 })();

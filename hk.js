@@ -1287,7 +1287,7 @@ function drawAct() {
   $('#app').innerHTML = (window.MKCat ? '<div id="actLd" class="mkc-wrap">' + MKCat.html('magic') + '</div>' : '') + '<div id="actBox" hidden></div>';
   let first = true;   // 🎩 แมวมายากลรอโหลด จนข้อมูลกิจกรรมมาครั้งแรก (แมวกำลังโชว์ของ = แตะเพื่อเข้า)
   const call1 = async (op, b) => { const r = await gcall(op, b); if (first) { first = false; const ld = $('#actLd'), show = () => { if (ld) ld.remove(); const bx = $('#actBox'); if (bx) bx.hidden = false; }; if (ld && MKCat.finish) MKCat.finish(ld, show); else show(); } return r; };
-  MKCard.activity($('#actBox'), { call: call1, heading: false, name: (home.me && (home.me.nick || home.me.name)) || '' });
+  MKCard.activity($('#actBox'), { call: call1, heading: false, tab: view && view.tab, event: { compact: true, dark: false, bleedTop: 14 }, name: (home.me && (home.me.nick || home.me.name)) || '' });
 }
 /** จ่ายบิลแล้วได้ตั๋ว → แมวขอบคุณ → หมุนกาชาปอง (หมุนต่อได้ / ไปสมุดสะสม) */
 async function gachaAfterPay(b) {
@@ -1301,7 +1301,7 @@ async function gachaAfterPay(b) {
       if (!r.ok) { toast(r.error || 'หมุนไม่สำเร็จ'); return; }
       const res = r.pulls.map(x => ({ id: x.id, isNew: x.isNew, count: r.album.c[x.id] || 1 }));
       const nx = await MKCard.spin(null, res.length > 1 ? res : res[0], { tickets: r.album.t });
-      if (nx === 'album') { show({ name: 'act' }); return; }
+      if (nx === 'album') { show({ name: 'act', tab: 'album' }); return; }
       if (nx !== 'again' || !r.album.t) return;
       n = res.length > 1 && r.album.t >= 10 ? 10 : 1;
     }

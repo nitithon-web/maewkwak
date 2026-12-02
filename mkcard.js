@@ -17,8 +17,8 @@ let UID = 0;
 /* ระดับ */
 const TIERS = [
   { k: 'n', en: 'Normal', th: 'ธรรมดา', stars: 1, color: '#8d949b', cap: '#e9edf0', pt: 1 },
-  { k: 'r', en: 'Rare', th: 'หายาก', stars: 2, color: '#2f7fe0', cap: '#4aa3ff', pt: 1 },
-  { k: 'e', en: 'Epic', th: 'หายากมาก', stars: 3, color: '#8a4dff', cap: '#a46bff', pt: 3 },
+  { k: 'r', en: 'Rare', th: 'หายาก', stars: 2, color: '#2f7fe0', cap: '#4aa3ff', pt: 2 },
+  { k: 'e', en: 'Epic', th: 'หายากมาก', stars: 3, color: '#8a4dff', cap: '#a46bff', pt: 4 },
   { k: 'l', en: 'Legend', th: 'ตำนาน', stars: 4, color: '#d99a12', cap: '#f6c443', pt: 10 },
   { k: 'm', en: 'Mythic', th: 'ในตำนาน', stars: 5, color: '#e0458f', cap: 'rainbow', pt: 30 }
 ];
@@ -480,6 +480,24 @@ function capSVG(k, u) {
 }
 const BACK = `<div class="mkg-back"><div class="bk-in"><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="40" fill="none" stroke="#f6d27a" stroke-width="3"/><circle r="33" fill="none" stroke="#f6d27a" stroke-width="1.5" stroke-dasharray="3 4"/>
   <g fill="#f6d27a"><ellipse cx="0" cy="8" rx="13" ry="11"/><ellipse cx="-14" cy="-8" rx="5.5" ry="7"/><ellipse cx="-5" cy="-16" rx="5.5" ry="7"/><ellipse cx="6" cy="-16" rx="5.5" ry="7"/><ellipse cx="15" cy="-8" rx="5.5" ry="7"/></g></svg><b>แมวกวัก</b><small>การ์ดสะสม</small></div></div>`;
+/* 🟡 แคปซูลกาชาปอง (ลูกบอล) · look = {col สีพลาสติก, gold, flaw: seam|glint|paw (ลูกหลอก: Epic+ ที่แต่งเป็นลูกธรรมดา)} · .ct ฝาบน / .cb ฝาล่าง แยกออกตอนเปิด */
+const CAP_COLS = ['#ff9eb5', '#8fd3ff', '#9be3b0', '#8fe3d8', '#c7a6ff', '#c9d2de'];   // ชมพู ฟ้า เขียว มิ้นต์ ม่วง เทา · ห้ามเหลือง/พีช/ส้ม/ครีม (กันสับสนกับลูกทอง)
+function capBall(look, u) {
+  const g = look.gold, top = g ? `url(#${u}g)` : look.col, bot = g ? '#fff3cf' : '#f4f7f9';
+  const paw = look.flaw === 'paw' ? '#fbe9b8' : g ? '#fff8dc' : '#fff';
+  return `<svg class="ball" viewBox="-44 -44 88 88" aria-hidden="true"><defs><linearGradient id="${u}g" x1="0" x2=".6" y1="0" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset=".5" stop-color="#f6c443"/><stop offset="1" stop-color="#c98a1e"/></linearGradient>
+    <radialGradient id="${u}s" cx="35%" cy="25%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+   <g class="lt"><circle r="30" fill="#fff6cf"/></g>
+   <g class="cb"><path d="M-34 0 A34 34 0 0 0 34 0Z" fill="${bot}" stroke="${K}" stroke-width="4.5"/><path d="M-24 12 q8 10 20 12" stroke="${g ? '#f2d58a' : '#d8dde1'}" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>
+   <g class="ct"><path class="ctop" d="M-34 0 A34 34 0 0 1 34 0Z" fill="${top}" stroke="${K}" stroke-width="4.5"/>
+    <g fill="${paw}" opacity=".92"><ellipse cx="0" cy="-12" rx="7" ry="6"/><ellipse cx="-9" cy="-20" rx="3" ry="3.6"/><ellipse cx="-3" cy="-25" rx="3" ry="3.6"/><ellipse cx="3" cy="-25" rx="3" ry="3.6"/><ellipse cx="9" cy="-20" rx="3" ry="3.6"/></g>
+    <path d="M-22 -16 q6 -9 16 -11" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/></g>
+   <path class="seam" d="M-35 0 H35" stroke="${K}" stroke-width="5"/>${look.flaw === 'seam' ? '<path d="M-32 -2.2 H32" stroke="#e6cf8e" stroke-width="1.1" opacity=".9"/>' : ''}
+   <circle r="34" fill="url(#${u}s)" pointer-events="none"/>
+   ${look.flaw === 'glint' ? `<g class="glint"><path d="M20 -15 l1.3 3.3 3.3 1.3 -3.3 1.3 -1.3 3.3 -1.3 -3.3 -3.3 -1.3 3.3 -1.3Z" fill="#fff0b3" stroke="#d9b04a" stroke-width=".6"/></g>` : ''}
+   <g class="crk" fill="none" stroke="#f6c443" stroke-width="2.4" stroke-linecap="round"><path d="M-30 -4 l6 -8 4 5 6 -9 M8 -6 l5 -7 5 6 6 -8"/></g></svg>`;
+}
+const capLooks = list => list.map((r, i) => { const q = parse(r.id).t, disg = q >= 2 && Math.random() < 0.25; return { col: CAP_COLS[(i * 7 + Math.floor(Math.random() * 6)) % 6], gold: q >= 2 && !disg, disg, flaw: disg ? ['seam', 'glint', 'paw'][Math.floor(Math.random() * 3)] : '' }; });
 
 function spin(el, result, opt) {
   opt = opt || {};
@@ -488,7 +506,10 @@ function spin(el, result, opt) {
   const multi = list.length > 1;
   const best = list.reduce((a, r) => (parse(r.id).t > parse(a.id).t ? r : a), list[0]);
   const c = parse(best.id), k = c.k, t = c.t, I = info(best.id), u = 'mkg' + (++UID), tk = Math.max(0, +opt.tickets || 0);
-  const hint = t >= 2;   // ก่อนแตะ: Epic ขึ้นไปเรืองทองเหมือนกันหมด · Normal/Rare ไม่มีแสง
+  const looks = capLooks(list);   // หน้าตาแคปซูล (สุ่มในเครื่อง ไม่เกี่ยวกับผลสุ่มการ์ด)
+  if (opt.disg != null) looks.forEach((L, i) => { const d = Array.isArray(opt.disg) ? opt.disg[i] : opt.disg; if (parse(list[i].id).t >= 2) { L.disg = !!d; L.gold = !L.disg; L.flaw = L.disg ? (typeof d === 'string' ? d : 'seam') : ''; } });   // ทดสอบ: true | 'seam'|'glint'|'paw' | [ต่อลูก]
+  const bestI = list.indexOf(best);
+  const hint = multi ? looks.some(L => L.gold) : looks[0].gold;   // ก่อนแตะ: Epic ขึ้นไปเป็นลูกทองเรืองเหมือนกันหมด (ยกเว้นลูกหลอก) · Normal/Rare เป็นพลาสติกสี
   const againN = multi ? (tk >= list.length ? list.length : tk >= 1 ? 1 : 0) : (tk >= 1 ? 1 : 0);
   const isNew = !!best.isNew, cnt = Math.max(1, +best.count || 1);
   const ov = isOv(host);
@@ -499,19 +520,19 @@ function spin(el, result, opt) {
       <div class="mkg-tier">${'★'.repeat(TIERS[t].stars)} ${TIERS[t].en.toUpperCase()} · ${TIERS[t].th}</div>
       <div class="mkg-name">${esc(I.name)} <span>· ${esc(I.variant)}</span></div>${!isNew ? `<div class="mkg-sub">ใบซ้ำแลกเป็นแต้มได้ ${TIERS[t].pt} แต้ม</div>` : ''}`;
   const cards = multi
-    ? `<div class="mkg-multi">${list.map((r, i) => { const q = parse(r.id); return `<button type="button" class="mkg-mc t-${q.k}${q.t >= 2 ? ' hint' : ''}" data-i="${i}" aria-label="การ์ดใบที่ ${i + 1} แตะเพื่อเปิด"><span class="mkg-flip"><span class="mkg-back sm"></span><span class="mkg-front">${card(r.id, { size: 's' })}</span></span>${r.isNew ? '<b class="mkg-new">ใหม่</b>' : ''}</button>`; }).join('')}</div>`
+    ? `<div class="mkg-multi">${list.map((r, i) => { const q = parse(r.id), L = looks[i]; return `<button type="button" class="mkg-mc t-${q.k}${L.gold ? ' hint' : ''}" data-i="${i}" style="--rot:${Math.round(Math.random() * 40 - 20)}deg;--dy:${Math.round(Math.random() * 6 - 3)}px" aria-label="แคปซูลที่ ${i + 1} แตะเพื่อเปิด"><span class="mkg-ballw"><span class="mkg-ballr">${capBall(L, u + 'b' + i)}</span></span><span class="mkg-flip"><span class="mkg-front">${card(r.id, { size: 's' })}</span></span>${r.isNew ? '<b class="mkg-new">ใหม่</b>' : ''}</button>`; }).join('')}</div>`
     : `<div class="mkg-cw"><div class="mkg-flip">${BACK}<div class="mkg-front">${card(best.id, { size: 'l' })}</div></div></div>`;
   host.insertAdjacentHTML('beforeend', `<div class="mkg t-${k}${ov ? ' ov' : ''}${multi ? ' multi' : ''}${hint ? ' hint' : ''}" tabindex="-1" role="group" aria-label="กาชาแมวกวัก">
     <div class="mkg-bg"></div><div class="mkg-dim"></div>
     <div class="mkg-beams"><i></i></div>
     <div class="mkg-mach">${machineSVG()}</div>
-    <div class="mkg-cap"><div class="mkg-capin">${capSVG(t === 4 ? 'l' : k, u)}<div class="mkg-capm">${capSVG('m', u + 'x')}</div><div class="mkg-capx">${capSVG('x', u + 'n')}</div></div></div>
+    <div class="mkg-cap"><div class="mkg-capin">${capSVG(t === 4 ? 'l' : k, u)}<div class="mkg-capm">${capSVG('m', u + 'x')}</div><div class="mkg-capx${looks[0].disg ? ' disg' : ''}">${multi ? capSVG('x', u + 'n') : capBall(looks[0], u + 'n')}</div></div></div>
     <div class="mkg-ring"></div><div class="mkg-flash"></div>
     ${cards}
     <div class="mkg-parts">${t >= 2 ? Array.from({ length: t === 4 ? 16 : 9 }, (_, i) => `<i style="--x:${(Math.cos(i * 2.4) * (36 + (i % 3) * 8)).toFixed(0)}vmin;--y:${(Math.sin(i * 2.4) * (30 + (i % 4) * 7)).toFixed(0)}vmin;animation-delay:${(i % 5) * .25}s"></i>`).join('') : ''}</div>
     <div class="mkg-tap" aria-hidden="true">แตะเพื่อเปิด</div>
     <div class="mkg-info" aria-live="polite">${infoHtml}</div>
-    ${multi ? `<div class="mkg-gb"><span class="mkg-left" aria-live="polite">แตะการ์ดใบไหนก็ได้เพื่อเปิด</span><button type="button" class="mk-btn gold mkg-openall">เปิดทั้งหมด</button></div>` : ''}
+    ${multi ? `<div class="mkg-gb"><span class="mkg-left" aria-live="polite">แตะแคปซูลลูกไหนก็ได้เพื่อเปิด</span><button type="button" class="mk-btn gold mkg-openall">เปิดทั้งหมด</button></div>` : ''}
     <div class="mkg-btns">${againN ? `<button type="button" class="mk-btn gold mkg-again" data-n="${againN}">🎰 หมุนอีก${againN > 1 ? ' ×' + againN : ''} (เหลือตั๋ว ${tk} ใบ)</button>` : ''}<button type="button" class="mk-btn ${againN ? 'ghost' : 'gold'} mkg-album">📖 ดูสมุดสะสม</button>${ov || opt.onClose ? `<button type="button" class="mk-btn ghost mkg-close">ปิด</button>` : ''}</div>
     <div class="mkg-skip">แตะเพื่อข้าม</div><div class="mkg-zoom" hidden></div></div>`);
   const R = host.querySelector('.mkg:last-child'), Q = s => R.querySelector(s);
@@ -519,7 +540,7 @@ function spin(el, result, opt) {
   const mach = Q('.mkg-mach'), capEl = Q('.mkg-cap'), flash = Q('.mkg-flash'), ring = Q('.mkg-ring');
   const target = Q('.mkg-cw') || Q('.mkg-multi'), mcs = [...R.querySelectorAll('.mkg-mc')];
   /* สถานะ: intro (ตู้หมุน) → wait (รอแตะแคปซูล) → opening → end · ×10: intro → grid (แตะเปิดทีละใบ) → end */
-  let st = 'intro', anims = [], timers = [], phase = 0, abortRes = null, abortP = null, at = '', allMode = false;
+  let CS = 1.7, st = 'intro', anims = [], timers = [], phase = 0, abortRes = null, abortP = null, at = '', allMode = false;
   const newPhase = () => { if (abortRes) abortRes(); abortP = new Promise(r => { abortRes = r; }); return ++phase; };
   const stopAll = () => { anims.forEach(a => { try { a.cancel(); } catch (e) {} }); anims = []; timers.forEach(clearTimeout); timers = []; };
   const A = (node, kf, o2) => { if (!node || !node.animate) return { finished: Promise.resolve() }; const a = node.animate(kf, Object.assign({ fill: 'forwards' }, o2)); anims.push(a); return a; };
@@ -542,22 +563,35 @@ function spin(el, result, opt) {
     capEl.style.left = cx + 'px'; capEl.style.top = cy + 'px';
     const dx = sr.width / 2 - cx, dy = sr.height * (multi ? .40 : .41) - cy;
     at = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    if (!multi) {   // ลูกเดี่ยว = ขนาดเดียวกับลูกใน ×10: วัดจากตารางจำลองที่มองไม่เห็น
+      const pr = document.createElement('div'); pr.className = 'mkg-multi'; pr.style.visibility = 'hidden'; pr.innerHTML = '<span class="mkg-mc"><span class="mkg-ballw"></span></span>' + '<span class="mkg-mc"></span>'.repeat(4);
+      R.appendChild(pr); const bw = pr.querySelector('.mkg-ballw').getBoundingClientRect().width; pr.remove();
+      const cw = capEl.querySelector('.mkg-capx').getBoundingClientRect().width / (parseFloat(getComputedStyle(capEl).transform.split(',')[0].replace('matrix(', '')) || 1);
+      if (bw > 0 && cw > 0) CS = bw / cw;
+    }
     return { dx, dy };
   }
   /* แคปซูลรอแตะกลางจอ */
   function enterWait() {
     newPhase(); stopAll();
-    mach.style.opacity = '0'; capEl.style.opacity = '1'; capEl.style.transform = `${at} scale(1.7)`;
+    mach.style.opacity = '0'; capEl.style.opacity = '1'; capEl.style.transform = `${at} scale(${CS})`;
     st = 'wait'; R.classList.add('waiting'); if (hint) R.classList.add('dimmed'); skipLbl('');
   }
   async function open() {
     const my = newPhase(); st = 'opening';
+    if (!multi && looks[0].disg && !RM()) {   // ลูกหลอก: เปลือกธรรมดาร้าว แสงทองทะลัก ก่อนเผยระดับจริง
+      R.classList.remove('waiting'); const cx = capEl.querySelector('.mkg-capx'); cx.classList.add('crack'); R.classList.add('hint', 'dimmed'); ding(false);
+      await fin(A(capEl, [{ transform: `${at} scale(${CS})` }, { transform: `${at} scale(${CS * 1.07}) rotate(-6deg)` }, { transform: `${at} scale(${CS * 1.05}) rotate(6deg)` }, { transform: `${at} scale(${CS * 1.06})` }], { duration: 520 }));
+      if (my !== phase) return;
+      A(flash, [{ opacity: 0 }, { opacity: .6 }, { opacity: 0 }], { duration: 320 });
+      await wait(320); if (my !== phase) return;
+    }
     R.classList.remove('waiting'); R.classList.add('open', 'charge'); ding(false);
     if (t >= 3) R.classList.add('dimmed');
     const wob = [1, 1, 2, 3, 4][t], ampl = [6, 8, 10, 12, 14][t];
     for (let i = 0; i < wob; i++) {
-      const s = 1.7 + i * .06;
-      await fin(A(capEl, [{ transform: `${at} scale(${s}) rotate(0)`, opacity: 1 }, { transform: `${at} scale(${s + .04}) rotate(${-ampl - i * 2}deg)`, opacity: 1 }, { transform: `${at} scale(${s}) rotate(${ampl + i * 2}deg)`, opacity: 1 }, { transform: `${at} scale(${s + .06}) rotate(0)`, opacity: 1 }], { duration: Math.max(240, 360 - i * 40), easing: 'ease-in-out' }));
+      const s = CS * (1 + i * .035);
+      await fin(A(capEl, [{ transform: `${at} scale(${s}) rotate(0)`, opacity: 1 }, { transform: `${at} scale(${s * 1.025}) rotate(${-ampl - i * 2}deg)`, opacity: 1 }, { transform: `${at} scale(${s}) rotate(${ampl + i * 2}deg)`, opacity: 1 }, { transform: `${at} scale(${s * 1.035}) rotate(0)`, opacity: 1 }], { duration: Math.max(240, 360 - i * 40), easing: 'ease-in-out' }));
       if (my !== phase) return;
       if (t === 4 && i === 1) {   // เห็นเป็นทองก่อน แล้วแตกเป็นรุ้ง
         A(flash, [{ opacity: 0 }, { opacity: .8 }, { opacity: 0 }], { duration: 380 });
@@ -580,38 +614,54 @@ function spin(el, result, opt) {
     R.classList.add('popped');
     capEl.querySelectorAll('.ct').forEach(n => A(n, [{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(-26px,-46px) rotate(-38deg)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.2,.7,.4,1)' }));
     capEl.querySelectorAll('.cb').forEach(n => A(n, [{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(22px,40px) rotate(30deg)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.2,.7,.4,1)' }));
-    A(capEl, [{ transform: `${at} scale(1.9)`, opacity: 1 }, { transform: `${at} scale(2.1)`, opacity: 0 }], { duration: 520, easing: 'ease-in' });
+    A(capEl, [{ transform: `${at} scale(${CS * 1.12})`, opacity: 1 }, { transform: `${at} scale(${CS * 1.24})`, opacity: 0 }], { duration: 520, easing: 'ease-in' });
     A(ring, [{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(2.6)', opacity: 0 }], { duration: 620, easing: 'ease-out' });
     A(flash, [{ opacity: 0 }, { opacity: R.classList.contains('open') && t >= 3 ? .95 : .5, offset: .2 }, { opacity: 0 }], { duration: R.classList.contains('open') && t >= 3 ? 700 : 420 });
   }
   /* ×10: แคปซูลแตกเป็นการ์ดคว่ำ 10 ใบ แล้วรอแตะ */
   async function toGrid(skip) {
     const my = newPhase();
-    if (skip) { stopAll(); mach.style.opacity = '0'; capEl.style.opacity = '0'; }
-    else { pop(); }
+    if (skip) { stopAll(); mach.style.opacity = '0'; }
+    capEl.style.opacity = '0';
     st = 'grid'; R.classList.add('grid'); skipLbl('');
     target.style.visibility = 'visible'; target.style.opacity = '1';
     if (skip || RM()) return;
-    await Promise.race([Promise.all(mcs.map((m, i) => A(m, [{ transform: 'translateY(30px) scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: i * 45, easing: 'cubic-bezier(.2,1.3,.4,1)' }).finished)), abortP]);
+    /* แคปซูลหล่นจากตู้ทีละลูก เด้งแล้ววางเรียงสองแถว */
+    const balls = mcs.map(m => m.querySelector('.mkg-ballw')), ch = R.querySelector('.mm-chute').getBoundingClientRect();
+    const ox = ch.left + ch.width / 2, oy = ch.top + ch.height * .5;
+    await Promise.race([Promise.all(balls.map((b, i) => { const r = b.getBoundingClientRect(), dx = ox - (r.left + r.width / 2), dy = oy - (r.top + r.height / 2);   // ออกจากช่องตู้ แล้วพุ่งโค้งไปลงที่
+      return A(b, [{ transform: `translate(${dx}px,${dy}px) scale(.35) rotate(-320deg)`, opacity: 0 }, { transform: `translate(${dx}px,${dy + 8}px) scale(.45) rotate(-280deg)`, opacity: 1, offset: .12 }, { transform: `translate(${dx * .45}px,${Math.min(dy, 0) * .5 - 70}px) scale(.85) rotate(-110deg)`, offset: .45 }, { transform: 'translate(0,0) scale(1.06,.9) rotate(0deg)', offset: .72 }, { transform: 'translate(0,-12px) scale(.97,1.03)', offset: .86 }, { transform: 'translate(0,0) scale(1)', opacity: 1 }], { duration: 720, delay: i * 120, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'backwards' }).finished; })), abortP]);
     if (my !== phase) return;
-    mcs.forEach(m => m.getAnimations().forEach(a => a.cancel()));
+    balls.forEach(b => b.getAnimations().forEach(a => a.cancel()));
   }
-  function left() { return mcs.filter(m => !m.classList.contains('shown') && !m.classList.contains('flipping')); }
+    function left() { return mcs.filter(m => !m.classList.contains('shown') && !m.classList.contains('flipping')); }
+  /* เปิดแคปซูล: สั่น → (ลูกหลอก: ร้าวแสงทอง) → บิดฝาแยก แสงทะลัก → การ์ดเด้งออกจากในลูกแล้วพลิกเข้าที่ */
   async function flipOne(m, quick) {
     if (st !== 'grid' || m.classList.contains('shown') || m.classList.contains('flipping')) return;
-    const i = +m.dataset.i, q = parse(list[i].id).t, f = m.querySelector('.mkg-flip');
+    const i = +m.dataset.i, q = parse(list[i].id).t, L = looks[i], f = m.querySelector('.mkg-flip'), bw = m.querySelector('.mkg-ballw'), br = m.querySelector('.mkg-ballr');
+    const ct = m.querySelector('.ct'), cb = m.querySelector('.cb'), lt = m.querySelector('.lt'), ball = m.querySelector('.ball');
     m.classList.add('flipping'); m.setAttribute('aria-label', `${info(list[i].id).name} ${TIERS[q].en}${list[i].isNew ? ' ใหม่' : ''}`);
+    const an = (n, kf, o2) => n.animate(kf, Object.assign({ fill: 'forwards' }, o2));
     if (!RM()) {
-      const a1 = f.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0deg)' }], { duration: quick ? 240 : q >= 3 ? 520 : 340, easing: 'cubic-bezier(.4,0,.2,1)' });
-      const a2 = m.animate([{ transform: 'scale(1)' }, { transform: `scale(${q >= 3 ? 1.18 : 1.07})` }, { transform: 'scale(1)' }], { duration: quick ? 240 : 420 });
-      await a1.finished.catch(() => {}); a2.cancel();
+      const sp = quick ? .55 : 1;
+      await an(br, [{ transform: 'rotate(var(--rot))' }, { transform: 'rotate(calc(var(--rot) - 14deg))' }, { transform: 'rotate(calc(var(--rot) + 12deg))' }, { transform: 'rotate(calc(var(--rot) - 8deg))' }, { transform: 'rotate(0deg)' }], { duration: 420 * sp, easing: 'ease-in-out' }).finished.catch(() => {});
+      if (L.disg && !quick) { m.classList.add('crack'); ding(false); await an(br, [{ transform: 'scale(1)' }, { transform: 'scale(1.12) rotate(-5deg)' }, { transform: 'scale(1.08) rotate(5deg)' }, { transform: 'scale(1.1)' }], { duration: 480 }).finished.catch(() => {}); }
+      else if (L.disg) m.classList.add('crack');
+      m.classList.add('opening');
+      an(ct, [{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(0,-6px) rotate(-18deg)', offset: .35 }, { transform: 'translate(-10px,-40px) rotate(-55deg)', opacity: 0 }], { duration: 520 * sp, easing: 'cubic-bezier(.3,.6,.4,1)' });
+      an(cb, [{ transform: 'translate(0,0)' }, { transform: 'translate(0,4px) rotate(8deg)', offset: .35 }, { transform: 'translate(8px,26px) rotate(25deg)', opacity: 0 }], { duration: 520 * sp, easing: 'cubic-bezier(.3,.6,.4,1)' });
+      an(lt, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.3)', offset: .4 }, { opacity: 0, transform: 'scale(2)' }], { duration: 600 * sp });
+      await new Promise(r => setTimeout(r, 200 * sp));
+      const a1 = an(f, [{ transform: 'translateY(30%) scale(.15) rotateY(90deg)', opacity: 0 }, { transform: 'translateY(-12%) scale(1.12) rotateY(40deg)', opacity: 1, offset: .55 }, { transform: 'translateY(0) scale(1) rotateY(0deg)', opacity: 1 }], { duration: (q >= 3 ? 620 : 460) * sp, easing: 'cubic-bezier(.2,1.1,.4,1)' });
+      an(bw, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 * sp, delay: 150 * sp });
+      await a1.finished.catch(() => {});
     }
-    f.style.transform = 'rotateY(0deg)';   // iPhone: ไม่ตั้งค่าค้างไว้ = การ์ดกลับเป็นด้านหลังแบบกลับด้าน (ตัวหนังสือกลับซ้ายขวา)
-    m.classList.remove('flipping'); m.classList.add('shown');
+    f.style.transform = 'none'; f.style.opacity = '1'; f.getAnimations().forEach(a => a.cancel());
+    m.classList.remove('flipping', 'opening'); m.classList.add('shown');
     if (q >= 3 && !quick && !RM()) A(flash, [{ opacity: 0 }, { opacity: .45 }, { opacity: 0 }], { duration: 360 });
     if (q >= 2) ding(q >= 3); else if (!quick) ding(false);
     const n = mcs.filter(x => !x.classList.contains('shown')).length, lb = Q('.mkg-left');
-    if (lb) lb.textContent = n ? `เหลืออีก ${n} ใบ` : '';
+    if (lb) lb.textContent = n ? `เหลืออีก ${n} ลูก` : '';
     if (!n && st === 'grid') { const my = phase; timers.push(setTimeout(() => { if (my === phase) final(true); }, 450)); }
   }
   async function openAll() {
@@ -674,12 +724,13 @@ function spin(el, result, opt) {
     A(mach, [{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: 'translate(-50%,-50%) scale(1.02,.98)' }, { transform: 'translate(-50%,-50%) scale(.99,1.01)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 900 });
     await fin(A(knob, [{ transform: 'rotate(0)' }, { transform: 'rotate(-20deg)', offset: .15 }, { transform: 'rotate(360deg)' }], { duration: 950, easing: 'cubic-bezier(.5,0,.3,1)' }));
     if (my !== phase) return;
+    if (multi) { A(mach, [{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: 2000, easing: 'ease-in' }); return toGrid(false); }   // ตู้ค่อย ๆ จางขณะแคปซูลไหลออก
     await fin(A(capEl, [{ transform: 'translate(-50%,-80%) scale(.5)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(.62)', opacity: 1, offset: .35 }, { transform: 'translate(-50%,10%) scale(.66)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-6%) scale(.66)', opacity: 1, offset: .85 }, { transform: 'translate(-50%,0%) scale(.66)', opacity: 1 }], { duration: 620, easing: 'ease-in' }));
     if (my !== phase) return;
     A(mach, [{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: 'translate(-50%,-38%) scale(.86)', opacity: 0 }], { duration: 480, easing: 'ease-in' });
-    await fin(A(capEl, [{ transform: 'translate(-50%,0%) scale(.66)', opacity: 1 }, { transform: `translate(calc(-50% + ${dx * .5}px), calc(-50% + ${dy * .5 - 60}px)) scale(1.2) rotate(-8deg)`, opacity: 1, offset: .55 }, { transform: `${at} scale(1.7) rotate(0)`, opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.3,.6,.3,1)' }));
+    await fin(A(capEl, [{ transform: 'translate(-50%,0%) scale(.66)', opacity: 1 }, { transform: `translate(calc(-50% + ${dx * .5}px), calc(-50% + ${dy * .5 - 60}px)) scale(1.2) rotate(-8deg)`, opacity: 1, offset: .55 }, { transform: `${at} scale(${CS}) rotate(0)`, opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.3,.6,.3,1)' }));
     if (my !== phase) return;
-    if (multi) { await wait(250); if (my !== phase) return; return toGrid(false); }
+    if (multi) return;
     enterWait();
   }
   requestAnimationFrame(() => run().catch(() => (multi ? toGrid(true) : enterWait())));
@@ -694,7 +745,7 @@ function album(el, data) {
   host.appendChild(root);
   function norm(d) {
     const c = d.c && typeof d.c === 'object' ? d.c : d.have && typeof d.have === 'object' ? d.have : {};
-    const ptOf = d.ptOf || { n: 1, r: 1, e: 3, l: 10, m: 30 };
+    const ptOf = d.ptOf || { n: 1, r: 2, e: 4, l: 10, m: 30 };
     return { c, t: Math.max(0, +(d.t != null ? d.t : d.tickets) || 0), total: +d.total || 50, pt: Math.max(0, +d.pt || 0), swap: +d.swap || 5, ptOf, pity: d.pity || null, rates: Array.isArray(d.rates) && d.rates.length ? d.rates : null, got: Array.isArray(d.got) ? d.got : [], daily: d.daily, embed: !!d.embed,
       onSpin: d.onSpin, onSwap: d.onSwap, onClose: d.onClose };
   }
@@ -837,6 +888,17 @@ const SHOP_IC = { ticket: '🎟', g_e: '💜', g_l: '🌟', g_m: '🌈' };
 const CATS = ['จ่ายไว', 'จ่ายบิล', 'ใจดี', 'สะสม', 'ดวง', 'ขาประจำ', 'เพื่อน', 'ล้อเลียน'];
 const CAT_IC = { 'จ่ายไว': '⚡', 'จ่ายบิล': '🧾', 'ใจดี': '💝', 'สะสม': '📖', 'ดวง': '🍀', 'ขาประจำ': '📅', 'เพื่อน': '👥', 'ล้อเลียน': '🤪' };
 const TABS = [['gacha', 'กาชา', '🎰'], ['album', 'สมุดสะสม', '📖'], ['shop', 'ร้านแต้ม', '⭐'], ['ach', 'ภารกิจ', '🏅'], ['title', 'ฉายา', '🏷']];
+/* 🏠 โฮมกิจกรรม: หน้าย่อย [ชื่อ, ไอคอนวาด] · ไอคอน SVG ลายเส้นเดียวกับแมว (หมึก #1c1f1c) */
+const SUB = { gacha: 'กาชาปอง', album: 'สมุดสะสม', ach: 'ภารกิจ', cal: 'ปฏิทินเช็กอิน', shop: 'ร้านแลกแต้ม', title: 'ฉายา' };
+const HI = {
+  gacha: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="4" width="22" height="5" rx="2.5" fill="#ffc93d" stroke="${K}" stroke-width="2"/><circle cx="24" cy="20" r="12" fill="#e9f4ff" stroke="${K}" stroke-width="2.2"/><g stroke="${K}" stroke-width="1.3"><circle cx="19" cy="24" r="4" fill="#ff5d7a"/><circle cx="28" cy="25" r="4" fill="#4aa3ff"/><circle cx="24" cy="17" r="4" fill="#ffc93d"/></g><path d="M16 14a10 10 0 0 1 6-4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/><rect x="9" y="30" width="30" height="15" rx="3" fill="#e8443a" stroke="${K}" stroke-width="2.2"/><circle cx="18" cy="38" r="4" fill="#fff" stroke="${K}" stroke-width="1.8"/><path d="M14.5 38h7" stroke="${K}" stroke-width="2" stroke-linecap="round"/><rect x="26" y="34" width="9" height="8" rx="2" fill="#2a1d3a" stroke="${K}" stroke-width="1.6"/></svg>`,
+  album: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 10c6-3 12-3 18 1v31c-6-4-12-4-18-1z" fill="#ffd9e6" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><path d="M42 10c-6-3-12-3-18 1v31c6-4 12-4 18-1z" fill="#fff4d6" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><rect x="28" y="15" width="10" height="13" rx="1.5" fill="#8a4dff" stroke="${K}" stroke-width="1.6"/><path d="M33 18l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L30 20.3l2-.3z" fill="#ffe066"/><g fill="#e8443a"><ellipse cx="15" cy="25" rx="3.6" ry="3"/><circle cx="11.2" cy="20.6" r="1.4"/><circle cx="13.8" cy="18.8" r="1.4"/><circle cx="16.8" cy="18.8" r="1.4"/><circle cx="19.2" cy="20.8" r="1.4"/></g></svg>`,
+  ach: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 4h8l4 14h-8zM34 4h-8l-4 14h8z" fill="#4aa3ff" stroke="${K}" stroke-width="2" stroke-linejoin="round"/><path d="M22 4l2 7 2-7" fill="#e8443a"/><circle cx="24" cy="30" r="13" fill="#f6c443" stroke="${K}" stroke-width="2.4"/><circle cx="24" cy="30" r="8.5" fill="none" stroke="#c98d12" stroke-width="1.8"/><path d="M24 24l1.9 3.8 4.1.6-3 2.9.7 4.1-3.7-2-3.7 2 .7-4.1-3-2.9 4.1-.6z" fill="#fff6c8" stroke="#a06c00" stroke-width="1"/></svg>`,
+  cal: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="33" rx="5" fill="#fff" stroke="${K}" stroke-width="2.2"/><path d="M6 14a5 5 0 0 1 5-5h26a5 5 0 0 1 5 5v5H6z" fill="#3fbf7a" stroke="${K}" stroke-width="2.2"/><path d="M15 5v8M33 5v8" stroke="${K}" stroke-width="2.6" stroke-linecap="round"/><g fill="#d7dde3"><circle cx="13" cy="26" r="2"/><circle cx="20" cy="26" r="2"/><circle cx="13" cy="34" r="2"/></g><g transform="translate(30 31) rotate(-12)" fill="#e8443a"><circle r="8.5" fill="none" stroke="#e8443a" stroke-width="1.8"/><ellipse cy="2" rx="3.4" ry="2.9"/><circle cx="-3.8" cy="-2.2" r="1.3"/><circle cx="-1.3" cy="-4.2" r="1.3"/><circle cx="1.4" cy="-4.2" r="1.3"/><circle cx="3.9" cy="-2.2" r="1.3"/></g></svg>`,
+  shop: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h32l-3 24H11z" fill="#ff8a3d" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><path d="M17 18v-4a7 7 0 0 1 14 0v4" fill="none" stroke="${K}" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="30" r="8" fill="#ffd447" stroke="${K}" stroke-width="2"/><path d="M24 25.5l1.4 2.8 3 .4-2.2 2.1.5 3-2.7-1.4-2.7 1.4.5-3-2.2-2.1 3-.4z" fill="#fff6c8" stroke="#a06c00" stroke-width=".9"/></svg>`,
+  title: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 10h20l16 16-16 16L6 26z" transform="rotate(-8 24 26)" fill="#b57edc" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="13" cy="16" r="3" fill="#fff" stroke="${K}" stroke-width="1.8" transform="rotate(-8 24 26)"/><path d="M16 27h14M18 32h9" stroke="#fff" stroke-width="2.6" stroke-linecap="round" transform="rotate(-8 24 26)"/></svg>`,
+  game: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 15h20c6 0 9 6 10 14 1 7-3 10-6 8l-6-5H16l-6 5c-3 2-7-1-6-8 1-8 4-14 10-14z" fill="#9aa3ad" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 21v8M10 25h8" stroke="${K}" stroke-width="2.4" stroke-linecap="round"/><circle cx="32" cy="22" r="2.2" fill="#fff"/><circle cx="36" cy="27" r="2.2" fill="#fff"/></svg>`
+};
 const rwText = r => { if (!r) return ''; const a = []; if (+r.t) a.push(`🎟 ${r.t}`); if (+r.pt) a.push(`⭐ ${r.pt}`); const g = r.g; if (g) { if (typeof g === 'string') a.push(`${(INV[g] || [g, '🎁'])[1]} ${(INV[g] || [g])[0]}`); else Object.keys(g).forEach(k => { if (+g[k]) a.push(`${(INV[k] || [k, '🎁'])[1]} ${(INV[k] || [k])[0]}${+g[k] > 1 ? ' ×' + g[k] : ''}`); }); } return a.join(' · '); };
 
 function activity(el, o) {
@@ -844,7 +906,10 @@ function activity(el, o) {
   const host = mount(el), ov = isOv(host), call = o.call;
   const root = document.createElement('div'); root.className = 'mkx' + (ov ? ' ov' : '') + (o.heading === false && !ov ? ' flush' : '');
   host.appendChild(root);
-  let A = null, tab = o.tab || 'gacha', busy = false, sel = {}, albumView = null, toastT = 0, calYM = '', pressed = false;
+  /* 🎪 ป้ายงาน + พื้นหลังล็อกตามเทศกาล (eventbg.js) · event:false = ไม่ใช้ */
+  let evb = null, pvT = 0;
+  if (!ov && o.event !== false && window.MKEventBg) { const slot = document.createElement('div'); host.insertBefore(slot, root); evb = window.MKEventBg.mount(slot, o.event || {}); if (evb) evb.mini(SUB[o.tab]); }
+  let A = null, tab = SUB[o.tab] ? o.tab : 'home', busy = false, sel = {}, albumView = null, toastT = 0, calYM = '', pressed = false;
   let calOpen = false; try { calOpen = localStorage.getItem('mk:calOpen') === '1'; } catch (e) {}
   root.innerHTML = `<div class="mkx-load" role="status"><i class="mk-spin"></i> กำลังเปิดกิจกรรม…</div>`;
 
@@ -875,15 +940,75 @@ function activity(el, o) {
   const cnt = id => getC(A.c, id);
   const ptOf = k => +((A.ptOf || {})[k]) || TIERS[TI[k]].pt;
 
+  /* ───── 🏠 โฮมกิจกรรม ───── */
+  function stripHtml() {
+    const have = ALL.filter(id => cnt(id) > 0).length;
+    return `<div class="mkh-strip"><div class="mkh-s"><span aria-hidden="true">🎟</span><b class="num">${+A.t || 0}</b><small>ตั๋ว</small></div><div class="mkh-s"><span aria-hidden="true">⭐</span><b class="num">${+A.pt || 0}</b><small>แต้ม</small></div><div class="mkh-s"><span aria-hidden="true">📖</span><b class="num">${have}<em>/${+A.total || 50}</em></b><small>การ์ด</small></div>
+      <button type="button" class="mkh-tt" data-go="title"><span aria-hidden="true">🏷</span>${A.title ? `<b>${esc(A.title)}</b>` : '<i>ยังไม่ได้ใช้ฉายา</i>'}<span class="mkh-chev" aria-hidden="true">›</span></button></div>`;
+  }
+  function calLine() {
+    const streak = Math.max(0, +A.dStreak || 0), C = A.cal || {};
+    const inM = Math.max(0, +C.inMonth || 0), mon = Array.isArray(C.monthly) ? C.monthly : [], nx = mon.find(x => !x.got && inM < x.n);
+    const a = A.daily ? (streak ? `ติดต่อกัน ${streak} วัน` : 'วันนี้ประทับแล้ว') : 'ยังไม่ได้เช็กอินวันนี้';
+    return a + (nx ? ` · อีก ${nx.n - inM} วันได้ ${nx.rw && nx.rw.g ? 'การันตี' : calRw(nx.rw)}` : '');
+  }
+  function homeHtml() {
+    const t = +A.t || 0, pt = +A.pt || 0, have = ALL.filter(id => cnt(id) > 0).length, tot = +A.total || 50;
+    const ach = Array.isArray(A.ach) ? A.ach : [], can = ach.filter(a => a.can).length, done = ach.filter(a => (+a.done || 0) >= (a.n || []).length && (a.n || []).length).length;
+    const shop = Array.isArray(A.shop) ? A.shop : [], tk = shop.find(x => x.id === 'ticket'), tkc = tk ? +tk.cost || 0 : 0;
+    const nT = Array.isArray(A.titles) ? A.titles.length : 0;
+    const up = window.MKEventBg && evb ? window.MKEventBg.upcoming() : null;
+    const card = (k, sub, badge, cls, extra) => `<button type="button" class="mkh-c c-${k}${cls ? ' ' + cls : ''}" data-go="${k}"${k === 'game' ? ' disabled aria-disabled="true"' : ''}><span class="mkh-ic">${HI[k]}</span><span class="mkh-tx"><b>${k === 'game' ? 'เกม' : SUB[k]}</b><small>${sub}</small>${extra || ''}</span>${badge || ''}</button>`;
+    return `${up ? `<button type="button" class="mkh-next" data-pv="${up.key}" aria-label="ดูตัวอย่างธีม${esc(up.label)} อีก ${up.days} วัน"><span class="mkh-nd"><b class="num">${up.days}</b><small>วัน</small></span><span class="mkh-nt"><small>ธีมถัดไป</small><b>${esc(up.label)}</b></span><span class="mkh-np">${pvT ? 'กำลังดู…' : 'ดูตัวอย่าง'}</span></button>` : ''}
+      ${stripHtml()}
+      <nav class="mkh-grid" aria-label="เมนูกิจกรรม">
+        ${card('gacha', t ? `มีตั๋ว <b>${t}</b> ใบ · หมุนได้เลย` : 'ยังไม่มีตั๋ว · จ่ายบิล/เช็กอินเพื่อรับ', t ? `<em class="mkh-live" aria-hidden="true"><i></i>LIVE</em>` : '', 'big')}
+        ${card('album', `สะสมแล้ว ${have}/${tot} ใบ`, '', '', `<span class="mkh-bar" aria-hidden="true"><i style="width:${Math.min(100, have / tot * 100).toFixed(0)}%"></i></span>`)}
+        ${card('ach', can ? `รับรางวัลได้ <b>${can}</b> ภารกิจ` : `ครบแล้ว ${done}/${ach.length}`, can ? `<em class="mkh-dot" aria-label="มีรางวัลรอรับ ${can}">${can}</em>` : '', can ? 'hot' : '')}
+        ${card('cal', calLine(), A.daily ? '' : '<em class="mkh-dot" aria-hidden="true"></em>')}
+        ${card('shop', `มี ${pt} แต้ม${tkc ? ` · แลกได้ ${Math.floor(pt / tkc)} ตั๋ว` : ''}`)}
+        ${card('title', A.title ? `ใช้อยู่: ${esc(A.title)}` : nT ? `มี ${nT} ฉายา · ยังไม่ได้ใช้` : 'ทำภารกิจเพื่อปลดล็อก')}
+        ${card('game', 'เร็ว ๆ นี้', '<em class="mkh-soon">เร็ว ๆ นี้</em>', 'off')}
+      </nav>`;
+  }
+  function subHead() {
+    return `<div class="mkx-subh"><button type="button" class="mkx-back" data-home="1"><span aria-hidden="true">‹</span> กลับโฮมกิจกรรม</button><h2 class="mkx-subt"><span class="mkx-subi">${HI[tab] || ''}</span>${SUB[tab] || ''}</h2></div>`;
+  }
+  /* เปลี่ยนหน้า: ปุ่มย้อนกลับของเครื่อง/เบราว์เซอร์ = กลับโฮม (history.pushState · o.hash = ใส่ #หน้า ใน URL) */
+  const hashOf = p => o.hash ? (p === 'home' ? location.pathname + location.search : '#' + p) : location.href;
+  function go(p, how) {
+    p = SUB[p] ? p : 'home';
+    if (how === 'push' && p !== 'home') { try { history.pushState({ mkx: p }, '', hashOf(p)); } catch (e) {} }
+    else if (how === 'replace') { try { history.replaceState(p === 'home' ? null : { mkx: p }, '', hashOf(p)); } catch (e) {} }
+    tab = p; sel = {}; if (p === 'cal') { calOpen = true; calYM = ''; }
+    if (!A) return;
+    draw(true); window.scrollTo(0, 0);
+    const f = root.querySelector(p === 'home' ? '.mkh-grid [data-go]' : '.mkx-back'); f && f.focus({ preventScroll: true });
+  }
+  const onPop = e => {
+    if (!root.isConnected) { removeEventListener('popstate', onPop); return; }
+    const h = o.hash ? location.hash.slice(1) : '', p = (e.state && e.state.mkx) || (SUB[h] ? h : 'home');
+    if (p !== tab) go(p);
+  };
+  addEventListener('popstate', onPop);
+  function backHome() { if (history.state && history.state.mkx) history.back(); else go('home', 'replace'); }
+  function preview(k) {
+    if (!evb) return;
+    const up = window.MKEventBg.upcoming();
+    clearTimeout(pvT);
+    evb.set({ date: up && up.key === k ? up.date : window.MKEventBg.sample(k), theme: k, preview: true, previewText: up ? `อีก ${up.days} วันจะเปลี่ยนเป็นธีมนี้` : '' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    pvT = setTimeout(() => { pvT = 0; if (evb) evb.set({ date: null, theme: '', preview: false }); const b = root.querySelector('.mkh-np'); if (b) b.textContent = 'ดูตัวอย่าง'; }, 6000);
+    const b = root.querySelector('.mkh-np'); if (b) b.textContent = 'กำลังดู…';
+  }
   function head() {
     const inv = A.inv || {}, invs = Object.keys(INV).filter(k => +inv[k] > 0);
     const streak = Math.max(0, +A.dStreak || 0), canAch = (A.ach || []).filter(a => a.can).length;
-    return `${o.heading === false && !(ov || o.onClose) && !A.title ? '' : `<div class="mkx-hd${o.heading === false ? ' nh' : ''}">${ov || o.onClose ? `<button type="button" class="mkx-x" aria-label="ปิด">✕</button>` : ''}${o.heading === false ? '<span class="mkx-sp"></span>' : '<h2>กิจกรรมแมวกวัก</h2>'}${A.title ? `<span class="mkx-ttl">🏷 ${esc(A.title)}</span>` : ''}</div>`}
+    return `${o.heading === false && !(ov || o.onClose) ? '' : `<div class="mkx-hd${o.heading === false ? ' nh' : ''}">${ov || o.onClose ? `<button type="button" class="mkx-x" aria-label="ปิด">✕</button>` : ''}${o.heading === false ? '<span class="mkx-sp"></span>' : '<h2>กิจกรรมแมวกวัก</h2>'}${A.title ? `<span class="mkx-ttl">🏷 ${esc(A.title)}</span>` : ''}</div>`}
       <div class="mkx-stats" style="--n:${invs.length ? 4 : 3}"><div class="mkx-st"><span>🎟</span><b class="num">${+A.t || 0}</b><small>ตั๋ว</small></div><div class="mkx-st"><span>⭐</span><b class="num">${+A.pt || 0}</b><small>แต้ม</small></div>
         <div class="mkx-st"><span>📖</span><b class="num">${ALL.filter(id => cnt(id) > 0).length}<em>/${+A.total || 50}</em></b><small>การ์ด</small></div>
         ${invs.length ? `<div class="mkx-st g"><span>🎫</span><b class="num">${invs.map(k => `<i title="${INV[k][0]}">${INV[k][1]}${inv[k]}</i>`).join(' ')}</b><small>การันตี</small></div>` : ''}</div>
-      ${calHtml()}
-      <div class="mkx-tabs" role="tablist" aria-label="กิจกรรม">${TABS.map(([k, l, ic]) => `<button type="button" role="tab" id="mkxT-${k}" aria-controls="mkxP" aria-selected="${tab === k}" class="mkx-tab${tab === k ? ' on' : ''}" data-tab="${k}"><span aria-hidden="true">${ic}</span>${l}${k === 'ach' && canAch ? `<em>${canAch}</em>` : ''}</button>`).join('')}</div>`;
+`;
   }
   function calHtml() {
     const streak = Math.max(0, +A.dStreak || 0), C = A.cal;
@@ -918,10 +1043,13 @@ function activity(el, o) {
       ${spList ? `<ul class="mkc-sp" aria-label="วันพิเศษ">${spList}</ul>` : ''}
       ${mon.length && (!calOpen || calYM === curYM) ? `<div class="mkc-mo"><div class="mkc-mt">ประทับแล้ว <b>${inM}</b> วันเดือนนี้</div><div class="mkc-bar"><i style="width:${Math.min(100, inM / top * 100).toFixed(1)}%"></i>${mon.map(x => `<span class="mkc-ms${x.got ? ' got' : inM >= x.n ? ' can' : ''}" style="left:${(x.n / top * 100).toFixed(1)}%"><em>${x.got ? '✓' : x.n}</em><small>${x.rw && x.rw.g ? 'การันตี' : calRw(x.rw)}</small></span>`).join('')}</div></div>` : ''}</section>`;
   }
-  function draw() {
-    const y = window.scrollY;
-    root.innerHTML = head() + `<div class="mkx-p" id="mkxP" role="tabpanel" aria-labelledby="mkxT-${tab}"></div><div class="mkx-toast" role="status" aria-live="polite"></div>`;
-    drawTab(); window.scrollTo(0, y);
+  function draw(top) {
+    const y = window.scrollY, home = tab === 'home';
+    if (evb) evb.mini(!home);
+    root.classList.toggle('home', home);
+    root.innerHTML = (home ? homeHtml() : subHead() + (/^(gacha|shop|album)$/.test(tab) ? head() : '') + `<div class="mkx-p" id="mkxP" role="region" aria-label="${SUB[tab]}"></div>`) + `<div class="mkx-toast" role="status" aria-live="polite"></div>`;
+    if (!home) drawTab();
+    if (!top) window.scrollTo(0, y);
   }
   function drawTab() {
     const P = root.querySelector('.mkx-p'); albumView = null;
@@ -929,6 +1057,7 @@ function activity(el, o) {
     else if (tab === 'album') { P.innerHTML = ''; albumView = album(P, { c: A.c, total: A.total, embed: true }); }
     else if (tab === 'shop') P.innerHTML = shopHtml();
     else if (tab === 'ach') P.innerHTML = achHtml();
+    else if (tab === 'cal') P.innerHTML = calHtml();
     else P.innerHTML = titleHtml();
   }
   const sec = (title, body, cls) => `<section class="mkx-sec${cls ? ' ' + cls : ''}">${title ? `<h3>${title}</h3>` : ''}${body}</section>`;
@@ -1008,7 +1137,7 @@ function activity(el, o) {
     const act = await spin(null, pulls.length > 1 ? pulls : pulls[0], { tickets: +A.t || 0 });
     if (act === 'again') { const n = pulls.length > 1 && (+A.t || 0) >= pulls.length ? pulls.length : 1; draw(); return pull({ n }); }
     close();
-    if (act === 'album') tab = 'album';
+    if (act === 'album') { tab = 'album'; try { history.replaceState({ mkx: 'album' }, '', hashOf('album')); } catch (e) {} }
     draw();
     const g = gainText(before, A); if (g) toast('🎁 ' + g);
   }
@@ -1018,6 +1147,9 @@ function activity(el, o) {
     if (b.classList.contains('mkx-retry')) { root.innerHTML = `<div class="mkx-load" role="status"><i class="mk-spin"></i> กำลังเปิดกิจกรรม…</div>`; return load(); }
     if (b.classList.contains('mkx-x')) { if (o.onClose) o.onClose(); if (ov) close(); return; }
     if (b.dataset.cal) { const c2 = b.dataset.cal; if (c2 === 'tg') { calOpen = !calOpen; calYM = ''; try { localStorage.setItem('mk:calOpen', calOpen ? '1' : '0'); } catch (e) {} } else { const d = pd(calYM + '-01'); d.setMonth(d.getMonth() + (c2 === 'prev' ? -1 : 1)); calYM = ymd(d).slice(0, 7); } const y = window.scrollY; draw(); window.scrollTo(0, y); const f = root.querySelector(`[data-cal="${c2}"]`); f && !f.disabled && f.focus({ preventScroll: true }); return; }
+    if (b.dataset.go) { go(b.dataset.go, 'push'); return; }
+    if (b.dataset.home) { backHome(); return; }
+    if (b.dataset.pv) { preview(b.dataset.pv); return; }
     if (b.dataset.tab) { tab = b.dataset.tab; sel = {}; draw(); const f = root.querySelector(`[data-tab="${tab}"]`); f && f.focus({ preventScroll: true }); return; }
     if (b.dataset.zoom) return zoomCard(b.dataset.zoom);
     if (b.classList.contains('mkx-checkin')) { const bf = A; const r = await api('daily'); if (r) { setA(r); draw(); ding(false); toast(`🐾 เช็กอินแล้ว! ${gainText(bf, A) || ''} · ติดต่อกัน ${+A.dStreak || 1} วัน`); } return; }
@@ -1059,7 +1191,7 @@ function activity(el, o) {
     tab = TABS[j][0]; sel = {}; draw(); root.querySelector(`[data-tab="${tab}"]`).focus();
   });
   load();
-  return { el: root, refresh: load, tab: k => { tab = k; if (A) draw(); }, close: () => (ov ? close() : root.remove()) };
+  return { el: root, refresh: load, tab: k => go(k, 'push'), home: () => go('home', 'replace'), event: evb, close: () => { removeEventListener('popstate', onPop); if (evb) evb.destroy(); return ov ? close() : root.remove(); } };
 }
 
 /* ───────── CSS ───────── */
@@ -1185,11 +1317,11 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkg .mm-caps{transform-box:view-box;transform-origin:150px 200px}
 .mkg .mm-glow{opacity:0;filter:blur(14px)}
 .mkg.pre-l .mm-glow circle{fill:#ffd34a}.mkg.pre-m .mm-glow circle{fill:#ff8ad6}
-.mkg-cap{position:absolute;left:50%;top:80%;width:72px;height:72px;opacity:0;transform:translate(-50%,-50%) scale(.6);will-change:transform;z-index:3}
+.mkg-cap{position:absolute;left:50%;top:80%;width:46px;height:46px;opacity:0;transform:translate(-50%,-50%) scale(.6);will-change:transform;z-index:3}
 .mkg-capin{position:absolute;inset:0}.mkg-capin>svg,.mkg-capm svg,.mkg-capx svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .mkg-capx{position:absolute;inset:0;transition:opacity .3s}.mkg.open .mkg-capx{opacity:0}
 .mkg.waiting .mkg-capin{animation:mkBob 1.6s ease-in-out infinite}@keyframes mkBob{50%{transform:translateY(-7px) rotate(-4deg)}}
-.mkg-tap{position:absolute;left:0;right:0;top:calc(41% + 84px);text-align:center;font:700 19px Anuphan,sans-serif;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5);opacity:0;pointer-events:none;z-index:6;transition:opacity .3s}
+.mkg-tap{position:absolute;left:0;right:0;top:calc(41% + 58px);text-align:center;font:700 19px Anuphan,sans-serif;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5);opacity:0;pointer-events:none;z-index:6;transition:opacity .3s}
 .mkg.waiting .mkg-tap{opacity:1;animation:mkTapP 1.4s ease-in-out infinite}@keyframes mkTapP{50%{opacity:.5}}
 .mkg.waiting.hint .mkg-cap::before{opacity:.9;animation:mkGlow .6s ease-in-out infinite alternate}
 .mkg-beams{transition:opacity .6s}.mkg.waiting.hint .mkg-beams{opacity:.5}.mkg.open.charge:not(.t-n):not(.t-r) .mkg-beams{opacity:1}
@@ -1376,6 +1508,30 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkg-mc.t-e.shown,.mkg.end .mkg-mc.t-e{filter:drop-shadow(0 0 8px rgba(164,107,255,.8))}
 .mkg.end .mkg-multi{visibility:visible;opacity:1!important}
 .mkg.end .mkg-mc,.mkg.grid .mkg-mc{opacity:1}.mkg.end .mkg-mc{transform:none!important}.mkg.end .mkg-mc .mkg-flip{transform:none!important}
+/* 🟡 แคปซูลกาชาปอง (×10 + ลูกเดี่ยว) */
+.mkg-mc .mkg-flip{transform:none;opacity:0}.mkg-mc.shown .mkg-flip,.mkg.end .mkg-mc .mkg-flip{opacity:1}
+.mkg-mc.hint:not(.shown)::before{display:none}
+.mkg-ballw{position:absolute;left:-6%;right:-6%;top:calc(50% - 56% + var(--dy,0px));aspect-ratio:1/1;display:block;z-index:2;pointer-events:none}
+.mkg-ballr{position:absolute;inset:0;display:block;transform:rotate(var(--rot,0deg))}
+.mkg-ballw::after{content:'';position:absolute;left:22%;right:22%;bottom:2%;height:7%;border-radius:50%;background:rgba(0,0,0,.3);filter:blur(2px);z-index:-1}
+.mkg-ballr .ball,.mkg-capx .ball{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mkg-mc.shown .mkg-ballw,.mkg.end .mkg-ballw{display:none}
+.ball .lt{opacity:0;transform-box:fill-box;transform-origin:50% 50%}
+.ball .crk{opacity:0;transition:opacity .2s}
+.mkg-mc.crack .ball .crk,.mkg-capx.crack .ball .crk{opacity:1}
+.mkg-mc.crack .ball .ctop,.mkg-capx.crack .ball .ctop{fill:#f6c443;transition:fill .35s .15s}
+.mkg-mc.crack .mkg-ballr,.mkg-capx.crack{filter:drop-shadow(0 0 10px rgba(255,205,70,.95))}
+.ball .ct,.ball .cb{transform-box:view-box;transform-origin:0 0}
+/* ลูกทอง (Epic+) เรืองอุ่น ๆ · Normal/Rare ไม่มีแสง */
+.mkg-mc.hint:not(.shown) .mkg-ballr{filter:drop-shadow(0 0 6px rgba(255,200,60,.85)) drop-shadow(0 0 16px rgba(255,190,40,.55));animation:mkCapG 1.8s ease-in-out infinite}
+@keyframes mkCapG{50%{filter:drop-shadow(0 0 9px rgba(255,210,80,1)) drop-shadow(0 0 22px rgba(255,190,40,.7))}}
+.mkg-capx .ball{filter:none}.mkg.hint .mkg-capx:not(.disg) .ball{filter:drop-shadow(0 0 6px rgba(255,200,60,.85))}
+/* ลูกหลอก: ประกายทองแวบทุก ~3.5 วิ */
+.ball .glint{transform-box:fill-box;transform-origin:50% 50%;opacity:0;animation:mkGlint 3.6s ease-in-out infinite}
+@keyframes mkGlint{0%,86%,100%{opacity:0;transform:scale(.3) rotate(0)}89%{opacity:1;transform:scale(1.15) rotate(45deg)}92%{opacity:.6;transform:scale(.8) rotate(80deg)}95%{opacity:0;transform:scale(.4) rotate(90deg)}}
+.mkg.grid .mkg-mc:not(.shown):active .mkg-ballr{transform:rotate(var(--rot,0deg)) scale(.94)}
+.mkg-multi{row-gap:18px}
+@media (prefers-reduced-motion: reduce){.ball .glint{animation:none;opacity:1}}
 .mkg.multi .mkg-info{top:auto;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 124px)}
 .mkg.multi.end .mkg-info{animation:mkUpM .45s cubic-bezier(.2,1.3,.4,1)}
 @keyframes mkUpM{from{opacity:0;transform:translate(-50%,14px)}to{transform:translate(-50%,0)}}
@@ -1476,6 +1632,45 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 @media (max-width:360px){.mkx{padding:10px 10px 96px}.mkx-tab{font-size:11.5px}.mkx-st{padding:8px 9px}.mkx-st span{font-size:17px}.mkx-daily{flex-wrap:wrap}.mkx-daily .mk-btn{width:100%}.mkx-pity{grid-template-columns:1fr}}
 @media (prefers-color-scheme: dark){.mka-sc.full{color:#3a2200}.mkt:not(.ov) .mkt-tk{background:#3a2e10;color:#ffe08a}}
 @media (prefers-reduced-motion: reduce){.mkcard *,.mkcard .mkc-fr,.mkt *,.mkg *,.mka *,.mkx *,.mkx-dlg *{animation:none!important;transition:none!important}.mkcard .mkc-foil,.mkcard .mkc-pt{display:none}}
+/* 🏠 โฮมกิจกรรม */
+.mkx.home{gap:12px}
+.mkh-next{all:unset;box-sizing:border-box;position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;min-height:52px;border-radius:16px;cursor:pointer;color:#fff;background:linear-gradient(120deg,#2a1b5e,#5b2a86 60%,#a3367f);box-shadow:0 8px 20px -12px rgba(40,10,80,.8);border:1px solid rgba(255,255,255,.18)}
+.mkh-nd{flex:none;width:44px;height:40px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center;align-content:center;line-height:1}
+.mkh-nd b{font:700 19px/1 Anuphan,sans-serif;color:#ffe27a}.mkh-nd small{font-size:10.5px;opacity:.9}
+.mkh-nt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.mkh-nt small{font-size:11.5px;opacity:.85}.mkh-nt b{font:700 16px/1.2 Anuphan,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkh-np{flex:none;font:600 12.5px/1 Anuphan,sans-serif;padding:8px 11px;border-radius:999px;background:#fff;color:#3a1b66}
+.mkh-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--x-card);border:1px solid var(--x-line);border-radius:16px;padding:8px}
+.mkh-s{display:flex;align-items:baseline;justify-content:center;gap:5px;min-width:0;padding:4px 2px}.mkh-s span{font-size:15px;align-self:center}.mkh-s b{font:700 19px/1.1 Anuphan,sans-serif}.mkh-s b em{font-style:normal;font-size:12px;color:var(--x-mute)}.mkh-s small{font-size:12px;color:var(--x-mute)}
+.mkh-s+.mkh-s{border-left:1px solid var(--x-line)}
+.mkh-tt{all:unset;box-sizing:border-box;grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border-radius:11px;background:var(--x-soft);cursor:pointer;font-size:13.5px;min-width:0}
+.mkh-tt b{font:700 14px/1.2 Anuphan,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.mkh-tt i{font-style:normal;color:var(--x-mute)}.mkh-chev{margin-left:auto;color:var(--x-mute);font-size:18px}
+.mkh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mkh-c{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:132px;padding:12px;border-radius:18px;cursor:pointer;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--hc) 20%,var(--x-card)) 0%,var(--x-card) 62%);border:1px solid color-mix(in srgb,var(--hc) 34%,var(--x-line));box-shadow:0 8px 18px -14px color-mix(in srgb,var(--hc) 80%,transparent);transition:transform .15s;-webkit-tap-highlight-color:transparent;color:var(--x-ink)}
+.mkh-c:active{transform:scale(.97)}.mkh-c:focus-visible{outline:3px solid var(--hc);outline-offset:2px}
+.mkh-c::after{content:"";position:absolute;right:-18px;top:-18px;width:70px;height:70px;border-radius:50%;background:color-mix(in srgb,var(--hc) 16%,transparent)}
+.mkh-ic{width:50px;height:50px;flex:none;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--hc) 22%,var(--x-card));position:relative;z-index:1}.mkh-ic svg{width:40px;height:40px}
+.mkh-tx{display:flex;flex-direction:column;gap:3px;min-width:0;width:100%;position:relative;z-index:1}.mkh-tx>b{font:700 16.5px/1.2 Anuphan,sans-serif}.mkh-tx small{font-size:12.5px;line-height:1.35;color:var(--x-mute)}.mkh-tx small b{color:var(--x-ink)}
+.mkh-bar{display:block;height:6px;border-radius:3px;background:var(--x-soft);overflow:hidden;margin-top:3px}.mkh-bar i{display:block;height:100%;border-radius:3px;background:var(--hc)}
+.c-gacha{--hc:#e0458f}.c-album{--hc:#8a4dff}.c-ach{--hc:#f0a800}.c-cal{--hc:#2fa86a}.c-shop{--hc:#ff7a2e}.c-title{--hc:#a35bd6}.c-game{--hc:#8d949b}
+.mkh-c.big{grid-column:1/-1;flex-direction:row;align-items:center;min-height:104px;gap:14px;color:#fff;border:0;background:radial-gradient(120% 140% at 100% 0%,#ffb02e 0%,transparent 45%),linear-gradient(120deg,#5a2bd6,#c2338a 70%,#e8503a);box-shadow:0 12px 24px -14px rgba(120,20,90,.9)}
+.mkh-c.big::after{background:rgba(255,255,255,.12);width:120px;height:120px;right:-30px;top:-40px}
+.mkh-c.big .mkh-ic{width:72px;height:72px;border-radius:20px;background:rgba(255,255,255,.18)}.mkh-c.big .mkh-ic svg{width:60px;height:60px}
+.mkh-c.big .mkh-tx>b{font-size:21px}.mkh-c.big .mkh-tx small{color:rgba(255,255,255,.92);font-size:13.5px}.mkh-c.big .mkh-tx small b{color:#ffe27a}
+.mkh-live{position:absolute;right:10px;top:10px;z-index:2;display:inline-flex;align-items:center;gap:5px;font:700 10.5px/1 Anuphan,sans-serif;letter-spacing:.06em;padding:5px 8px;border-radius:999px;background:rgba(0,0,0,.28);color:#fff;font-style:normal}
+.mkh-live i{width:7px;height:7px;border-radius:50%;background:#5dff9b;box-shadow:0 0 0 0 rgba(93,255,155,.7);animation:mkhPulse 1.8s ease-out infinite}
+@keyframes mkhPulse{to{box-shadow:0 0 0 7px rgba(93,255,155,0)}}
+.mkh-dot{position:absolute;right:10px;top:10px;z-index:2;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#e5243b;color:#fff;font:700 12.5px/22px Anuphan,sans-serif;text-align:center;font-style:normal;box-shadow:0 0 0 2px var(--x-card)}
+.mkh-dot:empty{min-width:12px;width:12px;height:12px;padding:0}
+.mkh-soon{position:absolute;right:10px;top:12px;z-index:2;font:600 11px/1 Anuphan,sans-serif;font-style:normal;padding:5px 8px;border-radius:999px;background:var(--x-soft);color:var(--x-mute)}
+.mkh-c.off{cursor:default;opacity:.72;box-shadow:none;background:repeating-linear-gradient(135deg,var(--x-card) 0 10px,color-mix(in srgb,var(--x-soft) 60%,var(--x-card)) 10px 20px)}.mkh-c.off:active{transform:none}
+.mkh-c.hot{border-color:#e5243b}
+.mkx-subh{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.mkx-back{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px 6px 10px;border-radius:999px;background:var(--x-card);border:1px solid var(--x-line);font:600 14px/1 Anuphan,sans-serif;cursor:pointer;color:var(--x-ink);box-shadow:0 4px 12px -8px rgba(0,0,0,.4)}
+.mkx-back span{font-size:20px;line-height:.8}.mkx-back:focus-visible{outline:2px solid var(--x-ink);outline-offset:2px}
+.mkx-subt{display:flex;align-items:center;gap:8px;margin:2px 0 0;font:700 22px/1.2 Anuphan,sans-serif}.mkx-subi svg{width:34px;height:34px;display:block}
+.mkx-p .mkx-cal .mkc-tg{display:none}
+@media (max-width:360px){.mkh-c{min-height:124px;padding:10px}.mkh-tx>b{font-size:15.5px}.mkh-ic{width:44px;height:44px}.mkh-ic svg{width:36px;height:36px}.mkh-c.big .mkh-ic{width:60px;height:60px}.mkh-c.big .mkh-ic svg{width:50px;height:50px}.mkh-c.big .mkh-tx>b{font-size:19px}.mkh-s b{font-size:17px}.mkh-np{padding:7px 9px}}
+@media (prefers-reduced-motion: reduce){.mkh-live i{animation:none}.mkh-c{transition:none}}
 `;
 const st = document.createElement('style'); st.id = 'mkcardCss'; st.textContent = CSS;
 (document.head || document.documentElement).appendChild(st);
