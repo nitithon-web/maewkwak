@@ -2639,3 +2639,12 @@ body.activity .top { padding-left: 16px; padding-right: 16px; }
 @keyframes syncCoinDone { 0% { transform: translateX(calc(100vw - 34px)) translateY(0) scale(1); } 40% { transform: translateX(calc(100vw - 34px)) translateY(-2px) scale(1.35); filter: brightness(1.4); } 100% { transform: translateX(calc(100vw - 34px)) translateY(0) scale(1); opacity: 0; } }
 @keyframes syncCoinFail { 0% { transform: translateX(50vw) translateY(0) rotate(0); } 100% { transform: translateX(50vw) translateY(30px) rotate(90deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sync-coin, .sync-paw { display: none; } }
+
+/* 🩹 แผ่นเลื่อนขึ้นบน iPhone (2 ธ.ค. 2569): เลื่อนหน้าข้างหลังแทนแผ่น + ช่องวันที่ล้นขอบ */
+html:has(dialog[open]), html:has(dialog[open]) body { overflow: hidden; }   /* เปิดแผ่นอยู่ = ล็อกหน้าข้างหลัง นิ้วเลื่อนเฉพาะในแผ่น */
+dialog { overscroll-behavior: contain; }
+dialog > form { overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+dialog .row > *, dialog label { min-width: 0; }
+dialog input, dialog select, dialog textarea { min-width: 0; max-width: 100%; box-sizing: border-box; }
+dialog input[type=date], dialog input[type=time], dialog input[type=month] { -webkit-appearance: none; appearance: none; display: block; text-align: left; }
+dialog input[type=date]::-webkit-date-and-time-value, dialog input[type=time]::-webkit-date-and-time-value { text-align: left; margin: 0; }
