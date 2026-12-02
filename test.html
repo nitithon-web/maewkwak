@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>หน้าทดลอง · แมวกวัก</title>
+  <meta name="theme-color" content="#eff2ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101412" media="(prefers-color-scheme: dark)">
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=150">
+</head>
+</head>
+<body class="activity sandbox">
+  <header class="top"><div><h1>หน้าทดลอง</h1><p class="sub">สุ่มในเครื่องเท่านั้น ไม่มีผลกับข้อมูลจริง</p></div></header>
+  <div class="status" style="display:block;background:#fff3cd;color:#664d03;margin:0 16px 10px">🧪 โหมดทดลอง · ไม่ใช้ตั๋ว ไม่บันทึก ไม่นับภารกิจ</div>
+  <main class="act-main">
+    <section class="card" style="padding:12px;margin:0 12px 12px">
+      <h2 style="font-size:16px;margin:0 0 8px">แมวรอโหลด · บังคับของ</h2>
+      <div id="tbScene" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <div id="tbTier" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>
+      <div id="tbCat" style="min-height:260px;display:grid;place-items:center;margin-top:8px"></div>
+    </section>
+    <section class="card" style="padding:12px;margin:0 12px 12px">
+      <h2 style="font-size:16px;margin:0 0 8px">แอนิเมชันอื่น</h2>
+      <div id="tbAnim" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <div id="tbAnimOut" style="display:grid;place-items:center;margin-top:8px"></div>
+    </section>
+    <section style="margin:0 8px"><h2 style="font-size:16px;margin:8px 12px">กาชาปอง (ตั๋วไม่จำกัด)</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 12px 8px" id="tbForce"></div>
+      <div id="actBox"></div></section>
+    <p class="sub" style="margin:16px">ช่องเกมในอนาคตจะเพิ่มที่หน้านี้</p>
+  </main>
+  <script src="mkcat.js?v=150"></script>
+  <script src="mkcard.js?v=150"></script>
+  <script src="test.js?v=150"></script>
+</body>
+</html>
