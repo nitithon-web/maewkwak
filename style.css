@@ -2348,3 +2348,4 @@ dialog[open]::backdrop{animation:bkIn .28s ease-out}@keyframes bkIn{from{opacity
 .pk-c,#qFreq{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
 .mo-item{overflow:hidden}
 .seg button:not(.on),.chip:not(.on){color:color-mix(in srgb,var(--text,#1c1f1c) 82%,transparent)}
+.bud-edit{display:block;margin:4px 0 0 auto}

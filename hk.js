@@ -807,7 +807,9 @@ async function readReceipt(b) {
   try {
     const data = await shrink(file, 1600, 0.85);
     cs.rcptImg = 'data:image/jpeg;base64,' + await shrink(file, 160, 0.7);
-    const r = await call('hk_read', { data: data, keep: true });
+    // 🔍 AI อ่าน 5–10 วิ: แมวนักสืบเต็มจอ (เดิมบอกแค่ข้อความบนปุ่ม)
+    const ov = window.MKCat && MKCat.overlay ? MKCat.overlay('detective', 'ส่องใบเสร็จทีละบรรทัด… รอสักครู่นะ', 300) : null;
+    let r; try { r = await call('hk_read', { data: data, keep: true }); } finally { if (ov) ov(); }
     if (r.rcpt) cs.rcpt = r.rcpt;
     if (!r.ok2) { if (r.rcpt) toast('เก็บรูปใบเสร็จแล้ว แต่ AI อ่านไม่ได้ ใส่ยอดเองได้เลย'); drawCreate(); return; }
     let discTotal = 0, billDisc = 0;

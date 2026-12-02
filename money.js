@@ -454,7 +454,8 @@ function renderTodo() {
     + dues.map((x, i) => `<button type="button" class="todo-r" data-d="${i}"><span><b>${esc(x.they ? x.name + ' ค้างเรา' : 'เราค้าง ' + x.name)} ${baht(x.left)}</b><small>${esc([x.title, when(x.due)].filter(Boolean).join(' · '))}</small></span><em>${x.they ? 'ทวง' : 'ดู'}</em></button>`).join('')
     + buds.map(b => `<div class="todo-r bud" data-b="${esc(b.k)}"><span><b>${icon('out', b.k)} ${esc(b.k)} ใช้ไป ${Math.round(b.pct)}% ของงบ</b><small>${baht(b.used)} / ${baht(b.lim)} · เหลือ ${baht(Math.max(0, b.lim - b.used))}${b.pct >= 100 ? ' · เกินงบแล้ว' : ''}</small></span><button type="button" class="link-btn" data-bh="${esc(b.k)}">ซ่อน</button></div>`).join('');
   box.querySelectorAll('[data-bh]').forEach(b => b.onclick = e => { e.stopPropagation(); const h = LS.get('budHide', {}); h[b.dataset.bh] = ym; LS.set('budHide', h); renderTodo(); });
-  box.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { view = 'chart'; LS.set('moneyView', view); render(); });
+  box.querySelectorAll('[data-b]').forEach(b => b.onclick = () => goView('chart'));
+  if (due.length) { const rl = document.createElement('button'); rl.type = 'button'; rl.className = 'link-btn'; rl.textContent = '🔁 จัดการรายการประจำ'; rl.onclick = openRec; box.appendChild(rl); }
   box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const r = due[+b.dataset.i]; qType = r.type || 'out'; qCat = r.cat || ''; render(); openJod(`${r.amount} ${r.note}`); });
   box.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const x = dues[+b.dataset.d]; location.hash = 'owe'; setTimeout(() => { if (x.person && typeof openPerson === 'function') openPerson(x.person, false, x.they); }, 60); });
 }
@@ -512,6 +513,7 @@ function renderBudStrip(mm) {
   const top = list.slice(0, 3);
   el.innerHTML = `<button type="button" class="bud-h" id="budMore"><b>🎯 งบเดือนนี้</b><small>${list.filter(b => b.pct >= 100).length ? '🔴 เกินงบ ' + list.filter(b => b.pct >= 100).length + ' หมวด' : list.filter(b => b.pct >= 80).length ? '🟡 ใกล้เต็ม ' + list.filter(b => b.pct >= 80).length + ' หมวด' : 'อยู่ในงบ'} · ดูทั้งหมด ›</small></button>${top.map(budBar).join('')}`;
   el.querySelector('#budMore').onclick = () => goView('chart');
+  const be = document.createElement('button'); be.type = 'button'; be.className = 'link-btn bud-edit'; be.textContent = '⚙️ ตั้งงบ'; be.onclick = openBud; el.appendChild(be);   // ตั้งงบได้จากการ์ดเลย (เดิมต้องไปแท็บสรุป)
 }
 function budCard(mm) {
   const list = budUse(mm);
