@@ -70,6 +70,39 @@ function pick(pose, opt) {
 const K = '#1c1f1c', W = '#fffdf8', SH = '#ebe4d6';
 const coin = (x, y, r, cls) => `<g class="${cls || ''}"><g transform="translate(${x} ${y})"><circle r="${r}" fill="#e9b544" stroke="${K}" stroke-width="2.2"/><circle r="${r * .62}" fill="none" stroke="#b9821f" stroke-width="1.4"/><text y="${r * .38}" text-anchor="middle" font-size="${r * 1.05}" font-weight="700" fill="${K}" font-family="Anuphan,sans-serif">฿</text></g></g>`;
 
+/* 🎲 ของสุ่ม (วาดกึ่งกลางที่ 0,0 ขนาดราว r) · ใช้กับ ตกปลา / หมวกมายากล / หยอดกระปุก / เหรียญตก · สุ่มแบบถุงจับ ไม่ซ้ำจนกว่าจะครบรอบ */
+const ITEM = {
+  coin: r => `<circle r="${r}" fill="#e9b544" stroke="${K}" stroke-width="${r / 6}"/><circle r="${r * .62}" fill="none" stroke="#b9821f" stroke-width="${r / 10}"/><text y="${r * .38}" text-anchor="middle" font-size="${r * 1.05}" font-weight="700" fill="${K}" font-family="Anuphan,sans-serif">฿</text>`,
+  note: (r, c, n) => `<g transform="rotate(-12)"><rect x="${-r * 1.5}" y="${-r * .8}" width="${r * 3}" height="${r * 1.6}" rx="${r * .15}" fill="${c}" stroke="${K}" stroke-width="${r / 7}"/><rect x="${-r * 1.25}" y="${-r * .55}" width="${r * 2.5}" height="${r * 1.1}" rx="${r * .1}" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="${r / 12}"/><circle cx="${r * .75}" r="${r * .38}" fill="rgba(255,255,255,.55)"/><text x="${-r * .35}" y="${r * .33}" text-anchor="middle" font-size="${r * .9}" font-weight="800" fill="${K}" font-family="Anuphan,sans-serif">${n}</text></g>`,
+  gold: r => `<path d="M${-r * 1.3} ${r * .6} L${-r * .8} ${-r * .6} H${r * .8} L${r * 1.3} ${r * .6}Z" fill="#f2c14e" stroke="${K}" stroke-width="${r / 7}" stroke-linejoin="round"/><path d="M${-r * .6} ${-r * .35} H${r * .2}" stroke="#fff6cf" stroke-width="${r / 7}" stroke-linecap="round"/>`,
+  gem: r => `<path d="M${-r} ${-r * .3} L${-r * .5} ${-r * .8} H${r * .5} L${r} ${-r * .3} L0 ${r}Z" fill="#7fd1ff" stroke="${K}" stroke-width="${r / 7}" stroke-linejoin="round"/><path d="M${-r} ${-r * .3} H${r} M${-r * .5} ${-r * .8} L0 ${r} L${r * .5} ${-r * .8}" fill="none" stroke="#2f8fd0" stroke-width="${r / 12}"/>`,
+  fish: r => `<path d="M${-r * 1.4} 0 C${-r * .6} ${-r * 1.1} ${r * .8} ${-r * .9} ${r * 1.1} 0 C${r * .8} ${r * .9} ${-r * .6} ${r * 1.1} ${-r * 1.4} 0Z" fill="#ff9f43" stroke="${K}" stroke-width="${r / 7}"/><path d="M${r * 1} 0 L${r * 1.7} ${-r * .7} V${r * .7}Z" fill="#ff9f43" stroke="${K}" stroke-width="${r / 7}" stroke-linejoin="round"/><circle cx="${-r * .75}" cy="${-r * .15}" r="${r * .16}" fill="${K}"/><path d="M${-r * .1} ${-r * .5} q${r * .3} ${r * .5} 0 ${r}" fill="none" stroke="#e8792a" stroke-width="${r / 10}"/>`,
+  boot: r => `<path d="M${-r * .7} ${-r} H${r * .2} V${r * .1} H${r} Q${r * 1.2} ${r * .1} ${r * 1.2} ${r * .5} V${r * .8} H${-r * .7}Z" fill="#7a5230" stroke="${K}" stroke-width="${r / 7}" stroke-linejoin="round"/><path d="M${-r * .7} ${-r * .7} H${r * .2}" stroke="#a87b4f" stroke-width="${r / 7}"/>`,
+  can: r => `<rect x="${-r * .6}" y="${-r * .9}" width="${r * 1.2}" height="${r * 1.8}" rx="${r * .15}" fill="#c9ced1" stroke="${K}" stroke-width="${r / 7}"/><rect x="${-r * .6}" y="${-r * .35}" width="${r * 1.2}" height="${r * .7}" fill="#e8503a"/><path d="M${-r * .6} ${-r * .9} H${r * .6}" stroke="${K}" stroke-width="${r / 7}"/>`,
+  duck: r => `<path d="M${-r} ${r * .2} C${-r} ${r * .9} ${r * .9} ${r * .9} ${r} ${r * .1} C${r * .6} ${r * .1} ${r * .3} ${-r * .1} ${r * .3} ${-r * .5} A${r * .55} ${r * .55} 0 1 0 ${-r * .7} ${-r * .3} C${-r * .9} ${-r * .1} ${-r} 0 ${-r} ${r * .2}Z" fill="#ffd43b" stroke="${K}" stroke-width="${r / 7}" stroke-linejoin="round"/><path d="M${-r * .55} ${-r * .72} l${-r * .55} ${r * .12} l${r * .5} ${r * .2}Z" fill="#ff8a1f" stroke="${K}" stroke-width="${r / 10}" stroke-linejoin="round"/><circle cx="${-r * .1}" cy="${-r * .85}" r="${r * .12}" fill="${K}"/>`,
+  chest: r => `<rect x="${-r * 1.2}" y="${-r * .2}" width="${r * 2.4}" height="${r * 1.1}" rx="${r * .1}" fill="#a0652a" stroke="${K}" stroke-width="${r / 7}"/><path d="M${-r * 1.2} ${-r * .2} Q0 ${-r * 1.3} ${r * 1.2} ${-r * .2}Z" fill="#c07a35" stroke="${K}" stroke-width="${r / 7}"/><circle cx="${-r * .5}" cy="${-r * .55}" r="${r * .22}" fill="#f2c14e" stroke="${K}" stroke-width="${r / 12}"/><circle cx="${r * .3}" cy="${-r * .7}" r="${r * .22}" fill="#f2c14e" stroke="${K}" stroke-width="${r / 12}"/><rect x="${-r * .2}" y="${-r * .05}" width="${r * .4}" height="${r * .45}" fill="#f2c14e" stroke="${K}" stroke-width="${r / 12}"/>`,
+  key: r => `<circle cx="${-r * .6}" r="${r * .55}" fill="none" stroke="#e9b544" stroke-width="${r / 3.2}"/><path d="M${-r * .05} 0 H${r * 1.4} M${r * 1.1} 0 V${r * .55} M${r * .7} 0 V${r * .45}" stroke="#e9b544" stroke-width="${r / 3.2}" stroke-linecap="round"/>`,
+  dove: r => `<path d="M${-r * 1.2} ${r * .1} C${-r * .4} ${-r * .2} ${r * .2} ${-r * .1} ${r * .7} ${-r * .5} L${r * 1.2} ${-r * .3} L${r * .8} ${-r * .1} C${r * .7} ${r * .6} ${-r * .2} ${r * .8} ${-r * 1.2} ${r * .1}Z" fill="#fff" stroke="${K}" stroke-width="${r / 7}" stroke-linejoin="round"/><path d="M${-r * .2} ${-r * .05} C${-r * .6} ${-r * 1.2} ${r * .3} ${-r * 1.4} ${r * .4} ${-r * .3}" fill="#f2f4f5" stroke="${K}" stroke-width="${r / 8}"/><circle cx="${r * .85}" cy="${-r * .35}" r="${r * .08}" fill="${K}"/>`,
+  bunny: r => `<path d="M${-r * .45} ${-r * .2} C${-r * .8} ${-r * 1.6} ${-r * .1} ${-r * 1.7} ${-r * .1} ${-r * .3} M${r * .45} ${-r * .2} C${r * .8} ${-r * 1.6} ${r * .1} ${-r * 1.7} ${r * .1} ${-r * .3}" fill="#fff" stroke="${K}" stroke-width="${r / 7}"/><ellipse cy="${r * .25}" rx="${r * .75}" ry="${r * .6}" fill="#fff" stroke="${K}" stroke-width="${r / 7}"/><circle cx="${-r * .28}" cy="${r * .15}" r="${r * .1}" fill="${K}"/><circle cx="${r * .28}" cy="${r * .15}" r="${r * .1}" fill="${K}"/><path d="M${-r * .08} ${r * .38} h${r * .16} l${-r * .08} ${r * .1}Z" fill="#f2a58e"/>`,
+  flower: r => `${[0, 72, 144, 216, 288].map(a => `<ellipse cy="${-r * .55}" rx="${r * .35}" ry="${r * .55}" fill="#ff8fae" stroke="${K}" stroke-width="${r / 10}" transform="rotate(${a})"/>`).join('')}<circle r="${r * .3}" fill="#ffd43b" stroke="${K}" stroke-width="${r / 10}"/>`,
+  lock: r => `<path d="M${-r * .5} ${-r * .1} V${-r * .5} A${r * .5} ${r * .5} 0 0 1 ${r * .5} ${-r * .5} V${-r * .1}" fill="none" stroke="#9aa5ad" stroke-width="${r / 4.5}"/><rect x="${-r * .8}" y="${-r * .1}" width="${r * 1.6}" height="${r * 1.2}" rx="${r * .15}" fill="#e9b544" stroke="${K}" stroke-width="${r / 7}"/><circle cy="${r * .4}" r="${r * .15}" fill="${K}"/>`
+};
+const DRAW = { coin: r => ITEM.coin(r), n100: r => ITEM.note(r, '#ef8a8a', '100'), n1000: r => ITEM.note(r, '#c8b49a', '1000'), n20: r => ITEM.note(r, '#8fd19e', '20'), gold: ITEM.gold, gem: ITEM.gem, fish: ITEM.fish, boot: ITEM.boot, can: ITEM.can, duck: ITEM.duck, chest: ITEM.chest, key: ITEM.key, dove: ITEM.dove, bunny: ITEM.bunny, flower: ITEM.flower, lock: ITEM.lock };
+const LOOT = {   // [ของ, ข้อความตอนได้] · ของหายาก (rare) ลงถุงบางรอบ
+  fish: { list: [['coin', 'ได้เหรียญ 🪙'], ['n100', 'แบงก์ร้อย! 💵'], ['fish', 'ปลาจริงด้วย 🐟 เย็นนี้มีกับข้าว'], ['boot', 'อุ๊ย รองเท้าบู๊ต 😅 ลองใหม่…'], ['gold', 'ทองคำแท่ง ✨'], ['can', 'กระป๋องเปล่า… เก็บขยะช่วยโลก ♻️'], ['duck', 'เป็ดยางมาไง 🦆'], ['n1000', 'แบงก์พัน!! 🤑'], ['n20', 'แบงก์ยี่สิบก็ยังดี 😌']], rare: [['chest', '🏴‍☠️ หีบสมบัติ!! วันนี้ดวงดีมาก']] },
+  magic: { list: [['key', 'กุญแจตู้โผล่มาแล้ว 🔑'], ['dove', 'นกพิราบบินออกมา 🕊'], ['bunny', 'กระต่ายโผล่จากหมวก 🐰'], ['flower', 'ดอกไม้ให้คุณ 💐'], ['lock', 'แม่กุญแจ ปลอดภัยแน่นอน 🔒'], ['coin', 'เหรียญวิเศษ 🪙']], rare: [['gem', '💎 เพชรเม็ดงาม! เวทมนตร์ขั้นสูง']] },
+  piggy: { list: [['coin', ''], ['n20', ''], ['coin', ''], ['n100', ''], ['coin', ''], ['gold', '']], rare: [['n1000', '']] },
+  wave: { list: [['coin', ''], ['coin', ''], ['n100', ''], ['coin', ''], ['gem', '']], rare: [] }
+};
+const bags = {};
+function draw(kind) {
+  const L = LOOT[kind]; let b = bags[kind];
+  if (!b || !b.length) {
+    b = bags[kind] = L.list.slice().sort(() => Math.random() - 0.5);
+    if (L.rare.length && Math.random() < 0.35) b.splice(Math.floor(Math.random() * b.length), 0, L.rare[Math.floor(Math.random() * L.rare.length)]);
+  }
+  return b.shift();
+}
 /* 🐱 ตัวแมว (พิกัด 256×256 ตามรูป jod.png) · o.inArm = ของในมือซ้าย (เบ็ด/ไม้กายสิทธิ์) · o.hat = ของบนหัว · o.held = ของเทศกาล · o.noCoin
    ของในมือบอกท่าแขนด้วย <!--m:ท่า--> และแยกชั้นหลัง/หน้าด้วย <!--|-->
    grip = มือขวากำ (ของอยู่หลังมือ) · hang = ห้อยคล้องมือขวา (หลัง | หน้ามือ) · raise = มือซ้ายที่ยกกำของ · shoulder = มือซ้ายกำ ของอยู่หลังแขน
@@ -213,7 +246,7 @@ const IN_ARM = {
   fish: () => `<!--m:raise--><path d="M42 51 L-100 -30" stroke="#7a5230" stroke-width="7" stroke-linecap="round"/><path d="M-100 -30 L-60 -7" stroke="#a87b4f" stroke-width="4" stroke-linecap="round"/>
     <g transform="translate(4 30)"><circle r="8" fill="#cfd5d8" stroke="${K}" stroke-width="3"/><circle r="2.5" fill="${K}"/><path d="M0 0 L-5 9" stroke="${K}" stroke-width="3" stroke-linecap="round"/></g>
     <g class="hook"><path class="line" d="M-100 -30 V236" stroke="${K}" stroke-width="2.2"/><g class="bob"><circle cx="-100" cy="236" r="9" fill="#e8503a" stroke="${K}" stroke-width="3"/><path d="M-109 236h18" stroke="#fff" stroke-width="3"/>
-    ${coin(-100, 264, 16, 'prize')}<g class="boot" transform="translate(-118 250)"><path d="M0 0h18v18h16v13H0Z" fill="#7a5230" stroke="${K}" stroke-width="3"/></g></g></g>`,
+    <g class="prize"><g transform="translate(-100 268)"><g class="cv">${DRAW.coin(16)}</g></g></g></g></g>`,
   magic: () => `<!--m:raise--><g class="wand"><path d="M48 36 L-40 110" stroke="${K}" stroke-width="8" stroke-linecap="round"/><path d="M-28 100 L-40 110" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>`
 };
 /* ของบนหัว (ขยับตามหัว) */
@@ -274,12 +307,12 @@ const HELD = {
 };
 
 const SCENE = {
-  wave: () => `<g class="fall">${coin(150, -6, 13, 'c1')}${coin(232, -10, 11, 'c2')}${coin(290, -4, 10, 'c3')}</g>`,
+  wave: () => `<g class="fall">${[[150, -6, 13, 'c1'], [232, -10, 11, 'c2'], [290, -4, 10, 'c3']].map(([x, y, r, c]) => `<g class="${c}" data-r="${r}"><g transform="translate(${x} ${y})"><g class="cv">${DRAW.coin(r)}</g></g></g>`).join('')}</g>`,
   fish: () => `<path class="water" d="M0 206 q18 -8 36 0 t36 0 t36 0 t36 0 V240 H0Z" fill="#9fd0ec" stroke="${K}" stroke-width="2"/>`,
   piggy: () => `<g class="pig"><ellipse cx="58" cy="182" rx="50" ry="38" fill="#f6b8c6" stroke="${K}" stroke-width="2.5"/><ellipse cx="14" cy="182" rx="10" ry="13" fill="#f39aae" stroke="${K}" stroke-width="2"/>
     <circle cx="11" cy="178" r="2" fill="${K}"/><circle cx="11" cy="187" r="2" fill="${K}"/><circle cx="34" cy="166" r="3.5" fill="${K}"/><path d="M70 140l10 -14 6 18" fill="#f39aae" stroke="${K}" stroke-width="2"/>
     <rect x="48" y="146" width="24" height="5" rx="2.5" fill="${K}"/><path d="M28 216v10M86 216v10" stroke="${K}" stroke-width="6" stroke-linecap="round"/><path d="M108 178q10 -6 6 6" fill="none" stroke="${K}" stroke-width="2"/></g>
-    <g class="toss">${coin(120, 70, 11)}</g>`,
+    <g class="toss"><g transform="translate(120 70)"><g class="cv">${DRAW.coin(11)}</g></g></g>`,
   calc: () => `<g class="rcpt"><rect x="22" y="40" width="64" height="120" fill="#fff" stroke="${K}" stroke-width="2"/><path d="M30 60h40M30 76h48M30 92h30M30 108h44M30 124h36M30 140h46" stroke="#b9bfba" stroke-width="3"/></g>
     <g class="calc"><rect x="10" y="140" width="88" height="88" rx="10" fill="#4b5b67" stroke="${K}" stroke-width="2.5"/><rect x="20" y="150" width="68" height="20" rx="3" fill="#cfe7c8"/><text class="num" x="84" y="166" text-anchor="end" font-size="14" font-family="monospace" fill="${K}">1,250</text>
     ${[0, 1, 2].map(r => [0, 1, 2, 3].map(c => `<rect class="k k${(r * 4 + c) % 5}" x="${20 + c * 17}" y="${178 + r * 15}" width="13" height="11" rx="2" fill="#e8ece9"/>`).join('')).join('')}</g>`,
@@ -289,7 +322,7 @@ const SCENE = {
   detective: () => `<rect x="10" y="40" width="80" height="176" fill="#fff" stroke="${K}" stroke-width="2"/><text x="50" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="${K}" font-family="Anuphan,sans-serif">ใบเสร็จ</text>
     ${[0, 1, 2, 3, 4, 5, 6].map(i => `<path class="ln ln${i}" d="M20 ${82 + i * 18}h${34 + (i * 13) % 24}" stroke="#b9bfba" stroke-width="3"/><path d="M76 ${82 + i * 18}h6" stroke="#b9bfba" stroke-width="3"/>`).join('')}
     <g class="glass"><circle cx="52" cy="92" r="22" fill="rgba(159,208,236,.35)" stroke="${K}" stroke-width="4"/><path d="M68 108l26 26" stroke="#7a5230" stroke-width="8" stroke-linecap="round"/></g>`,
-  magic: () => `<g class="pop"><g transform="translate(58 150)"><circle r="10" fill="none" stroke="#e9b544" stroke-width="5"/><path d="M8 4h28v6M28 4v10M20 4v8" stroke="#e9b544" stroke-width="5" stroke-linecap="round"/></g></g>
+  magic: () => `<g class="pop"><g transform="translate(60 146)"><g class="cv">${DRAW.key(14)}</g></g></g>
     <path d="M22 168h76l-8 52H30Z" fill="#2d3236" stroke="${K}" stroke-width="2.5"/><ellipse cx="60" cy="168" rx="46" ry="9" fill="#3d4449" stroke="${K}" stroke-width="2.5"/><rect x="28" y="194" width="64" height="8" fill="#b23a48"/>
     <g class="spark">${[[30, 120], [96, 110], [62, 96], [20, 150]].map(([x, y], i) => `<path class="sp sp${i}" d="M${x} ${y - 7}v14M${x - 7} ${y}h14" stroke="#e9b544" stroke-width="2.5" stroke-linecap="round"/>`).join('')}</g>`,
   friends: () => `<g transform="translate(118 98) scale(-.47 .47)"><g class="buddy">${catSVG({ noCoin: true })}</g></g>
@@ -354,12 +387,21 @@ setInterval(() => document.querySelectorAll('.mkc').forEach(el => {
   const L = st >= 2 && pose !== 'astro' ? (st === 2 ? [POWER[0], base[(i / 2) % base.length]] : POWER.slice(1).concat(t > 12000 ? ['เน็ตช้ามากเลย ลองเช็กสัญญาณดูนะ…'] : [])) : base;
   const s = el.querySelector('.say'); if (s && !el.dataset.lock) s.innerHTML = '<span>' + L[(i / 2) % L.length] + '</span>';
 }), 800);
-/* ตกปลา: ทุกครั้งที่ดึงเบ็ด 1 ใน 4 ได้รองเท้า */
+/* 🎲 สุ่มของทุกรอบอนิเมชัน: ตกปลา (ดึงเบ็ด) · หมวกมายากล · หยอดกระปุก · เหรียญตก */
+const LOOT_AT = { hook: ['fish', 16, 1800], pop: ['magic', 14, 1100], toss: ['piggy', 11, 0] };
 document.addEventListener('animationiteration', e => {
-  if (!e.target.classList || !e.target.classList.contains('hook')) return;
-  const el = e.target.closest('.mkc'); if (!el) return;
-  const boot = Math.random() < 0.25; el.classList.toggle('gotboot', boot);
-  if (boot) { el.dataset.lock = 1; const s = el.querySelector('.say'); if (s) s.innerHTML = '<span>อุ๊ย ได้รองเท้าบู๊ต 😅 ลองใหม่…</span>'; setTimeout(() => delete el.dataset.lock, 1500); }
+  const t = e.target; if (!t.classList) return;
+  const el = t.closest('.mkc'); if (!el) return;
+  const k = Object.keys(LOOT_AT).find(c => t.classList.contains(c));
+  if (k) {
+    const [kind, r, at] = LOOT_AT[k], [id, say] = draw(kind), cv = el.querySelector((k === 'hook' ? '.prize' : '.' + k) + ' .cv');
+    if (cv) cv.innerHTML = DRAW[id](r);
+    if (say) setTimeout(() => { const s = el.querySelector('.say'); if (!s || !el.isConnected) return; el.dataset.lock = 1; s.innerHTML = '<span>' + say + '</span>'; setTimeout(() => delete el.dataset.lock, 1500); }, at);
+    return;
+  }
+  if (t.parentNode && t.parentNode.classList && t.parentNode.classList.contains('fall')) {
+    const cv = t.querySelector('.cv'); if (cv) cv.innerHTML = DRAW[draw('wave')[0]](Number(t.dataset.r) || 12);
+  }
 }, true);
 
 /* 🔊 เสียงเหรียญ + สั่น */
@@ -484,9 +526,7 @@ const CSS = `
 @keyframes mkcHook{}
 .p-fish .line{transform-origin:50% 0;animation:mkcLine 3s ease-in-out infinite}
 .p-fish .bob{animation:mkcBob 3s ease-in-out infinite}
-.p-fish .prize,.p-fish .boot{opacity:0;animation:mkcPrize 3s ease-in-out infinite}
-.p-fish .boot{animation-name:none}
-.p-fish.gotboot .prize{animation-name:none}.p-fish.gotboot .boot{animation-name:mkcPrize}
+.p-fish .prize{opacity:0;animation:mkcPrize 3s ease-in-out infinite}
 @keyframes mkcLine{0%,55%{transform:scaleY(1)}75%,85%{transform:scaleY(.3)}100%{transform:scaleY(1)}}
 @keyframes mkcBob{0%,10%,30%,50%{transform:translateY(0)}20%,40%{transform:translateY(5px)}55%{transform:translateY(10px)}75%,85%{transform:translateY(-180px)}100%{transform:translateY(0)}}
 @keyframes mkcPrize{0%,58%{opacity:0}66%,88%{opacity:1}100%{opacity:0}}
