@@ -2705,3 +2705,10 @@ dialog .dlg-actions .danger { padding: 0 12px; }
 .rec-auto input { width: 22px !important; height: 22px; accent-color: var(--accent); }
 #recDlg .ck-x { min-width: 44px; min-height: 44px; }
 #recDlg .rec-add { min-height: 46px; width: 100%; }
+
+/* 🩹 แผ่นจดเงิน (ไม่ใช่ dialog): ล็อกหน้าข้างหลัง + ปัดลงเพื่อปิด */
+html:has(body.jod) { overflow: hidden; }
+body.jod .mo-comp { overscroll-behavior: contain; touch-action: pan-y; }
+body.jod .mo-comp.drag { animation: none; transition: none; transform: translateY(var(--dy, 0)); }
+body.jod .mo-comp.snap { transition: transform .2s ease; }
+.jod-back { touch-action: none; }

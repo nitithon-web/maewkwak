@@ -811,6 +811,27 @@ function closeJod() {
 }
 document.querySelectorAll('.tabbar a[href="money.html#jod"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); document.body.classList.contains('jod') ? closeJod() : openJod(); }));
 $('#jodBack').onclick = closeJod;
+/* 👇 ปัดแผ่นจดลงเพื่อปิด (ลากจากหัวแผ่น หรือที่ไหนก็ได้ตอนแผ่นเลื่อนอยู่บนสุด) · ฉากหลังกันนิ้วไปเลื่อนหน้าข้างหลัง */
+(() => {
+  const sh = $('.mo-comp'), bk = $('#jodBack'); if (!sh) return;
+  bk.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  let y0 = 0, dy = 0, on = null;
+  sh.addEventListener('touchstart', e => { if (!document.body.classList.contains('jod')) return; y0 = e.touches[0].clientY; dy = 0; on = sh.scrollTop <= 0 ? null : false; }, { passive: true });
+  sh.addEventListener('touchmove', e => {
+    if (on === false || !document.body.classList.contains('jod')) return;
+    const d = e.touches[0].clientY - y0;
+    if (on === null) { if (Math.abs(d) < 8) return; on = d > 0; if (!on) return; }
+    if (e.cancelable) e.preventDefault();   // ลากลง = เลื่อนแผ่น ไม่ใช่เลื่อนหน้า
+    dy = Math.max(0, d); sh.style.setProperty('--dy', dy + 'px'); sh.classList.add('drag');
+  }, { passive: false });
+  sh.addEventListener('touchend', () => {
+    if (!on) return; on = null;
+    sh.classList.remove('drag');
+    if (dy > Math.min(120, sh.offsetHeight * 0.25)) { sh.style.removeProperty('--dy'); closeJod(); return; }
+    sh.classList.add('snap'); sh.style.setProperty('--dy', '0px'); sh.classList.add('drag');
+    setTimeout(() => { sh.classList.remove('drag', 'snap'); sh.style.removeProperty('--dy'); }, 220);
+  });
+})();
 $('#jodClose').onclick = closeJod;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('jod') && !document.querySelector('dialog[open]')) closeJod(); });
 document.querySelectorAll('#mSec a[href^="money.html#"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); history.replaceState(null, '', '#' + a.dataset.s); secFromHash(); render(); }));
