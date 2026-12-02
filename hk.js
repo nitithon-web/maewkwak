@@ -1284,8 +1284,10 @@ const gcall = (op, b) => call('hk_gacha', Object.assign({ op: op }, b || {})).ca
 function drawAct() {
   $('#ttl').textContent = 'กิจกรรม';
   if (!window.MKCard) { $('#app').innerHTML = '<div class="sec msg">โหลดหน้ากิจกรรมไม่สำเร็จ ลองเปิดใหม่อีกครั้ง</div>'; return; }
-  $('#app').innerHTML = '<div id="actBox"></div>';
-  MKCard.activity($('#actBox'), { call: gcall, heading: false, name: (home.me && (home.me.nick || home.me.name)) || '' });
+  $('#app').innerHTML = (window.MKCat ? '<div id="actLd" class="mkc-wrap">' + MKCat.html('magic') + '</div>' : '') + '<div id="actBox" hidden></div>';
+  let first = true;   // 🎩 แมวมายากลรอโหลด จนข้อมูลกิจกรรมมาครั้งแรก (แมวกำลังโชว์ของ = แตะเพื่อเข้า)
+  const call1 = async (op, b) => { const r = await gcall(op, b); if (first) { first = false; const ld = $('#actLd'), show = () => { if (ld) ld.remove(); const bx = $('#actBox'); if (bx) bx.hidden = false; }; if (ld && MKCat.finish) MKCat.finish(ld, show); else show(); } return r; };
+  MKCard.activity($('#actBox'), { call: call1, heading: false, name: (home.me && (home.me.nick || home.me.name)) || '' });
 }
 /** จ่ายบิลแล้วได้ตั๋ว → แมวขอบคุณ → หมุนกาชาปอง (หมุนต่อได้ / ไปสมุดสะสม) */
 async function gachaAfterPay(b) {

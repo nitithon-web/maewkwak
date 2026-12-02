@@ -3,7 +3,7 @@
   const box = document.getElementById('actBox');
   if (!cfg.key) { showStatus('เข้าสู่ระบบด้วย LINE ก่อน แล้วสะสมการ์ดแมวได้เลย'); if (window.hubLogin) setTimeout(() => window.hubLogin(), 300); return; }
   if (!window.MKCard) { showStatus('โหลดหน้ากิจกรรมไม่สำเร็จ ลองเปิดใหม่อีกครั้ง'); return; }
-  const call = (op, b) => api('money_gacha', Object.assign({ op: op }, b || {})).catch(e => ({ ok: false, error: e.message }));
+  const call = (op, b) => api('money_gacha', Object.assign({ op: op }, b || {})).catch(e => ({ ok: false, error: e.message })).then(r => { if (window.hubLoaded) window.hubLoaded('money_gacha'); return r; });   // ปิดแมวรอโหลด (บัญชีผู้ใช้ไม่ผ่านตัวดักของ hub.js)
   let name = '';
   try { const u = JSON.parse(localStorage.getItem('m:user') || 'null'); name = (u && (u.nick || u.name)) || ''; } catch (e) {}
   const tab = (location.hash.slice(1) || '').replace(/[^a-z]/g, '');

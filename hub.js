@@ -544,11 +544,12 @@ if (window.JK_APP === 'money') (() => {
   const pg = (location.pathname.split('/').pop() || 'money.html');
   let cfgK = '';
   try { cfgK = (JSON.parse(localStorage.getItem('cfg') || '{}') || {}).key || ''; } catch (e) {}
-  const cacheKey = { 'money.html': 'money', '': 'money', 'index.html': 'money', 'split.html': 'owe', 'activity.html': 'act' }[pg];
-  const noCache = cacheKey && (cacheKey === 'act' || !localStorage.getItem(cacheKey));   // 🎁 หน้ากิจกรรมรอหลังบ้านทุกครั้ง = แมวรอโหลดทุกครั้ง
+  const cacheKey = { 'money.html': 'money', '': 'money', 'index.html': 'money', 'split.html': 'owe', 'activity.html': 'act', 'vault.html': 'vault', 'admin.html': 'admin' }[pg];
+  const ALWAYS = { act: 1, vault: 1, admin: 1 };   // หน้าที่ต้องรอหลังบ้านทุกครั้ง = แมวรอโหลดทุกครั้ง
+  const noCache = cacheKey && (ALWAYS[cacheKey] || !localStorage.getItem(cacheKey));   // 🎁 หน้ากิจกรรมรอหลังบ้านทุกครั้ง = แมวรอโหลดทุกครั้ง
   const SAY = ['แมวกวักกำลังนับเหรียญ…', 'กวักเงินกลับมาให้อยู่…', 'เปิดสมุดบัญชีแป๊บนึง…'];
   let el = null, t1 = 0, t2 = 0;
-  const want = cacheKey === 'owe' ? 'owe_list' : cacheKey === 'act' ? 'money_gacha' : 'money_list';   // หน้านี้รอข้อมูลหลักอันไหน
+  const want = { owe: 'owe_list', act: 'money_gacha', vault: 'vault_list', admin: 'money_admin' }[cacheKey] || 'money_list';   // หน้านี้รอข้อมูลหลักอันไหน
   window.hubLoaded = a => {
     if (a && a !== want) return;
     clearTimeout(t1); clearInterval(t2);
@@ -562,7 +563,7 @@ if (window.JK_APP === 'money') (() => {
       document.body.classList.add('mk-skel');
       el = document.createElement('div');
       el.className = 'mk-load'; el.setAttribute('role', 'status');
-      if (window.MKCat) el.innerHTML = MKCat.html(cacheKey === 'owe' ? 'calc' : cacheKey === 'act' ? 'magic' : 'fish');   // 🐱 หาร = เครื่องคิดเลข · เงิน = ตกปลา (mkcat.js)
+      if (window.MKCat) el.innerHTML = MKCat.html({ owe: 'calc', act: 'magic', vault: 'detective', admin: 'astro' }[cacheKey] || 'fish');   // 🐱 หาร = เครื่องคิดเลข · เงิน = ตกปลา (mkcat.js)
       else el.innerHTML = '<div class="ld a"><div class="cat"><img src="jod.png?v=2" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>' + SAY[0] + '</span></div></div>';
       document.body.appendChild(el);
       let i = 0;
