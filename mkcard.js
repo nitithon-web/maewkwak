@@ -572,6 +572,7 @@ function spin(el, result, opt) {
     if (my !== phase) return;
     if (t >= 3) { await wait(t === 4 ? 420 : 260); if (my !== phase) return; }
     await fin(A(flip, [{ transform: 'rotateY(180deg) scale(1)' }, { transform: 'rotateY(90deg) scale(1.08)', offset: .5 }, { transform: 'rotateY(0deg) scale(1)' }], { duration: t >= 3 ? 720 : 520, easing: 'cubic-bezier(.4,0,.2,1)' }));
+    flip.style.transform = 'rotateY(0deg)';
     if (my !== phase) return;
     final(true);
   }
@@ -605,6 +606,7 @@ function spin(el, result, opt) {
       const a2 = m.animate([{ transform: 'scale(1)' }, { transform: `scale(${q >= 3 ? 1.18 : 1.07})` }, { transform: 'scale(1)' }], { duration: quick ? 240 : 420 });
       await a1.finished.catch(() => {}); a2.cancel();
     }
+    f.style.transform = 'rotateY(0deg)';   // iPhone: ไม่ตั้งค่าค้างไว้ = การ์ดกลับเป็นด้านหลังแบบกลับด้าน (ตัวหนังสือกลับซ้ายขวา)
     m.classList.remove('flipping'); m.classList.add('shown');
     if (q >= 3 && !quick && !RM()) A(flash, [{ opacity: 0 }, { opacity: .45 }, { opacity: 0 }], { duration: 360 });
     if (q >= 2) ding(q >= 3); else if (!quick) ding(false);
@@ -1355,7 +1357,7 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkg-mc{all:unset;position:relative;display:block;aspect-ratio:5/7;perspective:700px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mkg-mc:focus-visible{outline:3px solid #4fb4ff;outline-offset:3px;border-radius:8px}
 .mkg-mc .mkg-flip{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(180deg)}
-.mkg-mc .mkg-back,.mkg-mc .mkg-front{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.mkg-mc .mkg-back,.mkg-mc .mkg-front{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}.mkg-mc.shown .mkg-flip{transform:none!important}.mkg-mc.shown .mkg-back{display:none}
 .mkg-back.sm{transform:rotateY(180deg);border-radius:8%;box-shadow:inset 0 0 0 3px #f6d27a,inset 0 0 0 5px #1a1240,0 4px 12px rgba(0,0,0,.4)}
 .mkg-back.sm::before{inset:7px;background-size:9px 9px}
 .mkg-back.sm::after{content:'🐾';position:absolute;inset:0;display:grid;place-items:center;font-size:20px;filter:sepia(1) saturate(3) hue-rotate(5deg)}
