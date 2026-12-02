@@ -2712,3 +2712,7 @@ body.jod .mo-comp { overscroll-behavior: contain; touch-action: pan-y; }
 body.jod .mo-comp.drag { animation: none; transition: none; transform: translateY(var(--dy, 0)); }
 body.jod .mo-comp.snap { transition: transform .2s ease; }
 .jod-back { touch-action: none; }
+
+/* 📜 ประวัติการส่งให้เพื่อน (v164) */
+.p-log{margin:8px 0}.p-log summary{cursor:pointer;list-style:none}.p-log summary::-webkit-details-marker{display:none}
+.p-log-i{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line,#e5e7eb);font-size:14px}.p-log-i small{color:var(--muted);white-space:nowrap}

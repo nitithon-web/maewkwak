@@ -42,6 +42,7 @@ function removeAs_(kind, id) {
 
 function withLock_(lock, token, fn) {
   if (!lock.tryLock(15000)) return reply_(token, 'ระบบกำลังยุ่ง ลองส่งอีกครั้ง');
+  memoReset_();
   try { return fn(); } finally { lock.releaseLock(); }
 }
 

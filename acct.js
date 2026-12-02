@@ -54,7 +54,7 @@ window.acctHtml = () => {
     <div class="ac-drv ${dv ? 'on' : ''}">${dv ? `📁 เชื่อมไดรฟ์แล้ว${dv.email ? ' · ' + esc(dv.email) : ''}${dirty ? ` · รอบันทึก ${dirty} รายการ` : ''}` : '📁 ยังไม่ได้เชื่อมไดรฟ์ · ต้องเชื่อมก่อนถึงจะจดได้'}</div>
     <div class="ac-btns"><button type="button" class="ui-mini" data-acct="drive">${dv ? 'เชื่อมไดรฟ์อีกครั้ง' : 'เชื่อมไดรฟ์'}</button>${dv ? `<a class="ui-mini" href="https://docs.google.com/spreadsheets/d/${esc(dv.id)}" target="_blank" rel="noopener">เปิดชีตข้อมูล</a>` : ''}<button type="button" class="ui-mini" data-acct="logout">ออกจากระบบ</button></div></div>`;
 };
-const CLEAR = ['money', 'owe', 'moneyCfg', 'ppId', 'ppChecked', 'frData', 'gpools', 'moneyView'];
+const CLEAR = ['money', 'owe', 'moneyCfg', 'ppId', 'ppChecked', 'frData', 'gpools', 'moneyView', 'moneyVer', 'moneyVerAt'];
 window.acctAct = async (k, dlg) => {
   if (k === 'drive') { dlg && dlg.close(); return driveConnect(); }
   if (k !== 'logout') return;
@@ -143,15 +143,19 @@ async function ensureSheet() {
 let DB = L.get('dcache', null) || { Money: {}, Owe: {}, Vault: {}, Cfg: {} };
 let ROWS = null;
 const saveDB = () => L.set('dcache', DB);
-function markDirty(tab, id) { const d = L.get('dirty', []); if (!d.some(x => x[0] === tab && x[1] === id)) d.push([tab, id]); L.set('dirty', d); window.hubRepaint && window.hubRepaint(); }
+// 🔢 [tab, id, seq]: แก้ซ้ำระหว่างกำลังส่ง = seq ใหม่ → ไม่ถูกลบออกจากคิวหลังส่งเสร็จ (เดิมการแก้ครั้งหลังหาย)
+let SEQ = Date.now();
+function markDirty(tab, id) { const d = L.get('dirty', []).filter(x => !(x[0] === tab && x[1] === id)); d.push([tab, id, ++SEQ]); L.set('dirty', d); window.hubRepaint && window.hubRepaint(); }
+let DUPS = [];   // แถวซ้ำ (ไอดีเดียวกันหลายแถว เช่น append สำเร็จแต่คำตอบหาย แล้วส่งซ้ำ) → ล้างแถวเก่าตอนส่งรอบถัดไป
 async function pull() {
   const dv = L.get('drive', null);
   const r = await g(SH(dv.id) + '/values:batchGet?' + TABS.map(t => 'ranges=' + encodeURIComponent(t + '!A2:C')).join('&'));
   const dirty = L.get('dirty', []), fresh = { Money: {}, Owe: {}, Vault: {}, Cfg: {} };
+  DUPS = [];
   ROWS = { Money: {}, Owe: {}, Vault: {}, Cfg: {}, next: {} };
   (r.valueRanges || []).forEach((vr, i) => {
     const t = TABS[i], vals = vr.values || [];
-    vals.forEach((row, j) => { if (!row[0]) return; ROWS[t][row[0]] = j + 2; try { fresh[t][row[0]] = JSON.parse(row[1] || '{}'); } catch (e) {} });
+    vals.forEach((row, j) => { if (!row[0]) return; if (ROWS[t][row[0]]) DUPS.push(`${t}!A${ROWS[t][row[0]]}:C${ROWS[t][row[0]]}`); ROWS[t][row[0]] = j + 2; try { fresh[t][row[0]] = JSON.parse(row[1] || '{}'); } catch (e) {} });
     ROWS.next[t] = vals.length + 2;
   });
   dirty.forEach(([t, id]) => { if (id in DB[t]) fresh[t][id] = DB[t][id]; else delete fresh[t][id]; });   // ของในเครื่องที่ยังไม่ส่ง ชนะ
@@ -165,7 +169,14 @@ function sync() {
     if (!ROWS) await pull();
     const dv = L.get('drive', null);
     const list = L.get('dirty', []);
-    const data = [], adds = [];
+    // 🛡 แถวที่จำไว้ต้องยังเป็นไอดีเดิม (อีกเครื่อง/คนแก้ชีตเองทำแถวเลื่อน) → ไม่ตรง = ดึงใหม่ก่อนเขียน กันเขียนทับรายการอื่น
+    const chk = list.filter(([t, id]) => ROWS[t][id]).map(([t, id]) => [t, id, ROWS[t][id]]);
+    if (chk.length) {
+      const r = await g(SH(dv.id) + '/values:batchGet?' + chk.map(([t, , row]) => 'ranges=' + encodeURIComponent(`${t}!A${row}`)).join('&'));
+      if ((r.valueRanges || []).some((vr, i) => String(((vr.values || [])[0] || [])[0] || '') !== chk[i][1])) await pull();
+    }
+    const data = DUPS.map(range => ({ range, values: [['', '', '']] })), adds = [];
+    DUPS = [];
     list.forEach(([t, id]) => {
       const v = DB[t][id], row = ROWS[t][id];
       if (v === undefined) { if (row) { data.push({ range: `${t}!A${row}:C${row}`, values: [['', '', '']] }); delete ROWS[t][id]; } }
@@ -179,7 +190,7 @@ function sync() {
       const m = String((r.updates && r.updates.updatedRange) || '').match(/![A-Z]+(\d+)/);
       if (m) { ROWS[t][id] = +m[1]; ROWS.next[t] = Math.max(ROWS.next[t] || 0, +m[1] + 1); }
     }
-    const left = L.get('dirty', []).filter(x => !list.some(y => y[0] === x[0] && y[1] === x[1]));
+    const left = L.get('dirty', []).filter(x => !list.some(y => y[0] === x[0] && y[1] === x[1] && y[2] === x[2]));   // แก้ใหม่ระหว่างส่ง (seq ไม่ตรง) = เก็บไว้ส่งรอบหน้า
     L.set('dirty', left);
     window.hubRepaint && window.hubRepaint();
     banner();

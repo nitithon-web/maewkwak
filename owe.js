@@ -337,6 +337,13 @@ function paintPerson() {
       $('#pOpen').appendChild(el);
     });
   }
+  // 📜 ประวัติการส่งให้เพื่อนยืนยัน (ส่งเมื่อไหร่ · ยืนยัน/ตีกลับเมื่อไหร่)
+  const lg = P.alias && P.alias.uid && FRD && FRD.log ? FRD.log.filter(x => x.with.uid === P.alias.uid) : [];
+  if (lg.length) {
+    const h = document.createElement('details'); h.className = 'p-log';
+    h.innerHTML = `<summary class="hint">📜 ประวัติการส่งกับ ${esc(P.alias.fname)} (${lg.length})</summary>` + lg.map(x => `<div class="p-log-i"><span>${frLogT(x, P.alias.fname)}</span><small>${esc(frLogAt(x.at))}</small></div>`).join('');
+    $('#pOpen').appendChild(h);
+  }
   // ประวัติ
   const ev = [];
   p.all.forEach(d => {
@@ -1228,6 +1235,14 @@ async function frOp(op, body, btn, opt) {
   catch (e) { showStatus(e.message); throw e; }
   finally { if (btn) btn.disabled = false; }
 }
+/* 📜 ข้อความประวัติการส่ง */
+function frLogT(x, nm) {
+  const n = x.items.length, sum = x.items.reduce((a, i) => a + (i.s || 0), 0), what = `${n} รายการ ${bahtS(sum)}`, tt = x.items.slice(0, 3).map(i => esc(i.t)).filter(Boolean).join(', ');
+  const T = { sent: x.byMe ? `📤 ส่งให้ ${esc(nm)} ยืนยัน ${what}` : `📥 ${esc(nm)} ส่งมาให้ยืนยัน ${what}`, ack: x.byMe ? `✅ คุณยืนยัน ${what}` : `✅ ${esc(nm)} ยืนยันแล้ว ${what}`,
+    back: x.byMe ? `↩️ คุณแจ้งว่าไม่ใช่ของคุณ ${what}` : `↩️ ${esc(nm)} แจ้งว่าไม่ใช่ของเขา ${what}`, pull: x.byMe ? `🔙 ดึงกลับเป็นของส่วนตัว ${what}` : `🔙 ${esc(nm)} ดึงกลับ ${what}` };
+  return (T[x.ev] || esc(x.ev)) + (tt ? `<br><small class="meta">${tt}</small>` : '');
+}
+const frLogAt = t => { const d = new Date(String(t).replace(' ', 'T') + '+07:00'); return isNaN(d) ? String(t) : d.toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
 const frTagT = x => x.app === false ? '⏳ ยังไม่เคยเปิด' : x.oa === false ? '🔕 ไม่ได้รับแจ้งเตือน' : x.app && x.oa ? '✅ ใช้แล้ว' : '';
 const frHead = x => x.dir === 'they' ? `${esc(x.with.name)} ยืมเรา` : `เรายืม ${esc(x.with.name)}`;
 function renderFr() {

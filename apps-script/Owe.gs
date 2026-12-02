@@ -129,11 +129,6 @@ function owePerson_(name, docs) {
   const hit = all.filter(p => norm(p) === norm(name));
   return hit.length === 1 ? hit[0] : name;
 }
-/** 🔗 ชื่อที่ผูกกับเพื่อน (เอกสาร kind:'person') */
-function oweAlias_(name, docs) {
-  const n = String(name || '').toLowerCase().replace(/\s+/g, '');
-  return (docs || oweAll_()).find(d => d.kind === 'person' && String(d.name || '').toLowerCase().replace(/\s+/g, '') === n) || null;
-}
 
 function oweLoanLine_(person, dir, amount, title) {
   const docs = oweAll_();

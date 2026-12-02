@@ -20,24 +20,33 @@ const CATS = {
     ['ของใช้', '🧴'], ['ซักผ้า', '🧺'], ['เติมเกม', '🎮'], ['การ์ด', '🃏'], ['ค่าน้ำไฟ/โทรศัพท์', '💡'], ['สุขภาพ', '💊'], ['บันเทิง/ท่องเที่ยว', '🎬'], ['การศึกษา', '📚'], ['อื่นๆ', '📦']],
   in: [['เงินเดือน', '💼'], ['โบนัส', '🎉'], ['งานเสริม/ฟรีแลนซ์', '🧑‍💻'], ['ขายของ', '🏷'], ['ดอกเบี้ย/ปันผล', '📈'], ['ได้เงินคืน', '↩️'], ['อื่นๆ', '💰']],
 };
+/* คำเดาหมวด: ชุดเดียวกับ MONEY_CATS ใน Money.gs (tests/cats.test.js ตรวจว่าตรงกัน แก้ที่หนึ่งต้องแก้อีกที่) */
 const KW = {
-  out: [['อาหาร', /ข้าว|ก๋วยเตี๋ยว|อาหาร|กับข้าว|ส้มตำ|หมูกระทะ|ชาบู|บุฟเฟ่|line\s*man|grab\s*food|foodpanda|robinhood|ขนม|มื้อ|kfc|mcdonald|เซเว่น|7-?eleven|ตลาด/i],
+  out: [
+    ['อาหาร', /ข้าว|ก๋วยเตี๋ยว|อาหาร|กับข้าว|ส้มตำ|หมูกระทะ|ชาบู|บุฟเฟ่|ร้านอาหาร|line\s*man|grab\s*food|foodpanda|robinhood|ขนม|มื้อ|kfc|mcdonald|mk\b|เซเว่น|7-?eleven|ตลาด/i],
     ['เครื่องดื่ม/กาแฟ', /กาแฟ|ชานม|ชาไข่มุก|coffee|cafe|café|คาเฟ่|starbucks|amazon|อเมซอน|น้ำดื่ม|เครื่องดื่ม|เบียร์/i],
-    ['เดินทาง', /grab|bolt|แท็กซี่|taxi|bts|mrt|รถไฟ|รถเมล์|วิน|น้ำมัน|ปตท|ptt|บางจาก|shell|ทางด่วน|easy\s*pass|จอดรถ|ตั๋ว|เครื่องบิน/i],
+    ['เดินทาง', /grab|bolt|แท็กซี่|taxi|bts|mrt|รถไฟ|รถเมล์|วินมอไซ|มอเตอร์ไซค์รับจ้าง|น้ำมัน|เติมน้ำมัน|ปตท|ptt|บางจาก|shell|caltex|ทางด่วน|easy\s*pass|m-?pass|จอดรถ|ตั๋ว|เครื่องบิน|airasia/i],
     ['ค่าเช่าห้อง', /ค่าเช่า|ค่าห้อง|เช่าห้อง|คอนโด|หอพัก|อพาร์ท|ส่วนกลาง/i],
-    ['เสื้อผ้า', /เสื้อ|กางเกง|กระโปรง|ชุด|รองเท้า|ถุงเท้า|uniqlo|h&m|zara/i],
+    ['เสื้อผ้า', /เสื้อ|กางเกง|กระโปรง|ชุด|รองเท้า|ถุงเท้า|uniqlo|h&m|zara|เสื้อผ้า/i],
     ['อุปกรณ์กีฬา', /อุปกรณ์กีฬา|ไม้แบด|ลูกแบด|ลูกขนไก่|ไม้เทนนิส|ลูกบอล|ฟุตบอล|ดัมเบล|เสื่อโยคะ|จักรยาน|decathlon|super\s*sports|กีฬา/i],
     ['ออกกำลังกาย', /ฟิตเนส|fitness|gym|ยิม|วิ่ง|ว่ายน้ำ|สระ|โยคะ|yoga|มวย|แบด|ค่าสนาม|ค่าคอร์ท|เทรนเนอร์|ปั่นจักรยาน|ออกกำลัง/i],
-    ['ค่าน้ำไฟ/โทรศัพท์', /ค่าไฟ|ค่าน้ำ|ค่าเน็ต|อินเทอร์เน็ต|internet|wifi|ais|true|dtac|ค่าโทร|มือถือ/i],
-    ['สุขภาพ', /ยา|หมอ|คลินิก|โรงพยาบาล|ทำฟัน/i],
+    ['ค่าน้ำไฟ/โทรศัพท์', /ค่าไฟ|การไฟฟ้า|ค่าน้ำ|การประปา|ค่าเน็ต|อินเทอร์เน็ต|internet|wifi|ais|true|dtac|ค่าโทร|มือถือ|รายเดือน/i],
+    ['สุขภาพ', /ยา\b|ร้านยา|หมอ|คลินิก|โรงพยาบาล|ทันตกรรม|ทำฟัน|ประกันสุขภาพ/i],
     ['เติมเกม', /เติมเกม|เติมเพชร|เติมเงินเกม|top-?up|rov|free\s*fire|pubg|genshin|honkai|garena|steam|playstation|psn|nintendo|valorant|razer\s*gold|truemoney\s*game/i],
     ['การ์ด', /การ์ด|โปเกมอน|pokemon|pokémon|yu-?gi-?oh|ยูกิ|tcg|บูสเตอร์|booster|one\s*piece\s*card|magic\s*the\s*gathering|การ์ดเกม/i],
+    ['บันเทิง/ท่องเที่ยว', /หนัง|โรงหนัง|major|netflix|spotify|youtube|disney|คอนเสิร์ต|เที่ยว|โรงแรม|hotel|agoda|ที่พัก/i],
     ['ซักผ้า', /ซักผ้า|ร้านซัก|เครื่องซัก|อบผ้า|ผงซักฟอก|น้ำยาซักผ้า|ปรับผ้านุ่ม|ซักรีด|รีดผ้า|otteri|หยอดเหรียญ/i],
     ['ของใช้', /ของใช้|สบู่|แชมพู|ยาสีฟัน|แปรงสีฟัน|ทิชชู่|ทิชชู|กระดาษชำระ|ถุงขยะ|โฟมล้างหน้า|ครีม|ผ้าอนามัย|มีดโกน|watsons|วัตสัน|boots|eveandboy|shopee|lazada|lotus|โลตัส|big\s*c|บิ๊กซี|makro|แม็คโคร|tops|ikea|เฟอร์นิเจอร์/i],
-    ['บันเทิง/ท่องเที่ยว', /หนัง|netflix|spotify|youtube|disney|คอนเสิร์ต|เที่ยว|โรงแรม|hotel|agoda/i],
-    ['การศึกษา', /หนังสือ|คอร์ส|course|เรียน|ค่าเทอม/i]],
-  in: [['เงินเดือน', /เงินเดือน|salary/i], ['โบนัส', /โบนัส|bonus/i], ['งานเสริม/ฟรีแลนซ์', /ฟรีแลนซ์|freelance|งานเสริม|ค่าจ้าง|ค่าแรง/i],
-    ['ขายของ', /ขาย|ออเดอร์/i], ['ดอกเบี้ย/ปันผล', /ดอกเบี้ย|ปันผล/i], ['ได้เงินคืน', /คืน|refund|cashback/i]],
+    ['การศึกษา', /หนังสือ|คอร์ส|course|เรียน|ค่าเทอม|udemy/i],
+  ],
+  in: [
+    ['เงินเดือน', /เงินเดือน|salary|payroll/i],
+    ['โบนัส', /โบนัส|bonus/i],
+    ['งานเสริม/ฟรีแลนซ์', /ฟรีแลนซ์|freelance|งานเสริม|ค่าจ้าง|ค่าแรง|รับงาน/i],
+    ['ขายของ', /ขาย|ขายของ|ออเดอร์/i],
+    ['ดอกเบี้ย/ปันผล', /ดอกเบี้ย|ปันผล|dividend|interest/i],
+    ['ได้เงินคืน', /คืน|refund|cashback|เบิกได้/i],
+  ],
 };
 const icon = (type, cat) => ((CATS[type] || []).find(c => c[0] === cat) || [0, type === 'in' ? '💰' : (cat ? '🏷' : '📦')])[1];
 
@@ -83,7 +92,7 @@ async function apiCall(body, opt = {}) {
       if (sv) sv(d.queued ? 'queued' : 'ok');
       return d;
     }
-  } catch (e) { if (sv) sv('err'); throw e; }
+  } catch (e) { if (sv) sv('err'); if (SAVE_ACT.test(body.action)) LS.set('moneyVer', ''); throw e; }   // บันทึกพลาด = รอบหน้าดึงเต็ม
 }
 async function api(action, payload = {}, opt) { return apiCall({ action, key: cfg.key, ...payload }, opt); }
 function showStatus(msg, ok) {
@@ -107,7 +116,15 @@ function upsert(m) { const i = items.findIndex(x => x.id === m.id); if (i > -1) 
 async function sync() {
   if (!cfg.key) { showStatus('ยังไม่ได้เข้าสู่ระบบ แตะ เข้าสู่ระบบด้วย LINE'); return; }
   $('#btnSync').classList.add('spin');
-  try { items = (await api('money_list')).items; LS.set('money', items); showStatus(''); render(); }
+  try {
+    // ดึงเต็มทุก 6 ชม. เสมอ (กันในเครื่องเพี้ยนแล้วค้างตลอด)
+    const fresh = Date.now() - LS.get('moneyVerAt', 0) < 6 * 36e5;
+    const r = await api('money_list', { ver: items.length && fresh ? LS.get('moneyVer', '') : '' });
+    if (!r.same) LS.set('moneyVerAt', Date.now());
+    if (!r.same && Array.isArray(r.items)) { items = r.items; LS.set('money', items); }
+    if (r.ver) LS.set('moneyVer', r.ver);
+    showStatus(''); render();
+  }
   catch (e) { showStatus('ดึงข้อมูลไม่สำเร็จ: ' + e.message); }
   finally { $('#btnSync').classList.remove('spin'); }
 }

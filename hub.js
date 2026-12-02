@@ -417,6 +417,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   const jsonRes = d => new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json' } });
   function failAdd(rec, error) {
+    try { localStorage.removeItem('moneyVer'); } catch (e) {}   // ส่งไม่สำเร็จ = รอบหน้าดึงข้อมูลเต็ม
     const f = fails(); f.push({ k: rec.k, url: rec.url, body: rec.body, error: error || 'ส่งไม่สำเร็จ', at: Date.now() }); put('hubOutboxFail', f.slice(-30));
     document.dispatchEvent(new CustomEvent('hub:fail'));
   }

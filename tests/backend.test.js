@@ -68,3 +68,12 @@ const sp2=run('hkSpread_'); const list=[{k:'p'},{k:'a'},{k:'b'}]; sp2(10000,list
 ok(list[1].amtS===3400&&list[2].amtS===3400&&list[0].amtS===3200,'หาร 100/3 = 34/34/32 ('+list.map(x=>x.amtS)+')');
 const l2=[{k:'p'},{k:'a'},{k:'b'}]; sp2(200,l2,l2[0],()=>1); ok(l2.reduce((s,x)=>s+x.amtS,0)===200 && l2[0].amtS>=0,'บิล 2 บาท/3 รวมครบ ไม่ติดลบ ('+l2.map(x=>x.amtS)+')');
 process.on('exit',()=>{ if(global.__fail) process.exitCode=1; });
+// 8) ประวัติการส่ง: ขอเพื่อน→รับ แล้วส่ง/ยืนยัน = มีประวัติทั้งสองฝั่ง
+run('frRoute_')('share',{uid:'Uaaa1'},{with:'Ubbb2',items:[{src:{id:'s1',doc:{id:'s1',kind:'debt',person:'ข',dir:'they',amount:50,payments:[]}},dir:'they',amtS:5000,title:'ข้าว',date:'2026-12-01',paid:[]}]});
+const lgA=run('frRoute_')('friends',{uid:'Uaaa1'},{}).fr.log, lgB=run('frRoute_')('friends',{uid:'Ubbb2'},{}).fr.log;
+ok(lgA.some(x=>x.ev==='sent'&&x.byMe) && lgB.some(x=>x.ev==='sent'&&!x.byMe),'ประวัติส่ง: ผู้ส่งเห็น "ส่งให้" ผู้รับเห็น "ส่งมา"');
+const pid=L.find(x=>x.kind==='debt'&&x.d.src).id; run('frRoute_')('ack',{uid:'Ubbb2'},{ids:[pid]});
+ok(run('frRoute_')('friends',{uid:'Uaaa1'},{}).fr.log.some(x=>x.ev==='ack'&&!x.byMe),'ผู้รับยืนยัน = ผู้ส่งเห็น "ยืนยันแล้ว"');
+// 9) ทวงแบบประหยัด: คิวรายกลุ่ม ใช้ได้ครั้งเดียวต่อวัน
+store.GRP_NAGQ=JSON.stringify({G1:'2026-12-03'});
+ok(run('grpNagTake_')('G1')===true && run('grpNagTake_')('G1')===false,'ทวงรอตอบกลับ: ใช้ได้ครั้งเดียว');

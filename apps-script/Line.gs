@@ -27,6 +27,7 @@ function moneyLineText_(ev, text) {
     return withLock_(lock, tk, () => saveAs_(tk, /^(รับ|รายรับ|\+)/.test(text) ? 'mi' : 'mo', text));
   if (/^(ใครค้าง|ค้าง|ค้างกัน|ใครติด|หนี้|🤝)$/.test(text) || /^หาร\s/.test(text) || /(ยืม|คืน)\s*[\d,]+/.test(text)) {
     if (!lock.tryLock(25000)) return reply_(tk, 'ระบบกำลังยุ่ง ส่งข้อความเดิมอีกครั้งได้เลย');
+    memoReset_();
     let out = '';
     try { out = oweLineText_(text); } catch (err) { out = 'จดค้างกันไม่สำเร็จ: ' + (err.message || err); } finally { lock.releaseLock(); }
     if (out) return reply_(tk, out);

@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 36;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 37;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า
@@ -68,6 +68,8 @@ function doGet() {
 /** 🔐 webhook มาจาก LINE จริงไหม: true = รหัสตรง · false = ตั้งรหัสไว้แต่ไม่ตรง (ทิ้ง) · null = ยังไม่ได้ตั้ง WEBHOOK_SECRET (รับไว้ก่อน + หน้าสถานะเตือน) */
 /** ⚡ เปิดชีตครั้งเดียวต่อคำขอ (เดิมเปิดใหม่ 8–9 ครั้งต่อคำขอ) */
 let SS_MEMO = null;
+/** ล้างค่าที่จำไว้ (เรียกหลังได้ล็อก) */
+function memoReset_() { GRP_MEMO = null; LNK_MEMO = null; }
 function ss_() { if (!SS_MEMO) { const id = props.getProperty('SHEET_ID'); SS_MEMO = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet(); } return SS_MEMO; }
 
 function webhookOk_(e) {
@@ -158,7 +160,12 @@ function doPost(e) {
       case 'ai_health':  return json_({ ok: true, ...aiHealthInfo_() });
       case 'ai_voice':   return json_({ ok: true, ...aiVoice_(body) });   // 🎙 ปุ่มไมค์ในแอป
       // 📖 อ่านอย่างเดียว ไม่ต้องรอล็อก (เปิดแอปยิง 5 คำขอพร้อมกัน เดิมต่อคิวทีละคำขอ + ชน busy)
-      case 'money_list':   adminSeen_(props.getProperty('LINE_USER_ID') || 'owner'); return json_({ ok: true, items: moneyAll_(), bv: BACKEND_VER });
+      case 'money_list': {   // ⚡ ข้อมูลไม่เปลี่ยนตั้งแต่ครั้งก่อน (ver ตรง) = ไม่ต้องอ่านชีต
+        adminSeen_(props.getProperty('LINE_USER_ID') || 'owner');
+        const ver = moneyVer_();
+        if (body.ver && body.ver === ver) return json_({ ok: true, same: true, ver: ver, bv: BACKEND_VER });
+        return json_({ ok: true, items: moneyAll_(), ver: ver, bv: BACKEND_VER });
+      }
       case 'owe_list':     return json_({ ok: true, docs: oweAll_() });
       case 'money_cfg':    { const c = moneyCfg_(); return json_({ ok: true, budgets: c.budgets, recur: c.recur, pp: c.pp || '', goals: c.goals || [] }); }
       case 'vault_list':   return json_({ ok: true, ...vaultList_(body.space) });
@@ -170,7 +177,8 @@ function doPost(e) {
   }
 
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return json_({ ok: false, busy: true, error: 'ระบบกำลังยุ่ง ลองใหม่อีกครั้ง' });   // ตอบเป็น JSON เสมอ (เดิม waitLock โยน error = Google ส่งหน้า HTML)
+  if (!lock.tryLock(20000)) return json_({ ok: false, busy: true, error: 'ระบบกำลังยุ่ง ลองใหม่อีกครั้ง' });
+  memoReset_();   // ตอบเป็น JSON เสมอ (เดิม waitLock โยน error = Google ส่งหน้า HTML)
   try {
     switch (body.action) {
       case 'vault_list':   return json_({ ok: true, ...vaultList_(body.space) });
@@ -267,6 +275,7 @@ function handleLine_(events, verified) {
     if (ev.type === 'postback') {
       const lk = LockService.getScriptLock();
       if (!lk.tryLock(25000)) { reply_(ev.replyToken, 'ระบบกำลังยุ่ง แตะปุ่มเดิมอีกครั้งได้เลย'); return; }
+      memoReset_();
       try {
         if (!routePostback_(ev)) billPostback_(ev);
       } catch (err) {
@@ -290,6 +299,7 @@ function morningSummary() {
   // 🔒 จดรายการประจำ + แก้ค่าตั้ง → ต้องถือล็อก (เดิมไม่ล็อก ชนกับการจดจากแอปได้)
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(60000)) { console.warn('morning: ล็อกไม่ว่าง'); return; }
+  memoReset_();
   try { moneyMorning_(); } finally { lock.releaseLock(); }
 }
 
@@ -301,6 +311,7 @@ function daysBetween_(a, b) {
 function checkReminders() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return;
+  memoReset_();
   try {
     props.setProperty('LAST_TICK', stamp_());   // หน้าสถานะระบบ: รอบเตือนล่าสุด
     try { quotaWatch_(); } catch (e) { console.warn('quotaWatch: ' + e); }    // 🔔 เตือนโควตาใกล้เต็ม
@@ -384,6 +395,7 @@ function vaultSaveMany_(list, space) {
   });
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
+  memoReset_();
   try {
     const sh = vaultSheet_(space);
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, VAULT_HEADERS.length).setNumberFormat('@').setValues(rows);

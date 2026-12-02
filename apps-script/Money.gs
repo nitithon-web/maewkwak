@@ -80,6 +80,10 @@ function moneyRow_(id) {
   return i < 0 ? 0 : i + 2;
 }
 
+/** เลขรุ่นข้อมูลเงิน: เปลี่ยนทุกครั้งที่จด/ลบ → แอปถามว่า "ยังเหมือนเดิมไหม" ได้โดยไม่ต้องอ่านทั้งแท็บ */
+function moneyBump_() { props.setProperty('MONEY_VER', Date.now().toString(36) + Math.random().toString(36).slice(2, 5)); }
+function moneyVer_() { let v = props.getProperty('MONEY_VER'); if (!v) { moneyBump_(); v = props.getProperty('MONEY_VER'); } return v; }
+
 function moneyAt_(row) {
   const r = moneySheet_().getRange(row, 1, 1, MONEY_HEADERS.length).getDisplayValues()[0];
   const m = Object.fromEntries(MONEY_HEADERS.map((h, i) => [h, r[i]]));
@@ -92,6 +96,7 @@ function moneyWrite_(m, row) {
   const out = Object.assign({}, m, { file: m.file ? JSON.stringify(m.file) : '' });
   const r = row || sh.getLastRow() + 1;
   sh.getRange(r, 1, 1, MONEY_HEADERS.length).setNumberFormat('@').setValues([MONEY_HEADERS.map(h => String(out[h] == null ? '' : out[h]))]);
+  moneyBump_();
 }
 
 /** บันทึก (ส่งมาเฉพาะบางช่องได้) */
@@ -120,6 +125,7 @@ function moneyDelete_(id) {
   const m = moneyAt_(row);
   if (m && m.file) (Array.isArray(m.file) ? m.file : [m.file]).forEach(f => { if (f && f.id) { try { DriveApp.getFileById(f.id).setTrashed(true); } catch (e) {} } });
   moneySheet_().deleteRow(row);
+  moneyBump_();
 }
 
 function moneyFolder_(month) {

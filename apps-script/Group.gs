@@ -63,10 +63,14 @@ function grpTab_(name, headers) {
 }
 function grpSheet_() { return grpTab_(GRP_SHEET, GRP_HEADERS); }
 
+// ⚡ อ่านแท็บ Group ครั้งเดียวต่อคำขอ (เดิมอ่านซ้ำทุกครั้งที่เรียก) · grpSave_ อัปเดตที่จำไว้ตรงแถว · คืนออบเจกต์ใหม่ทุกครั้ง
+let GRP_MEMO = null;
+function grpRaw_() {
+  if (!GRP_MEMO) { const sh = grpSheet_(), last = sh.getLastRow(); GRP_MEMO = last < 2 ? [] : sh.getRange(2, 1, last - 1, GRP_HEADERS.length).getDisplayValues(); }
+  return GRP_MEMO;
+}
 function grpRows_(withPools) {   // 🏦 กองกลาง (kind:'pool') + ประวัติกลุ่ม (kind:'ghist') อยู่แท็บเดียวกัน แต่ไม่ใช่บิล → กรองออก เว้นแต่ขอ (true = รวมกอง, 'all' = ทุกแถว)
-  const sh = grpSheet_(), last = sh.getLastRow();
-  if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, GRP_HEADERS.length).getDisplayValues().map(r => {
+  return grpRaw_().map(r => {
     if (!r[0]) return null;
     try { return grpUp_(Object.assign(JSON.parse(r[3] || '{}'), { id: r[0], gid: r[1], token: r[2] })); } catch (e) { return null; }
   }).filter(b => b && (withPools === 'all' || !b.kind || (withPools && b.kind === 'pool')));   // แถวอื่น (ghist ประวัติ, grec บิลประจำเดือน) ไม่ใช่บิล
@@ -90,8 +94,11 @@ function grpSave_(b) {
   if (json.length > 45000) throw new Error('บิลยาวเกินไป');
   let row = 0;
   const last = sh.getLastRow();
-  if (last >= 2) { const i = sh.getRange(2, 1, last - 1, 1).getDisplayValues().map(r => r[0]).indexOf(b.id); if (i > -1) row = i + 2; }
-  sh.getRange(row || last + 1, 1, 1, GRP_HEADERS.length).setNumberFormat('@').setValues([[b.id, b.gid, b.token, json, stamp_()]]);
+  const ids = GRP_MEMO && GRP_MEMO.length === last - 1 ? GRP_MEMO.map(r => r[0]) : last >= 2 ? sh.getRange(2, 1, last - 1, 1).getDisplayValues().map(r => r[0]) : [];
+  { const i = ids.indexOf(b.id); if (i > -1) row = i + 2; }
+  const vals = [b.id, b.gid, b.token, json, stamp_()];
+  sh.getRange(row || last + 1, 1, 1, GRP_HEADERS.length).setNumberFormat('@').setValues([vals]);
+  if (GRP_MEMO) { const k = (row || last + 1) - 2; if (k < GRP_MEMO.length) GRP_MEMO[k] = vals.map(String); else if (k === GRP_MEMO.length) GRP_MEMO.push(vals.map(String)); else GRP_MEMO = null; }
   return b;
 }
 
@@ -353,7 +360,11 @@ function grpHandle_(ev) {
   if (uid && !known[uid]) learn[uid] = grpName_(src, uid);
   ((ev.message.mention || {}).mentionees || []).forEach(m => { if (m.type !== 'all' && !m.isSelf && m.userId && !known[m.userId] && !learn[m.userId]) { const nm = grpName_(src, m.userId); if (nm && nm !== 'เพื่อน') learn[m.userId] = nm; } });
   if (Object.keys(learn).length) { try { grpLocked_(null, () => grpLearn_(gid, learn)); } catch (e) {} }
-  if (!text || (!GRP_CMD.test(text) && !tagBot)) return;   // คุยกันทั่วไป = ไม่ยุ่ง
+  if (!text || (!GRP_CMD.test(text) && !tagBot)) {   // คุยกันทั่วไป = ไม่ยุ่ง
+    // 📣 วันนี้มีทวงรอส่งในกลุ่มนี้ → ตอบกลับข้อความนี้แทน push (reply ไม่นับโควตา)
+    if (ev.replyToken && grpNagTake_(gid)) { try { const n = grpAutoNag_(gid); if (n) grpReplyMsgs_(ev.replyToken, n.slice(0, 2)); } catch (e) { console.warn('nag reply: ' + e); } }
+    return;
+  }
 
   if (/^ปิดหาร$/.test(text)) {
     if (uid !== owner) return reply_(ev.replyToken, 'เฉพาะเจ้าของบอทปิดได้ครับ');
@@ -404,6 +415,7 @@ function grpLocked_(token, fn) {
   const lk = LockService.getScriptLock();
   if (lk.hasLock()) return fn();   // 🔒 ถือล็อกอยู่แล้ว (เรียกซ้อน) = ทำต่อเลย ไม่ปล่อยล็อกก่อนงานข้างนอกจบ
   if (!lk.tryLock(25000)) { if (token) reply_(token, 'ระบบกำลังยุ่ง ลองใหม่อีกครั้งครับ'); else throw new Error('ระบบกำลังยุ่ง ลองใหม่อีกครั้ง'); return; }
+  memoReset_();   // 🔒 ได้ล็อกแล้ว = อ่านชีตใหม่ (ของที่อ่านไว้ก่อนได้ล็อกอาจเก่า)
   try { return fn(); }
   catch (err) { console.error('group: ' + (err.stack || err)); if (token) reply_(token, 'ทำรายการไม่สำเร็จ: ' + (err.message || err)); else throw err; }
   finally { lk.releaseLock(); }
@@ -640,11 +652,14 @@ function grpPodiumFlex_(b, rank, hall, gname, showHall) {
       footer: { type: 'box', layout: 'vertical', backgroundColor: '#fffaf0', contents: [
         { type: 'button', style: 'primary', color: HK_INK, height: 'sm', action: { type: 'uri', label: 'ดูสรุปกลุ่ม', uri: hkUrl_(tok) } }] } } };
 }
-function grpPodiumPush_(b) {
+// 🏆 ประหยัดโควตา: กดจากเว็บที่เปิดในกลุ่ม (inChat) = ส่งการ์ดโพเดียมคืนให้เว็บส่งเองด้วย liff.sendMessages (ไม่นับโควตา) · ส่งไม่ได้ เว็บเรียก hk_podium ให้ push แทน
+let PODIUM_DEFER = false, PODIUM_OUT = null;
+function grpPodiumPush_(b, force) {
   const cfg = grpCfg_()[b.gid];
   if (!cfg || !cfg.on || cfg.podium === false) return;
   const rank = grpRank_(b);
   if (!rank.length) return;
+  if (PODIUM_DEFER && !force) { PODIUM_OUT = grpPodiumFlex_(b, rank, grpHall_(b.gid), cfg.name || '', cfg.hall !== false); return; }
   LINE_SENDER = HK_SENDER;
   try { line_('push', { to: b.gid, messages: [grpPodiumFlex_(b, rank, grpHall_(b.gid), cfg.name || '', cfg.hall !== false)] }); } finally { LINE_SENDER = null; }
 }
@@ -1057,7 +1072,8 @@ function hkApi_(body) {
     const disp = (u0 && u0.nick) || ln || 'เพื่อน';
     if (u0 && u0.name === ln && (!grp || (grp.g.seen || {})[me.uid] === disp)) { me.disp = disp; return hkRoute_(a, me, grp, body); }
   }
-  return grpLocked_(null, () => {
+  PODIUM_DEFER = !!body.inChat && /^hk_(ok|paid)$/.test(a); PODIUM_OUT = null;
+  const out = grpLocked_(null, () => {
     const users = hkUsers_();
     const meU = users[me.uid] || {};
     const lineName = me.name || (grp && grp.lineName) || meU.name || '';
@@ -1071,6 +1087,9 @@ function hkApi_(body) {
     }
     return hkRoute_(a, me, grp, body);
   });
+  if (PODIUM_OUT && out) out.podium = PODIUM_OUT;
+  PODIUM_DEFER = false; PODIUM_OUT = null;
+  return out;
 }
 function hkRoute_(a, me, grp, body) {
     switch (a) {
@@ -1080,6 +1099,7 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_edit':   return hkCreate_(me, grp, body, hkGet_(body.b, grp));
       case 'hk_paid':   return hkPaid_(me, hkGet_(body.b, grp), body);
       case 'hk_ok':     return hkOk_(me, hkGet_(body.b, grp), body);
+      case 'hk_podium': { const b = hkGet_(body.b, grp); if (b.status === 'done' && b.podium && !b.podiumPush && (b.payer.uid === me.uid || grpMine_(b, me.uid, '').length)) { b.podiumPush = stamp_(); grpSave_(b); grpPodiumPush_(b, true); } return {}; }
       case 'hk_units':  return hkUnits_(me, hkGet_(body.b, grp), body);
       case 'hk_pool_new': return poolNew_(me, grp, body);
       case 'hk_pool':   return { pool: poolView_(poolGet_(body.p, grp), me) };
@@ -2077,21 +2097,53 @@ function grpYearly_() {
 }
 
 /* ===================== ทวงอัตโนมัติ 09:00 (ระดับตามวันที่ค้าง) ===================== */
+/* 📣 ทวงอัตโนมัติแบบประหยัดโควตา: 09:00 ทำรายการกลุ่มที่ต้องทวงไว้ → มีคนพิมพ์ในกลุ่มวันนั้น = ตอบกลับ (ฟรี)
+ * ค้างนาน (ระดับ 3) ส่งทันที · 18:00 กลุ่มที่ยังเงียบอยู่ = push ตามเดิม (ทวงไม่หาย แค่ช้าลงในกลุ่มที่เงียบ) */
+function grpNagQ_() { try { return JSON.parse(props.getProperty('GRP_NAGQ') || '{}'); } catch (e) { return {}; } }
+function grpNagTake_(gid) {
+  const q = grpNagQ_(), today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  if (q[gid] !== today) return false;
+  delete q[gid]; props.setProperty('GRP_NAGQ', JSON.stringify(q));
+  return true;
+}
+function grpNagPush_(gid) {
+  const msgs = grpAutoNag_(gid);
+  if (!msgs) return;
+  LINE_SENDER = HK_SENDER;
+  try { line_('push', { to: gid, messages: msgs.slice(0, 2) }); } finally { LINE_SENDER = null; }
+}
 function grpDaily_() {
-  const now = new Date(), ymd = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
-  if (Number(Utilities.formatDate(now, TZ, 'H')) < 9 || props.getProperty('GRP_DAILY_SENT') === ymd) return;
+  const now = new Date(), ymd = Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), hr = Number(Utilities.formatDate(now, TZ, 'H'));
+  if (hr >= 18 && props.getProperty('GRP_NAG_EVE') !== ymd) {   // 🌆 รอบเย็น: ที่ยังไม่ได้ตอบกลับ = push
+    props.setProperty('GRP_NAG_EVE', ymd);
+    const q = grpNagQ_(), left = Object.keys(q).filter(g => q[g] === ymd);
+    left.forEach(gid => { try { grpNagPush_(gid); } catch (e) { console.warn('grpNag eve ' + gid + ': ' + e); } });
+    props.setProperty('GRP_NAGQ', '{}');
+    if (left.length) CacheService.getScriptCache().remove('quota');
+    return;
+  }
+  if (hr < 9 || hr >= 18 || props.getProperty('GRP_DAILY_SENT') === ymd) return;
   props.setProperty('GRP_DAILY_SENT', ymd);
-  const cfg = grpCfg_();
+  const cfg = grpCfg_(), q = {};
+  let pushed = 0;
   Object.keys(cfg).forEach(gid => {
     const g = cfg[gid];
     if (!g.on || g.nag === false) return;   // ทวงอัตโนมัติเปิดอยู่ทุกกลุ่ม เว้นแต่สั่งปิด
     try {
-      const msgs = grpAutoNag_(gid);
-      if (!msgs) return;
-      LINE_SENDER = HK_SENDER;
-      line_('push', { to: gid, messages: msgs.slice(0, 2) });
+      const lv = grpNagTop_(gid);
+      if (!lv) return;
+      if (lv >= 3) { grpNagPush_(gid); pushed++; } else q[gid] = ymd;
     } catch (e) { console.warn('grpDaily ' + gid + ': ' + e); }
   });
-  LINE_SENDER = null;
-  CacheService.getScriptCache().remove('quota');
+  props.setProperty('GRP_NAGQ', JSON.stringify(q));
+  if (pushed) CacheService.getScriptCache().remove('quota');
+}
+/** ระดับทวงสูงสุดของกลุ่ม (0 = ไม่มีอะไรต้องทวง) · ไม่นับสถิติภารกิจ */
+function grpNagTop_(gid) {
+  let top = 0;
+  grpBills_(gid).filter(b => !b.poolRole).forEach(b => {
+    const lv = grpNagLevel_(grpAge_(b));
+    if (lv && b.members.some(m => m.st === 'wait' && !(m.defer && m.defer >= todayStr_()))) top = Math.max(top, lv);
+  });
+  return top;
 }

@@ -207,7 +207,7 @@ function fdView_(r, uid, users) {
     leftS: fdLeft_(r), toldS: fdPaid_(d, 'told'), paidS: fdPaid_(d, 'ok'), status: d.status === 'open' && !fdLeft_(r) ? 'done' : d.status, byMe: d.by === uid,
     from: d.from || '', pays: (d.pays || []).map(x => ({ id: x.id, amtS: x.amtS, at: x.at, st: x.st, byMe: x.by === uid })),
     ack: d.ack !== false,   // false = ส่งมาจากรายการเดิมของเพื่อน ยังไม่ได้ยืนยัน
-    forgivenS: d.forgivenS || 0, closed: d.closed || '',   // แอปเจ้าหนี้จดรายจ่ายให้ถ้า "ไม่ทวงแล้ว" กดจากเว็บ
+    forgivenS: d.forgivenS || 0, closed: d.closed || '', sentAt: d.sentAt || '', ackAt: d.ackAt || '',   // แอปเจ้าหนี้จดรายจ่ายให้ถ้า "ไม่ทวงแล้ว" กดจากเว็บ
     src: d.by === uid && d.src ? { id: d.src.id, person: (d.src.doc && d.src.doc.person) || '' } : null };
 }
 function fdList_(uid, rows, users) {
@@ -230,6 +230,7 @@ function fdNew_(me, p, rows) {
   if (p.src && p.src.id) {   // 🔗 มาจากรายการเดิมในแอป (เชื่อมชื่อ) = เก็บสำเนาไว้ดึงกลับได้ครบ + รอเพื่อนยืนยัน
     const doc = Object.assign({}, p.src.doc || {}); delete doc.thumb; delete doc.updated;
     if (JSON.stringify(doc).length > 20000) throw new Error('รายการเดิมใหญ่เกิน');
+    d.sentAt = stamp_();
     d.src = { id: String(p.src.id).slice(0, 64), doc: doc, n: (Array.isArray(p.paid) ? p.paid : []).filter(x => Number(x.amtS) > 0).length };
     d.ack = false;
   }
@@ -288,6 +289,7 @@ function fdReject_(me, p) {
   if (r.d.src && r.d.ack === false) {   // 🔗 รายการที่เพื่อนส่งมาจากของเดิม = ตีกลับ แอปเจ้าของดึงคืนเป็นของส่วนตัวเอง (ยอดไม่หาย)
     r.d.status = 'back'; r.d.closed = todayStr_();
     lnkSave_(r, rows);
+    try { fdLog_(me.uid, r.d.by, 'back', [{ title: r.d.title, amtS: r.d.amtS }]); } catch (e) {}
     frNotify_(r.d.by, frName_(me.uid) + ' แจ้งว่ารายการ ' + grpB_(r.d.amtS) + (r.d.title ? ' (' + r.d.title + ')' : '') + ' ไม่ใช่ของเขา · รายการกลับไปอยู่ในค้างกันของคุณแล้ว');
     return { msg: 'ตีกลับแล้ว แจ้ง ' + frName_(r.d.by) + ' ให้แล้ว' };
   }
@@ -301,6 +303,17 @@ function fdReject_(me, p) {
 /* ---------- 🔗 เชื่อมชื่อในค้างกันกับเพื่อน: ส่ง / ยืนยัน / ดึงกลับ ---------- */
 const frIsOwner_ = me => me && me.uid === props.getProperty('LINE_USER_ID');
 /** ส่งรายการเดิม (ที่ยังค้าง) ให้เพื่อนเห็น · ทีละชุด แจ้งเพื่อน 1 ข้อความ · เจ้าของระบบ: ลบเอกสารเดิมในแท็บ Owe ให้ (ผู้ใช้ลบในไดรฟ์ของตัวเองเอง) */
+/** 📜 ประวัติการส่ง/ยืนยันระหว่างเพื่อน (แท็บ Link kind 'flog') · เก็บ 60 รายการล่าสุดต่อคนส่ง */
+function fdLog_(by, to, ev, list) {
+  const items = (list || []).slice(0, 20).map(x => ({ t: String(x.title || '').slice(0, 40), s: Math.round(Number(x.amtS) || 0) }));
+  lnkSave_({ kind: 'flog', a: by, b: to, d: { at: stamp_(), ev: ev, items: items } });
+  const mine = lnkRows_().filter(r => r.kind === 'flog' && r.a === by);
+  if (mine.length > 60) mine.sort((x, y) => String(x.d.at).localeCompare(String(y.d.at))).slice(0, mine.length - 60).sort((x, y) => y._row - x._row).forEach(r => lnkDel_(r));
+}
+function fdLogView_(uid, rows, users) {
+  return rows.filter(r => r.kind === 'flog' && (r.a === uid || r.b === uid)).map(r => ({ at: r.d.at || '', ev: r.d.ev, byMe: r.a === uid, with: { uid: r.a === uid ? r.b : r.a, name: frName_(r.a === uid ? r.b : r.a, users) }, items: r.d.items || [] }))
+    .sort((x, y) => String(y.at).localeCompare(String(x.at))).slice(0, 40);
+}
 function fdShare_(me, body) {
   const rows = lnkRows_(), o = String(body.with || ''), items = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
   if (!frIs_(rows, me.uid, o)) throw new Error('ต้องเป็นเพื่อนกันในแมวกวักก่อน');
@@ -314,21 +327,24 @@ function fdShare_(me, body) {
     const r = fdNew_(me, { with: o, dir: it.dir === 'me' ? 'me' : 'they', amtS: it.amtS, title: it.title, date: it.date, due: it.due, paid: it.paid, from: 'app', notify: false, src: src }, rows);
     shared.push({ srcId: src.id, linkId: r.id, amtS: r.d.amtS - fdPaid_(r.d, 'ok') });
   });
+  if (shared.length) { try { fdLog_(me.uid, o, 'sent', items.filter(it => it && it.src && shared.some(x => x.srcId === it.src.id))); } catch (e) { console.warn('flog: ' + e); } }
   if (shared.length && body.notify !== false) frNotify_(o, frName_(me.uid) + ' ส่งรายการยืม-คืนเก่ามาให้ดู ' + shared.length + ' รายการ รวม ' + grpB_(shared.reduce((s, x) => s + x.amtS, 0)) + '\nถ้าถูกต้องกดยืนยัน ถ้าไม่ใช่กด "ไม่ใช่ของฉัน" ได้');
   const out = { msg: shared.length ? 'ส่งให้เพื่อนแล้ว ' + shared.length + ' รายการ รอยืนยัน' : 'ไม่มีรายการใหม่ที่ส่งได้', shared: shared };
   if (frIsOwner_(me) && body.delOwe && shared.length) { oweDelete_(shared.map(x => x.srcId)); out.docs = oweAll_(); }
   return out;
 }
 function fdAck_(me, body) {
-  const rows = lnkRows_(), ids = [].concat(body.ids || []).map(String);
+  const rows = lnkRows_(), ids = [].concat(body.ids || []).map(String), acked = [];
   let n = 0;
   rows.filter(r => r.kind === 'debt' && ids.indexOf(r.id) > -1 && (r.a === me.uid || r.b === me.uid) && r.d.by !== me.uid && r.d.ack === false)
-    .forEach(r => { r.d.ack = true; r.d.ackAt = todayStr_(); lnkSave_(r, rows); n++; });
+    .forEach(r => { r.d.ack = true; r.d.ackAt = todayStr_(); lnkSave_(r, rows); n++; acked.push(r); });
+  const byWho = {}; acked.forEach(r => { (byWho[r.d.by] = byWho[r.d.by] || []).push({ title: r.d.title, amtS: r.d.amtS }); });
+  Object.keys(byWho).forEach(u => { try { fdLog_(me.uid, u, 'ack', byWho[u]); } catch (e) {} });
   return { msg: n ? 'ยืนยันแล้ว ' + n + ' รายการ' : 'ไม่มีรายการรอยืนยัน' };
 }
 /** ดึงกลับ: เฉพาะรายการที่เราส่งเอง และเพื่อนยังไม่ได้แจ้งคืน/ยืนยันอะไร · คืนเอกสารเดิมพร้อมยอดที่เรารับคืนหลังส่ง */
 function fdUnshare_(me, body) {
-  const rows = lnkRows_(), ids = [].concat(body.ids || []).map(String), restore = [], gone = [];
+  const rows = lnkRows_(), ids = [].concat(body.ids || []).map(String), restore = [], gone = [], pulled = {};
   let skipped = 0;
   rows.filter(r => r.kind === 'debt' && ids.indexOf(r.id) > -1 && r.d.by === me.uid && r.d.src).forEach(r => {
     const other = r.a === me.uid ? r.b : r.a;
@@ -339,11 +355,12 @@ function fdUnshare_(me, body) {
     if (extra.length) doc.payments = (doc.payments || []).concat(extra.map(x => ({ id: x.id, date: x.at, amount: x.amtS / 100, via: 'โอน' })));
     if (r.d.status === 'back') doc.note = ((doc.note ? doc.note + ' · ' : '') + frName_(other) + ' แจ้งว่าไม่ใช่ของเขา').slice(0, 300);
     doc.status = oweLeftS_(doc) ? 'open' : 'done';
-    restore.push(doc); gone.push(r);
+    restore.push(doc); gone.push(r); (pulled[other] = pulled[other] || []).push({ title: r.d.title, amtS: r.d.amtS });
   });
   // 🛡 บันทึกกลับเข้าค้างกันก่อน แล้วค่อยลบจากที่แชร์ (เดิมลบก่อน ถ้าบันทึกพลาด = รายการหาย)
   if (frIsOwner_(me) && restore.length) oweSave_(restore);
-  gone.sort((x, y) => y._row - x._row).forEach(r => lnkDel_(r));   // ลบจากล่างขึ้นบน แถวไม่เลื่อนทับกัน
+  gone.sort((x, y) => y._row - x._row).forEach(r => lnkDel_(r));
+  Object.keys(pulled).forEach(u => { try { fdLog_(me.uid, u, 'pull', pulled[u]); } catch (e) {} });   // ลบจากล่างขึ้นบน แถวไม่เลื่อนทับกัน
   const out = { msg: restore.length ? 'ดึงกลับเป็นของส่วนตัวแล้ว ' + restore.length + ' รายการ' + (skipped ? ' · อีก ' + skipped + ' รายการเพื่อนยืนยัน/แจ้งคืนแล้ว อยู่กับเพื่อนต่อ' : '') : (skipped ? 'ดึงกลับไม่ได้ เพื่อนยืนยันหรือแจ้งคืนแล้ว' : 'ไม่มีรายการที่ดึงกลับได้'), restore: restore, skipped: skipped };
   if (frIsOwner_(me) && restore.length) out.docs = oweAll_();
   return out;
@@ -375,7 +392,7 @@ function frHome_(me, extra) {
   const reqIn = rows.filter(r => r.kind === 'freq' && r.b === me.uid).map(r => ({ uid: r.a, name: frName_(r.a, users), at: r.d.at || '' }));
   const sent = {}; rows.filter(r => r.kind === 'freq' && r.a === me.uid).forEach(r => { sent[r.b] = 1; });
   suggest.forEach(x => { if (sent[x.uid]) x.sent = true; });
-  return Object.assign({ fr: { code: code, url: frUrl_('f=' + code), oaUrl: FR_OA_URL, name: frName_(me.uid, users), friends: friends, suggest: suggest, debts: debts, reqIn: reqIn } }, extra || {});
+  return Object.assign({ fr: { code: code, url: frUrl_('f=' + code), oaUrl: FR_OA_URL, name: frName_(me.uid, users), friends: friends, suggest: suggest, debts: debts, reqIn: reqIn, log: fdLogView_(me.uid, rows, users) } }, extra || {});
 }
 /** สรุปสั้นในหน้าแรกของเว็บ */
 function frBrief_(uid) {

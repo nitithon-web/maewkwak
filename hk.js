@@ -49,8 +49,9 @@ setInterval(() => document.querySelectorAll('.ld').forEach(el => {
 const HK_SAVE = /^hk_(create|edit|paid|ok|void|settle|settle_ok|refund|rec_set|defer|me_set|pool_new|pool_add|pool_ok|pool_close|pool_cancel|units)$/;
 async function call(action, payload, tries) {
   // ✍️ คำสั่งบันทึก = หน้าแมวจดบันทึก "กำลังบันทึก… รอสักครู่" (เฉพาะที่ช้ากว่า 250ms · ครั้งแรกเท่านั้น ไม่ซ้อนตอนลองใหม่)
-  if (!tries && HK_SAVE.test(action) && window.MKCat && MKCat.saving) {
-    const sv = MKCat.saving();
+  const frSend = action === 'hk_fr' && /^(share|unshare|new|pay|ok|forgive|reject|ack|add|accept|decline|del)$/.test((payload || {}).op || '');
+  if (!tries && (frSend || HK_SAVE.test(action)) && window.MKCat && MKCat.saving) {
+    const sv = frSend ? MKCat.saving('กำลังส่ง… รอสักครู่นะ', '✓ ส่งแล้ว') : MKCat.saving();
     try { const d = await call(action, payload, 1e-9); sv('ok'); return d; } catch (e) { sv('err'); throw e; }
   }
   // 🩹 ข้อความภาษาไทยเสมอ (เดิมขึ้น "Unexpected token '<'" / "Failed to fetch") · หมดเวลา 25 วิ · ระบบไม่ว่าง = ลองใหม่เอง 2 ครั้ง
@@ -80,6 +81,10 @@ function toast(t) {
   document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
 }
 function busy(btn, on) { if (!btn) return; btn.disabled = on; if (on) { btn.dataset.t = btn.textContent; btn.textContent = 'กำลังส่ง…'; } else if (btn.dataset.t) btn.textContent = btn.dataset.t; }
+/** อยู่ในแชทกลุ่มของ LINE ที่ส่งข้อความเองได้ไหม (ใช้บอกหลังบ้านว่าไม่ต้อง push) */
+function inChat() { try { const c = LIFF && liff.isInClient() && liff.getContext && liff.getContext(); return !!(c && /^(group|room)$/.test(c.type)); } catch (e) { return false; } }
+/** 🏆 การ์ดโพเดียมจากหลังบ้าน → ส่งเองในแชท (ไม่กินโควตา) · ส่งไม่ได้ = ให้หลังบ้าน push */
+async function podiumOut(d, bid) { if (!d || !d.podium) return; if (!(await postToChat(d.podium))) { try { await call('hk_podium', { b: bid }); } catch (e) {} } }
 async function postToChat(msgs) {
   if (!LIFF || !liff.isInClient()) return false;
   const ctx = liff.getContext && liff.getContext();
@@ -1188,7 +1193,7 @@ function drawTrack() {
 }
 async function setOk(k, undo, btn) {
   busy(btn, true);
-  try { const d = await call('hk_ok', { b: view.bill.id, k: k, undo: !!undo }); view.bill = d.bill; loadHome().catch(() => {}); drawTrack(); }
+  try { const bid = view.bill.id, d = await call('hk_ok', { b: bid, k: k, undo: !!undo, inChat: inChat() }); view.bill = d.bill; podiumOut(d, bid); loadHome().catch(() => {}); drawTrack(); }
   catch (e) { toast(e.message); busy(btn, false); }
 }
 async function showSlip(k) {
@@ -1343,11 +1348,12 @@ async function markPaid(b2) {
   const btn = b2 && b2.nodeType ? b2 : $('#paid'); busy(btn, true);
   try {
     const cash = view.method === 'cash';
-    const d = await call('hk_paid', { b: view.bill.id, slip: cash ? '' : slipData || '', via: cash ? 'cash' : 'transfer' });
+    const d = await call('hk_paid', { b: view.bill.id, slip: cash ? '' : slipData || '', via: cash ? 'cash' : 'transfer', inChat: inChat() });
     slipData = '';
     if (window.MKCat) MKCat.ding(!!d.auto);
     view.bill = d.bill;
     if (d.msg || d.text) await postToChat(d.msg || { type: 'text', text: d.text });
+    podiumOut(d, d.bill && d.bill.id);   // 🏆 ครบทุกคน = การ์ดโพเดียมส่งต่อท้าย
     toast(d.auto ? 'แมวกวักตรวจสลิปแล้ว ติ๊กจ่ายให้เรียบร้อย' : d.why ? d.why + ' · แจ้ง ' + view.bill.payer + ' ให้ยืนยันแทน' : 'แจ้ง ' + view.bill.payer + ' แล้ว');
     loadHome().catch(() => {});
     drawPay();
@@ -1465,12 +1471,6 @@ function openMe() {
 
 /* ===================== 👥 เพื่อนในแมวกวัก + 🔗 ค้างกันที่ลิงก์ถึงกัน ===================== */
 let FR = null;
-function frEntry() {
-  const f = home.fr || { n: 0, getS: 0, oweS: 0, wait: 0 };
-  const sub = f.n ? [f.getS ? 'เพื่อนค้างฉัน ' + baht(f.getS) : '', f.oweS ? 'ฉันค้าง ' + baht(f.oweS) : '', f.wait ? 'รอยืนยัน ' + f.wait + ' รายการ' : '', f.pend ? '📨 เพื่อนส่งรายการมาให้ดู ' + f.pend : ''].filter(Boolean).join(' · ') || 'เพื่อน ' + f.n + ' คน · ไม่มียอดค้าง'
-    : 'ชวนเพื่อนมาจดยืม-คืนกัน ยอดขึ้นทั้งสองฝั่ง';
-  return `<button class="row-btn item" type="button" id="appGo" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit;margin-bottom:10px"><span style="font-size:22px" aria-hidden="true">📒</span><div class="mid"><div class="nm">แอปจดเงินของฉัน</div><div class="lbl">รายรับรายจ่าย ออม ตู้รหัส เก็บในไดรฟ์ของคุณเอง (เปิดใน Safari/Chrome)</div></div><span class="lnk">เปิด</span></button>` + `<button class="row-btn item" type="button" id="frGo" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit"><span style="font-size:22px" aria-hidden="true">👥</span><div class="mid"><div class="nm">เพื่อนในแมวกวัก ${f.wait ? '<span class="pill warn">' + f.wait + '</span>' : ''}</div><div class="lbl">${esc(sub)}</div></div><span class="lnk">เปิด</span></button>`;
-}
 async function frCall(op, body, btn) {
   busy(btn, true);
   try {
@@ -1525,6 +1525,14 @@ function frDebtRow(x, i) {
     ${open ? `<div class="amt">${baht(x.leftS)}</div>` : `<span class="pill ${x.status === 'done' ? 'ok' : 'soft'}">${frSt(x)}</span>`}
     ${act ? `<div style="flex-basis:100%;display:flex;flex-direction:column;gap:6px">${act}</div>` : ''}</div>`;
 }
+/* 📜 ข้อความประวัติการส่ง (ฝั่งเว็บ) */
+function frLogT(x) {
+  const nm = esc(x.with.name), n = x.items.length, sum = x.items.reduce((a, i) => a + (i.s || 0), 0), what = n + ' รายการ ' + baht(sum), tt = x.items.slice(0, 3).map(i => esc(i.t)).filter(Boolean).join(', ');
+  const T = { sent: x.byMe ? '📤 ส่งให้ ' + nm + ' ยืนยัน ' + what : '📥 ' + nm + ' ส่งมาให้คุณยืนยัน ' + what, ack: x.byMe ? '✅ คุณยืนยันรายการจาก ' + nm + ' ' + what : '✅ ' + nm + ' ยืนยันแล้ว ' + what,
+    back: x.byMe ? '↩️ คุณแจ้ง ' + nm + ' ว่าไม่ใช่ของคุณ ' + what : '↩️ ' + nm + ' แจ้งว่าไม่ใช่ของเขา ' + what, pull: x.byMe ? '🔙 ดึงกลับจาก ' + nm + ' ' + what : '🔙 ' + nm + ' ดึงรายการกลับ ' + what };
+  return (T[x.ev] || esc(x.ev)) + (tt ? '<div class="lbl">' + tt + '</div>' : '');
+}
+const frLogAt = t => { const d = new Date(String(t).replace(' ', 'T') + '+07:00'); return isNaN(d) ? String(t) : d.toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
 function drawFriends() {
   $('#ttl').textContent = 'เพื่อนในแมวกวัก';
   const F = FR, pend = F.debts.filter(x => x.status === 'open' && x.ack === false && !x.byMe);   // 📨 เพื่อนส่งรายการเก่ามา รอเรายืนยัน
@@ -1545,6 +1553,7 @@ function drawFriends() {
       ${open.map(x => frDebtRow(x, F.debts.indexOf(x))).join('') || `<div class="empty">${F.friends.length ? 'ไม่มียอดค้างกับเพื่อน' : 'เพิ่มเพื่อนก่อน แล้วจดยืม-คืนกันได้'}</div>`}
       ${done.length ? `<details style="padding:4px 16px 10px"><summary class="lbl">จบแล้ว ${done.length} รายการ</summary>${done.map(x => frDebtRow(x, F.debts.indexOf(x))).join('')}</details>` : ''}
     </div>
+    ${(F.log || []).length ? `<div class="sec list"><details><summary class="sec-h" style="cursor:pointer">📜 ประวัติการส่ง/ยืนยัน (${F.log.length})</summary>${F.log.map(x => `<div class="item"><div class="mid"><div class="nm" style="font-weight:500">${frLogT(x)}</div><div class="lbl">${esc(frLogAt(x.at))}</div></div></div>`).join('')}</details></div>` : ''}
     <div class="sec list"><div class="sec-h">เพื่อน ${F.friends.length} คน</div>
       ${F.friends.length ? '<div class="lbl" style="padding:2px 16px 6px">✅ ใช้แล้ว · 🔕 ใช้แล้วแต่ยังไม่ได้แอด OA (ไม่ได้รับแจ้งเตือน) · ⏳ ยังไม่เคยเปิดเว็บ</div>' : ''}
       ${F.friends.map(f => `<div class="item"><div class="mid"><div class="nm">${esc(f.name)} ${frTag(f)}</div>${f.since ? `<div class="lbl">เป็นเพื่อนตั้งแต่ ${thDate(f.since)}</div>` : ''}</div>${frNudge(f)}<button class="btn sm" type="button" data-frdel="${esc(f.uid)}" aria-label="ลบ ${esc(f.name)} ออกจากเพื่อน">ลบ</button></div>`).join('') || '<div class="empty">ยังไม่มีเพื่อน ส่งลิงก์ชวนด้านล่าง หรือเพิ่มจากคนที่เคยหารด้วย</div>'}

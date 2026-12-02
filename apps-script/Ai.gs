@@ -131,10 +131,12 @@ function aiMulti_(model, body, key, cats, ctx) {
     return { url: 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', method: 'post', contentType: 'application/json',
       payload: JSON.stringify(req), headers: { 'x-goog-api-key': key }, muteHttpExceptions: true };
   });
-  let rs;
-  try { rs = UrlFetchApp.fetchAll(reqs); } catch (e) { AI_ERRS.push(model + ' multi: ' + e); return null; }
+  // 💾 ใบเดิม (รูป+คำสั่งเดียวกัน) อ่านไปแล้วใน 6 ชม. = ใช้ผลเดิม ไม่เสียโควตา
+  const cache = CacheService.getScriptCache();
+  const ck = 'aim:' + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(body)).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('').slice(0, 40);
+  try { const hit = cache.get(ck); if (hit) { const o = JSON.parse(hit); o.cached = true; return o; } } catch (e) {}
   const outs = [];
-  rs.forEach(r => {
+  const eat = rs => rs.forEach(r => {
     const code = r.getResponseCode();
     aiHealthModel_(model, code, code === 200 ? '' : r.getContentText());
     if (code !== 200) { AI_ERRS.push(model + ' ' + code + ': ' + r.getContentText().slice(0, 200)); return; }
@@ -144,12 +146,18 @@ function aiMulti_(model, body, key, cats, ctx) {
       outs.push(aiNormalize_(JSON.parse(raw.replace(/^```(?:json)?|```$/g, '').trim()), cats, model));
     } catch (e) { AI_ERRS.push(model + ' parse: ' + e); }
   });
+  // ⚡ อ่านรอบแรกก่อน ตรงยอด (check.ok) = จบ · ไม่ตรง/อ่านไม่ได้ ค่อยอ่านเพิ่มพร้อมกัน (เดิมยิงทุกรอบพร้อมกันเสมอ = ใช้โควตา 3 เท่า)
+  try { eat(UrlFetchApp.fetchAll(reqs.slice(0, 1))); } catch (e) { AI_ERRS.push(model + ' multi: ' + e); }
+  if (!(outs.length && (!outs[0].check || outs[0].check.ok))) {
+    try { eat(UrlFetchApp.fetchAll(reqs.slice(1))); } catch (e) { AI_ERRS.push(model + ' multi: ' + e); }
+  }
   if (!outs.length) return null;
   const disc = o => (o.items || []).reduce((s, it) => s + (it.disc || 0), 0) + (Number(o.discount) || 0);
   const okd = o => !o.check || o.check.ok ? 1 : 0;
   outs.sort((a, b) => okd(b) - okd(a) || disc(b) - disc(a) || (b.items || []).length - (a.items || []).length);
   const best = outs[0];
   best.reads = outs.length;
+  try { const j = JSON.stringify(best); if (j.length < 90000) cache.put(ck, j, 21600); } catch (e) {}
   return best;
 }
 
