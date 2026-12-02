@@ -139,8 +139,8 @@ function renderQCats() {
   const w = document.createElement('button');
   w.type = 'button'; w.className = 'more';
   w.textContent = '✏️ ตั้งชื่อเอง';
-  w.onclick = () => {
-    const v = (prompt('ชื่อหมวด (เช่น ค่าขนม, ของฝาก)') || '').trim().slice(0, 40);
+  w.onclick = async () => {
+    const v = ((await askText('ชื่อหมวด (เช่น ค่าขนม, ของฝาก)')) || '').trim().slice(0, 40);
     if (!v) return;
     qCat = v; renderQCats(); $('#mInput').focus();
   };
@@ -179,7 +179,16 @@ function swipeRow(el, x) {
   el.addEventListener('transitionend', () => { act.inert = !el.classList.contains('sw'); });
   act.querySelector('.e').onclick = () => { el.classList.remove('sw'); openDlg(x); };
   act.querySelector('.d').onclick = () => {
-    const keep = Object.assign({}, x); el.classList.remove('sw'); del(x.id);
+    const keep = Object.assign({}, x);
+    // 🐾 แถวปลิวออกขวาแล้วยุบ (รายการข้างล่างเลื่อนขึ้นนุ่มๆ · เดิมหายวับ) · ลดการเคลื่อนไหว = ลบทันที
+    const go = () => del(x.id);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !el.animate) { el.classList.remove('sw'); go(); }
+    else {
+      const h = el.offsetHeight;
+      el.style.overflow = 'hidden';
+      el.animate([{ transform: 'translateX(-140px)', opacity: 1 }, { transform: 'translateX(110%) rotate(4deg)', opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' })
+        .onfinish = () => { const c = el.animate([{ height: h + 'px', marginBottom: getComputedStyle(el).marginBottom }, { height: '0px', marginBottom: '0px' }], { duration: 180, easing: 'ease-out', fill: 'forwards' }); c.onfinish = go; };
+    }
     toast('ลบ ' + (x.note || x.cat || 'รายการ') + ' ' + baht(x.amount) + ' แล้ว', async () => { upsert(keep); render(); try { upsert((await api('money_save', { item: keep })).item); render(); } catch (e) { showStatus('กู้คืนไม่สำเร็จ: ' + e.message); } });
   };
   let x0 = 0, y0 = 0, dx = 0, on = false;
@@ -384,9 +393,9 @@ function goalCard(mm) {
   c.querySelector('#goalAdd').onclick = () => openGoal(-1);
   c.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buyGoal(+b.dataset.buy));
   c.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => openGoal(+b.dataset.ed));
-  c.querySelectorAll('[data-dep]').forEach(b => b.onclick = () => {
+  c.querySelectorAll('[data-dep]').forEach(b => b.onclick = async () => {
     const g = mcfg.goals[+b.dataset.dep];
-    const v = prompt(`เก็บเข้า "${g.name}" เพิ่มเท่าไหร่ (ใส่ติดลบ = ถอนออก)`, '');
+    const v = (await askText(`เก็บเข้า "${g.name}" เพิ่มเท่าไหร่ (ใส่ติดลบ = ถอนออก)`, ''));
     const a = Number(String(v || '').replace(/[,\s฿]/g, ''));
     if (!a) return;
     const was = Number(g.saved) || 0;
@@ -400,7 +409,7 @@ function goalCard(mm) {
 async function buyGoal(i) {
   const g = (mcfg.goals || [])[i];
   if (!g) return;
-  const v = prompt(`ซื้อ "${g.name}" แล้ว จ่ายจริงเท่าไหร่ (จะจดเป็นรายจ่ายและปิดเป้านี้)`, String(g.target || ''));
+  const v = (await askText(`ซื้อ "${g.name}" แล้ว จ่ายจริงเท่าไหร่ (จะจดเป็นรายจ่ายและปิดเป้านี้)`, String(g.target || '')));
   if (v === null) return;
   const a = Number(String(v).replace(/[,\s฿]/g, ''));
   if (!(a > 0)) { showStatus('ใส่ราคาที่จ่ายจริงด้วย'); return; }
@@ -428,7 +437,10 @@ function renderSave(mm) {
   }
   if (window.MKCat) {   // 🐷 แมวหยอดกระปุก (ตกแต่ง ไม่เพิ่มพลัง)
     const pig = document.createElement('div'); pig.className = 'sv-pig';
-    pig.innerHTML = MKCat.raw('piggy', { xs: true, calm: true, acc: '', say: goals.length ? 'หยอดทีละนิด เดี๋ยวก็ถึงเป้า' : 'ตั้งเป้าแรก แล้วมาหยอดกระปุกกัน' });
+    // 🐷 มีเป้า = กระปุกโตตามเงินที่ออมจริง (สัดส่วนรวมทุกเป้า) · ยังไม่มีเป้า = แมวหยอดกระปุกตกแต่ง
+    const tgt = goals.reduce((t, g) => t + (Number(g.target) || 0), 0);
+    const bank = goals.length && tgt && MKCat.piggyBank ? MKCat.piggyBank(saved / tgt, { label: Math.round(saved / tgt * 100) + '% ของเป้า', w: 150 }) : '';
+    if (bank) pig.innerHTML = bank; else pig.innerHTML = MKCat.raw('piggy', { xs: true, calm: true, acc: '', say: goals.length ? 'หยอดทีละนิด เดี๋ยวก็ถึงเป้า' : 'ตั้งเป้าแรก แล้วมาหยอดกระปุกกัน' });
     box.appendChild(pig);
   }
   box.appendChild(goalCard(mm));
@@ -485,7 +497,7 @@ function openGoal(i) {
   $('#goalDlg').showModal();
 }
 $('#goalCancel').onclick = () => $('#goalDlg').close();
-$('#goalDel').onclick = () => { if (goalI > -1 && confirm('ลบเป้านี้?')) { mcfg.goals.splice(goalI, 1); $('#goalDlg').close(); saveGoals(); } };
+$('#goalDel').onclick = async () => { if (goalI > -1 && (await askOk('ลบเป้านี้?'))) { mcfg.goals.splice(goalI, 1); $('#goalDlg').close(); saveGoals(); } };
 $('#goalForm').addEventListener('submit', () => {
   const f = $('#goalForm').elements;
   const num = v => Number(String(v || '').replace(/[,\s฿]/g, '')) || 0;
@@ -559,7 +571,7 @@ $('#recRows').addEventListener('input', e => {
   if (f === 'note' && !r.catSet) { const g = guessCat(r.type, r.note); const sel = el.querySelector('[data-f=cat]'); if (g && [...sel.options].some(o => o.value === g)) { sel.value = g; r.cat = g; } }
 });
 $('#recRows').addEventListener('change', e => { const el = e.target.closest('.rec-r'), f = e.target.dataset.f; if (!el || !f) return; const r = recDraft[el.dataset.i]; r[f] = f === 'auto' ? e.target.checked : e.target.value; if (f === 'cat') r.catSet = true; if (f === 'type') { r.cat = ''; r.catSet = false; paintRec(); } });
-$('#recRows').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) { const r = recDraft[+b.dataset.x]; if ((r.note || r.amount) && !confirm('ลบ ' + (r.note || 'รายการนี้') + '?')) return; recDraft.splice(+b.dataset.x, 1); paintRec(); } });
+$('#recRows').addEventListener('click', async e => { const b = e.target.closest('[data-x]'); if (b) { const r = recDraft[+b.dataset.x]; if ((r.note || r.amount) && !(await askOk('ลบ ' + (r.note || 'รายการนี้') + '?'))) return; recDraft.splice(+b.dataset.x, 1); paintRec(); } });
 $('#recCancel').onclick = () => $('#recDlg').close();
 $('#recForm').addEventListener('submit', async () => {
   const list = recDraft.filter(r => r.note && Number(r.amount) > 0).map(({ catSet, ...r }) => ({ ...r, amount: Number(r.amount), day: Math.min(31, Math.max(1, parseInt(r.day) || 1)) }));
@@ -677,8 +689,8 @@ form.addEventListener('submit', async () => {
   catch (e) { showStatus('บันทึกไม่สำเร็จ: ' + e.message); }
 });
 $('#btnCancel').onclick = () => { editing = null; dlg.close(); };
-$('#btnDel').onclick = () => {
-  if (!editing || !confirm('ลบรายการนี้?' + (editing.file ? ' (ไฟล์สลิปจะไปอยู่ถังขยะของ Google Drive)' : ''))) return;
+$('#btnDel').onclick = async () => {
+  if (!editing || !(await askOk('ลบรายการนี้?' + (editing.file ? ' (ไฟล์สลิปจะไปอยู่ถังขยะของ Google Drive)' : '')))) return;
   const id = editing.id;
   editing = null; dlg.close();
   del(id);
@@ -700,7 +712,7 @@ $('#mFile').addEventListener('change', async e => {
   let preps;
   try { preps = await Promise.all(files.map(prepare)); } catch (err) { showStatus(err.message); return; }
   // หลายรูป: ถามว่าแยกเป็นทีละรายการ หรือรวมเป็นรายการเดียว
-  if (preps.length > 1 && confirm(`เลือกมา ${preps.length} รูป\n\nตกลง = แยกเป็น ${preps.length} รายการ (สลิปคนละครั้ง)\nยกเลิก = รวมเป็นรายการเดียว (ยอดรวมทุกใบ)`)) return snapEach(preps, p);
+  if (preps.length > 1 && (await askOk(`เลือกมา ${preps.length} รูป\n\nตกลง = แยกเป็น ${preps.length} รายการ (สลิปคนละครั้ง)\nยกเลิก = รวมเป็นรายการเดียว (ยอดรวมทุกใบ)`))) return snapEach(preps, p);
   const prep = preps.length === 1 ? preps[0] : { files: preps };
   busyStart(preps[0].thumb);
   if (preps.length > 1) $('#busyMsg').textContent = `กำลังอ่าน ${preps.length} รูป แล้วรวมยอด…`;

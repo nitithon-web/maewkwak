@@ -232,7 +232,7 @@ if ($('#tDlg')) {
   $('#tForm').elements.monthly.onchange = e => { $('#tDay').hidden = !e.target.checked; };
   $('#tCancel').onclick = () => $('#tDlg').close();
   $('#tDel').onclick = async () => {
-    if (!tEdit || !confirm(`ลบชุด "${tEdit.name}"? (บิลที่เคยหารไว้ไม่หาย)`)) return;
+    if (!tEdit || !(await askOk(`ลบชุด "${tEdit.name}"? (บิลที่เคยหารไว้ไม่หาย)`))) return;
     $('#tDlg').close();
     await delDocs([tEdit.id]);
     toast('ลบชุดแล้ว');
@@ -265,7 +265,7 @@ if ($('#sTplUp')) $('#sTplUp').onclick = async () => {
   const next = tplFromSplit(t.keep);
   next.people = [...new Set([...(t.people || []), ...next.people])];   // คนที่ไม่มาครั้งนี้ยังอยู่ในกลุ่ม · คนใหม่เพิ่มเข้าไป
   const names = next.people.filter(p => p !== ME).join(', ') || '-';
-  if (!confirm(`อัปเดตชุด "${t.name}" ให้เป็นแบบบิลนี้?\nคน: ${names}\nรายการ: ${next.bills.flatMap(b => [...b.items, ...b.lines].map(x => x.name)).filter(Boolean).join(', ') || (next.title || '-')}${t.keep ? '\n(จำยอดเงินตามบิลนี้)' : ''}`)) return;
+  if (!(await askOk(`อัปเดตชุด "${t.name}" ให้เป็นแบบบิลนี้?\nคน: ${names}\nรายการ: ${next.bills.flatMap(b => [...b.items, ...b.lines].map(x => x.name)).filter(Boolean).join(', ') || (next.title || '-')}${t.keep ? '\n(จำยอดเงินตามบิลนี้)' : ''}`))) return;
   const nt = Object.assign({}, t, next, { id: t.id, kind: 'tpl', name: t.name, monthly: t.monthly || 0, lastRemind: t.lastRemind || '', created: t.created, used: t.used });
   await saveDocs([nt]);
   paintCat();

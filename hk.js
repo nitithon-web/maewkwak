@@ -3,7 +3,7 @@
  * โหมดคนที่ต้องจ่าย: เห็นเฉพาะยอดของตัวเอง เลือกจ่าย โอน/สแกน QR (แนบสลิปให้ตรวจ) หรือ เงินสด แล้วกด ฉันจ่ายแล้ว
  * ยืนยันตัวตนด้วย ID token ของ LINE (ไม่มี key ในหน้านี้) · ?dev=Uxxxx = ทดสอบนอกไลน์ (หลังบ้านต้องเปิด HK_DEV)
  */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwzD8Bffxcrd4Md_RgM-XcxiBWssGCvqV3zasNlXL-UR1Ulet2XySmBAz5MV6iERtJA/exec';   // 💰 ระบบเงิน (nitithon.see)
+const API_URL = 'https://script.google.com/macros/s/AKfycbwzD8Bffxcrd4Md_RgM-XcxiBWssGCvqV3zasNlXL-UR1Ulet2XySmBAz5MV6iERtJA/exec';   // 💰 ระบบเงิน
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toS = v => Math.round(Number(String(v == null ? '' : v).replace(/[,\s฿]/g, '')) * 100) || 0;
@@ -23,7 +23,7 @@ const bankOf = c => BANKS.find(b => b[0] === c) || BANKS[BANKS.length - 1];
 /** ป้ายธนาคาร: ถ้ามีไฟล์ banks/<รหัส>.png (เจ้าของใส่เอง) จะโชว์รูปนั้นทับ ไม่มี = วงกลมสี+ตัวย่อ */
 const bankBadge = (c, size) => { const b = bankOf(c), z = size || 36; return `<span aria-hidden="true" style="position:relative;width:${z}px;height:${z}px;border-radius:50%;background:${b[3]};color:${b[4] || '#fff'};display:inline-grid;place-items:center;flex:none;overflow:hidden;font:700 ${Math.round(z * (b[2].length > 3 ? 0.26 : 0.32))}px Anuphan,sans-serif;letter-spacing:-.2px">${b[2]}<img src="banks/${b[0]}.png" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff"></span>`; };
 const fmtAcct = a => String(a).length === 10 ? a.replace(/^(\d{3})(\d)(\d{5})(\d)$/, '$1-$2-$3-$4') : a;
-async function copyText(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg || 'คัดลอกแล้ว'); } catch (e) { prompt('คัดลอกจากช่องนี้', t); } }
+async function copyText(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg || 'คัดลอกแล้ว'); } catch (e) { (await askText('คัดลอกจากช่องนี้', t)); } }
 
 let Q = new URLSearchParams(location.search);
 let IDT = '', LIFF = false, G = '', HKEY = '';
@@ -46,7 +46,7 @@ setInterval(() => document.querySelectorAll('.ld').forEach(el => {
 }), 1600);
 
 /* ---------- ต่อระบบ ---------- */
-const HK_SAVE = /^hk_(create|edit|paid|ok|void|settle|settle_ok|refund|rec_set|defer|me_set|pool_new|pool_add|pool_ok|pool_close|pool_cancel|units)$/;
+const HK_SAVE = /^hk_(create|edit|paid|ok|claim|claim_ok|void|settle|settle_ok|refund|rec_set|defer|me_set|pool_new|pool_add|pool_ok|pool_close|pool_cancel|units)$/;
 async function call(action, payload, tries) {
   // ✍️ คำสั่งบันทึก = หน้าแมวจดบันทึก "กำลังบันทึก… รอสักครู่" (เฉพาะที่ช้ากว่า 250ms · ครั้งแรกเท่านั้น ไม่ซ้อนตอนลองใหม่)
   const frSend = action === 'hk_fr' && /^(share|unshare|new|pay|ok|forgive|reject|ack|add|accept|decline|del)$/.test((payload || {}).op || '');
@@ -158,23 +158,63 @@ function show(v, root) {
   else if (view) { stack.push(view); const push = () => { try { history.pushState({ hk: 1 }, ''); hDepth++; } catch (e) {} }; if (dlgSkip) setTimeout(push, 60); else push(); }   // แผ่นเพิ่งปิด (กำลังถอย history ของแผ่น) = รอให้ถอยเสร็จก่อน
   view = v; draw();
 }
-function leaveOk() {   // ออกจากหน้าสร้างบิลที่กรอกไว้แล้ว = ถามก่อน (เดิมหายเงียบ)
+/* 💬 กล่องถาม/แจ้งของแอปเอง แทน confirm/alert/prompt ของเครื่อง (ใน LINE/PWA iOS หัวกล่องขึ้นชื่อเว็บ ดูไม่เป็นแอป)
+ * askOk(ข้อความ, {ok, cancel, danger}) → Promise<bool> · uiAlert(ข้อความ) → Promise · askText(ข้อความ, ค่าเดิม) → Promise<string|null> */
+(() => {
+  const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let css = false;
+  const ensure = () => {
+    if (css) return; css = true;
+    const st = document.createElement('style');
+    st.textContent = `.ask-d{border:0;border-radius:20px;padding:0;width:min(360px,calc(100vw - 32px));max-width:none;margin:auto;background:var(--card,#fff);color:var(--text,var(--ink,#1c1f1c));box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.ask-d::backdrop{background:rgba(0,0,0,.42)}
+.ask-d::before,.ask-d::after{display:none!important}
+.ask-d form{display:flex;flex-direction:column;gap:14px;padding:20px 18px 16px}
+.ask-d p{margin:0;font-size:16px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.ask-d input{font:inherit;font-size:16px;padding:12px 12px;border-radius:12px;border:1.5px solid rgba(127,127,127,.35);background:transparent;color:inherit;width:100%;box-sizing:border-box}
+.ask-d .ask-b{display:flex;gap:10px;justify-content:flex-end}
+.ask-d button{font:inherit;font-weight:600;min-height:44px;min-width:88px;padding:0 16px;border-radius:12px;border:1.5px solid rgba(127,127,127,.3);background:transparent;color:inherit;cursor:pointer}
+.ask-d button.ok{background:var(--ink,#1c1f1c);color:var(--card,#fff);border-color:transparent}
+.ask-d button.ok.danger{background:#d64545;color:#fff}
+@media (prefers-color-scheme:dark){.ask-d{background:#23262a;color:#eef0ec}.ask-d button.ok{background:#eef0ec;color:#1c1f1c}}
+@media (prefers-reduced-motion:no-preference){.ask-d[open]{animation:askIn .18s cubic-bezier(.2,.9,.25,1)}@keyframes askIn{from{opacity:0;transform:scale(.96)}}}`;
+    document.head.appendChild(st);
+  };
+  const open = (msg, o) => new Promise(res => {
+    ensure();
+    const d = document.createElement('dialog'); d.className = 'ask-d'; d.setAttribute('aria-label', String(msg).slice(0, 80));
+    const danger = o.danger != null ? o.danger : /ลบ|ทิ้ง|ออกจาก/.test(String(msg)) && !o.alert;
+    d.innerHTML = `<form method="dialog"><p>${E(msg)}</p>${o.text ? `<input type="text" value="${E(o.def || '')}" enterkeyhint="done">` : ''}
+      <div class="ask-b">${o.alert ? '' : `<button type="button" class="no">${E(o.cancel || 'ยกเลิก')}</button>`}<button type="submit" class="ok${danger ? ' danger' : ''}">${E(o.ok || (o.alert ? 'ตกลง' : danger ? 'ยืนยัน' : 'ตกลง'))}</button></div></form>`;
+    let val = o.alert ? true : o.text ? null : false;
+    const inp = d.querySelector('input');
+    d.querySelector('form').addEventListener('submit', () => { val = o.text ? inp.value : true; });
+    const no = d.querySelector('.no'); if (no) no.onclick = () => { val = o.text ? null : false; d.close(); };
+    d.addEventListener('close', () => { d.remove(); res(val); });
+    document.body.appendChild(d); d.showModal();
+    if (inp) { inp.focus(); inp.select(); } else d.querySelector('.ok').focus();
+  });
+  window.askOk = (msg, o) => open(msg, o || {});
+  window.uiAlert = msg => open(msg, { alert: true });
+  window.askText = (msg, def) => open(msg, { text: true, def: def });
+})();
+async function leaveOk() {   // ออกจากหน้าสร้างบิลที่กรอกไว้แล้ว = ถามก่อน (เดิมหายเงียบ)
   if (!view || view.name !== 'create' || !cs || cs.sent) return true;
   const filled = cs.title || cs.total || (cs.items || []).length || (cs.parts || []).length;
-  return !filled || confirm('ออกจากหน้านี้? บิลที่กรอกไว้จะหาย');
+  return !filled || (await askOk('ออกจากหน้านี้? บิลที่กรอกไว้จะหาย'));
 }
 function backNow() { view = stack.pop() || { name: 'home' }; if (typeof view === 'string') view = { name: view }; draw(); }
-function back() {
-  if (!leaveOk()) return;
+async function back() {
+  if (!(await leaveOk())) return;
   if (hDepth > 0) { cs && (cs.sent = true); history.back(); return; }   // popstate ทำ backNow ต่อ
   backNow();
 }
-addEventListener('popstate', () => {
+addEventListener('popstate', async () => {
   if (dlgSkip) { dlgSkip = false; return; }   // ปิดแผ่นเอง แล้วถอย history ของแผ่นออก
   const dl = [...document.querySelectorAll('dialog[open]')].pop();
   if (dl) { if (dl.id === 'dlg') { dlgPop = true; dl.close(); } else { dl.close(); try { history.pushState({ hk: 1 }, ''); } catch (e) {} } return; }   // มีแผ่นเปิดอยู่ = ปิดแผ่นก่อน
   if (hDepth > 0) hDepth--;
-  if (!leaveOk()) { try { history.pushState({ hk: 1 }, ''); hDepth++; } catch (e) {} return; }
+  if (!(await leaveOk())) { try { history.pushState({ hk: 1 }, ''); hDepth++; } catch (e) {} return; }
   backNow();
 });
 $('#back').onclick = back;
@@ -222,7 +262,7 @@ function drawHome() {
   $('#app').querySelectorAll('[data-bill]').forEach(b => b.onclick = () => openBill(b.dataset.bill));
   $('#app').querySelectorAll('[data-claim]').forEach(btn => btn.onclick = async () => {
     const x = home.unclaimed[+btn.dataset.claim];
-    if (!x || !confirm(`ยืนยันว่า "${x.name}" ในบิล ${x.title} คือคุณ\nยอด ${baht(x.amtS)} จะย้ายมาอยู่ในยอดที่คุณต้องจ่าย`)) return;
+    if (!x || !(await askOk(`ยืนยันว่า "${x.name}" ในบิล ${x.title} คือคุณ\nยอด ${baht(x.amtS)} จะย้ายมาอยู่ในยอดที่คุณต้องจ่าย`))) return;
     btn.disabled = true;
     try { const r = await call('hk_claim', { b: x.b, k: x.k }); home = r.home; toast(r.claimed); drawHome(); }
     catch (e) { btn.disabled = false; toast(e.message); }
@@ -269,7 +309,7 @@ function recMenu(x) {
     $('#rX').onclick = () => d.close();
     $('#rSave').onclick = () => go({ day: Number($('#rDay').value) || x.day });
     $('#rOn').onclick = () => go({ on: !x.on });
-    $('#rDel').onclick = () => { if (confirm('ลบ ' + x.title + '? บิลที่สร้างไปแล้วยังอยู่')) go({ del: true }); };
+    $('#rDel').onclick = async () => { if ((await askOk('ลบ ' + x.title + '? บิลที่สร้างไปแล้วยังอยู่'))) go({ del: true }); };
   });
 }
 const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -344,7 +384,7 @@ function drawNet() {
   foot(`${payCanvas ? '<button class="btn" type="button" id="netQr">บันทึกรูป QR</button>' : ''}<button class="btn ink" type="button" id="netGo">${net > 0 ? 'โอน ' + baht(net) + ' แล้ว ปิดยอดทั้งหมด' : net < 0 ? 'ได้รับ ' + baht(-net) + ' แล้ว ปิดยอดทั้งหมด' : 'หักลบกัน ปิดยอดทั้งหมด'}</button>`);
   const sq = $('#netQr'); if (sq) sq.onclick = saveQr;
   $('#netGo').onclick = async () => {
-    if (!confirm(net > 0 ? 'โอน ' + baht(net) + ' ให้ ' + x.name + ' แล้ว?' : net < 0 ? 'ได้รับ ' + baht(-net) + ' จาก ' + x.name + ' แล้ว?' : 'หักลบยอดกับ ' + x.name + ' ทั้งหมด?')) return;
+    if (!(await askOk(net > 0 ? 'โอน ' + baht(net) + ' ให้ ' + x.name + ' แล้ว?' : net < 0 ? 'ได้รับ ' + baht(-net) + ' จาก ' + x.name + ' แล้ว?' : 'หักลบยอดกับ ' + x.name + ' ทั้งหมด?'))) return;
     const b = $('#netGo'); busy(b, true);
     try { const d = await call('hk_settle', { with: x.uid }); if (window.MKCat) MKCat.ding(true); await postToChat(d.msg); await loadHome(); toast('ปิดยอดกับ ' + x.name + ' แล้ว'); show('home', true); }
     catch (e) { toast(e.message); busy(b, false); }
@@ -467,7 +507,7 @@ function compute() {
     });
     if (!cs.touched) { cs.total = itemsS ? plain(itemsS) : ''; T = fxS(cs.total); }
     const got = Object.values(sub).reduce((s, x) => s + x, 0);
-    if (got && T) spread(T, on.filter(p => sub[p.key]), null, p => sub[p.key], amt);
+    if (got && T) spread(T, on.filter(p => sub[p.key]), 'me', p => sub[p.key], amt);   // 🪙 ปัดขึ้นแบบเดียวกับโหมดอื่น (คนจ่ายก่อนได้เศษ) เมื่อคนจ่ายก่อนกินด้วย
   } else if (cs.mode === 'custom') {
     on.forEach(p => { if (!p.me) amt[p.key] = fxS(p.custom); });
     const others = Object.values(amt).reduce((s, x) => s + x, 0);
@@ -512,8 +552,8 @@ function partAdd() {
   cs.parts.push(n); cs.cur = cs.parts.length - 1; partLoad(n); cs.selfUnits = false;
   drawCreate(); window.scrollTo(0, 0); setTimeout(() => { const t = $('#cTitle'); if (t) t.focus(); }, 50);
 }
-function partDel() {
-  if (!cs.parts || !confirm('ลบรายการ "' + (cs.title || 'รายการ ' + (cs.cur + 1)) + '" ออกจากบิล?')) return;
+async function partDel() {
+  if (!cs.parts || !(await askOk('ลบรายการ "' + (cs.title || 'รายการ ' + (cs.cur + 1)) + '" ออกจากบิล?'))) return;
   cs.parts.splice(cs.cur, 1); cs.cur = Math.max(0, cs.cur - 1); partLoad(cs.parts[cs.cur]);
   if (cs.parts.length === 1) cs.parts = null;
   drawCreate();
@@ -654,10 +694,10 @@ function bindCreate() {
     try { const r = await call('hk_fx', { code: cs.fx.code }); cs.fx.rate = r.rate; cs.fx.note = 'เรตกลางตลาด ' + (r.at || 'วันนี้') + ' · บัตร/ร้านแลกเงินมักแพงกว่า 1–3%'; fxLast(cs.fx.code, r.rate); drawCreate(); }
     catch (e) { toast(e.message); b.textContent = '🌐 ดึงเรตวันนี้'; }
   });
-  on('#fxPaid', () => {   // บัตรตัดจริงกี่บาท → คิดเรตกลับ (ยุติธรรมสุด เพื่อนจ่ายตามที่จ่ายจริง)
+  on('#fxPaid', async () => {   // บัตรตัดจริงกี่บาท → คิดเรตกลับ (ยุติธรรมสุด เพื่อนจ่ายตามที่จ่ายจริง)
     const f = cs.parts ? cs.parts.reduce((a, pt, i) => a + toS(i === cs.cur ? cs.total : pt.total), 0) : toS(cs.total);
     if (!f) { toast('ใส่ยอดเป็น' + ((fxOf(cs.fx.code) || [])[2] || cs.fx.code) + 'ก่อน'); return; }
-    const v = prompt('ยอดที่จ่ายจริงเป็นบาท (บัตรตัด/แลกเงิน)', '');
+    const v = (await askText('ยอดที่จ่ายจริงเป็นบาท (บัตรตัด/แลกเงิน)', ''));
     const thb = toS(v || '');
     if (!thb) return;
     cs.fx.rate = Math.round(thb / f * 1e9) / 1e9; cs.fx.note = 'เรตจากยอดที่จ่ายจริง ' + baht(thb); fxLast(cs.fx.code, cs.fx.rate); drawCreate();
@@ -1029,7 +1069,7 @@ function drawPool() {
     try { reload(await call('hk_refund', { p: P.id, k: b.dataset.rf, undo: !!b.dataset.done })); } catch (e) { toast(e.message); busy(b, false); }
   });
   A.querySelectorAll('[data-pok]').forEach(b => b.onclick = async () => {
-    if (b.dataset.all && !confirm('ได้รับเงินลงกองจากคนนี้ครบแล้ว (เงินสด/โอนแล้วไม่ได้กดแจ้ง)?')) return;
+    if (b.dataset.all && !(await askOk('ได้รับเงินลงกองจากคนนี้ครบแล้ว (เงินสด/โอนแล้วไม่ได้กดแจ้ง)?'))) return;
     busy(b, true);
     try { reload(await call('hk_pool_ok', { p: P.id, k: b.dataset.pok, all: !!b.dataset.all })); toast('ยืนยันแล้ว'); } catch (e) { toast(e.message); busy(b, false); }
   });
@@ -1048,7 +1088,7 @@ function drawPool() {
     show({ name: 'poolNew' });
   };
   const pc = $('#pCancel'); if (pc) pc.onclick = async () => {
-    if (!confirm('ยกเลิกกอง ' + P.name + '?\nบิลลงกองจะถูกยกเลิก ใครโอนมาแล้วต้องคืนกันเอง (ยกเลิกได้เฉพาะกองที่ยังไม่มีบิลจ่ายจากกอง)')) return;
+    if (!(await askOk('ยกเลิกกอง ' + P.name + '?\nบิลลงกองจะถูกยกเลิก ใครโอนมาแล้วต้องคืนกันเอง (ยกเลิกได้เฉพาะกองที่ยังไม่มีบิลจ่ายจากกอง)'))) return;
     try { const d = await call('hk_pool_cancel', { p: P.id }); await postToChat(d.msg); await loadHome(); toast('ยกเลิกกองแล้ว'); show('home', true); } catch (e) { toast(e.message); }
   };
   if (H && open) {
@@ -1056,7 +1096,7 @@ function drawPool() {
     $('#pSpend').onclick = () => { openCreate(); poolCs(P); drawCreate(); };
     $('#pClose').onclick = async () => {
       if (P.toldS) { toast('ยังมีคนแจ้งโอนลงกองที่ยังไม่ได้ยืนยัน กด "ได้รับแล้ว" ก่อน'); return; }
-      if (!confirm('ปิดกอง ' + P.name + '?\nหลังปิดจะจ่าย แก้ หรือลบบิลจากกองไม่ได้ ระบบส่งการ์ดสรุปและบิลเติมกองเข้ากลุ่ม')) return;
+      if (!(await askOk('ปิดกอง ' + P.name + '?\nหลังปิดจะจ่าย แก้ หรือลบบิลจากกองไม่ได้ ระบบส่งการ์ดสรุปและบิลเติมกองเข้ากลุ่ม'))) return;
       const b = $('#pClose'); busy(b, true);
       try { const d = await call('hk_pool_close', { p: P.id }); const sent = await postToChat(d.msg); await loadHome(); view.pool = d.pool; view.unsent = sent ? null : d.msg; toast('ปิดกองแล้ว'); drawPool(); }
       catch (e) { toast(e.message); busy(b, false); }
@@ -1084,7 +1124,7 @@ function poolBillMenu(P, id) {
       try { const r = await call('hk_bill', { b: id }); openCreate(r.bill); poolCs(P); drawCreate(); } catch (e) { toast(e.message); }
     };
     $('#pbDel').onclick = async () => {
-      if (!confirm('ลบบิลนี้ออกจากกอง? ยอดของทุกคนจะคิดใหม่')) return;
+      if (!(await askOk('ลบบิลนี้ออกจากกอง? ยอดของทุกคนจะคิดใหม่'))) return;
       d.close();
       try { const r = await call('hk_void', { b: id }); view.pool = r.pool; toast('ลบบิลแล้ว'); drawPool(); } catch (e) { toast(e.message); }
     };
@@ -1185,15 +1225,19 @@ function drawTrack() {
     ${view.unsent ? `<div class="err">ยังไม่ได้ส่งการ์ดบิลเข้ากลุ่ม <button type="button" class="lnk" id="resend" style="padding:0">ส่งเข้ากลุ่ม</button></div>` : ''}
     <div class="sec" style="padding:14px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>ได้คืนแล้ว <b class="num">${baht(got)}</b> จาก ${baht(total)}</span><span class="lbl">${gs.filter(x => x.st === 'ok').length}/${gs.length} คน</span></div>
       <div class="bar" style="margin-top:8px"><i style="width:${total ? Math.round(got / total * 100) : 100}%"></i></div></div>
+    ${(b.rows || []).filter(r => r.claimReq).map(r => `<div class="sec list"><div class="item"><div class="mid"><div class="nm">✋ ${esc(r.claimReq)} บอกว่าแถว "${esc(r.name)}" คือเขา</div><div class="lbl">ยอด ${baht(r.amtS)} · ยืนยันแล้วยอดนี้จะเป็นของบัญชี LINE ของเขา</div></div><button type="button" class="btn sm" data-cl="${esc(r.k)}" data-clok="0">ไม่ใช่</button><button type="button" class="btn sm ink" data-cl="${esc(r.k)}" data-clok="1">ใช่</button></div></div>`).join('')}
     <div class="sec list"><div class="sec-h">แต่ละคน</div>${gs.map(row).join('') || '<div class="empty">ไม่มีใครต้องจ่าย</div>'}</div>
     <div class="row2"><button class="btn" type="button" id="nag">ทวงในกลุ่ม</button><button class="btn" type="button" id="edit">แก้บิล</button></div>
     <button class="btn" type="button" id="card">ส่งการ์ดบิลอีกครั้ง</button>
     <button class="lnk" type="button" id="del" style="color:var(--bad);align-self:center;padding:12px 8px">🗑 ลบบิลนี้</button>
     <div class="lbl" style="padding:0 4px">ทวงในกลุ่มจะแท็กเฉพาะคนที่ยังไม่จ่าย และไม่โชว์ยอดของใคร</div>`;
   const A = $('#app');
-  A.querySelectorAll('[data-ok]').forEach(x => x.onclick = () => { if (x.dataset.st !== 'told' && !confirm(x.dataset.nm + ' ยังไม่ได้แจ้งจ่าย · ได้รับเงินแล้วจริงไหม?')) return; setOk(x.dataset.ok, false, x); });   // ยังไม่แจ้ง = ถามก่อน (กันกดพลาด)
-  A.querySelectorAll('[data-undo]').forEach(x => x.onclick = () => { if (confirm('ยกเลิกการยืนยันว่าได้เงินแล้ว?')) setOk(x.dataset.undo, true, x); });
+  A.querySelectorAll('[data-ok]').forEach(x => x.onclick = async () => { if (x.dataset.st !== 'told' && !(await askOk(x.dataset.nm + ' ยังไม่ได้แจ้งจ่าย · ได้รับเงินแล้วจริงไหม?'))) return; setOk(x.dataset.ok, false, x); });   // ยังไม่แจ้ง = ถามก่อน (กันกดพลาด)
+  A.querySelectorAll('[data-undo]').forEach(x => x.onclick = async () => { if ((await askOk('ยกเลิกการยืนยันว่าได้เงินแล้ว?'))) setOk(x.dataset.undo, true, x); });
   A.querySelectorAll('[data-slip]').forEach(x => x.onclick = () => showSlip(x.dataset.slip));
+  A.querySelectorAll('[data-cl]').forEach(x => x.onclick = async () => {   // ✋ ยืนยันคำขอ "นี่คือฉัน"
+    try { const d = await call('hk_claim_ok', { b: b.id, k: x.dataset.cl, ok: x.dataset.clok === '1' }); view.bill = d.bill; toast(x.dataset.clok === '1' ? 'ยืนยันแล้ว' : 'ปฏิเสธแล้ว'); drawTrack(); } catch (e) { toast(e.message); }
+  });
   $('#nag').onclick = async () => {
     if (!gs.some(x => x.st === 'wait')) { toast('ทุกคนแจ้งจ่ายแล้ว'); return; }
     const ok = await postToChat({ type: 'text', text: 'ทวงหน่อย ' + b.title });
@@ -1203,7 +1247,7 @@ function drawTrack() {
   const sr = $('#seeRc'); if (sr) sr.onclick = () => showRcpt(b);
   $('#card').onclick = async () => { try { const d = await call('hk_card', { b: b.id }); const ok = await postToChat(d.msg); toast(ok ? 'ส่งแล้ว' : 'เปิดจากในกลุ่มก่อนจึงส่งได้'); } catch (e) { toast(e.message); } };
   $('#del').onclick = async () => {
-    if (!confirm('ลบบิล ' + b.title + '?\nถ้ามีคนโอนมาแล้ว ต้องคืนเงินกันเอง')) return;
+    if (!(await askOk('ลบบิล ' + b.title + '?\nถ้ามีคนโอนมาแล้ว ต้องคืนเงินกันเอง'))) return;
     try { await call('hk_void', { b: b.id }); await loadHome(); toast('ลบบิลแล้ว'); show('home', true); } catch (e) { toast(e.message); }
   };
   const rs = $('#resend'); if (rs) rs.onclick = async () => { const ok = await postToChat(view.unsent); if (ok) { view.unsent = null; drawTrack(); } else toast('ส่งได้เมื่อเปิดจากในกลุ่ม'); };
@@ -1311,13 +1355,13 @@ function drawPay() {
     ${others && !b.full ? `<div class="sec list"><div class="sec-h">คนอื่นในบิล</div>${others}</div>` : ''}`;
   const dfb = $('#defer'); if (dfb) dfb.onclick = () => askDefer(b);
   const ub = $('#unpaid'); if (ub) ub.onclick = async () => {   // ↩️ กดฉันจ่ายแล้วผิด
-    if (!confirm('ยกเลิกการแจ้งจ่าย ' + b.title + '? ' + b.payer.name + ' จะเห็นว่ายังไม่ได้จ่าย')) return;
+    if (!(await askOk('ยกเลิกการแจ้งจ่าย ' + b.title + '? ' + b.payer.name + ' จะเห็นว่ายังไม่ได้จ่าย'))) return;
     try { const d = await call('hk_paid', { b: b.id, undo: true }); view.bill = d.bill; toast('ยกเลิกการแจ้งจ่ายแล้ว'); loadHome().catch(() => {}); drawPay(); } catch (e) { toast(e.message); }
   };
   const mb = $('#moreBtn'); if (mb) mb.onclick = () => { view.more = !view.more; const y = scrollY; drawPay(); scrollTo(0, y); };
   if (st === 'wait') {
     foot(`<button class="btn ink" type="button" id="paid">${cash ? 'ฉันจ่ายเงินสดแล้ว' : 'ฉันจ่ายแล้ว'}</button>`);
-    $('#paid').onclick = () => { if (confirm('แจ้ง ' + (b.payer || 'คนจ่ายก่อน') + ' ว่าจ่าย ' + baht(due) + (cash ? ' เป็นเงินสด' : '') + ' แล้ว?' + (cash || slipData ? '' : '\n(แนบสลิปด้วยได้ ระบบตรวจให้อัตโนมัติ)'))) markPaid(); };
+    $('#paid').onclick = async () => { if ((await askOk('แจ้ง ' + (b.payer || 'คนจ่ายก่อน') + ' ว่าจ่าย ' + baht(due) + (cash ? ' เป็นเงินสด' : '') + ' แล้ว?' + (cash || slipData ? '' : '\n(แนบสลิปด้วยได้ ระบบตรวจให้อัตโนมัติ)')))) markPaid(); };
     $('#app').querySelectorAll('[data-m]').forEach(t => t.onclick = () => { view.method = t.dataset.m; drawPay(); });
     const sl = $('#slip'); if (sl) sl.onclick = attachSlip;
     const sq = $('#saveQr'); if (sq) sq.onclick = saveQr;
@@ -1593,16 +1637,16 @@ function drawFriends() {
   const c = qrCanvas(F.url, 'แมวกวัก', 'เป็นเพื่อนกับ ' + F.name); c.style.width = '100%'; c.style.height = 'auto'; c.setAttribute('aria-label', 'QR ชวนเป็นเพื่อน'); $('#frQr').appendChild(c);
   $('#frCopy').onclick = () => copyText(F.url, 'คัดลอกลิงก์ชวนแล้ว');
   $('#frShare').onclick = () => frShare();
-  $('#frRenew').onclick = async e => { if (!confirm('ขอลิงก์ใหม่? ลิงก์และ QR เดิมที่เคยส่งไปจะใช้ไม่ได้')) return; try { await frCall('code', {}, e.target); draw(); } catch (x) {} };
+  $('#frRenew').onclick = async e => { if (!(await askOk('ขอลิงก์ใหม่? ลิงก์และ QR เดิมที่เคยส่งไปจะใช้ไม่ได้'))) return; try { await frCall('code', {}, e.target); draw(); } catch (x) {} };
   $('#app').querySelectorAll('[data-fradd]').forEach(b => b.onclick = async () => { try { await frCall('add', { uid: b.dataset.fradd }, b); draw(); } catch (x) {} });
   $('#app').querySelectorAll('[data-frok],[data-frno]').forEach(b => b.onclick = async () => { const ok = !!b.dataset.frok; try { await frCall(ok ? 'accept' : 'decline', { uid: b.dataset.frok || b.dataset.frno }, b); draw(); } catch (x) {} });
   $('#app').querySelectorAll('[data-frinv]').forEach(b => b.onclick = () => frShare());
   $('#app').querySelectorAll('[data-froa]').forEach(b => b.onclick = () => frShareOa());
-  $('#app').querySelectorAll('[data-frdel]').forEach(b => b.onclick = async () => { const f = F.friends.find(x => x.uid === b.dataset.frdel); if (!confirm('ลบ ' + f.name + ' ออกจากเพื่อน?')) return; try { await frCall('del', { uid: f.uid }, b); draw(); } catch (x) {} });
+  $('#app').querySelectorAll('[data-frdel]').forEach(b => b.onclick = async () => { const f = F.friends.find(x => x.uid === b.dataset.frdel); if (!(await askOk('ลบ ' + f.name + ' ออกจากเพื่อน?'))) return; try { await frCall('del', { uid: f.uid }, b); draw(); } catch (x) {} });
   $('#app').querySelectorAll('[data-fd]').forEach(b => b.onclick = () => frAct(b.dataset.fd.split(':')[0], F.debts[+b.dataset.fd.split(':')[1]], b));
   $('#app').querySelectorAll('[data-fpok]').forEach(b => b.onclick = async () => { try { await frCall('ack', { ids: [b.dataset.fpok] }, b); drawFriends(); } catch (x) {} });
   $('#app').querySelectorAll('[data-fpall]').forEach(b => b.onclick = async () => { try { await frCall('ack', { ids: pendBy[b.dataset.fpall].list.map(x => x.id) }, b); drawFriends(); } catch (x) {} });
-  $('#app').querySelectorAll('[data-fpno]').forEach(b => b.onclick = async () => { const x = pend.find(y => y.id === b.dataset.fpno); if (!confirm('ตีกลับรายการ ' + baht(x.leftS) + (x.title ? ' (' + x.title + ')' : '') + '? แจ้ง ' + x.with.name + ' ให้')) return; try { await frCall('reject', { id: x.id }, b); drawFriends(); } catch (y) {} });
+  $('#app').querySelectorAll('[data-fpno]').forEach(b => b.onclick = async () => { const x = pend.find(y => y.id === b.dataset.fpno); if (!(await askOk('ตีกลับรายการ ' + baht(x.leftS) + (x.title ? ' (' + x.title + ')' : '') + '? แจ้ง ' + x.with.name + ' ให้'))) return; try { await frCall('reject', { id: x.id }, b); drawFriends(); } catch (y) {} });
   foot(F.friends.length ? '<button class="btn ink" type="button" id="fdNew">+ จดยืม / ให้ยืม กับเพื่อน</button>' : '<button class="btn ink" type="button" id="fdInv">ส่งลิงก์ชวนเพื่อน</button>');
   const nb = $('#fdNew'); if (nb) nb.onclick = () => frNew();
   const iv = $('#fdInv'); if (iv) iv.onclick = () => frShare();
@@ -1623,7 +1667,7 @@ function frAmt(title, max) {
 }
 async function frAct(k, x, btn) {
   try {
-    if (k === 'ok' || k === 'no') { if (k === 'no' && !confirm('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + baht(x.toldS) + '?')) return; await frCall('ok', { id: x.id, no: k === 'no' }, btn); }
+    if (k === 'ok' || k === 'no') { if (k === 'no' && !(await askOk('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + baht(x.toldS) + '?'))) return; await frCall('ok', { id: x.id, no: k === 'no' }, btn); }
     else if (k === 'got' || k === 'pay') { const s = await frAmt(k === 'got' ? 'ได้รับเงินคืนจาก ' + x.with.name : 'แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - (k === 'pay' ? x.toldS : 0)); if (!s) return; await frCall('pay', { id: x.id, amtS: s }, btn); }
     else if (k === 'more') {
       const can = x.byMe ? ['del', 'ลบรายการนี้ (จดผิด)'] : x.dir === 'me' && !x.paidS ? ['reject', 'ไม่ใช่ของฉัน (แจ้งเพื่อน)'] : null;
@@ -1634,8 +1678,8 @@ async function frAct(k, x, btn) {
         ${can ? `<button class="btn" type="button" id="fmD">${can[1]}</button>` : ''}
         <button class="btn" type="button" id="fmX">ปิด</button>`, d => {
         $('#fmX').onclick = () => d.close();
-        const f = $('#fmF'); if (f) f.onclick = async () => { if (!confirm('ไม่ทวง ' + baht(x.leftS) + ' แล้ว? ยอดนี้จะปิดทั้งสองฝั่ง')) return; try { await frCall('forgive', { id: x.id }, f); d.close(); draw(); } catch (e) {} };
-        const dd = $('#fmD'); if (dd) dd.onclick = async () => { if (!confirm(can[1] + '?')) return; try { await frCall('reject', { id: x.id }, dd); d.close(); draw(); } catch (e) {} };
+        const f = $('#fmF'); if (f) f.onclick = async () => { if (!(await askOk('ไม่ทวง ' + baht(x.leftS) + ' แล้ว? ยอดนี้จะปิดทั้งสองฝั่ง'))) return; try { await frCall('forgive', { id: x.id }, f); d.close(); draw(); } catch (e) {} };
+        const dd = $('#fmD'); if (dd) dd.onclick = async () => { if (!(await askOk(can[1] + '?'))) return; try { await frCall('reject', { id: x.id }, dd); d.close(); draw(); } catch (e) {} };
       });
       return;
     }

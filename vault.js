@@ -219,7 +219,7 @@ $('#btnForgot').onclick = async () => {
   const msg = n
     ? `[${SPACE_NAME[space]}] รหัสหลักกู้คืนไม่ได้ เพราะไม่ได้ถูกส่งไปเก็บที่ไหน\n\nถ้าตั้งใหม่ รหัสผ่านที่เก็บไว้ ${n} รายการจะถูกลบทั้งหมด และกู้คืนไม่ได้\n\nพิมพ์คำว่า ลบ เพื่อยืนยัน`
     : 'ยังไม่มีรหัสผ่านที่เก็บไว้ ตั้งรหัสหลักใหม่ได้เลย\n\nพิมพ์คำว่า ลบ เพื่อยืนยัน';
-  if ((prompt(msg) || '').trim() !== 'ลบ') return;
+  if (((await askText(msg)) || '').trim() !== 'ลบ') return;
   try {
     await api('vault_reset');
     key = null;
@@ -433,7 +433,7 @@ form.addEventListener('submit', async () => {
 });
 
 $('#btnVDelete').onclick = async () => {
-  if (!editing || !confirm('ลบรหัสนี้?')) return;
+  if (!editing || !(await askOk('ลบรหัสนี้?'))) return;
   const id = editing.id;
   items = items.filter(x => x.id !== id);
   vault.items = vault.items.filter(x => x.id !== id);
@@ -707,7 +707,7 @@ function impSum() {
 $('#impNext').onclick = async () => {
   if ($('#impNext').dataset.step !== '2') {
     impRows = parseImport($('#impText').value);
-    if (!impRows.length) { alert('อ่านไม่เจอรายการ ลองให้แต่ละบรรทัดมี ผู้ใช้ และ รหัส คั่นด้วย Tab, | หรือ ,'); return; }
+    if (!impRows.length) { uiAlert('อ่านไม่เจอรายการ ลองให้แต่ละบรรทัดมี ผู้ใช้ และ รหัส คั่นด้วย Tab, | หรือ ,'); return; }
     impStep(2); renderImp();
     catChips($('#impCats'), () => $('#impCat').value, v => { $('#impCat').value = v; });
     return;
@@ -716,7 +716,7 @@ $('#impNext').onclick = async () => {
   const def = $('#impCat').value.trim();
   const pick = impRows.filter(o => o.on);
   const miss = pick.filter(o => !nameFrom(o));
-  if (miss.length) { alert(`ยังมี ${miss.length} รายการที่ไม่มีชื่อ ใส่ชื่อก่อนนะครับ`); return; }
+  if (miss.length) { uiAlert(`ยังมี ${miss.length} รายการที่ไม่มีชื่อ ใส่ชื่อก่อนนะครับ`); return; }
   const btn = $('#impNext'); btn.disabled = true; btn.textContent = 'กำลังเข้ารหัส…';
   const sealedAll = [], plain = [];
   for (const o of pick) {
@@ -742,14 +742,14 @@ $('#btnVMove').onclick = async () => {
   if (!editing || !key) return;
   const other = space === 'work' ? 'personal' : 'work';
   const st = stash[other];
-  if (!st || !st.key || !st.vault) { alert(`ต้องปลดล็อก${SPACE_NAME[other]}ก่อน\n\nใส่รหัสหลัก แล้วกลับมากดย้ายอีกครั้ง`); return; }
+  if (!st || !st.key || !st.vault) { uiAlert(`ต้องปลดล็อก${SPACE_NAME[other]}ก่อน\n\nใส่รหัสหลัก แล้วกลับมากดย้ายอีกครั้ง`); return; }
   const it = editing;
   const f = form.elements;
   const data = { name: f.name.value.trim() || it.name, cat: '', user: f.user.value.trim(), pass: f.pass.value, url: f.url.value.trim(), note: f.note.value };
   const R = other === 'personal' ? CAT_RULES_PERSONAL : CAT_RULES_WORK;
   const g = R.find(x => x[1].test([data.name, data.url].join(' ')));
   data.cat = g ? g[0] : '🔖 อื่นๆ';
-  if (!confirm(`ย้าย "${data.name}" ไป${SPACE_NAME[other]}?`)) return;
+  if (!(await askOk(`ย้าย "${data.name}" ไป${SPACE_NAME[other]}?`))) return;
   try {
     const sealed = await encryptJSON(st.key, data);
     await api('vault_save', { item: { id: it.id, ...sealed }, space: other });
@@ -820,7 +820,7 @@ async function restoreFrom(bk, k) {
     add.push({ id: x.id, ...o });
   }
   if (!add.length) { $('#bakInfo').textContent = '👍 ทุกรายการในไฟล์มีอยู่ในตู้แล้ว'; return; }
-  if (!confirm(`กู้คืน ${add.length} รายการที่ยังไม่มีในตู้นี้?\n(รายการที่มีอยู่แล้วจะไม่ถูกแตะ)`)) return;
+  if (!(await askOk(`กู้คืน ${add.length} รายการที่ยังไม่มีในตู้นี้?\n(รายการที่มีอยู่แล้วจะไม่ถูกแตะ)`))) return;
   let ok = 0;
   for (const it of add) {
     const { id, ...data } = it;

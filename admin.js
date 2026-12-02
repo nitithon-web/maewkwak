@@ -48,11 +48,11 @@ function aiChart(days, rpd) {
 }
 const set0 = () => (D && D.settings) || { aiDay: 30 };
 async function userSet(uid, patch, el) {
-  if (patch.off && !confirm('ระงับคนนี้? เขาจะใช้แอปและ AI ไม่ได้ และถูกออกจากระบบทุกเครื่อง (หารในกลุ่ม LINE ยังใช้ได้)')) return;
-  if (patch.logout && !confirm('ให้คนนี้ออกจากระบบทุกเครื่อง? ต้องล็อกอินด้วย LINE ใหม่')) return;
+  if (patch.off && !(await askOk('ระงับคนนี้? เขาจะใช้แอปและ AI ไม่ได้ และถูกออกจากระบบทุกเครื่อง (หารในกลุ่ม LINE ยังใช้ได้)'))) return;
+  if (patch.logout && !(await askOk('ให้คนนี้ออกจากระบบทุกเครื่อง? ต้องล็อกอินด้วย LINE ใหม่'))) return;
   el && (el.disabled = true);
   try { D = await api('money_admin_set', { user: Object.assign({ uid }, patch) }); draw(); const d = document.querySelector(`.ad-u[data-uid="${uid}"]`); if (d) d.open = true; }
-  catch (e) { alert(e.message); el && (el.disabled = false); }
+  catch (e) { uiAlert(e.message); el && (el.disabled = false); }
 }
 let D = null;
 async function load() {
@@ -115,7 +115,7 @@ function draw() {
   </section>`;
   document.querySelectorAll('[data-do]').forEach(b => b.onclick = async () => {
     const a = b.dataset.do, msg = $('#adMsg');
-    if (a === 'money_richmenu' && !confirm('ตั้งเมนูด้านล่างแชท OA ใหม่จากรูปในรีโป?')) return;
+    if (a === 'money_richmenu' && !(await askOk('ตั้งเมนูด้านล่างแชท OA ใหม่จากรูปในรีโป?'))) return;
     b.disabled = true; msg.textContent = 'กำลังทำ…';
     try {
       const r = await api(a);
@@ -131,17 +131,17 @@ function draw() {
     d.querySelector('[data-u="off"]').onclick = e => userSet(uid, { off: !d.classList.contains('off') }, e.target);
     d.querySelector('[data-g="go"]').onclick = async e => {
       const k = d.querySelector('[data-g="k"]').value, n = Number(d.querySelector('[data-g="n"]').value), why = d.querySelector('[data-g="why"]').value.trim();
-      if (!why) { alert('ใส่เหตุผลที่เติมให้ด้วย'); return; }
-      if (!confirm(`เติม ${d.querySelector('[data-g="k"]').selectedOptions[0].text} ${n} ให้คนนี้?`)) return;
+      if (!why) { uiAlert('ใส่เหตุผลที่เติมให้ด้วย'); return; }
+      if (!(await askOk(`เติม ${d.querySelector('[data-g="k"]').selectedOptions[0].text} ${n} ให้คนนี้?`))) return;
       e.target.disabled = true;
-      try { D = await api('money_admin_set', { grant: { uid, [k]: n, why } }); draw(); alert('เติมแล้ว'); }
-      catch (er) { alert(er.message); e.target.disabled = false; }
+      try { D = await api('money_admin_set', { grant: { uid, [k]: n, why } }); draw(); uiAlert('เติมแล้ว'); }
+      catch (er) { uiAlert(er.message); e.target.disabled = false; }
     };
   });
   $('#sSave').onclick = async e => {
     e.target.disabled = true;
     try { D = await api('money_admin_set', { aiDay: Number($('#sDay').value), aiRpd: Number($('#sRpd').value), aiReserve: Number($('#sRes').value), frNotify: $('#sNot').checked }); draw(); $('#adMsg') && ($('#adMsg').textContent = 'บันทึกตั้งค่าแล้ว'); }
-    catch (x) { alert(x.message); e.target.disabled = false; }
+    catch (x) { uiAlert(x.message); e.target.disabled = false; }
   };
 }
 $('#adRe').onclick = load;

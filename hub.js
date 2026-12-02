@@ -1,6 +1,6 @@
 /* แมวกวัก — ตัวช่วยรวมทุกหน้า (โหลดก่อนสคริปต์อื่นของหน้า)
  * ป้ายสถานะซิงก์ · กล่องรอส่ง · ตั้งค่า (สี/ตัวอักษร/พื้นหลัง) · ไอคอนเส้น · ปุ่มไมค์ · หน้าว่าง · ปุ่มลัด · หน้าต่างเชื่อมเครื่อง */
-/* 🐱 แมวกวัก: หลังบ้าน = Apps Script แมวกวัก (nitithon.see) · ลิงก์ส่วนตัว/กล่องรอส่งเก็บชื่อ m:… */
+/* 🐱 แมวกวัก: หลังบ้าน = Apps Script แมวกวัก (บัญชีเจ้าของ) · ลิงก์ส่วนตัว/กล่องรอส่งเก็บชื่อ m:… */
 window.JK_MONEY_API = 'https://script.google.com/macros/s/AKfycbwzD8Bffxcrd4Md_RgM-XcxiBWssGCvqV3zasNlXL-UR1Ulet2XySmBAz5MV6iERtJA/exec';
 window.JK_APP = 'money';
 if (window.JK_APP === 'money') {
@@ -20,6 +20,65 @@ if (window.JK_APP === 'money') {
   } catch (e) {}
   if ('serviceWorker' in navigator) hubSw();
 }
+
+/* 💬 กล่องถาม/แจ้งของแอปเอง แทน confirm/alert/prompt ของเครื่อง (ใน LINE/PWA iOS หัวกล่องขึ้นชื่อเว็บ ดูไม่เป็นแอป)
+ * askOk(ข้อความ, {ok, cancel, danger}) → Promise<bool> · uiAlert(ข้อความ) → Promise · askText(ข้อความ, ค่าเดิม) → Promise<string|null> */
+(() => {
+  const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let css = false;
+  const ensure = () => {
+    if (css) return; css = true;
+    const st = document.createElement('style');
+    st.textContent = `.ask-d{border:0;border-radius:20px;padding:0;width:min(360px,calc(100vw - 32px));max-width:none;margin:auto;background:var(--card,#fff);color:var(--text,var(--ink,#1c1f1c));box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.ask-d::backdrop{background:rgba(0,0,0,.42)}
+.ask-d::before,.ask-d::after{display:none!important}
+.ask-d form{display:flex;flex-direction:column;gap:14px;padding:20px 18px 16px}
+.ask-d p{margin:0;font-size:16px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.ask-d input{font:inherit;font-size:16px;padding:12px 12px;border-radius:12px;border:1.5px solid rgba(127,127,127,.35);background:transparent;color:inherit;width:100%;box-sizing:border-box}
+.ask-d .ask-b{display:flex;gap:10px;justify-content:flex-end}
+.ask-d button{font:inherit;font-weight:600;min-height:44px;min-width:88px;padding:0 16px;border-radius:12px;border:1.5px solid rgba(127,127,127,.3);background:transparent;color:inherit;cursor:pointer}
+.ask-d button.ok{background:var(--ink,#1c1f1c);color:var(--card,#fff);border-color:transparent}
+.ask-d button.ok.danger{background:#d64545;color:#fff}
+@media (prefers-color-scheme:dark){.ask-d{background:#23262a;color:#eef0ec}.ask-d button.ok{background:#eef0ec;color:#1c1f1c}}
+@media (prefers-reduced-motion:no-preference){.ask-d[open]{animation:askIn .18s cubic-bezier(.2,.9,.25,1)}@keyframes askIn{from{opacity:0;transform:scale(.96)}}}`;
+    document.head.appendChild(st);
+  };
+  const open = (msg, o) => new Promise(res => {
+    ensure();
+    const d = document.createElement('dialog'); d.className = 'ask-d'; d.setAttribute('aria-label', String(msg).slice(0, 80));
+    const danger = o.danger != null ? o.danger : /ลบ|ทิ้ง|ออกจาก/.test(String(msg)) && !o.alert;
+    d.innerHTML = `<form method="dialog"><p>${E(msg)}</p>${o.text ? `<input type="text" value="${E(o.def || '')}" enterkeyhint="done">` : ''}
+      <div class="ask-b">${o.alert ? '' : `<button type="button" class="no">${E(o.cancel || 'ยกเลิก')}</button>`}<button type="submit" class="ok${danger ? ' danger' : ''}">${E(o.ok || (o.alert ? 'ตกลง' : danger ? 'ยืนยัน' : 'ตกลง'))}</button></div></form>`;
+    let val = o.alert ? true : o.text ? null : false;
+    const inp = d.querySelector('input');
+    d.querySelector('form').addEventListener('submit', () => { val = o.text ? inp.value : true; });
+    const no = d.querySelector('.no'); if (no) no.onclick = () => { val = o.text ? null : false; d.close(); };
+    d.addEventListener('close', () => { d.remove(); res(val); });
+    document.body.appendChild(d); d.showModal();
+    if (inp) { inp.focus(); inp.select(); } else d.querySelector('.ok').focus();
+  });
+  window.askOk = (msg, o) => open(msg, o || {});
+  window.uiAlert = msg => open(msg, { alert: true });
+  window.askText = (msg, def) => open(msg, { text: true, def: def });
+})();
+
+/* 🪙 จดเงินสำเร็จ = เหรียญบินโค้งลงปุ่มเงินกลางแถบล่าง แล้วปุ่มเด้ง (บอกว่าบันทึกแล้วโดยไม่บังจอ) */
+let coinAt = 0;
+window.flyCoin = function (fromEl) {
+  if (Date.now() - coinAt < 700) return; coinAt = Date.now();   // จดหลายรายการรวด = เหรียญเดียว
+  try {
+    const to = document.querySelector('a.tb-jod'); if (!to || !document.body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const tr = to.getBoundingClientRect(), fr = fromEl && fromEl.getBoundingClientRect ? fromEl.getBoundingClientRect() : { left: innerWidth / 2 - 14, top: innerHeight * 0.45, width: 28, height: 28 };
+    const c = document.createElement('div'); c.className = 'fly-coin'; c.textContent = '฿'; c.setAttribute('aria-hidden', 'true');
+    const x0 = fr.left + fr.width / 2 - 14, y0 = fr.top + fr.height / 2 - 14, x1 = tr.left + tr.width / 2 - 14, y1 = tr.top + tr.height / 2 - 14;
+    Object.assign(c.style, { left: x0 + 'px', top: y0 + 'px' });
+    document.body.appendChild(c);
+    const mx = (x1 - x0) * 0.5, my = Math.min(y0, y1) - y0 - 80;
+    c.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${mx}px,${my}px) scale(1.15)`, opacity: 1, offset: 0.45 }, { transform: `translate(${x1 - x0}px,${y1 - y0}px) scale(.5)`, opacity: .9 }], { duration: 520, easing: 'cubic-bezier(.3,.7,.4,1)' })
+      .onfinish = () => { c.remove(); to.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); };
+  } catch (e) {}
+};
+(() => { const st = document.createElement('style'); st.textContent = '.fly-coin{position:fixed;z-index:120;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 15px/1 system-ui,sans-serif;color:#7a5200;background:radial-gradient(circle at 35% 30%,#fff3b0,#f7c948 55%,#d9a21b);box-shadow:0 2px 6px rgba(0,0,0,.25);pointer-events:none}'; document.head.appendChild(st); })();
 
 /* 🐞 รายงาน error ในหน้า → หลังบ้าน (แท็บ ErrLog) · ไม่เกิน 5 ครั้งต่อการเปิดหน้า · ไม่ส่งข้อมูลเงิน แค่ข้อความ+ไฟล์+บรรทัด */
 (() => {
@@ -162,7 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
     let q = .75, d = c.toDataURL('image/jpeg', q);
     while (d.length > 900000 && q > .4) { q -= .1; d = c.toDataURL('image/jpeg', q); }
-    try { localStorage.setItem('bgPhoto', JSON.stringify(d)); } catch (e) { alert('รูปใหญ่เกินที่เครื่องเก็บได้ ลองรูปอื่นครับ'); return false; }
+    try { localStorage.setItem('bgPhoto', JSON.stringify(d)); } catch (e) { uiAlert('รูปใหญ่เกินที่เครื่องเก็บได้ ลองรูปอื่นครับ'); return false; }
     put('bgStyle', 'photo'); applyBg(); return true;
   }
   window.hubBg = { get: () => get('bgStyle', 'dots'), set: v => { put('bgStyle', v); applyBg(); }, tint: () => get('bgTint', 'auto'), setTint: v => { put('bgTint', v); applyBg(); } };

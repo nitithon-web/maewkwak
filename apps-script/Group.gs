@@ -818,7 +818,10 @@ function grpSetNick_(ev, gid, g, uid, name, ment, isOwner) {
 }
 /** ยอดของคนนอกกลุ่มชื่อเดียวกัน (ที่ยังไม่มีใครจ่ายแทน) ย้ายมาเป็นของบัญชีนี้ · เทียบชื่อแบบไม่สนตัวพิมพ์/เว้นวรรค · alt = ชื่อ LINE อีกชื่อ */
 function hkClaim_(gid, uid, nick, alt) {
-  const want = [nick, alt].map(grpNm_).filter(x => x && x !== grpNm_('เพื่อน'));
+  // 🔐 ผูกเองอัตโนมัติเฉพาะชื่อที่ไม่ซ้ำกับคนอื่นในกลุ่ม (เดิมตั้งชื่อเล่นให้ตรงคนอื่นแล้วรับยอดของเขาได้) · ชื่อซ้ำ/ไม่แน่ใจ = ใช้ "✋ นี่คือฉัน" ให้คนจ่ายก่อนยืนยัน
+  const seen = (grpCfg_()[gid] || {}).seen || {}, users = hkUsers_();
+  const taken = nm => Object.keys(seen).some(u => u !== uid && [seen[u], (users[u] || {}).name, (users[u] || {}).nick].some(x => grpNm_(x) === nm));
+  const want = [nick, alt].map(grpNm_).filter(x => x && x !== grpNm_('เพื่อน') && !taken(x));
   if (!want.length) return '';
   let moved = 0;
   grpBills_(gid).forEach(b => {
@@ -863,11 +866,25 @@ function hkClaimOne_(me, grp, p) {
   if (b.status !== 'open') throw new Error('บิลนี้ปิดไปแล้ว');
   const m = b.members.find(x => x.k === String(p.k || ''));
   if (!m || !hkCanBind_(b, m, me.uid)) throw new Error('ชื่อนี้มีเจ้าของแล้ว หรือคุณอยู่ในบิลนี้อยู่แล้ว');
-  const was = m.name;
-  hkBind_(b, m, me.uid);
-  m.name = me.disp || was;
+  // 🔐 รับชื่อคนอื่น = ส่งคำขอให้คนจ่ายก่อนยืนยันก่อน (เดิมรับได้ทันที)
+  m.claimReq = { uid: me.uid, name: me.disp || '', at: stamp_() };
   grpSave_(b);
-  return { claimed: '👌 ยอด ' + grpB_(m.amtS) + ' ของ "' + was + '" ในบิล ' + b.title + ' เป็นของคุณแล้ว', home: hkHome_(me, grp) };
+  try { const pu = b.payer.uid; if (pu && pu !== props.getProperty('LINE_USER_ID')) frNotify_(pu, (me.disp || 'เพื่อน') + ' บอกว่าแถว "' + m.name + '" ในบิล ' + b.title + ' คือเขา · เปิดหน้าติดตามบิลเพื่อยืนยัน'); else push_('✋ ' + (me.disp || 'เพื่อน') + ' บอกว่าแถว "' + m.name + '" ในบิล ' + b.title + ' คือเขา · เปิดหน้าติดตามบิลเพื่อยืนยัน'); } catch (e) {}
+  return { claimed: '📨 ส่งคำขอให้ ' + b.payer.name + ' ยืนยันแล้ว ยืนยันแล้วยอดจะขึ้นเป็นของคุณ', home: hkHome_(me, grp) };
+}
+/** คนจ่ายก่อนยืนยัน/ไม่ยืนยัน คำขอ "นี่คือฉัน" */
+function hkClaimOk_(me, b, p) {
+  if (b.payer.uid !== me.uid) throw new Error('เฉพาะคนจ่ายก่อนยืนยันได้');
+  const m = b.members.find(x => x.k === String(p.k || ''));
+  if (!m || !m.claimReq) throw new Error('ไม่พบคำขอนี้แล้ว');
+  const req = m.claimReq; delete m.claimReq;
+  if (p.ok) {
+    if (!hkCanBind_(b, m, req.uid)) { grpSave_(b); throw new Error('แถวนี้มีเจ้าของแล้ว หรือคนนี้อยู่ในบิลแล้ว'); }
+    const was = m.name; hkBind_(b, m, req.uid); m.name = req.name || was;
+    try { frNotify_(req.uid, '👌 ยอด ' + grpB_(m.amtS) + ' ในบิล ' + b.title + ' เป็นของคุณแล้ว'); } catch (e) {}
+  }
+  grpSave_(b);
+  return { bill: hkView_(b, me) };
 }
 /** ชื่อที่พิมพ์ไว้ในบิลที่ยังเปิดของกลุ่มนี้ ที่คนเปิดเว็บรับเป็นของตัวเองได้ */
 function hkUnclaimed_(gid, uid, rows) {
@@ -1150,6 +1167,7 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_gsum': { if (!grp) throw new Error('เปิดหน้านี้จากในกลุ่มก่อน'); const ym = /^\d{4}-\d{2}$/.test(String(body.ym || '')) ? body.ym : Utilities.formatDate(new Date(), TZ, 'yyyy-MM'); const hall = grpHall_(grp.gid), sl = grpSleepy_(hall), fa = grpFast_(hall); const brief = p => p ? { name: p.name, avg: p.avg, n: p.n, tier: p.tier } : null; return { sum: grpMonthSum_(grp.gid, ym), group: grp.g.name || '', hall: grp.g.hall === false ? null : { top: hall.filter(p => p.first > 0).slice(0, 3).map(p => ({ name: p.name, first: p.first, avg: p.avg, badge: p.badge, tier: p.tier })), sleepy: brief(sl), fast: brief(fa), help: GRP_BADGE_HELP } }; }
       case 'hk_settle_ok': return hkSettleOk_(me, grp, body);
       case 'hk_claim':  return hkClaimOne_(me, grp, body);
+      case 'hk_claim_ok': return hkClaimOk_(me, hkGet_(body.b, grp), body);
       case 'hk_defer':  return hkDefer_(me, hkGet_(body.b, grp), body);
       case 'hk_refund': return poolRefund_(me, poolGet_(body.p, grp), body);
       case 'hk_void':   {
@@ -1183,7 +1201,7 @@ function hkView_(b, me) {
   const mine = isPayer ? [] : grpMine_(b, me.uid, '');
   if (!isPayer && !mine.length) throw new Error('คุณไม่ได้อยู่ในบิลนี้');
   const g = grpCfg_()[b.gid] || {};
-  const row = m => ({ k: m.k, uid: m.uid || '', name: m.name, out: !!m.out, by: m.by ? m.by.name : '', byUid: m.by ? m.by.uid : '', byMe: !!(m.by && m.by.uid === me.uid), amtS: m.amtS, units: m.units || 0, items: m.items || [], st: m.st, at: m.at || '', defer: m.st === 'wait' ? m.defer || '' : '', slip: !!m.slip, auto: !!m.auto, via: m.via || '' });
+  const row = m => ({ k: m.k, uid: m.uid || '', name: m.name, claimReq: isPayer && m.claimReq ? m.claimReq.name || 'เพื่อน' : '', out: !!m.out, by: m.by ? m.by.name : '', byUid: m.by ? m.by.uid : '', byMe: !!(m.by && m.by.uid === me.uid), amtS: m.amtS, units: m.units || 0, items: m.items || [], st: m.st, at: m.at || '', defer: m.st === 'wait' ? m.defer || '' : '', slip: !!m.slip, auto: !!m.auto, via: m.via || '' });
   const v = { id: b.id, title: b.title, date: b.date, mode: b.mode || 'equal', unit: b.unit || 'ชม.', status: b.status, group: g.name || '', payer: b.payer.name, isPayer: isPayer, created: b.created, totalS: b.totalS,
     cat: b.cat || '', rcpt: !!b.rcpt, selfUnits: !!b.selfUnits, hideOthers: !!b.hideOthers, canUnits: hkUnitsOpen_(b) && !isPayer && mine.some(m => !m.by), calc: b.calc || null, fx: b.fx || null };
   if (b.parts) v.parts = isPayer ? b.parts : b.parts.map(pt => ({ name: pt.name, cat: pt.cat, mode: pt.mode, unit: pt.unit, rateS: pt.rateS, qty: pt.qty,
@@ -1295,7 +1313,7 @@ function hkMeSet_(me, p, grp) {
   }
   if (p.clearPay) { patch.pp = ''; patch.qr = ''; patch.qrFile = ''; }
   hkUserSave_(me.uid, patch);
-  if (grp && patch.nick) claim = hkClaim_(grp.gid, me.uid, patch.nick);
+  if (grp && patch.nick) claim = hkClaim_(grp.gid, me.uid, '', '');   // ตั้งชื่อเล่นเอง = ไม่ผูกแถวของคนอื่นอัตโนมัติ (ใช้ ✋ นี่คือฉัน แทน)
   return Object.assign(hkMeView_(me), { claimed: claim.replace(/^\n/, '') });
 }
 function hkCrcOk_(s) {

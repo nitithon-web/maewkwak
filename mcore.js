@@ -90,6 +90,7 @@ async function apiCall(body, opt = {}) {
       }
       if (!d.ok) throw new Error(d.error || 'ทำรายการไม่สำเร็จ');
       if (sv) sv(d.queued ? 'queued' : 'ok');
+      if (body.action === 'money_save' && !d.queued && window.flyCoin) setTimeout(() => window.flyCoin($('#toast:not([hidden])')), sv ? 520 : 0);   // 🪙 เหรียญลงปุ่มเงิน
       return d;
     }
   } catch (e) { if (sv) sv('err'); if (SAVE_ACT.test(body.action)) LS.set('moneyVer', ''); throw e; }   // บันทึกพลาด = รอบหน้าดึงเต็ม

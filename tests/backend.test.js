@@ -91,11 +91,19 @@ ok(eb,'แก้ยอดแถวที่จ่ายแล้ว = ไม่�
 // 12) owe_save จากแอปฉบับเก่า ไม่ลบรายการคืนที่ระบบใส่ (gk)
 // 13) สลิป: ผู้รับต้องเป็นคนจ่ายก่อน
 const pv=run('hkSlipVerdict_'), base={kind:'slip',amount:100,date:'2026-12-03',ref:'REF7654321'};
-ok(pv(Object.assign({payee:'นาย นิติธร ส***'},base),10000,'2026-12-02','hx1',{names:['นิติธร สีดำ','นิติ'],label:'นิติ'}).ok,'สลิปผู้รับตรงคนจ่ายก่อน = ติ๊ก');
-ok(!pv(Object.assign({payee:'ร้านข้าวมันไก่'},base,{ref:'REF7654322'}),10000,'2026-12-02','hx2',{names:['นิติธร สีดำ'],label:'นิติ'}).ok,'สลิปโอนให้คนอื่น = ไม่ติ๊ก');
-ok(!pv(Object.assign({payee:''},base,{ref:'REF7654323'}),10000,'2026-12-02','hx3',{names:['นิติธร'],label:'นิติ'}).ok,'อ่านชื่อผู้รับไม่ได้ = ไม่ติ๊ก');
+ok(pv(Object.assign({payee:'นาย สมชาย ใ***'},base),10000,'2026-12-02','hx1',{names:['สมชาย ใจดี','นิติ'],label:'นิติ'}).ok,'สลิปผู้รับตรงคนจ่ายก่อน = ติ๊ก');
+ok(!pv(Object.assign({payee:'ร้านข้าวมันไก่'},base,{ref:'REF7654322'}),10000,'2026-12-02','hx2',{names:['สมชาย ใจดี'],label:'นิติ'}).ok,'สลิปโอนให้คนอื่น = ไม่ติ๊ก');
+ok(!pv(Object.assign({payee:''},base,{ref:'REF7654323'}),10000,'2026-12-02','hx3',{names:['สมชาย'],label:'นิติ'}).ok,'อ่านชื่อผู้รับไม่ได้ = ไม่ติ๊ก');
 // 14) แอปจดรับคืนครบ (ค้างกันจากบิลกลุ่ม) → ในบิลเป็น "ได้เงินแล้ว"
 const r14=run('hkCreate_')(me,grp,{title:'ชาบู',totalS:20000,mode:'custom',payerShareS:10000,members:[{uid:'Uam',amtS:10000}],rid:'rid14xxxxxx'});
 const d14=O.find(d=>d.kind==='debt'&&d.gbill===r14.bill.id); d14.payments=[{id:'p14',date:'2026-12-03',amount:100,via:'เงินสด'}]; d14.status='done';
 run('oweSyncGroup_')([d14]);
 ok(run('grpBill_')(r14.bill.id).members[0].st==='ok','แอปรับคืนครบ = บิลกลุ่มติ๊กได้เงินแล้ว');
+// 15) ✋ นี่คือฉัน = คำขอ รอคนจ่ายก่อนยืนยัน · ตั้งชื่อเล่นซ้ำคนอื่นไม่ผูกอัตโนมัติ
+const r15=run('hkCreate_')(me,grp,{title:'หมูกระทะ',totalS:20000,mode:'custom',payerShareS:10000,members:[{name:'เอ',amtS:10000}],rid:'rid15xxxxxx'});
+const b15=run('grpBill_')(r15.bill.id), k15=b15.members[0].k;
+run('hkClaimOne_')({uid:'Ubbb2',disp:'ข'},grp,{b:b15.id,k:k15});
+ok(!run('grpBill_')(b15.id).members[0].uid && run('grpBill_')(b15.id).members[0].claimReq,'นี่คือฉัน = ยังไม่ผูก รอยืนยัน');
+run('hkClaimOk_')(me,run('grpBill_')(b15.id),{k:k15,ok:true});
+ok(run('grpBill_')(b15.id).members[0].uid==='Ubbb2','คนจ่ายก่อนยืนยัน = ผูกแล้ว');
+ok(run('hkClaim_')('G1','Uaaa1','จอ','')==='','ตั้งชื่อเล่นซ้ำคนในกลุ่ม = ไม่ผูกอัตโนมัติ');

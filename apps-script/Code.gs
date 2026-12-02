@@ -1,11 +1,11 @@
 /**
- * แมวกวัก — หลังบ้าน (Google Apps Script, บัญชี nitithon.see)
+ * แมวกวัก — หลังบ้าน (Google Apps Script, บัญชี บัญชีเจ้าของ)
  * - API ของหน้าเว็บ https://nitithon-web.github.io/maewkwak/ (คำสั่ง money_* owe_* vault_* hk_* ai_*)
  * - LINE OA แมวกวัก (webhook): จดเงินทางแชท + หารกันในกลุ่ม
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 40;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 41;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า

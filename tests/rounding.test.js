@@ -12,3 +12,8 @@ for (const [R, n] of [[10000, 3], [10050, 3], [9999, 7], [200, 3], [100, 2], [12
   ok(Object.values(r.shares).reduce((a, b) => a + b, 0) === R && l.slice(1).every(p => r.shares[p.key] === out[p.key] || Math.abs(r.shares[p.key] - out[p.key]) < 1e-9 || R / n % 100 === 0), `แอปตรงกับเว็บ (${l.map(p => r.shares[p.key] / 100)})`);
 }
 process.exitCode = fail;
+// โหมดเมนู: คนจ่ายก่อนกินด้วย = เพื่อนปัดขึ้น คนจ่ายก่อนได้เศษ (ถ่วงตามยอดเมนู)
+{ const out = {}, l = [{ key: 'me' }, { key: 'a' }, { key: 'b' }], sub = { me: 10050, a: 12025, b: 7925 };
+  spread(30000, l, 'me', p => sub[p.key], out);
+  ok(out.a % 100 === 0 && out.b % 100 === 0 && out.me + out.a + out.b === 30000 && out.me >= 0, 'เว็บโหมดเมนู ปัดขึ้น รวมครบ (' + [out.me, out.a, out.b].map(x => x / 100) + ')'); }
+process.exitCode = fail;

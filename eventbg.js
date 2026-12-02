@@ -391,6 +391,7 @@ html.evb-page .mka-sec,html.evb-page .mka-tab,html.evb-page .mka-ptm,html.evb-pa
 html.evb-page[data-evb-dark] .mka{--a-line:rgba(255,255,255,.12)}
 /* อนิเมชัน: ช้า + น้อย */
 .evb-tw{animation:evbTw 3.6s ease-in-out infinite}
+
 .evb-tw1{animation-delay:-1.2s;animation-duration:4.4s}.evb-tw2{animation-delay:-2.6s;animation-duration:5.2s}
 @keyframes evbTw{0%,100%{opacity:1}50%{opacity:.35}}
 .evb-bl{animation:evbTw 2.8s ease-in-out infinite}.evb-bl1{animation-delay:-1.4s}
@@ -426,6 +427,12 @@ function css() { if (document.getElementById('evbCss')) return; const st = docum
 const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 
 /* ───────── ติดตั้ง ───────── */
+/* ⚡ กันกระตุก (เดิมกะพริบพร้อมกัน ~97 ตัว + หิมะ 22 = มือถือช้ากระตุก): กะพริบได้ไม่เกิน 30 ตัว ที่เหลือนิ่ง (สุ่มกระจายทั้งภาพ) · ของร่วงไม่เกิน 12 */
+function calm(box) {
+  const tw = [...box.querySelectorAll('.evb-tw')];
+  if (tw.length > 30) { const keep = Math.ceil(tw.length / 30); tw.forEach((e, i) => { if (i % keep) e.classList.remove('evb-tw', 'evb-tw0', 'evb-tw1', 'evb-tw2'); }); }
+  [...box.querySelectorAll('.evb-fall')].slice(12).forEach(e => { const g = e.parentNode; if (g && g.parentNode) g.parentNode.removeChild(g); });
+}
 function mount(el, o) {
   if (!el) return null;
   o = Object.assign({ dark: 'auto' }, o || {});
@@ -453,7 +460,7 @@ function mount(el, o) {
     html.style.setProperty('--evb-hm', o.compact ? '40px' : o.header ? '64px' : '48px');
     if (dark) html.setAttribute('data-evb-dark', ''); else html.removeAttribute('data-evb-dark');
     metas.forEach(([m]) => { m.content = th.sky[0]; m.media = ''; });
-    root.querySelector('.evb-sky').innerHTML = drift(th, dark);
+    root.querySelector('.evb-sky').innerHTML = drift(th, dark); calm(root.querySelector('.evb-sky'));
     // ข้อความ
     const name = th.kick + titleOf(k, d);
     ban.setAttribute('aria-label', name);
@@ -479,6 +486,7 @@ function mount(el, o) {
     const T = parseFloat(getComputedStyle(ban).paddingTop) || 0;
     const g = Object.assign(layout(W, H, T, o), { id, key: cur });
     arts.innerHTML = art(th, g);
+    calm(arts);
     Object.assign(catEl.style, { left: n1(g.cx) + 'px', top: n1(g.Yf + 4 - g.ch * 295 / 300) + 'px', width: n1(g.cw) + 'px', height: n1(g.ch) + 'px' });
     // ข้อความอยู่ซ้าย ไม่ทับแมว: ความกว้าง = ถึงขอบซ้ายของแมว (แขนกวัก ~22% ของกล่อง)
     const tx = g.X0 + 16, tw = Math.max(120, g.cx + g.cw * .02 - tx);

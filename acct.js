@@ -60,7 +60,7 @@ window.acctAct = async (k, dlg) => {
   if (k !== 'logout') return;
   let ob = 0; try { ob = JSON.parse(localStorage.getItem('hubOutbox') || '[]').length; } catch (e) {}
   const dirty = L.get('dirty', []).length + ob;
-  if (!confirm(dirty ? `ยังมี ${dirty} รายการที่ยังไม่ได้บันทึกขึ้นไดรฟ์ ออกตอนนี้รายการนั้นจะหาย\nออกจากระบบ?` : 'ออกจากระบบเครื่องนี้? ข้อมูลไม่หาย เข้าใหม่ด้วย LINE ได้ตลอด')) return;
+  if (!(await askOk(dirty ? `ยังมี ${dirty} รายการที่ยังไม่ได้บันทึกขึ้นไดรฟ์ ออกตอนนี้รายการนั้นจะหาย\nออกจากระบบ?` : 'ออกจากระบบเครื่องนี้? ข้อมูลไม่หาย เข้าใหม่ด้วย LINE ได้ตลอด'))) return;
   if (ROLE === 'user') { try { await remote({ action: 'app_logout' }); } catch (e) {} }
   ['cfg', 'user', 'drive', 'gtok', 'dcache', 'dirty', 'slipdir'].forEach(L.del);
   CLEAR.forEach(x => { try { localStorage.removeItem(x); } catch (e) {} });
@@ -220,7 +220,7 @@ function boot() {
   return ready;
 }
 async function driveConnect() {
-  if (/\bLine\//i.test(navigator.userAgent)) { alert('Google ไม่ให้เชื่อมไดรฟ์ในเบราว์เซอร์ของ LINE\nกด ⋯ มุมขวาบน → "เปิดในเบราว์เซอร์อื่น" (Safari/Chrome) แล้วเชื่อมไดรฟ์อีกครั้ง'); return; }
+  if (/\bLine\//i.test(navigator.userAgent)) { uiAlert('Google ไม่ให้เชื่อมไดรฟ์ในเบราว์เซอร์ของ LINE\nกด ⋯ มุมขวาบน → "เปิดในเบราว์เซอร์อื่น" (Safari/Chrome) แล้วเชื่อมไดรฟ์อีกครั้ง'); return; }
   try {
     const first = !L.get('drive', null);
     const r = await askToken(first);
@@ -246,7 +246,7 @@ gisLoad().catch(() => {});   // โหลดไว้ก่อน ให้ป�
 if (L.get('drive', null)) { ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, autoRenew, true)); }
 setInterval(() => { if (tok && tokLeft() < 60e3) { tok = ''; banner(); } }, 30e3);
 
-function toastA(t) { if (typeof window.toast === 'function') { try { window.toast(t); return; } catch (e) {} } alert(t); }
+function toastA(t) { if (typeof window.toast === 'function') { try { window.toast(t); return; } catch (e) {} } uiAlert(t); }
 window.acctDriveConnect = driveConnect;
 
 /* แถบเตือนบนสุด */

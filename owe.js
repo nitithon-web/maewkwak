@@ -79,10 +79,10 @@ function ppCanvas(id, amountS) {
   return c;
 }
 async function ppSet() {
-  const v = prompt('เบอร์พร้อมเพย์ของคุณ (10 หลัก) หรือเลข 13 หลักที่ผูกพร้อมเพย์\nเก็บในระบบหลังบ้านของคุณ ใช้ทำ QR ให้เพื่อนสแกนโอน · เว้นว่าง = ลบ', ppId());
+  const v = (await askText('เบอร์พร้อมเพย์ของคุณ (10 หลัก) หรือเลข 13 หลักที่ผูกพร้อมเพย์\nเก็บในระบบหลังบ้านของคุณ ใช้ทำ QR ให้เพื่อนสแกนโอน · เว้นว่าง = ลบ', ppId()));
   if (v === null) return false;
   const d = v.replace(/\D/g, '');
-  if (d && !/^(0\d{9}|\d{13}|\d{15})$/.test(d)) { alert('ต้องเป็นเบอร์ 10 หลัก หรือเลข 13 หลักครับ'); return false; }
+  if (d && !/^(0\d{9}|\d{13}|\d{15})$/.test(d)) { uiAlert('ต้องเป็นเบอร์ 10 หลัก หรือเลข 13 หลักครับ'); return false; }
   LS.set('ppId', d);
   try { await api('money_cfg_set', { pp: d }); } catch (e) { showStatus('บันทึกพร้อมเพย์ไม่สำเร็จ: ' + e.message); }
   return true;
@@ -254,7 +254,7 @@ if ($('#oDlg')) $('#oForm').addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target.elements;
   const a = toS(f.amount.value);
-  if (!(a > 0)) { alert('ใส่จำนวนเงินด้วยครับ'); return; }
+  if (!(a > 0)) { uiAlert('ใส่จำนวนเงินด้วยครับ'); return; }
   const d = Object.assign(oEditing || { id: uid(), kind: 'debt', payments: [], status: 'open', created: today() }, {
     person: f.person.value.trim(), dir: e.target.dataset.dir, amount: fromS(a), date: f.date.value || today(),
     title: f.title.value.trim(), due: f.due.value, note: f.note.value.trim(),
@@ -271,10 +271,10 @@ if ($('#oDlg')) $('#oForm').addEventListener('submit', e => {
   saveDocs([d]);
   toast(`${d.dir === 'they' ? '💸 ' + d.person + ' ยืม' : '🙏 ยืม ' + d.person} ${bahtS(a)}`, () => delDocs([d.id]));
 });
-if ($('#oDlg')) $('#oDel').onclick = () => {
+if ($('#oDlg')) $('#oDel').onclick = async () => {
   if (!oEditing) return;
-  if (oEditing.splitId) { alert('รายการนี้มาจากบิลหารกัน ให้ลบหรือแก้ที่บิลแทน'); return; }
-  if (!confirm('ลบรายการนี้ (รวมประวัติการคืน)?')) return;
+  if (oEditing.splitId) { uiAlert('รายการนี้มาจากบิลหารกัน ให้ลบหรือแก้ที่บิลแทน'); return; }
+  if (!(await askOk('ลบรายการนี้ (รวมประวัติการคืน)?'))) return;
   const d = oEditing; $('#oDlg').close(); moneyDel(d.moneyId); delDocs([d.id]);
   if ($('#pDlg').open) $('#pDlg').close();
 };
@@ -361,7 +361,7 @@ function paintPerson() {
     const el = document.createElement('p');
     if (e.pay) el.className = 'pay';
     el.innerHTML = `${fmtD(e.date)} · ${e.html}` + (e.pay ? ' <button type="button" class="link-btn">ลบ</button>' : '');
-    if (e.pay) el.querySelector('.link-btn').onclick = () => { if (confirm('ลบการคืนเงินครั้งนี้?')) { e.d.payments = e.d.payments.filter(y => y !== e.x); e.d.status = leftS(e.d) ? 'open' : 'done'; saveDocs([e.d]); paintPerson(); } };
+    if (e.pay) el.querySelector('.link-btn').onclick = async () => { if ((await askOk('ลบการคืนเงินครั้งนี้?'))) { e.d.payments = e.d.payments.filter(y => y !== e.x); e.d.status = leftS(e.d) ? 'open' : 'done'; saveDocs([e.d]); paintPerson(); } };
     $('#pTl').appendChild(el);
   });
   // ข้อความทวง
@@ -379,7 +379,7 @@ $('#pSlipBtn').onclick = () => $('#pSlip').click();
 $('#pSlip').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
-  try { pSlip = await prepare(file); $('#pSlipBtn').textContent = '📎 แนบแล้ว'; } catch (err) { alert(err.message); }
+  try { pSlip = await prepare(file); $('#pSlipBtn').textContent = '📎 แนบแล้ว'; } catch (err) { uiAlert(err.message); }
 });
 
 /* จ่ายคืน: ตัดรายการเก่าสุดก่อน (FIFO) */
@@ -401,10 +401,10 @@ function applyPay(name, amountS, date, via, file) {
 }
 $('#pSave').onclick = async () => {
   const a = toS($('#pAmt').value);
-  if (!(a > 0)) { alert('ใส่ยอดที่คืนครับ'); return; }
+  if (!(a > 0)) { uiAlert('ใส่ยอดที่คืนครับ'); return; }
   const p = byPerson().find(x => x.name === pName);
   const left = Math.abs(p.they - p.me);
-  if (a > left && !confirm(`ยอดเกินที่ค้าง (${bahtS(left)}) จะบันทึกแค่ ${bahtS(left)} ต่อไหม?`)) return;
+  if (a > left && !(await askOk(`ยอดเกินที่ค้าง (${bahtS(left)}) จะบันทึกแค่ ${bahtS(left)} ต่อไหม?`))) return;
   const btn = $('#pSave'); btn.disabled = true;
   let file = null;
   try {
@@ -418,14 +418,14 @@ $('#pSave').onclick = async () => {
   paintPerson();
   toast(`💵 ${pName} ${p.they >= p.me ? 'คืน' : 'รับเงินจากเรา'} ${bahtS(Math.min(a, left))}`);
 };
-function settleAll(name) {
+async function settleAll(name) {
   // 🔗 มีส่วนที่เพื่อนเห็นด้วย (เชื่อมแล้ว) = ต้องจัดการในแผ่นรายคน (เดิมปิดแค่ส่วนที่จดเอง ยอดที่ถามไม่ตรงการ์ด)
   const P = frMerge(byPerson()).find(x => x.name === name);
   if (P && (P.fr || []).some(x => x.status === 'open')) { toast('มีรายการที่ ' + (P.alias ? P.alias.fname : 'เพื่อน') + ' เห็นด้วย · ยืนยันทีละรายการในหน้านี้'); openPerson(name, true); return; }
   const p = byPerson().find(x => x.name === name);
   if (!p) return;
   const net = p.they - p.me;
-  if (!confirm(`${name} ${net >= 0 ? 'คืนเงิน' : 'ได้รับเงินจากเรา'}ครบ ${bahtS(Math.abs(net))} แล้วใช่ไหม?`)) return;
+  if (!(await askOk(`${name} ${net >= 0 ? 'คืนเงิน' : 'ได้รับเงินจากเรา'}ครบ ${bahtS(Math.abs(net))} แล้วใช่ไหม?`))) return;
   // ปิดทั้งสองฝั่ง (หักกลบ) แล้วบันทึกยอดสุทธิที่จ่ายจริง
   const changed = p.open.map(d => { d.payments = [...(d.payments || []), { id: uid(), date: today(), amount: fromS(leftS(d)), via: 'ครบ' }]; d.status = 'done'; return d; });
   saveDocs(changed);
@@ -436,7 +436,7 @@ async function forgive(d) {
   const q = d.dir === 'they'
     ? `ไม่ทวง ${d.person} แล้ว?\nยอดที่เหลือ ${bahtS(left)} จะจดเป็นรายจ่ายของเรา (หมวด อื่นๆ)`
     : `${d.person} ยกยอด ${bahtS(left)} ให้เราแล้ว?`;
-  if (!confirm(q)) return;
+  if (!(await askOk(q))) return;
   if (d.dir === 'they') d.moneyId = await moneyPut(d.moneyId, { date: today(), amount: fromS(left), cat: 'อื่นๆ', note: `ยกให้ ${d.person}${d.title ? ': ' + d.title : ''}` });
   d.status = 'forgiven';
   d.forgiven = fromS(left);
@@ -447,11 +447,11 @@ async function forgive(d) {
 /* ---------- 🍜 หารกัน ---------- */
 let sp = null;     // บิลหารที่กำลังแก้
 const blankBill = payer => ({ id: uid(), title: '', payer: payer || ME, method: 'equal', total: '', who: [...sp.people], custom: {}, items: [], lines: [], svc: false, vat: false, disc: '' });
-function openSplit(s, silent) {
+async function openSplit(s, silent) {
   if (s && !silent) {
     const ds = debts().filter(d => d.splitId === s.id);
     if (ds.some(d => (d.payments || []).length || d.status === 'forgiven')) {
-      if (!confirm('บิลนี้มีคนคืนเงินแล้ว ถ้าแก้ยอด ประวัติการคืนจะยังอยู่ แต่ยอดค้างจะคำนวณใหม่ ต่อไหม?')) return;
+      if (!(await askOk('บิลนี้มีคนคืนเงินแล้ว ถ้าแก้ยอด ประวัติการคืนจะยังอยู่ แต่ยอดค้างจะคำนวณใหม่ ต่อไหม?'))) return;
     }
   }
   sp = s ? JSON.parse(JSON.stringify(s)) : { id: uid(), kind: 'split', title: '', date: today(), people: [ME], bills: [], transfers: [] };
@@ -485,12 +485,12 @@ if ($('#sDlg')) $('#sCancel').onclick = () => $('#sDlg').close();
 if ($('#sDlg')) $('#sAddP').onclick = () => addPerson($('#sNewP').value);
 if ($('#sDlg')) $('#sNewP').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addPerson($('#sNewP').value); } });
 /** ชื่อของฉัน (แสดงแทน "ฉัน" ในหน้าจอ และแทน "ผม" ในข้อความที่ส่งเพื่อน) — จำไว้ในเครื่อง */
-function setMyName() {
+async function setMyName() {
   const cur = myName();
-  const n = prompt('ชื่อของคุณ (แสดงแทน "ฉัน" และใช้ในข้อความที่ส่งเพื่อน)\nเว้นว่าง = ใช้ "ฉัน" / "ผม" เหมือนเดิม', cur);
+  const n = (await askText('ชื่อของคุณ (แสดงแทน "ฉัน" และใช้ในข้อความที่ส่งเพื่อน)\nเว้นว่าง = ใช้ "ฉัน" / "ผม" เหมือนเดิม', cur));
   if (n === null) return;
   const v = n.trim().slice(0, 30);
-  if (v && v !== ME && peopleAll().includes(v) && !confirm(`มีเพื่อนชื่อ "${v}" อยู่แล้ว ใช้ชื่อนี้เป็นชื่อคุณเองใช่ไหม?`)) return;
+  if (v && v !== ME && peopleAll().includes(v) && !(await askOk(`มีเพื่อนชื่อ "${v}" อยู่แล้ว ใช้ชื่อนี้เป็นชื่อคุณเองใช่ไหม?`))) return;
   try { v ? localStorage.setItem('myName', v) : localStorage.removeItem('myName'); } catch (e) {}
   if ($('#sDlg') && $('#sDlg').open) paintSplit();
   rerender();
@@ -612,7 +612,7 @@ function moveBillDisc(b, di, idx, people, quiet) {
   const aS = toS(d.a), its = idx.map(i => b.items[i]).filter(Boolean);
   const room = its.reduce((x, it) => x + itemNetS(it), 0);
   if (!its.length || !aS) return false;
-  if (aS > room) { if (!quiet) alert(`ส่วนลด ${num(aS)} มากกว่าราคาที่เหลือของเมนูที่เลือก (${num(room)}) เลือกเพิ่ม หรือแก้ราคาก่อน`); return false; }
+  if (aS > room) { if (!quiet) uiAlert(`ส่วนลด ${num(aS)} มากกว่าราคาที่เหลือของเมนูที่เลือก (${num(room)}) เลือกเพิ่ม หรือแก้ราคาก่อน`); return false; }
   const parts = apportion(aS, its.map(it => itemNetS(it) || 1));
   its.forEach((it, i) => {
     if (!parts[i]) return;
@@ -806,7 +806,7 @@ async function onReceiptFile(e) {
   const b = readTarget;
   if (!file || !b) return;
   let p;
-  try { p = await prepare(file); } catch (err) { alert(err.message); return; }
+  try { p = await prepare(file); } catch (err) { uiAlert(err.message); return; }
   busyStart(p.thumb);
   $('#busyMsg').textContent = 'AI กำลังอ่านใบเสร็จ…';
   try {
@@ -855,9 +855,9 @@ async function onReceiptFile(e) {
 /* 🧪 AI อ่านผิด → ส่งรูปเข้าชุดใบเสร็จตัวอย่าง (หลังบ้านใช้ทดสอบ AI ซ้ำทุกครั้งที่ปรับ) */
 async function flagReceipt(b) {
   if (!b.file || !b.file.id) return;
-  const amt = prompt('ยอดที่ถูกต้องในใบเสร็จ (ไม่ทราบเว้นว่างได้)', b.rTotal ? String(b.rTotal) : '');
+  const amt = (await askText('ยอดที่ถูกต้องในใบเสร็จ (ไม่ทราบเว้นว่างได้)', b.rTotal ? String(b.rTotal) : ''));
   if (amt === null) return;
-  const note = prompt('อ่านผิดตรงไหน (เช่น ส่วนลดหาย, เมนูขาด) เว้นว่างได้', '') || '';
+  const note = (await askText('อ่านผิดตรงไหน (เช่น ส่วนลดหาย, เมนูขาด) เว้นว่างได้', '')) || '';
   try {
     const r = await api('ai_flag', { fileId: b.file.id, amount: amt, note: note });
     b.flagged = true; paintSplit();
@@ -889,9 +889,9 @@ async function saveSplit(quiet) {
   const f = $('#sForm').elements;
   sp.title = f.title.value.trim(); sp.date = f.date.value || today();
   if (!sp.title) { f.title.focus(); return; }
-  if (sp.people.length < 2) { alert('เพิ่มชื่อเพื่อนที่หารด้วยก่อนครับ'); return; }
+  if (sp.people.length < 2) { uiAlert('เพิ่มชื่อเพื่อนที่หารด้วยก่อนครับ'); return; }
   const r = calcSplit();
-  if (!r.total) { alert('ยังไม่มียอดเงินครับ'); return; }
+  if (!r.total) { uiAlert('ยังไม่มียอดเงินครับ'); return; }
   const old = debts().filter(d => d.splitId === sp.id);
   // รายการค้างที่เกี่ยวกับเรา (เก็บประวัติการคืนเดิมถ้าคนเดิม ทิศเดิม)
   const newDebts = r.transfers.filter(t => t.from === ME || t.to === ME).map(t => {
@@ -919,7 +919,7 @@ async function saveSplit(quiet) {
   return mine;
 }
 if ($('#sDlg')) $('#sDel').onclick = async () => {
-  if (!sp || !confirm(`ลบบิล "${sp.title}" และยอดค้างที่มาจากบิลนี้ทั้งหมด?`)) return;
+  if (!sp || !(await askOk(`ลบบิล "${sp.title}" และยอดค้างที่มาจากบิลนี้ทั้งหมด?`))) return;
   const ids = [sp.id, ...debts().filter(d => d.splitId === sp.id).map(d => d.id)];
   moneyDel(sp.moneyId);
   $('#sDlg').close();
@@ -1064,7 +1064,7 @@ if ($('#spBal')) {
       const list = debts().filter(d => d.splitId && d.person === name && isOpen(d));
       const they = list.filter(d => d.dir === 'they').reduce((s, d) => s + leftS(d), 0), mine = list.filter(d => d.dir === 'me').reduce((s, d) => s + leftS(d), 0);
       const net = they - mine;
-      if (!confirm(`เคลียร์กับ ${name} ทั้งหมด ${list.length} บิล?\n${they && mine ? `หักลบกัน ${num(they)} − ${num(mine)} แล้ว ` : ''}${net > 0 ? `${name} โอนให้เรา ${bahtS(net)}` : net < 0 ? `เราโอนให้ ${name} ${bahtS(-net)}` : 'ไม่ต้องโอน'} แล้วใช่ไหม?`)) return;
+      if (!(await askOk(`เคลียร์กับ ${name} ทั้งหมด ${list.length} บิล?\n${they && mine ? `หักลบกัน ${num(they)} − ${num(mine)} แล้ว ` : ''}${net > 0 ? `${name} โอนให้เรา ${bahtS(net)}` : net < 0 ? `เราโอนให้ ${name} ${bahtS(-net)}` : 'ไม่ต้องโอน'} แล้วใช่ไหม?`))) return;
       const both = they && mine;
       list.forEach(d => payDebt(d, leftS(d), today(), both ? 'หักลบ' : 'ครบ'));
       await saveDocs(list);
@@ -1076,7 +1076,7 @@ if ($('#spBal')) {
       const g = pairs.find(x => x.a === a && x.b === c);
       if (!g) return;
       const rows = b.dataset.tr ? [g.rows[+i]] : g.rows;
-      if (b.dataset.clearpair && !confirm(`${a} กับ ${c} เคลียร์กันแล้ว (${rows.length} บิล)?`)) return;
+      if (b.dataset.clearpair && !(await askOk(`${a} กับ ${c} เคลียร์กันแล้ว (${rows.length} บิล)?`))) return;
       rows.forEach(r => { r.t.done = true; });
       const docs = [...new Set(rows.map(r => r.s))];
       await saveDocs(docs);
@@ -1197,7 +1197,7 @@ if ($('#dDlg')) {
   $('#dSlip').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = '';
     if (!f || !dSlipFor) return;
-    let p; try { p = await prepare(f); } catch (err) { alert(err.message); return; }
+    let p; try { p = await prepare(f); } catch (err) { uiAlert(err.message); return; }
     busyStart(p.thumb, 'rocket'); $('#busyMsg').textContent = 'กำลังเก็บสลิป…';
     try { const r = await api('owe_slip', { ...p, date: today(), label: 'หาร' }); await dSlipFor(r.file); }
     catch (err) { showStatus('แนบสลิปไม่สำเร็จ: ' + err.message); }
@@ -1283,9 +1283,9 @@ async function frAct(k, x, btn) {
   if (!x) return;
   try {
     if (k === 'ack') await frOp('ack', { ids: [x.id] }, btn, { done: '✓ ยืนยันแล้ว' });
-    else if (k === 'rej') { if (confirm('แจ้ง ' + x.with.name + ' ว่ารายการ ' + bahtS(x.amtS) + ' ไม่ใช่ของคุณ?')) await frOp('reject', { id: x.id }, btn); }
+    else if (k === 'rej') { if ((await askOk('แจ้ง ' + x.with.name + ' ว่ารายการ ' + bahtS(x.amtS) + ' ไม่ใช่ของคุณ?'))) await frOp('reject', { id: x.id }, btn); }
     else if (k === 'ok') await frOp('ok', { id: x.id }, btn);
-    else if (k === 'no') { if (confirm('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + bahtS(x.toldS) + '?')) await frOp('ok', { id: x.id, no: true }, btn); }
+    else if (k === 'no') { if ((await askOk('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + bahtS(x.toldS) + '?'))) await frOp('ok', { id: x.id, no: true }, btn); }
     else if (k === 'got' || k === 'pay') { const s = await frAmt(k === 'got' ? 'ได้รับเงินคืนจาก ' + x.with.name : 'แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - (k === 'pay' ? x.toldS : 0)); if (s) await frOp('pay', { id: x.id, amtS: s }, btn); }
     else if (k === 'more') {
       const del = x.byMe ? ['reject', 'ลบรายการนี้ (จดผิด)'] : x.dir === 'me' && !x.paidS ? ['reject', 'ไม่ใช่ของเรา (แจ้งเพื่อน)'] : null;
@@ -1294,11 +1294,11 @@ async function frAct(k, x, btn) {
         <div class="dlg-actions">${x.dir === 'they' ? '<button type="button" class="danger" data-f>ไม่ทวงแล้ว</button>' : ''}${del ? `<button type="button" class="danger" data-d>${del[1]}</button>` : ''}<span class="spacer"></span><button type="button" class="ghost" data-x>ปิด</button></div>`, d => {
         d.querySelector('[data-x]').onclick = () => d.close();
         const f = d.querySelector('[data-f]'); if (f) f.onclick = async () => {
-          if (!confirm('ไม่ทวง ' + bahtS(x.leftS) + ' แล้ว? ยอดนี้จะปิดทั้งสองฝั่ง และจดเป็นรายจ่าย (หมวด อื่นๆ)')) return;
+          if (!(await askOk('ไม่ทวง ' + bahtS(x.leftS) + ' แล้ว? ยอดนี้จะปิดทั้งสองฝั่ง และจดเป็นรายจ่าย (หมวด อื่นๆ)'))) return;
           const r = await frOp('forgive', { id: x.id }, f); d.close();
           if (r.forgivenS && typeof moneyPut === 'function') { fdfMark(x.id); moneyPut('fdf' + x.id, { date: today(), amount: String(fromS(r.forgivenS)), note: 'ไม่ทวงแล้ว · ' + x.with.name + (x.title ? ' (' + x.title + ')' : ''), cat: 'อื่นๆ', created: new Date().toISOString() }); }
         };
-        const dd = d.querySelector('[data-d]'); if (dd) dd.onclick = async () => { if (confirm(del[1] + '?')) { await frOp('reject', { id: x.id }, dd); d.close(); } };
+        const dd = d.querySelector('[data-d]'); if (dd) dd.onclick = async () => { if ((await askOk(del[1] + '?'))) { await frOp('reject', { id: x.id }, dd); d.close(); } };
       });
     }
   } catch (e) {}
@@ -1333,13 +1333,13 @@ function frPeople() {
     <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" data-x>ปิด</button></div>`, d => {
     try { const q = qrcode(0, 'M'); q.addData(FRD.url); q.make(); const n = q.getModuleCount(), c = d.querySelector('#frQrC'), cell = 6, pad = 3 * cell; c.width = c.height = n * cell + pad * 2; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#111'; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(pad + k * cell, pad + r * cell, cell, cell); } catch (e) {}
     d.querySelector('[data-x]').onclick = () => d.close();
-    d.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(FRD.url); toast('คัดลอกลิงก์ชวนแล้ว'); } catch (e) { prompt('คัดลอกลิงก์', FRD.url); } };
+    d.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(FRD.url); toast('คัดลอกลิงก์ชวนแล้ว'); } catch (e) { (await askText('คัดลอกลิงก์', FRD.url)); } };
     d.querySelectorAll('[data-oa]').forEach(b => b.onclick = async () => { const text = 'แอด LINE แมวกวักไว้นะ จะได้รับแจ้งตอนจดยืม-คืนกัน 🐱\n' + FRD.oaUrl; try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; } location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text); });
     d.querySelectorAll('[data-share]').forEach(b => b.onclick = async () => { const text = 'มาเป็นเพื่อนกันในแมวกวัก จดยืม-คืนกันได้ ยอดขึ้นทั้งสองฝั่ง 🐱\n' + FRD.url; try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; } location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text); });
-    d.querySelector('[data-renew]').onclick = async e => { if (confirm('ขอลิงก์ใหม่? ลิงก์และ QR เดิมจะใช้ไม่ได้')) { await frOp('code', {}, e.target).catch(() => {}); frPeople(); } };
+    d.querySelector('[data-renew]').onclick = async e => { if ((await askOk('ขอลิงก์ใหม่? ลิงก์และ QR เดิมจะใช้ไม่ได้'))) { await frOp('code', {}, e.target).catch(() => {}); frPeople(); } };
     d.querySelectorAll('[data-add]').forEach(b => b.onclick = async () => { await frOp('add', { uid: b.dataset.add }, b).catch(() => {}); frPeople(); });
     d.querySelectorAll('[data-rok],[data-rno]').forEach(b => b.onclick = async () => { await frOp(b.dataset.rok ? 'accept' : 'decline', { uid: b.dataset.rok || b.dataset.rno }, b).catch(() => {}); frPeople(); });
-    d.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const f = FRD.friends.find(x => x.uid === b.dataset.del); if (confirm('ลบ ' + f.name + ' ออกจากเพื่อน?')) { await frOp('del', { uid: f.uid }, b).catch(() => {}); frPeople(); } });
+    d.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const f = FRD.friends.find(x => x.uid === b.dataset.del); if ((await askOk('ลบ ' + f.name + ' ออกจากเพื่อน?'))) { await frOp('del', { uid: f.uid }, b).catch(() => {}); frPeople(); } });
   });
 }
 /** ลิงก์ค้างกันเดิม (ชื่อที่พิมพ์เอง) กับเพื่อนในแมวกวัก → ย้ายไปอยู่ตรงกลาง เพื่อนเห็นและกดแจ้งคืนได้ */
@@ -1389,11 +1389,11 @@ function editLink(name) {
     <div class="dlg-actions" style="flex-wrap:wrap"><button type="button" class="ghost" data-x>ปิด</button><span class="spacer"></span><button type="button" class="ghost" data-c>เปลี่ยนเป็นเพื่อนคนอื่น</button><button type="button" class="danger" data-u>ยกเลิกการเชื่อม</button></div>`, dl => {
     dl.querySelector('[data-x]').onclick = () => dl.close();
     const unlink = async (btn, then) => {
-      if (pull.length && confirm('ดึงรายการที่ส่งให้ ' + al.fname + ' กลับเป็นของส่วนตัว ' + pull.length + ' รายการด้วยไหม?\nตกลง = ดึงกลับ · ยกเลิก = ปล่อยไว้กับเพื่อน แค่เลิกรวมชื่อ')) { try { await frOp('unshare', { ids: pull.map(x => x.id) }, btn); } catch (e) { return; } }
+      if (pull.length && (await askOk('ดึงรายการที่ส่งให้ ' + al.fname + ' กลับเป็นของส่วนตัว ' + pull.length + ' รายการด้วยไหม?\nตกลง = ดึงกลับ · ยกเลิก = ปล่อยไว้กับเพื่อน แค่เลิกรวมชื่อ'))) { try { await frOp('unshare', { ids: pull.map(x => x.id) }, btn); } catch (e) { return; } }
       await delDocs([al.id]);
       if (then) then(); else { dl.close(); toast('ยกเลิกการเชื่อมแล้ว'); paintPerson(); }
     };
-    dl.querySelector('[data-u]').onclick = e => { if (confirm('ยกเลิกการเชื่อม ' + name + ' กับ ' + al.fname + '?')) unlink(e.target); };
+    dl.querySelector('[data-u]').onclick = async e => { if ((await askOk('ยกเลิกการเชื่อม ' + name + ' กับ ' + al.fname + '?'))) unlink(e.target); };
     dl.querySelector('[data-c]').onclick = e => unlink(e.target, () => linkPerson(name));
   });
 }
@@ -1439,7 +1439,7 @@ function oldDiscBills() {
 async function fixOldDiscounts() {
   const list = oldDiscBills(), report = [];
   if (!list.length) return;
-  if (!confirm(`ให้ AI อ่านใบเสร็จของบิลหารเก่า ${list.length} บิลซ้ำ แล้วย้ายส่วนลดไปไว้ที่เมนูที่ถูกต้อง?\n\nยอดรวมของบิลจะไม่เปลี่ยน เปลี่ยนแค่ว่าใครได้ส่วนลด ยอดค้างกันกับรายจ่ายของคุณจะอัปเดตตาม ประวัติการโอนคืนเดิมยังอยู่`)) return;
+  if (!(await askOk(`ให้ AI อ่านใบเสร็จของบิลหารเก่า ${list.length} บิลซ้ำ แล้วย้ายส่วนลดไปไว้ที่เมนูที่ถูกต้อง?\n\nยอดรวมของบิลจะไม่เปลี่ยน เปลี่ยนแค่ว่าใครได้ส่วนลด ยอดค้างกันกับรายจ่ายของคุณจะอัปเดตตาม ประวัติการโอนคืนเดิมยังอยู่`))) return;
   busyStart('');
   try {
   for (const s0 of list) {
@@ -1484,6 +1484,6 @@ async function fixOldDiscounts() {
     report.push(`• ${s0.title} ${fmtD(s0.date)}: ${note ? note + ' · ' : ''}ส่วนของคุณ ${bahtS(before)} → ${bahtS(after)}`);
   }
   } finally { busyEnd(); }
-  alert('🏷 จัดส่วนลดบิลเก่าแล้ว\n\n' + report.join('\n'));
+  uiAlert('🏷 จัดส่วนลดบิลเก่าแล้ว\n\n' + report.join('\n'));
   if (typeof renderSplits === 'function' && $('#spList')) renderSplits();
 }
