@@ -2616,4 +2616,5 @@ body.mk-skel #sBal, body.mk-skel #sIn, body.mk-skel #sOut, body.mk-skel #owThey,
 .ui-bday input { font: inherit; font-size: calc(15px * var(--fs, 1)); color: var(--text); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: transparent; max-width: 200px; }
 
 /* 🎁 หน้ากิจกรรม (activity.html · เนื้อหาวาดโดย mkcard.js) */
-.act-main { padding: 0 14px calc(96px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+.act-main { padding: 0 4px calc(96px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; }
+body.activity .top { padding-left: 16px; padding-right: 16px; }
