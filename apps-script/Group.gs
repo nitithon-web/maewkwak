@@ -960,6 +960,16 @@ function grpOwePay_(b, m) {
   oweSave_(docs);
 }
 
+/** แอปจดรับคืนครบ (ค้างกันที่มาจากบิลกลุ่ม · เพื่อนค้างเรา) → แถวในบิลเป็น ok (เดิมในกลุ่มยังรอ บอทยังทวงเพื่อน) */
+function oweSyncGroup_(docs) {
+  (docs || []).filter(d => d.kind === 'debt' && d.gbill && d.dir === 'they' && oweLeftS_(d) <= 0 && d.status === 'done').forEach(d => {
+    const b = grpBill_(d.gbill); if (!b || !b.owe || !b.owe.debts || b.status === 'void') return;
+    const list = b.members.filter(m => b.owe.debts[m.k] === d.id && m.st !== 'ok');
+    if (!list.length) return;
+    list.forEach(m => { m.owePay = m.owePay || 'app'; if (!m.via) m.via = 'app'; });
+    grpSetSt_(b, list, 'ok');
+  });
+}
 let GRP_CARRY = null;
 /** แก้บิล: ใส่รายการคืนที่จดเองไว้กลับเข้ารายการค้างกันใหม่ของแถวเดิม */
 function grpOweCarry_(b) {
@@ -1917,7 +1927,7 @@ function hkPaid_(me, b, p) {
   if (p.__bytes && !cash) {
     if (p.__bytes.length > 4 * 1024 * 1024) throw new Error('รูปสลิปใหญ่เกินไป');
     slip = hkFolder_('สลิป').createFile(Utilities.newBlob(p.__bytes, 'image/jpeg', b.date + '_' + cut_(b.title, 20) + '_' + me.disp + '.jpg')).getId();
-    v = p.__slip ? hkSlipVerdict_(p.__slip, grpSum_(mine), b.date, p.__hash) : { ok: false, why: 'วันนี้ตรวจสลิปครบแล้ว รอ ' + b.payer.name + ' ยืนยัน' };
+    v = p.__slip ? hkSlipVerdict_(p.__slip, grpSum_(mine), b.date, p.__hash, hkPayeeOf_(b)) : { ok: false, why: 'วันนี้ตรวจสลิปครบแล้ว รอ ' + b.payer.name + ' ยืนยัน' };
   }
   mine.forEach(m => { m.via = cash ? 'cash' : 'transfer'; if (slip) { m.slip = slip; m.slipHash = p.__hash || ''; m.slipRef = v && v.ok ? v.ref : ''; m.auto = !!(v && v.ok); } });
   grpSetSt_(b, mine, v && v.ok ? 'ok' : 'told');
@@ -2025,7 +2035,13 @@ function hkSlipRead_(bytes) {
   return o;
 }
 /** สลิปนี้ใช้ปิดยอด dueS ได้ไหม: ต้องเป็นสลิป ยอดตรง วันที่ไม่เก่ากว่าบิล และเลขอ้างอิงไม่เคยใช้ */
-function hkSlipVerdict_(o, dueS, billDate, hash) {
+/** ชื่อที่ควรเป็นผู้รับเงินของคนจ่ายก่อน (ชื่อบัญชี / ชื่อ LINE / ชื่อเล่น) */
+function hkPayeeOf_(b) {
+  const u = hkUser_(b.payer.uid) || {};
+  const names = [u.acctName, u.name, u.nick, b.payer.name].map(x => String(x || '').trim()).filter(x => x.length >= 2);
+  return { names: [...new Set(names)], label: b.payer.name };
+}
+function hkSlipVerdict_(o, dueS, billDate, hash, payee) {
   if (!o || o.kind !== 'slip') return { ok: false, why: 'อ่านเป็นสลิปโอนเงินไม่ได้' };
   const amt = Math.round(Number(o.amount || 0) * 100);
   if (!amt) return { ok: false, why: 'อ่านยอดในสลิปไม่ได้' };
@@ -2039,6 +2055,13 @@ function hkSlipVerdict_(o, dueS, billDate, hash) {
   const rows = grpRows_();
   if (hash && rows.some(x => (x.members || []).some(m => m.slipHash === hash))) return { ok: false, amt: amt, why: 'รูปสลิปนี้เคยส่งมาแล้ว' };
   if (rows.some(x => (x.members || []).some(m => m.slipRef === ref))) return { ok: false, amt: amt, why: 'สลิปนี้เคยใช้ปิดยอดไปแล้ว' };
+  // 🔐 ผู้รับในสลิปต้องเป็นคนจ่ายก่อน (เดิมไม่เช็ก สลิปจ่ายร้านยอดตรงก็ปิดได้) · รู้ชื่อคนจ่ายก่อนแล้วแต่อ่านชื่อผู้รับไม่ได้/ไม่ตรง = รอคนจ่ายก่อนยืนยัน
+  if (payee && payee.names.length) {
+    const norm = t => String(t || '').toLowerCase().replace(/(นางสาว|นาง|นาย|น\.ส\.|mrs?\.?|ms\.?|miss)\s*/g, '').replace(/[\s.*x]+/g, '');
+    const got = norm(o.payee);
+    if (!got) return { ok: false, amt: amt, why: 'อ่านชื่อผู้รับในสลิปไม่ได้' };
+    if (!payee.names.some(n => { const k = norm(n).slice(0, 4); return k.length >= 2 && got.indexOf(k) > -1; })) return { ok: false, amt: amt, why: 'ชื่อผู้รับในสลิปไม่ตรงกับ ' + payee.label };
+  }
   return { ok: true, amt: amt, ref: ref };
 }
 /** รูปที่ส่งในกลุ่ม: ถ้าคนส่งยังค้างอยู่ และเป็นสลิปที่ยอดตรง = ติ๊กจ่ายให้เอง (รูปอื่นไม่เก็บ) */
@@ -2058,7 +2081,7 @@ function grpSlipImage_(ev, gid, uid, src) {
   if (!pick.length && due.length > 1 && due.reduce((s, x) => s + grpSum_(x.list), 0) === amt) pick = due;
   if (!pick.length) return reply_(ev.replyToken, '🐱 แมวกวักเห็นสลิป ' + (amt ? grpB_(amt) : '') + ' ของ ' + name + ' แต่ไม่ตรงยอดที่ค้างอยู่\nแตะ "ยอดของฉัน" ในการ์ดเพื่อดูยอดที่ถูกต้อง');
   grpLocked_(ev.replyToken, () => {
-    const v = hkSlipVerdict_(o, amt, pick[0].b.date, hash);
+    const v = hkSlipVerdict_(o, amt, pick[0].b.date, hash, hkPayeeOf_(pick[0].b));
     if (!v.ok) { reply_(ev.replyToken, '🐱 ' + v.why + '\nถ้าจ่ายแล้วจริง ให้ ' + pick[0].b.payer.name + ' กดยืนยันในแอป'); return; }
     const fid = hkFolder_('สลิป').createFile(Utilities.newBlob(bytes, 'image/jpeg', todayStr_() + '_สลิป_' + name + '.jpg')).getId();
     const titles = [];

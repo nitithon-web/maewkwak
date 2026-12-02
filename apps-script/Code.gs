@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 39;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 40;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า
@@ -210,7 +210,11 @@ function doPost(e) {
       case 'money_save':   return json_({ ok: true, item: moneySave_(body.item) });
       case 'money_delete': moneyDelete_(body.id); return json_({ ok: true });
       case 'owe_list':     return json_({ ok: true, docs: oweAll_() });
-      case 'owe_save':     return json_({ ok: true, docs: oweSave_(body.docs, true) });
+      case 'owe_save': {
+        const saved = oweSave_(body.docs, true);
+        try { oweSyncGroup_(saved); } catch (e) { console.warn('oweSyncGroup: ' + e); }   // 🔗 รับคืนครบในแอป = ติ๊ก "ได้เงินแล้ว" ในบิลกลุ่มด้วย (แมวหยุดทวง)
+        return json_({ ok: true, docs: saved });
+      }
       case 'owe_delete':   oweDelete_(body.ids); return json_({ ok: true });
       case 'owe_slip':     return json_({ ok: true, file: oweSlip_(body) });
       case 'money_snap':   return json_({ ok: true, ...moneySnap_(body) });

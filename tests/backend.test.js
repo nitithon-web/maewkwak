@@ -89,3 +89,13 @@ ok(L.find(x=>x.id===vd.id).d.status==='reject','ยังไม่ยืนย�
 let eb=false; try{ const o3=run('grpBill_')(bid); run('hkCreate_')(me,grp,{title:'ข้าว',totalS:33000,mode:'custom',payerShareS:11000,members:[{uid:'Ujo',amtS:11000},{uid:'Uam',amtS:11000}]},o3); }catch(e){ eb=/แจ้งจ่ายแล้ว/.test(e.message); }
 ok(eb,'แก้ยอดแถวที่จ่ายแล้ว = ไม่ยอม (ต้องยกเลิกสถานะก่อน)');
 // 12) owe_save จากแอปฉบับเก่า ไม่ลบรายการคืนที่ระบบใส่ (gk)
+// 13) สลิป: ผู้รับต้องเป็นคนจ่ายก่อน
+const pv=run('hkSlipVerdict_'), base={kind:'slip',amount:100,date:'2026-12-03',ref:'REF7654321'};
+ok(pv(Object.assign({payee:'นาย นิติธร ส***'},base),10000,'2026-12-02','hx1',{names:['นิติธร สีดำ','นิติ'],label:'นิติ'}).ok,'สลิปผู้รับตรงคนจ่ายก่อน = ติ๊ก');
+ok(!pv(Object.assign({payee:'ร้านข้าวมันไก่'},base,{ref:'REF7654322'}),10000,'2026-12-02','hx2',{names:['นิติธร สีดำ'],label:'นิติ'}).ok,'สลิปโอนให้คนอื่น = ไม่ติ๊ก');
+ok(!pv(Object.assign({payee:''},base,{ref:'REF7654323'}),10000,'2026-12-02','hx3',{names:['นิติธร'],label:'นิติ'}).ok,'อ่านชื่อผู้รับไม่ได้ = ไม่ติ๊ก');
+// 14) แอปจดรับคืนครบ (ค้างกันจากบิลกลุ่ม) → ในบิลเป็น "ได้เงินแล้ว"
+const r14=run('hkCreate_')(me,grp,{title:'ชาบู',totalS:20000,mode:'custom',payerShareS:10000,members:[{uid:'Uam',amtS:10000}],rid:'rid14xxxxxx'});
+const d14=O.find(d=>d.kind==='debt'&&d.gbill===r14.bill.id); d14.payments=[{id:'p14',date:'2026-12-03',amount:100,via:'เงินสด'}]; d14.status='done';
+run('oweSyncGroup_')([d14]);
+ok(run('grpBill_')(r14.bill.id).members[0].st==='ok','แอปรับคืนครบ = บิลกลุ่มติ๊กได้เงินแล้ว');
