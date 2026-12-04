@@ -59,7 +59,7 @@
     .field input, .field select { border: 0; border-bottom: 1px solid var(--line); padding: 5px 0; background: transparent; outline: none; font: 600 16px Anuphan, sans-serif; width: 100%; }
     .field input:focus { border-bottom-color: var(--ink); }
     .tabs { display: flex; gap: 4px; background: var(--soft); border-radius: 12px; padding: 4px; }
-    .tab { all: unset; box-sizing: border-box; flex: 1; text-align: center; padding: 9px 0; border-radius: 9px; font: 600 13px Anuphan, sans-serif; cursor: pointer; color: #4f544e; }
+    .tab { all: unset; box-sizing: border-box; flex: 1; text-align: center; padding: 9px 0; border-radius: 9px; font: 600 13px Anuphan, sans-serif; cursor: pointer; color: var(--mute); }
     .tab[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
     .chk::before { content: ''; position: absolute; inset: -9px; }   /* พื้นที่แตะ 44px */
     .chk { all: unset; box-sizing: border-box; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; flex: none; border: 1.5px solid #b9bdb4; background: var(--card); }
@@ -195,13 +195,13 @@
     <button class="ib" id="meBtn" type="button" aria-label="ชื่อและช่องทางรับเงินของฉัน"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </header>
   <main id="app"><div class="ld a" role="status" data-k="a" data-t0=""><div class="cat"><img src="jod.png?v=3" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>แมวกวักกำลังนับเหรียญ…</span></div></div></main>
-  <script src="mkcat.js?v=176"></script>
+  <script src="mkcat.js?v=177"></script>
   <script>(function(){var l=document.querySelector('#app .ld');if(l&&window.MKCat)l.outerHTML='<div class="mkc-wrap">'+MKCat.html('wave')+'</div>';})();</script>
   <div class="foot hide" id="foot"><div id="footIn"></div></div>
   <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
   <input type="file" id="file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="qrcode.js?v=176"></script>
-  <script src="hk.js?v=176"></script>
+  <script src="qrcode.js?v=177"></script>
+  <script src="hk.js?v=177"></script>
 </body>
 </html>
