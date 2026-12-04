@@ -21,9 +21,9 @@ const GACHA_SHOP = [   // 🛒 ร้านแลกแต้ม · g = ใบ�
   { id: 'g_e', name: 'ใบการันตี Epic ขึ้นไป', cost: 20, g: 'e' },
   { id: 'g_l', name: 'ใบการันตี Legend ขึ้นไป', cost: 80, g: 'l' },
   { id: 'g_m', name: 'ใบการันตี Mythic', cost: 400, g: 'm' }
-];
+];   // 🪙 เหรียญตู้เกมไม่ขายในร้าน (เจ้าของตัดสิน 4 ธ.ค.) · ได้จากเติมรายวัน + วันพิเศษเท่านั้น
 const GACHA_CHANCE = { create: 0.3, friend: 0.3, daily: 0.25 };   // โอกาสได้ตั๋ว (วันละครั้งต่อเรื่อง)
-const GACHA_WHY = { cal: 'ปฏิทินเช็กอิน', shop: 'แลกแต้มในร้าน', ach: 'รางวัลภารกิจ', lucky: 'ดวงดีตอนรอโหลด', pay: 'จ่ายบิลในกลุ่ม', create: 'สร้างบิลหาร', friend: 'คืนเงินเพื่อน', daily: 'เช็กอินรายวัน', swap: 'แลกการ์ดซ้ำ', gift: 'ของขวัญ' };
+const GACHA_WHY = { cal: 'ปฏิทินเช็กอิน', shop: 'แลกแต้มในร้าน', ach: 'รางวัลภารกิจ', lucky: 'ดวงดีตอนรอโหลด', pay: 'จ่ายบิลในกลุ่ม', create: 'สร้างบิลหาร', friend: 'คืนเงินเพื่อน', daily: 'เช็กอินรายวัน', swap: 'แลกการ์ดซ้ำ', gift: 'ของขวัญ', game: 'สถิติใหม่ในตู้เกม' };
 
 function gachaRow_(uid, rows) {
   const r = (rows || lnkRows_()).find(x => x.kind === 'gacha' && x.a === uid);
@@ -84,13 +84,15 @@ function gachaView_(r, extra) {
     rates: GACHA_TIERS.map(x => ({ k: x.k, name: x.name, th: x.th, p: x.p })),
     hist: (d.h || []).slice(0, 12), got: (d.g || []).slice(0, 8).map(x => ({ why: GACHA_WHY[x.w] || x.w, n: x.n, at: x.at })),
     daily: (d.day || {}).daily === todayStr_(), dStreak: (d.s || {}).dLast === todayStr_() || daysBetween_((d.s || {}).dLast || '2000-01-01', todayStr_()) === 1 ? (d.s || {}).dCur || 0 : 0,
-    cal: gachaCal_(r), ach: gachaAchList_(r, extra || gachaExtra_(r.a)), titles: gachaTitles_(r), title: d.ttl || '' };
+    cal: gachaCal_(r), ach: gachaAchList_(r, extra || gachaExtra_(r.a)), titles: gachaTitles_(r), title: d.ttl || '', gc: gameView_(r) };
 }
 
 /** op: album | pull {n} | daily | swap (เรียกในล็อก) */
 function gachaApi_(uid, op, body) {
   if (!uid) throw new Error('ไม่รู้จักบัญชีนี้');
   body = body || {};
+  { const r0 = gachaRow_(uid); if (gameRefill_(r0)) lnkSave_(r0); }   // 🪙 เติมเหรียญตู้รายวัน/วันพิเศษ
+  if (op === 'gstart' || op === 'gend') return gameApi_(uid, op, body);
   if (op === 'daily') {
     const r0 = gachaRow_(uid), ck = gachaCheckin_(r0);
     if (ck) lnkSave_(r0);
@@ -350,3 +352,203 @@ function gachaAdminGrant_(g) {
   });
 }
 function gachaGrantLog_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('GACHA_GRANTS') || '[]').slice(0, 15); } catch (e) { return []; } }
+
+/* ===================== 🕹 ตู้เกม: แมวทอนเงิน ===================== */
+// d.gc = {c เหรียญธรรมดา (เก็บได้ GAME_CAP), sc เหรียญพิเศษ (ไม่มีเพดาน), day วันที่เติมล่าสุด, sp วันพิเศษที่ให้แล้ว, best {chg: คะแนน}, bc {chg: ทอนถูกสูงสุด}, wk {chg: สัปดาห์ที่ได้ตั๋วสถิติใหม่}, run รอบที่กำลังเล่น}
+// ไม่มีเพดานรายวัน: เก็บเหรียญไว้เล่นรวดได้ · โจทย์สุ่มที่หลังบ้าน หน้าเว็บส่งคำตอบ+เวลากลับมา หลังบ้านตรวจเองทั้งหมด
+const GAME_CAP = 10, GAME_DAILY = 3;
+const GAME_SP = { '01-01': 3, '12-31': 3 };   // วันพิเศษ (ตาม GACHA_SPECIAL) ได้เหรียญพิเศษ 2 · ยกเว้นในนี้
+const GAME_MEDAL = [{ n: 15, k: 'gold', pt: 3 }, { n: 10, k: 'silver', pt: 2 }, { n: 6, k: 'bronze', pt: 1 }];   // ทอนถูกกี่คน → เหรียญรางวัล/แต้ม
+const GAME_SEC = 60, GAME_QS = 60;
+const GAME_NOTE = [25, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 50000];   // เงินที่ใช้ทอน หน่วยสตางค์ (25 สต. ถึงแบงก์ 500)
+
+/** เติมเหรียญธรรมดาวันละ GAME_DAILY (นับวันที่ขาดด้วย) ไม่เกิน GAME_CAP + เหรียญพิเศษวันพิเศษ · คืน true = มีเปลี่ยน */
+function gameRefill_(r) {
+  const g = r.d.gc = Object.assign({ c: GAME_DAILY, sc: 0, day: '', sp: '', best: {}, bc: {}, wk: {} }, r.d.gc), today = todayStr_();
+  let ch = false;
+  if (g.day !== today) {
+    const n = g.day ? Math.max(0, daysBetween_(g.day, today)) : 0;
+    if (n > 0 && g.c < GAME_CAP) g.c = Math.min(GAME_CAP, g.c + n * GAME_DAILY);
+    g.day = today; ch = true;
+  }
+  const md = today.slice(5);
+  if (GACHA_SPECIAL[md] && g.sp !== today) { g.sc = Math.min(999, (+g.sc || 0) + (GAME_SP[md] || 2)); g.sp = today; g.spGot = { name: GACHA_SPECIAL[md].name, n: GAME_SP[md] || 2 }; ch = true; }
+  return ch;
+}
+function gameView_(r) {
+  const g = r.d.gc || {}, sp = g.sp === todayStr_() ? g.spGot || null : null;
+  return { c: +g.c || 0, sc: +g.sc || 0, cap: GAME_CAP, daily: GAME_DAILY, best: g.best || {}, bc: g.bc || {}, medal: GAME_MEDAL, sec: GAME_SEC, bonusPos: GAME_BONUS_POS, bonusAdd: GAME_BONUS_ADD, combo: GAME_COMBO, special: sp };
+}
+/* 🏪 สินค้าทุกร้าน + ซุ้มเทศกาล = mkcast.js (ซิงก์ด้วย tools_game_sync.py · tests ตรวจว่าโจทย์ตรงกับหน้าเว็บ) */
+/* GAME-CAT:BEGIN — สร้างจาก mkcast.js ด้วย tools_game_sync.py ห้ามแก้ตรงนี้ */
+const GAME_CAT = (function () {
+  /* ═════════════ 🏪 สินค้าทุกร้าน (ราคาจริงปี 2569 · ต้องตรงกับหลังบ้าน Gacha.gs) ═════════════ */
+  const shops = {
+    mala: { name: 'หม่าล่าเสียบไม้', it: [['enoki', 'เห็ดเข็มทอง', 10, '', 'g', 15], ['cabbage', 'ผักกาด', 10, '', 'g', 15], ['fishcake', 'เต้าหู้ปลา', 10, '', 'g', 15], ['ball', 'ลูกชิ้นปลา', 10, '', 'g', 15], ['morning', 'ผักบุ้ง', 10, '', 'g', 10], ['tofu', 'เต้าหู้', 10, '', 'g', 10], ['babycorn', 'ข้าวโพดอ่อน', 10, '', 'g', 10], ['porkball', 'ลูกชิ้นหมู', 10, '', 'g', 15], ['sausage', 'ไส้กรอกชีส', 15, '', 'r', 10], ['pork', 'หมูสามชั้น', 15, '', 'r', 10], ['bacon', 'เบคอนพันเห็ด', 15, '', 'r', 10], ['crab', 'ปูอัด', 15, '', 'r', 10], ['cheeseball', 'ชีสบอล', 15, '', 'r', 10], ['chix', 'อกไก่', 15, '', 'r', 10], ['shrimp', 'กุ้ง', 20, '', 'y', 6], ['beef', 'เนื้อวัว', 20, '', 'y', 6], ['squid', 'ปลาหมึก', 20, '', 'y', 6], ['lamb', 'เนื้อแกะ', 20, '', 'y', 6], ['glass', 'วุ้นเส้น', 10, '', '', 2], ['rice', 'ข้าวสวย', 10, '', '', 3], ['water', 'น้ำเปล่า', 7, 'ขวดละ', '', 3], ['can:#e53935:SODA', 'น้ำอัดลม', 18, 'กระป๋องละ', '', 3], ['cup:#e5484d:soda', 'น้ำแดงโซดา', 20, 'แก้วละ', '', 3], ['cup:#e8762b:', 'ชาไทย', 25, 'แก้วละ', '', 3]] },
+    mart: { name: 'มินิมาร์ท', it: [['water', 'น้ำดื่ม', 7, '', '', 6], ['milk', 'นมกล่อง', 12.5, '', '', 6], ['cupnoodle', 'บะหมี่คัพ', 15, '', '', 4], ['can:#7a4a2b:COFFEE', 'กาแฟกระป๋อง', 15, '', '', 4], ['can:#e53935:SODA', 'น้ำอัดลม', 17, '', '', 4], ['choco', 'ช็อกโกแลต', 20, '', '', 3], ['icecream', 'ไอศกรีมแท่ง', 20, '', '', 3], ['bottle:#a8d672:#2e7d32:ชาเขียว', 'ชาเขียวขวด', 20, '', '', 3], ['chips', 'มันฝรั่งทอด', 20, '', '', 4], ['hotdog', 'ไส้กรอก', 25, '', '', 3], ['onigiri', 'ข้าวปั้น', 22.5, '', '', 3], ['sandwich', 'แซนด์วิช', 29, '', '', 3], ['bag:#fff3d6:ขนมปัง', 'ขนมปังแผ่น', 29, '', '', 2], ['brush', 'แปรงสีฟัน', 35, '', '', 2], ['bento', 'ข้าวกล่อง', 45, '', '', 3], ['tube', 'ยาสีฟัน', 42.5, '', '', 2], ['tissue', 'ทิชชู่ 6 ม้วน', 89, '', '', 1], ['shampoo', 'แชมพู', 129, '', '', 1]] },
+    chow: { name: 'โชห่วย', it: [['candy', 'ลูกอม', 1, 'เม็ดละ', '', 10], ['match', 'ไม้ขีด', 1, 'กลักละ', '', 2], ['egg', 'ไข่ไก่', 5, 'ฟองละ', '', 10], ['candle', 'เทียน', 5, 'เล่มละ', '', 4], ['noodlepack', 'บะหมี่ซอง', 7, 'ซองละ', '', 10], ['msg', 'ผงชูรส', 10, 'ซองละ', '', 2], ['soap', 'สบู่', 15, 'ก้อนละ', '', 3], ['balm', 'ยาหม่อง', 15, 'ตลับละ', '', 2], ['water', 'น้ำดื่ม', 5, 'ขวดละ', '', 6], ['bottle:#e0b23a:#2e7d32:เก๊กฮวย', 'น้ำเก๊กฮวย', 10, 'ขวดละ', '', 4], ['ice', 'น้ำแข็ง', 10, 'ถุงละ', '', 2], ['can:#e53935:SODA', 'น้ำอัดลม', 15, 'กระป๋องละ', '', 4], ['tin', 'ปลากระป๋อง', 20, 'กระป๋องละ', '', 6], ['bottle:#7a3b12:#c0392b:น้ำปลา', 'น้ำปลาขวดเล็ก', 20, 'ขวดละ', '', 2], ['bottle:#2a1a10:#2f7d4f:ซีอิ๊ว', 'ซีอิ๊ว', 25, 'ขวดละ', '', 2], ['bag:#ffffff:น้ำตาล', 'น้ำตาลทราย 1 กก.', 25, 'ถุงละ', '', 2], ['bag:#f4ecd8:ข้าวหอม', 'ข้าวหอมมะลิ 1 กก.', 45, 'ถุงละ', '', 3], ['oil', 'น้ำมันปาล์ม', 51, 'ขวดละ', '', 2]] },
+    veg: { name: 'ตลาดแผงผักสด', it: [['bunch:#6bbf4e:#e8f5d8:scallion', 'ต้นหอม', 10, 'กำละ', '', 2], ['bunch:#4f9a3a:#4f9a3a:coriander', 'ผักชี', 10, 'กำละ', '', 2], ['bunch:#3f8f32:#bfe3a0:morning', 'ผักบุ้ง', 10, 'กำละ', '', 3], ['bunch:#2f7d32:#7fbf5a:kale', 'คะน้า', 10, 'กำละ', '', 3], ['beans', 'ถั่วฝักยาว', 10, 'กำละ', '', 3], ['bunch:#3f8f32:#8a3a7a:basil', 'โหระพา', 10, 'กำละ', '', 2], ['vbag:#8fcf5a:eggplant', 'มะเขือเปราะ', 20, 'ถุงละ', '', 2], ['lime', 'มะนาว', 4, 'ลูกละ', '', 10], ['corn', 'ข้าวโพด', 10, 'ฝักละ', '', 5], ['vbag:#e5302a:chili', 'พริกขี้หนู', 10, 'ถุงละ', '', 2], ['vbag:#5aa83c:cucumber', 'แตงกวา', 20, 'ถุงละ', '', 2], ['vbag:#e5484d:tomato', 'มะเขือเทศ', 20, 'ถุงละ', '', 2], ['vbag:#a8325a:shallot', 'หอมแดง', 20, 'ถุงละ', '', 2], ['cabbagehead', 'กะหล่ำปลี', 25, 'หัวละ', '', 2], ['vbag:#f1ead8:garlic', 'กระเทียม', 25, 'ถุงละ', '', 2], ['vbag:#e3c27a:ginger', 'ขิง', 20, 'ถุงละ', '', 2], ['banana', 'กล้วยน้ำว้า', 40, 'หวีละ', '', 2], ['melon', 'แตงโม', 69, 'ลูกละ', '', 1]] },
+    tea: { name: 'ชานมไข่มุก', it: [['cup:#f6e04a:lemon', 'ชามะนาว', 25, 'แก้วละ', '', 3], ['cup:#5a2a10:', 'ชาดำเย็น', 25, 'แก้วละ', '', 3], ['cup:#e8762b:', 'ชาไทย', 30, 'แก้วละ', '', 3], ['cup:#f3efe6:', 'นมสดเย็น', 30, 'แก้วละ', '', 3], ['cup:#8a5a3a:', 'กาแฟเย็น', 35, 'แก้วละ', '', 3], ['cup:#9fcf6a:', 'ชาเขียว', 30, 'แก้วละ', '', 3], ['cup:#ff9fbf:', 'นมชมพู', 30, 'แก้วละ', '', 3], ['cup:#c8a07a:', 'ชานมไต้หวัน', 35, 'แก้วละ', '', 3], ['cup:#6b3e26:', 'โกโก้', 35, 'แก้วละ', '', 3], ['cup:#d9b48a:brown', 'บราวน์ชูการ์', 40, 'แก้วละ', '', 3], ['cup:#ff5c7a:soda', 'สตรอว์เบอร์รีโซดา', 40, 'แก้วละ', '', 3], ['cup:#7fb04a:foam', 'มัทฉะลาเต้', 55, 'แก้วละ', '', 2], ['top:pearl', 'ไข่มุก', 5, '+', '', 3], ['top:konjac', 'บุก', 10, '+', '', 3], ['top:jelly', 'เยลลี่', 10, '+', '', 3], ['top:pudding', 'พุดดิ้ง', 10, '+', '', 3], ['top:whip', 'วิปครีม', 10, '+', '', 3], ['top:cheese', 'ชีสโฟม', 15, '+', '', 3]] }
+  };
+  const FAIR_BASE = { k: 'fair', name: 'ซุ้มงานวัด', it: [['ballstick', 'ลูกชิ้นปิ้ง', 10, 'ไม้ละ', '', 10], ['tokyo', 'ขนมโตเกียว', 10, 'ชิ้นละ', '', 6], ['drinkbag:#ff5c7a', 'น้ำหวาน', 15, 'ถุงละ', '', 3], ['chicken', 'ไก่ทอด', 20, 'ไม้ละ', '', 4], ['sausagestick', 'ไส้กรอกทอด', 20, 'ไม้ละ', '', 4], ['cotton:#ff9fd0', 'สายไหม', 20, 'ถุงละ', '', 2], ['icecream', 'ไอติมหลอด', 10, 'แท่งละ', '', 3], ['squidgrill', 'ปลาหมึกย่าง', 50, 'ไม้ละ', '', 2], ['quail', 'ไข่นกกระทา', 20, 'ถาดละ', '', 2], ['balloon:#3b8bff', 'ลูกโป่ง', 40, 'ลูกละ', '', 2], ['popcorn', 'ข้าวโพดคั่ว', 30, 'ถุงละ', '', 2]] };
+  const FAIR = [
+    { k: 'newyear', from: '12-28', to: '01-03', name: 'ซุ้มปีใหม่', it: [['hamper', 'กระเช้าปีใหม่', 499, 'ชุดละ', '', 1], ['sparkler', 'ไฟเย็น', 20, 'แพ็กละ', '', 3], ['calendar', 'ปฏิทิน', 59, 'เล่มละ', '', 2], ['orange', 'ส้ม', 60, 'กิโลละ', '', 3], ['balloon:#f2c230', 'ลูกโป่ง', 40, 'ลูกละ', '', 2], ['squidgrill', 'ปลาหมึกย่าง', 50, 'ไม้ละ', '', 2]] },
+    { k: 'kids', from: '01-08', to: '01-11', name: 'ซุ้มวันเด็ก', it: [['balloon:#ff5c8a', 'ลูกโป่ง', 40, 'ลูกละ', '', 2], ['bubble', 'เป่าฟอง', 20, 'ขวดละ', '', 2], ['icecream', 'ไอศกรีม', 15, 'แท่งละ', '', 3], ['toy', 'ของเล่น', 39, 'ชิ้นละ', '', 2], ['lolli', 'อมยิ้ม', 10, 'อันละ', '', 4], ['squidgrill', 'ปลาหมึกย่าง', 50, 'ไม้ละ', '', 2]] },
+    { k: 'cny', lunar: 'cny', name: 'ซุ้มตรุษจีน', it: [['orange', 'ส้ม', 60, 'กิโลละ', '', 3], ['angpao', 'ซองอั่งเปา', 20, 'แพ็กละ', '', 3], ['lantern', 'โคมแดง', 59, 'ใบละ', '', 2], ['kheng', 'ขนมเข่ง', 20, 'ชิ้นละ', '', 5], ['squidgrill', 'ปลาหมึกย่าง', 50, 'ไม้ละ', '', 2]] },
+    { k: 'valentine', from: '02-10', to: '02-15', name: 'ซุ้มวาเลนไทน์', it: [['rose', 'กุหลาบ', 50, 'ดอกละ', '', 3], ['chocobox', 'ช็อกโกแลต', 59, 'กล่องละ', '', 2], ['card:#ff5c8a', 'การ์ด', 25, 'ใบละ', '', 2], ['teddy', 'ตุ๊กตาหมี', 199, 'ตัวละ', '', 1], ['squidgrill', 'ปลาหมึกย่าง', 50, 'ไม้ละ', '', 2]] },
+    { k: 'water', from: '04-10', to: '04-17', name: 'ซุ้มสงกรานต์', it: [['gun', 'ปืนฉีดน้ำ', 99, 'กระบอกละ', '', 2], ['powder', 'ดินสอพอง', 10, 'ถุงละ', '', 3], ['bowl', 'ขันน้ำ', 39, 'ใบละ', '', 2], ['pouch', 'ซองกันน้ำ', 29, 'ซองละ', '', 3], ['garland:#f2c230', 'พวงมาลัย', 20, 'พวงละ', '', 3], ['shirt:#2bb3a3', 'เสื้อลายดอก', 150, 'ตัวละ', '', 2], ['squidgrill', 'ปลาหมึกย่าง', 50, 'ไม้ละ', '', 2]] },
+    { k: 'pride', from: '06-01', to: '06-30', name: 'ซุ้มเดือนไพรด์', it: [['flag:rainbow', 'ธงสีรุ้ง', 39, 'ผืนละ', '', 3], ['fan', 'พัดสีรุ้ง', 59, 'อันละ', '', 2], ['pin', 'เข็มกลัดสีรุ้ง', 29, 'อันละ', '', 3], ['ribbon', 'ริบบิ้นสีรุ้ง', 20, 'เส้นละ', '', 3], ['cotton:rainbow', 'สายไหมสีรุ้ง', 25, 'ถุงละ', '', 2], ['cupcake', 'คัพเค้กสีรุ้ง', 35, 'ชิ้นละ', '', 3], ['squidgrill', 'ปลาหมึกย่าง', 50, 'ไม้ละ', '', 2]] },
+    { k: 'mother', from: '08-09', to: '08-12', name: 'ซุ้มวันแม่', it: [['garland:#ffffff', 'พวงมาลัยมะลิ', 40, 'พวงละ', '', 2], ['jasmine', 'ดอกมะลิ', 20, 'ถุงละ', '', 2], ['card:#5aa9ff', 'การ์ดวันแม่', 25, 'ใบละ', '', 2], ['gift:#5aa9ff', 'ของขวัญ', 149, 'ชิ้นละ', '', 1], ['squidgrill', 'ปลาหมึกย่าง', 50, 'ไม้ละ', '', 2]] },
+    { k: 'halloween', from: '10-25', to: '10-31', name: 'ซุ้มฮาโลวีน', it: [['pumpkin', 'ฟักทอง', 59, 'ลูกละ', '', 2], ['mask', 'หน้ากาก', 49, 'อันละ', '', 2], ['lolli', 'ขนม', 10, 'ชิ้นละ', '', 6], ['broom', 'ไม้กวาดแม่มด', 79, 'อันละ', '', 1], ['squidgrill', 'ปลาหมึกย่าง', 50, 'ไม้ละ', '', 2]] },
+    { k: 'loy', lunar: 'loy', name: 'ซุ้มลอยกระทง', it: [['krathong', 'กระทงใบตอง', 59, 'ใบละ', '', 3], ['krathongbread', 'กระทงขนมปัง', 30, 'ใบละ', '', 3], ['incense', 'ธูปเทียน', 10, 'ชุดละ', '', 3], ['sparkler', 'ไฟเย็น', 20, 'แพ็กละ', '', 2], ['squidgrill', 'ปลาหมึกย่าง', 50, 'ไม้ละ', '', 2]] },
+    { k: 'father', from: '12-03', to: '12-06', name: 'ซุ้มวันพ่อ', it: [['canna', 'ดอกพุทธรักษา', 20, 'ดอกละ', '', 3], ['flag:yellow', 'ธงสีเหลือง', 20, 'ผืนละ', '', 3], ['card:#f2c230', 'การ์ดวันพ่อ', 25, 'ใบละ', '', 2], ['shirt:#f2c230', 'เสื้อเหลือง', 199, 'ตัวละ', '', 1], ['squidgrill', 'ปลาหมึกย่าง', 50, 'ไม้ละ', '', 2]] },
+    { k: 'xmas', from: '12-15', to: '12-27', name: 'ซุ้มคริสต์มาส', it: [['tree', 'ต้นคริสต์มาสต้นเล็ก', 159, 'ต้นละ', '', 1], ['santahat', 'หมวกซานตา', 49, 'ใบละ', '', 3], ['cookie', 'คุกกี้ขิง', 25, 'ชิ้นละ', '', 4], ['bell', 'กระดิ่ง', 35, 'อันละ', '', 2]] }
+  ];
+  /* จันทรคติ (เหมือน mkcat.js lunar) · ตรุษจีน = เดือนดับแรกตั้งแต่ 21 ม.ค. (−2..+3 วัน) · ลอยกระทง = เพ็ญแรกของ พ.ย. (−2..+1 วัน) */
+  const SYN = 29.530588853, NM0 = Date.UTC(2000, 0, 6, 18, 14) / 864e5;
+  function lunarDay(y, m0, d, phase, tz) { const from = Date.UTC(y, m0, d) - tz * 36e5, k = Math.ceil((from / 864e5 - NM0) / SYN - phase); const t = new Date((NM0 + (k + phase) * SYN) * 864e5 + tz * 36e5); return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()); }
+  function lunarFest(ymd) {
+    const a = ymd.split('-').map(Number), t = Date.UTC(a[0], a[1] - 1, a[2]), dd = x => Math.round((t - x) / 864e5);
+    const c = dd(lunarDay(a[0], 0, 21, 0, 8)); if (c >= -2 && c <= 3) return 'cny';
+    const l = dd(lunarDay(a[0], 10, 1, 0.5, 7)); if (l >= -2 && l <= 1) return 'loy';
+    return '';
+  }
+  const ymdNow = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  function fairOf(ymd) {
+    ymd = ymd || ymdNow(); if (ymd.length === 5) ymd = '2026-' + ymd;
+    const lf = lunarFest(ymd); if (lf) return FAIR.find(x => x.lunar === lf);
+    const md = ymd.slice(5);
+    return FAIR.find(x => x.from && (x.from <= x.to ? md >= x.from && md <= x.to : md >= x.from || md <= x.to)) || FAIR_BASE;
+  }
+  const POS = { mart: 1 };   // ร้านที่มีจอบอกยอด (ร้านอื่นดูป้ายแล้วบวกเอง)
+  function shopDef(k, ymd) { if (k === 'fair') { const f = fairOf(ymd); return { k: 'fair', name: f.name, it: f.it, fair: f.k, special: true, pos: false }; } const S = shops[k] || shops.mart; return { k: k, name: S.name, it: S.it, pos: !!POS[k] }; }
+  return { shops: shops, FAIR: FAIR, FAIR_BASE: FAIR_BASE, fairOf: fairOf, lunarFest: lunarFest, shopDef: shopDef, POS: POS };
+})();
+/* GAME-CAT:END */
+const GAME_NORMAL = ['mala', 'mart', 'chow', 'veg', 'tea'], GAME_FAIR_P = 0.1, GAME_FAIR_FEST_P = 0.25;
+const GAME_BONUS_POS = 1, GAME_BONUS_ADD = 3, GAME_COMBO = 3, GAME_ANIM = 2600;   // ทอนถูก +1 วิ (ร้านมีจอ) / +3 วิ (ร้านบวกเอง) · คอมโบทุก 5 คน +3 วิ · นาฬิกาหยุดตอนลูกค้าเดิน/ทำท่า ≤2.6 วิต่อคน
+const gameBonus_ = k => GAME_CAT.POS[k] ? GAME_BONUS_POS : GAME_BONUS_ADD;
+/** เลือกร้านรอบนี้ (แก้ g.bag ในที่) · วันพิเศษ = ซุ้มงานวัดแน่ (รอบแรกของวัน) · ช่วงเทศกาลซุ้มโผล่บ่อยขึ้น */
+function gameShop_(g, rnd) {
+  rnd = rnd || Math.random;
+  const today = todayStr_();
+  if (GACHA_SPECIAL[today.slice(5)] && g.gday !== today) { g.gday = today; return 'fair'; }
+  if (rnd() < (GAME_CAT.fairOf(today) !== GAME_CAT.FAIR_BASE ? GAME_FAIR_FEST_P : GAME_FAIR_P)) return 'fair';
+  let bag = (Array.isArray(g.bag) ? g.bag : []).filter(k => GAME_NORMAL.indexOf(k) > -1);
+  if (!bag.length) { bag = GAME_NORMAL.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag[0] === g.last && bag.length > 1) bag.push(bag.shift()); }
+  const k = bag.shift(); g.bag = bag; g.last = k; return k;
+}
+/* GAME-GEN:BEGIN — สร้างจาก tools_game_gen.js ด้วย tools_game_sync.py ห้ามแก้ตรงนี้ */
+/** 🧮 สร้างโจทย์แมวทอนเงิน (ใช้ทั้งหน้าเว็บและหลังบ้าน · rnd = ตัวสุ่ม 0..1 · S = shopDef · k = ร้าน)
+ * คืน [{it: [[ลำดับของ, จำนวน]], p: ราคารวม (สตางค์), y: ลูกค้าจ่าย (สตางค์)}]
+ * ลูกค้า 5 คนแรก: ของอย่างเดียว ยอดไม่เกิน 100 กวัก จ่ายแบงก์ใบถัดไป · ต่อจากนั้นจ่ายเงินแบบคนจริงตามแต่ละร้าน
+ * จำนวนต่อชิ้นไม่เกินช่องที่ 6 ของสินค้า (ไข่ซื้อ 1–6 หรือ 10 ฟอง · ลูกอม 2/4/5/10 เม็ด) · ชานม: ท็อปปิ้งไม่เกินจำนวนแก้ว */
+function gameGenCore(rnd, n, S, k) {
+  const items = S.it, base = [], tops = [], NOTES = [2000, 5000, 10000, 50000, 100000], qs = [];
+  for (let x = 0; x < items.length; x++) (items[x][3] === '+' ? tops : base).push(x);
+  const P = x => Math.round(x * 100), pickOf = a => a[Math.floor(rnd() * a.length)];
+  for (let i = 0; i < n; i++) {
+    const easy = i < 5, it = [];
+    const add = (x, q) => { for (let j = 0; j < it.length; j++) if (it[j][0] === x) { it[j][1] += q; return; } it.push([x, q]); };
+    if (tops.length) {   // ชานม: แก้ว + ท็อปปิ้ง
+      const cups = easy ? 1 : 1 + Math.floor(rnd() * (i < 9 ? 2 : 3));
+      for (let c = 0; c < cups; c++) add(pickOf(base), 1);
+      const tc = easy ? (rnd() < 0.5 ? 1 : 0) : Math.floor(rnd() * (cups + 1));
+      for (let c = 0; c < tc; c++) add(pickOf(tops), 1);
+    } else {
+      const kinds = easy ? 1 : i < 9 ? 1 + Math.floor(rnd() * 2) : i < 13 ? 2 + Math.floor(rnd() * 2) : 2 + Math.floor(rnd() * 3);
+      const pool = easy ? base.filter(x => items[x][2] <= 60) : base, used = {};
+      for (let c = 0; c < kinds && c < pool.length; c++) {
+        let x = pickOf(pool), g = 0;
+        while (used[x] && g++ < 20) x = pickOf(pool);
+        used[x] = 1;
+        const t = items[x];
+        let qm = t[5] || 3;
+        if (t[4]) qm = Math.min(qm, easy ? 4 : i < 9 ? 6 : 10);   // ไม้หม่าล่า: ช่วงแรกนับง่าย
+        else if (easy) qm = Math.max(1, Math.ceil(qm / 2));
+        let q = 1 + Math.floor(rnd() * qm);
+        if (t[1] === 'ไข่ไก่') q = [1, 2, 3, 4, 5, 6, 10][Math.floor(rnd() * (easy ? 4 : 7))];
+        if (t[1] === 'ลูกอม') q = [2, 4, 5, 10][Math.floor(rnd() * (easy ? 2 : 4))];
+        add(x, q);
+      }
+    }
+    const sum = () => it.reduce((s, a) => s + P(items[a[0]][2]) * a[1], 0);
+    let p = sum();
+    if (easy && p > 10000) { for (let j = 0; j < it.length; j++) it[j][1] = 1; p = sum(); }
+    let next = 0;
+    for (let j = 0; j < NOTES.length; j++) if (NOTES[j] > p) { next = NOTES[j]; break; }
+    if (!next) next = Math.ceil((p + 1) / 100000) * 100000;
+    const extra = p % 1000, r = rnd();   // extra = เศษที่ลูกค้าเติมให้ได้เงินทอนเป็นเลขกลมสิบ (เช่น ยอด 85 จ่าย 105)
+    let y = next;
+    if (!easy) {
+      if (k === 'veg' || k === 'chow') y = r < 0.6 ? next : r < 0.9 ? next + extra : (p >= 12000 && p < 50000 ? 50000 : next);   // ตลาด/โชห่วย ไม่รับแบงก์พัน
+      else if (k === 'mart') y = r < 0.5 ? next : r < 0.75 ? next + extra : r < 0.9 ? (p >= 4000 && p < 50000 ? 50000 : next) : (p >= 15000 ? 100000 : next);
+      else y = r < 0.7 ? next : r < 0.9 ? next + extra : (p >= 8000 && p < 50000 ? 50000 : next);
+    }
+    if (y <= p) y = next;
+    qs.push({ it: it, p: p, y: y });
+  }
+  return qs;
+}
+/* GAME-GEN:END */
+/** โจทย์ของรอบ (ตัวสุ่มจาก seed · ymd = วันที่เริ่มรอบ ใช้เลือกของในซุ้มเทศกาล) */
+function gameRnd_(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gameQs_(seed, n, shop, ymd) { return gameGenCore(gameRnd_(seed), n, GAME_CAT.shopDef(shop, ymd || todayStr_()), shop); }
+function gameMinCoins_(x) { let n = 0; for (let i = GAME_NOTE.length - 1; i >= 0; i--) { n += Math.floor(x / GAME_NOTE[i]); x %= GAME_NOTE[i]; } return n; }
+/** ตรวจคำตอบ: ans = [{g: {เงิน (สตางค์): จำนวน}, t: มิลลิวินาทีที่นาฬิกาเดิน (ไม่นับช่วงอนิเมชัน)}] เรียงตามโจทย์ · คืน {ok ถูกกี่คน, score, maxCombo, tips, end เวลาจบ} */
+function gameScore_(qs, ans, mul, bonus) {
+  mul = mul || 1; bonus = bonus || GAME_BONUS_ADD;
+  let ok = 0, score = 0, streak = 0, maxC = 0, tips = 0, prev = -1, left = GAME_SEC * 1000;
+  for (let i = 0; i < ans.length && i < qs.length; i++) {
+    const a = ans[i] || {}, t = Math.floor(Number(a.t) || 0);
+    if (!(t >= prev + 250) || t >= left) break;   // เร็วผิดคน / เลยเวลา = ไม่นับจากตรงนี้
+    prev = t;
+    let sum = 0, cnt = 0;
+    Object.keys(a.g || {}).forEach(k => { const v = Number(k), c = Math.floor(Number(a.g[k]) || 0); if (GAME_NOTE.indexOf(v) > -1 && c > 0 && c <= 60) { sum += v * c; cnt += c; } });
+    const need = qs[i].y - qs[i].p;
+    if (sum === need) {
+      ok++; streak++; maxC = Math.max(maxC, streak); left += bonus * 1000 + (streak % 5 === 0 ? GAME_COMBO * 1000 : 0);
+      const tip = cnt === gameMinCoins_(need); if (tip) tips++;
+      score += (10 * Math.min(3, 1 + Math.floor((streak - 1) / 5)) + (tip ? 5 : 0)) * mul;
+    } else streak = 0;
+  }
+  return { ok: ok, score: score, maxCombo: maxC, tips: tips, end: left };
+}
+function gameWeek_() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+function gameApi_(uid, op, body) {
+  const r = gachaRow_(uid), g = r.d.gc;
+  if (op === 'gstart') {   // x = ตัวคูณ 1–3 ใช้เหรียญเท่าตัวคูณ แต้มที่ได้คูณตาม (คะแนน/สถิติไม่คูณ)
+    const x = Math.max(1, Math.min(3, Math.floor(Number(body.x) || 1))), have = (+g.c || 0) + (+g.sc || 0);
+    if (have < x) throw new Error(have ? 'เหรียญไม่พอเล่น ×' + x + ' (มี ' + have + ' เหรียญ)' : 'เหรียญตู้หมดแล้ว · พรุ่งนี้ได้เพิ่ม ' + GAME_DAILY + ' เหรียญ');
+    const useC = Math.min(+g.c || 0, x); g.c -= useC; g.sc -= x - useC;
+    const seed = Math.floor(Math.random() * 4294967296), shop = gameShop_(g);
+    const ymd = todayStr_();
+    g.run = { id: Utilities.getUuid().slice(0, 8), seed: seed, at: Date.now(), x: x, s: shop, ymd: ymd };
+    r.d.s = Object.assign({}, r.d.s); r.d.s.gplay = (r.d.s.gplay || 0) + 1;
+    lnkSave_(r);
+    const S = GAME_CAT.shopDef(shop, ymd);
+    return { run: { id: g.run.id, qs: gameQs_(seed, GAME_QS, shop, ymd), sec: GAME_SEC, bonus: gameBonus_(shop), combo: GAME_COMBO, anim: GAME_ANIM, x: x, shop: { k: shop, name: S.name, it: S.it, pos: !!S.pos, special: !!S.special, fair: S.fair || '' } }, album: gachaView_(r) };
+  }
+  // gend
+  const run = g.run;
+  if (!run || run.id !== String(body.id || '')) throw new Error('รอบนี้จบไปแล้ว');
+  delete g.run;
+  const ans = Array.isArray(body.ans) ? body.ans.slice(0, GAME_QS) : [];
+  const res = gameScore_(gameQs_(run.seed, GAME_QS, run.s || 'mart', run.ymd), ans, run.s === 'fair' ? 2 : 1, gameBonus_(run.s)), real = Date.now() - run.at;
+  // เวลาจริงต้องไม่น้อยกว่าที่อ้าง (ส่งคำตอบล่วงหน้าไม่ได้) และไม่นานเกินเวลาเกม + ช่วงอนิเมชันต่อคน + 25 วิ (หยุดคิดนานๆ แล้วอ้างว่าเร็วไม่ได้)
+  const lastT = ans.reduce((x, a) => Math.max(x, Math.floor(Number((a || {}).t) || 0)), 0);
+  if (lastT > real + 3000 || real > res.end + ans.length * GAME_ANIM + 25000) { lnkSave_(r); return { result: Object.assign(res, { pt: 0, medal: '', x: +run.x || 1, void: true }), album: gachaView_(r) }; }
+  const m = GAME_MEDAL.find(x => res.ok >= x.n) || null;
+  const x = Math.max(1, Math.min(3, +run.x || 1));
+  const out = Object.assign(res, { medal: m ? m.k : '', x: x, pt: m ? m.pt * x : 0, record: false, ticket: 0 });
+  if (out.pt) r.d.pt = (r.d.pt || 0) + out.pt;
+  g.best = Object.assign({}, g.best); g.bc = Object.assign({}, g.bc); g.wk = Object.assign({}, g.wk);
+  if (res.score > (+g.best.chg || 0)) {
+    out.record = !!g.best.chg; out.prev = +g.best.chg || 0; g.best.chg = res.score;
+    if (m && g.best.chg && out.record && g.wk.chg !== gameWeek_()) { g.wk.chg = gameWeek_(); out.ticket = 1; }
+  }
+  g.bc.chg = Math.max(+g.bc.chg || 0, res.ok);
+  r.d.s = Object.assign({}, r.d.s); r.d.s.gbest = Math.max(r.d.s.gbest || 0, res.ok);
+  if (out.ticket) gachaGrant_(uid, 1, 'game', r); else lnkSave_(r);
+  return { result: out, album: gachaView_(r) };
+}

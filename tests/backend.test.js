@@ -107,3 +107,44 @@ ok(!run('grpBill_')(b15.id).members[0].uid && run('grpBill_')(b15.id).members[0]
 run('hkClaimOk_')(me,run('grpBill_')(b15.id),{k:k15,ok:true});
 ok(run('grpBill_')(b15.id).members[0].uid==='Ubbb2','คนจ่ายก่อนยืนยัน = ผูกแล้ว');
 ok(run('hkClaim_')('G1','Uaaa1','จอ','')==='','ตั้งชื่อเล่นซ้ำคนในกลุ่ม = ไม่ผูกอัตโนมัติ');
+// 16) 🕹 ตู้เกมแมวทอนเงิน: เหรียญ · ตรวจคำตอบที่หลังบ้าน · แต้มตามเกณฑ์ · ไม่มีเพดานรายวัน
+const ga=(op,b)=>run('gachaApi_')('Ugame',op,b||{});
+let g16=ga('album');
+ok(g16.album.gc.c===3 && g16.album.gc.cap===10,'ตู้เกม: เริ่มมี 3 เหรียญ เก็บได้ 10');
+const qs16=run('gameQs_')(12345,60,'mart');
+ok(['mala','mart','chow','veg','tea','fair'].every(k=>['2026-04-13','2026-07-01','2026-11-24'].every(d=>run('gameQs_')(7,60,k,d).every(q=>q.y>q.p && q.p===q.it.reduce((t,a)=>t+Math.round(run('GAME_CAT').shopDef(k,d).it[a[0]][2]*100)*a[1],0)))),'โจทย์ทุกร้าน: ราคารวมตรงของ · จ่ายมากกว่าราคาเสมอ');
+ok(qs16.slice(0,5).every(q=>q.it.length===1),'ลูกค้า 5 คนแรกซื้อของอย่างเดียว');
+ok(run('GAME_CAT').shopDef('fair','2026-04-13').name==='ซุ้มสงกรานต์' && run('GAME_CAT').shopDef('fair','2026-01-01').name==='ซุ้มปีใหม่' && run('GAME_CAT').shopDef('fair','2026-07-01').name==='ซุ้มงานวัด' && run('GAME_CAT').shopDef('fair','2026-06-15').name==='ซุ้มเดือนไพรด์' && run('GAME_CAT').shopDef('fair','2026-11-24').name==='ซุ้มลอยกระทง' && run('GAME_CAT').shopDef('fair','2027-02-06').name==='ซุ้มตรุษจีน','ซุ้มงานวัดเปลี่ยนของตามเทศกาล (ลอยกระทง/ตรุษจีนตามดวงจันทร์)');
+{ const g={}, seen=[]; for(let k=0;k<5;k++) seen.push(run('gameShop_')(g,()=>0.5)); ok(new Set(seen).size===5 && !seen.includes('fair'),'ร้านเปลี่ยนทุกรอบ ไม่ซ้ำจนครบ 5 ร้าน'); ok(run('gameShop_')({},()=>0.05)==='fair','ซุ้มงานวัดโผล่นานๆ ที'); }
+const giveOf=x=>{ const g={}; [100000,50000,10000,5000,2000,1000,500,200,100,50,25].forEach(v=>{ const n=Math.floor(x/v); if(n){g[v]=n; x-=n*v;} }); return g; };
+const sc16=run('gameScore_')(qs16, qs16.slice(0,12).map((q,i)=>({g:giveOf(q.y-q.p),t:(i+1)*1000})));
+ok(sc16.ok===12 && sc16.tips===12,'ตรวจคำตอบ: ทอนถูก 12 คน + ทิปทอนน้อยสุด');
+ok(run('gameScore_')(qs16,[{g:{25:1},t:1000}]).ok===0,'ทอนผิด = ไม่นับ');
+ok(run('gameScore_')(qs16, qs16.slice(0,5).map((q,i)=>({g:giveOf(q.y-q.p),t:(i+1)*1000}))).end===60000+5*3000+3000,'คอมโบครบ 5 คน ได้เวลาเพิ่มพิเศษ +3 วิ');
+ok(['mart'].some(k=>run('gameQs_')(9,60,k).slice(5).some(q=>q.p%100)) && ['mala','mart','chow','veg','tea','fair'].every(k=>run('gameQs_')(9,60,k).slice(0,5).every(q=>q.it.length===1 && q.p<=10000)),'มีเศษสตางค์ (มินิมาร์ท หลังลูกค้าคนที่ 5) · 5 คนแรกของอย่างเดียวไม่เกิน 100 บาท');
+ok(['mala','mart','chow','veg','tea','fair'].every(k=>run('gameQs_')(9,60,k).every(q=>(q.y-q.p)%50===0)) && ['veg','chow'].every(k=>run('gameQs_')(11,60,k).every(q=>q.y<100000)),'เงินทอนทอนด้วยเหรียญ 50 สต. ได้เสมอ · ตลาด/โชห่วยไม่มีแบงก์พัน');
+{ const T=run('GAME_CAT').shopDef('tea'); ok(run('gameQs_')(5,60,'tea').every(q=>{ let cups=0,tp=0; q.it.forEach(a=>{ if(T.it[a[0]][3]==='+') tp+=a[1]; else cups+=a[1]; }); return cups>=1 && tp<=cups; }),'ชานม: ท็อปปิ้งไม่เกินจำนวนแก้ว ไม่มีบิลท็อปปิ้งล้วน'); }
+{ const C=run('GAME_CAT').shopDef('chow'), egg=C.it.findIndex(x=>x[1]==='ไข่ไก่'); ok(run('gameQs_')(3,60,'chow').every(q=>q.it.every(a=>a[0]!==egg || [1,2,3,4,5,6,10].includes(a[1]))) && ['mala','mart','chow','veg'].every(k=>run('gameQs_')(4,60,k).every(q=>q.it.every(a=>a[1]<=(run('GAME_CAT').shopDef(k).it[a[0]][5]||3)))),'จำนวนต่อชิ้นสมจริง (ไข่ 1–6/10 ฟอง · ไม่เกินจำนวนสูงสุดของชิ้นนั้น)'); }
+{ // หน้าเว็บสร้างโจทย์เหมือนหลังบ้านทุกตัว (mkcast.js + mkgame.js)
+  const vm2=require('vm'), c2={console,Math,JSON,Date,Object,Array,String,Number,RegExp,Error}; c2.window=c2; c2.document={querySelector:()=>null,scripts:[]};
+  vm2.createContext(c2); ['mkcast.js','mkgame.js'].forEach(f=>vm2.runInContext(fs.readFileSync(require('path').join(__dirname,'..',f),'utf8'),c2));
+  ok(['mala','mart','chow','veg','tea','fair'].every(k=>['2026-12-04','2026-07-01'].every(d=>JSON.stringify(c2.MKGame.genQs(60,k,run('gameRnd_')(99),d))===JSON.stringify(run('gameQs_')(99,60,k,d)))),'โจทย์หน้าเว็บ = หลังบ้าน ทุกร้าน');
+}
+ok(run('gameScore_')(qs16,[{g:giveOf(qs16[0].y-qs16[0].p),t:1000},{g:giveOf(qs16[1].y-qs16[1].p),t:1100}]).ok===1,'ตอบเร็วผิดคน (<250ms) = หยุดนับ');
+ok(run('gameScore_')(qs16,[{g:giveOf(qs16[0].y-qs16[0].p),t:61000}]).ok===0,'เลยเวลา 60 วิ = ไม่นับ');
+let plays=0, pts0=g16.album.pt;
+for(let k=0;k<3;k++){ const st=ga('gstart'); plays++; const q=st.run.qs; const ans=q.slice(0,10).map((x,i)=>({g:giveOf(x.y-x.p),t:(i+1)*260})); const e=ga('gend',{id:st.run.id,ans}); ok(e.result.ok===10 && e.result.pt===2,'รอบ '+plays+': ทอนถูก 10 = เหรียญเงิน 2 แต้ม'); }
+g16=ga('album'); ok(g16.album.pt===pts0+6 && g16.album.gc.c===0,'เล่นรวด 3 รอบ ได้แต้มครบทุกรอบ (ไม่มีเพดาน) · เหรียญหมด');
+let err16=''; try{ ga('gstart'); }catch(e){ err16=e.message; } ok(/หมด/.test(err16),'เหรียญหมด = เล่นไม่ได้');
+const st16b=(()=>{ const r=run('gachaRow_')('Ugame'); r.d.gc.sc=2; run('lnkSave_')(r); return ga('gstart'); })();
+ok(st16b.album.gc.sc===1,'เหรียญธรรมดาหมด = ใช้เหรียญพิเศษ');
+let e16=ga('gend',{id:st16b.run.id,ans:[{g:giveOf(st16b.run.qs[0].y-st16b.run.qs[0].p),t:9000}]});
+ok(e16.result.void && e16.result.pt===0,'อ้างเวลาเกินเวลาจริง = รอบนี้ไม่นับ');
+let e16b=''; try{ ga('gend',{id:st16b.run.id,ans:[]}); }catch(e){ e16b=e.message; } ok(/จบไปแล้ว/.test(e16b),'ส่งผลรอบเดิมซ้ำไม่ได้');
+// 17) ×1–×3: ใช้เหรียญเท่าตัวคูณ แต้มคูณตาม
+{ const r=run('gachaRow_')('Ugame'); r.d.gc.c=2; r.d.gc.sc=2; run('lnkSave_')(r); }
+const pt17=ga('album').album.pt, st17=ga('gstart',{x:3});
+ok(st17.album.gc.c===0 && st17.album.gc.sc===1 && st17.run.x===3,'×3 = ใช้เหรียญธรรมดาก่อน 2 + พิเศษ 1');
+const e17=ga('gend',{id:st17.run.id,ans:st17.run.qs.slice(0,10).map((q,i)=>({g:giveOf(q.y-q.p),t:(i+1)*260}))});
+ok(e17.result.pt===6 && e17.album.pt===pt17+6,'×3 ได้เหรียญเงิน = 2×3 = 6 แต้ม');
+let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม่พอ/.test(err17),'เหรียญไม่พอตัวคูณ = เล่นไม่ได้');

@@ -889,7 +889,7 @@ const CATS = ['จ่ายไว', 'จ่ายบิล', 'ใจดี', '�
 const CAT_IC = { 'จ่ายไว': '⚡', 'จ่ายบิล': '🧾', 'ใจดี': '💝', 'สะสม': '📖', 'ดวง': '🍀', 'ขาประจำ': '📅', 'เพื่อน': '👥', 'ล้อเลียน': '🤪' };
 const TABS = [['gacha', 'กาชา', '🎰'], ['album', 'สมุดสะสม', '📖'], ['shop', 'ร้านแต้ม', '⭐'], ['ach', 'ภารกิจ', '🏅'], ['title', 'ฉายา', '🏷']];
 /* 🏠 โฮมกิจกรรม: หน้าย่อย [ชื่อ, ไอคอนวาด] · ไอคอน SVG ลายเส้นเดียวกับแมว (หมึก #1c1f1c) */
-const SUB = { gacha: 'กาชาปอง', album: 'สมุดสะสม', ach: 'ภารกิจ', cal: 'ปฏิทินเช็กอิน', shop: 'ร้านแลกแต้ม', title: 'ฉายา' };
+const SUB = { gacha: 'กาชาปอง', album: 'สมุดสะสม', ach: 'ภารกิจ', cal: 'ปฏิทินเช็กอิน', shop: 'ร้านแลกแต้ม', title: 'ฉายา', game: 'ตู้เกม' };
 const HI = {
   gacha: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="4" width="22" height="5" rx="2.5" fill="#ffc93d" stroke="${K}" stroke-width="2"/><circle cx="24" cy="20" r="12" fill="#e9f4ff" stroke="${K}" stroke-width="2.2"/><g stroke="${K}" stroke-width="1.3"><circle cx="19" cy="24" r="4" fill="#ff5d7a"/><circle cx="28" cy="25" r="4" fill="#4aa3ff"/><circle cx="24" cy="17" r="4" fill="#ffc93d"/></g><path d="M16 14a10 10 0 0 1 6-4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/><rect x="9" y="30" width="30" height="15" rx="3" fill="#e8443a" stroke="${K}" stroke-width="2.2"/><circle cx="18" cy="38" r="4" fill="#fff" stroke="${K}" stroke-width="1.8"/><path d="M14.5 38h7" stroke="${K}" stroke-width="2" stroke-linecap="round"/><rect x="26" y="34" width="9" height="8" rx="2" fill="#2a1d3a" stroke="${K}" stroke-width="1.6"/></svg>`,
   album: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 10c6-3 12-3 18 1v31c-6-4-12-4-18-1z" fill="#ffd9e6" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><path d="M42 10c-6-3-12-3-18 1v31c6-4 12-4 18-1z" fill="#fff4d6" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><rect x="28" y="15" width="10" height="13" rx="1.5" fill="#8a4dff" stroke="${K}" stroke-width="1.6"/><path d="M33 18l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L30 20.3l2-.3z" fill="#ffe066"/><g fill="#e8443a"><ellipse cx="15" cy="25" rx="3.6" ry="3"/><circle cx="11.2" cy="20.6" r="1.4"/><circle cx="13.8" cy="18.8" r="1.4"/><circle cx="16.8" cy="18.8" r="1.4"/><circle cx="19.2" cy="20.8" r="1.4"/></g></svg>`,
@@ -901,6 +901,15 @@ const HI = {
 };
 const rwText = r => { if (!r) return ''; const a = []; if (+r.t) a.push(`🎟 ${r.t}`); if (+r.pt) a.push(`⭐ ${r.pt}`); const g = r.g; if (g) { if (typeof g === 'string') a.push(`${(INV[g] || [g, '🎁'])[1]} ${(INV[g] || [g])[0]}`); else Object.keys(g).forEach(k => { if (+g[k]) a.push(`${(INV[k] || [k, '🎁'])[1]} ${(INV[k] || [k])[0]}${+g[k] > 1 ? ' ×' + g[k] : ''}`); }); } return a.join(' · '); };
 
+let gameP = null;
+function loadGame() {   // 🕹 mkgame.js เวอร์ชันเดียวกับ mkcard.js
+  if (window.MKGame) return Promise.resolve();
+  if (gameP) return gameP;
+  const me = [...document.scripts].find(x => /mkcard\.js/.test(x.src)), v = me ? me.src.split('?')[1] || '' : '';
+  const one = f => new Promise((ok, no) => { if (f === 'mkcast.js' && window.MKCast) return ok(); const sc = document.createElement('script'); sc.src = (me ? me.src.replace(/mkcard\.js.*$/, '') : '') + f + (v ? '?' + v : ''); sc.onload = ok; sc.onerror = () => no(new Error('โหลดเกมไม่สำเร็จ')); document.head.appendChild(sc); });
+  gameP = one('mkcast.js').then(() => one('mkgame.js')).catch(e => { gameP = null; throw e; });   // ตัวละคร/สินค้ากลาง (mkcast.js) ก่อน แล้วค่อยเกม
+  return gameP;
+}
 function activity(el, o) {
   o = o || {};
   const host = mount(el), ov = isOv(host), call = o.call;
@@ -958,7 +967,7 @@ function activity(el, o) {
     const shop = Array.isArray(A.shop) ? A.shop : [], tk = shop.find(x => x.id === 'ticket'), tkc = tk ? +tk.cost || 0 : 0;
     const nT = Array.isArray(A.titles) ? A.titles.length : 0;
     const up = window.MKEventBg && evb ? window.MKEventBg.upcoming() : null;
-    const card = (k, sub, badge, cls, extra) => `<button type="button" class="mkh-c c-${k}${cls ? ' ' + cls : ''}" data-go="${k}"${k === 'game' ? ' disabled aria-disabled="true"' : ''}><span class="mkh-ic">${HI[k]}</span><span class="mkh-tx"><b>${k === 'game' ? 'เกม' : SUB[k]}</b><small>${sub}</small>${extra || ''}</span>${badge || ''}</button>`;
+    const card = (k, sub, badge, cls, extra) => `<button type="button" class="mkh-c c-${k}${cls ? ' ' + cls : ''}" data-go="${k}"><span class="mkh-ic">${HI[k]}</span><span class="mkh-tx"><b>${SUB[k]}</b><small>${sub}</small>${extra || ''}</span>${badge || ''}</button>`;
     return `${up ? `<button type="button" class="mkh-next" data-pv="${up.key}" aria-label="ดูตัวอย่างธีม${esc(up.label)} อีก ${up.days} วัน"><span class="mkh-nd"><b class="num">${up.days}</b><small>วัน</small></span><span class="mkh-nt"><small>ธีมถัดไป</small><b>${esc(up.label)}</b></span><span class="mkh-np">${pvT ? 'กำลังดู…' : 'ดูตัวอย่าง'}</span></button>` : ''}
       ${stripHtml()}
       <nav class="mkh-grid" aria-label="เมนูกิจกรรม">
@@ -968,7 +977,7 @@ function activity(el, o) {
         ${card('cal', calLine(), A.daily ? '' : '<em class="mkh-dot" aria-hidden="true"></em>')}
         ${card('shop', `มี ${pt} แต้ม${tkc ? ` · แลกได้ ${Math.floor(pt / tkc)} ตั๋ว` : ''}`)}
         ${card('title', A.title ? `ใช้อยู่: ${esc(A.title)}` : nT ? `มี ${nT} ฉายา · ยังไม่ได้ใช้` : 'ทำภารกิจเพื่อปลดล็อก')}
-        ${card('game', 'เร็ว ๆ นี้', '<em class="mkh-soon">เร็ว ๆ นี้</em>', 'off')}
+        ${(() => { const G = A.gc || {}, n = (+G.c || 0) + (+G.sc || 0); return card('game', n ? `มีเหรียญ <b>${n}</b> · แมวทอนเงิน` : 'แมวทอนเงิน · เหรียญหมด พรุ่งนี้มาใหม่', n ? `<em class="mkh-dot" aria-label="มีเหรียญตู้ ${n}">${n}</em>` : ''); })()}
       </nav>`;
   }
   function subHead() {
@@ -1058,6 +1067,11 @@ function activity(el, o) {
     else if (tab === 'shop') P.innerHTML = shopHtml();
     else if (tab === 'ach') P.innerHTML = achHtml();
     else if (tab === 'cal') P.innerHTML = calHtml();
+    else if (tab === 'game') {   // 🕹 ตู้เกม (mkgame.js โหลดตอนเข้าหน้านี้)
+      P.innerHTML = `<div class="mkx-load" role="status"><i class="mk-spin"></i> กำลังเปิดตู้เกม…</div>`;
+      loadGame().then(() => { if (tab !== 'game' || !P.isConnected) return; window.MKGame.lobby(P, { gc: A.gc || {}, api: (op, b) => api(op, b), done: r => setA(r) }); })
+        .catch(() => { P.innerHTML = `<div class="mkx-load">เปิดตู้เกมไม่สำเร็จ<button type="button" class="mk-btn ink" data-go="game">ลองใหม่</button></div>`; });
+    }
     else P.innerHTML = titleHtml();
   }
   const sec = (title, body, cls) => `<section class="mkx-sec${cls ? ' ' + cls : ''}">${title ? `<h3>${title}</h3>` : ''}${body}</section>`;
@@ -1651,7 +1665,7 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkh-ic{width:50px;height:50px;flex:none;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--hc) 22%,var(--x-card));position:relative;z-index:1}.mkh-ic svg{width:40px;height:40px}
 .mkh-tx{display:flex;flex-direction:column;gap:3px;min-width:0;width:100%;position:relative;z-index:1}.mkh-tx>b{font:700 16.5px/1.2 Anuphan,sans-serif}.mkh-tx small{font-size:12.5px;line-height:1.35;color:var(--x-mute)}.mkh-tx small b{color:var(--x-ink)}
 .mkh-bar{display:block;height:6px;border-radius:3px;background:var(--x-soft);overflow:hidden;margin-top:3px}.mkh-bar i{display:block;height:100%;border-radius:3px;background:var(--hc)}
-.c-gacha{--hc:#e0458f}.c-album{--hc:#8a4dff}.c-ach{--hc:#f0a800}.c-cal{--hc:#2fa86a}.c-shop{--hc:#ff7a2e}.c-title{--hc:#a35bd6}.c-game{--hc:#8d949b}
+.c-gacha{--hc:#e0458f}.c-album{--hc:#8a4dff}.c-ach{--hc:#f0a800}.c-cal{--hc:#2fa86a}.c-shop{--hc:#ff7a2e}.c-title{--hc:#a35bd6}.c-game{--hc:#ff9a3c}
 .mkh-c.big{grid-column:1/-1;flex-direction:row;align-items:center;min-height:104px;gap:14px;color:#fff;border:0;background:radial-gradient(120% 140% at 100% 0%,#ffb02e 0%,transparent 45%),linear-gradient(120deg,#5a2bd6,#c2338a 70%,#e8503a);box-shadow:0 12px 24px -14px rgba(120,20,90,.9)}
 .mkh-c.big::after{background:rgba(255,255,255,.12);width:120px;height:120px;right:-30px;top:-40px}
 .mkh-c.big .mkh-ic{width:72px;height:72px;border-radius:20px;background:rgba(255,255,255,.18)}.mkh-c.big .mkh-ic svg{width:60px;height:60px}

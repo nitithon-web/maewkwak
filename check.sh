@@ -23,6 +23,7 @@ if node --check "$tmp" 2>/tmp/chk.err; then ok "รวมแล้ว $(wc -l < 
 if [ "${1:-}" = "--gs" ]; then mkdir -p out; cp "$tmp" "out/รหัส.gs"; ok "สร้าง out/รหัส.gs แล้ว (out/ ไม่ขึ้นรีโป)"; fi
 if [ -f tests/rounding.test.js ]; then if node tests/rounding.test.js > /tmp/chk.rt 2>&1; then ok "ทดสอบปัดเศษเว็บ=แอป ผ่าน $(grep -c '✅' /tmp/chk.rt) ข้อ"; else bad "ทดสอบปัดเศษไม่ผ่าน: $(grep '❌' /tmp/chk.rt | head -2 | tr '\n' ' ')"; fi; fi
 if [ -f tests/cats.test.js ]; then if node tests/cats.test.js > /tmp/chk.ct 2>&1; then ok "หมวดเดาจากคำ แอป = หลังบ้าน"; else bad "หมวดเดาจากคำไม่ตรง (mcore.js KW vs Money.gs MONEY_CATS)"; fi; fi
+if [ -f tools_game_sync.py ]; then if python3 tools_game_sync.py --check >/tmp/chk.gs2 2>&1; then ok "ตู้เกม: สินค้า/ตัวสร้างโจทย์ หน้าเว็บ = หลังบ้าน"; else bad "ตู้เกมไม่ตรง: $(cat /tmp/chk.gs2 | tail -1)"; fi; fi
 if [ -f tests/backend.test.js ]; then
   if node tests/backend.test.js "$tmp" > /tmp/chk.test 2>&1; then ok "ทดสอบหลังบ้าน ผ่าน $(grep -c '✅' /tmp/chk.test) ข้อ (tests/backend.test.js)"; else bad "ทดสอบหลังบ้านไม่ผ่าน: $(grep '❌' /tmp/chk.test | head -3 | tr '\n' ' ')$(tail -2 /tmp/chk.test | tr '\n' ' ')"; fi
 fi

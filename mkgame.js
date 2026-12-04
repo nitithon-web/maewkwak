@@ -1,0 +1,523 @@
+/* 🕹 ตู้เกม (หน้ากิจกรรม) — แมวทอนเงิน · ใช้ทั้งแอปและเว็บกลุ่ม · mkcard.js โหลด mkcast.js แล้วค่อยโหลดไฟล์นี้ตอนเข้าหน้าเกม
+ * มุมมองแคชเชียร์: ลูกค้าอยู่ฝั่งตรงข้ามเคาน์เตอร์ ของวางบนเคาน์เตอร์ เงินลูกค้าอยู่ในถาดรับเงิน ลิ้นชักเก็บเงินอยู่ตรงหน้าเรา (แบงก์แถวหลัง เหรียญแถวหน้า)
+ * เล่นจริง: หยอดเหรียญตู้ (×1–×3) → หลังบ้านส่งโจทย์ (op gstart) → ส่งคำตอบ+เวลานาฬิกา (op gend) หลังบ้านตรวจและให้แต้มเอง
+ * นาฬิกา: 60 วิ · หยุดเดินตอนลูกค้าเดินเข้า/วางของ/ทำท่า (≤2.5 วิต่อคน) · ทอนถูก +1 วิ (ร้านมีจอ) / +3 วิ (ร้านบวกเอง) · คอมโบทุก 5 คน +3 วิ
+ * ฝึกเล่น: สุ่มโจทย์ในเครื่อง ไม่ใช้เหรียญ ไม่ได้แต้ม ถาดทอนบอกยอด (เล่นจริงไม่บอก ต้องนับเอง) */
+(function () {
+  if (window.MKGame) return;
+  const C = window.MKCast, shopDef = C.shopDef;
+  const COINS = [50, 100, 200, 500, 1000], NOTES = [2000, 5000, 10000, 50000], ALLM = COINS.concat(NOTES);   // หน่วยสตางค์ (เหรียญ 25 สต. แทบไม่ใช้แล้ว ราคาในเกมลงท้าย .50 อย่างมาก)
+  const MEDAL = { gold: ['🥇', 'เหรียญทอง'], silver: ['🥈', 'เหรียญเงิน'], bronze: ['🥉', 'เหรียญทองแดง'] };
+  const SHOP_IC = { mala: '🍢', mart: '🏪', chow: '🧺', veg: '🥬', tea: '🧋', fair: '🎪' };
+  const NORMAL = ['mala', 'mart', 'chow', 'veg', 'tea'];
+  const HOLD_MAX = 2500;   // นาฬิกาหยุดได้ไม่เกินนี้ต่อคน (หลังบ้านเผื่อ 2.6 วิ)
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const fmt = n => Number(n || 0).toLocaleString('th-TH');
+  const baht = v => { v = Number(v || 0); return (v / 100).toLocaleString('th-TH', v % 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {}); };
+  const CUR = 'กวัก';   // หน่วยเงินสมมติ (ไม่ใช้เงินบาทจริง) · 1 กวัก = 100 เหมียว (เหรียญ 25/50 เหมียว · ลิ้นชักมีแค่ 50)
+  const mname = v => v < 100 ? v + ' เหมียว' : v / 100 + ' ' + CUR;
+  const ding = big => { try { window.MKCat && MKCat.ding(big); } catch (e) {} };
+  const buzz = () => { try { if (localStorage.getItem('m:sound') !== '0' && navigator.vibrate) navigator.vibrate(60); } catch (e) {} };
+  const money = (v, cls) => C.money(v, cls);
+
+  /* GAME-GEN:BEGIN — สร้างจาก tools_game_gen.js ด้วย tools_game_sync.py ห้ามแก้ตรงนี้ */
+  /** 🧮 สร้างโจทย์แมวทอนเงิน (ใช้ทั้งหน้าเว็บและหลังบ้าน · rnd = ตัวสุ่ม 0..1 · S = shopDef · k = ร้าน)
+   * คืน [{it: [[ลำดับของ, จำนวน]], p: ราคารวม (สตางค์), y: ลูกค้าจ่าย (สตางค์)}]
+   * ลูกค้า 5 คนแรก: ของอย่างเดียว ยอดไม่เกิน 100 กวัก จ่ายแบงก์ใบถัดไป · ต่อจากนั้นจ่ายเงินแบบคนจริงตามแต่ละร้าน
+   * จำนวนต่อชิ้นไม่เกินช่องที่ 6 ของสินค้า (ไข่ซื้อ 1–6 หรือ 10 ฟอง · ลูกอม 2/4/5/10 เม็ด) · ชานม: ท็อปปิ้งไม่เกินจำนวนแก้ว */
+  function gameGenCore(rnd, n, S, k) {
+    const items = S.it, base = [], tops = [], NOTES = [2000, 5000, 10000, 50000, 100000], qs = [];
+    for (let x = 0; x < items.length; x++) (items[x][3] === '+' ? tops : base).push(x);
+    const P = x => Math.round(x * 100), pickOf = a => a[Math.floor(rnd() * a.length)];
+    for (let i = 0; i < n; i++) {
+      const easy = i < 5, it = [];
+      const add = (x, q) => { for (let j = 0; j < it.length; j++) if (it[j][0] === x) { it[j][1] += q; return; } it.push([x, q]); };
+      if (tops.length) {   // ชานม: แก้ว + ท็อปปิ้ง
+        const cups = easy ? 1 : 1 + Math.floor(rnd() * (i < 9 ? 2 : 3));
+        for (let c = 0; c < cups; c++) add(pickOf(base), 1);
+        const tc = easy ? (rnd() < 0.5 ? 1 : 0) : Math.floor(rnd() * (cups + 1));
+        for (let c = 0; c < tc; c++) add(pickOf(tops), 1);
+      } else {
+        const kinds = easy ? 1 : i < 9 ? 1 + Math.floor(rnd() * 2) : i < 13 ? 2 + Math.floor(rnd() * 2) : 2 + Math.floor(rnd() * 3);
+        const pool = easy ? base.filter(x => items[x][2] <= 60) : base, used = {};
+        for (let c = 0; c < kinds && c < pool.length; c++) {
+          let x = pickOf(pool), g = 0;
+          while (used[x] && g++ < 20) x = pickOf(pool);
+          used[x] = 1;
+          const t = items[x];
+          let qm = t[5] || 3;
+          if (t[4]) qm = Math.min(qm, easy ? 4 : i < 9 ? 6 : 10);   // ไม้หม่าล่า: ช่วงแรกนับง่าย
+          else if (easy) qm = Math.max(1, Math.ceil(qm / 2));
+          let q = 1 + Math.floor(rnd() * qm);
+          if (t[1] === 'ไข่ไก่') q = [1, 2, 3, 4, 5, 6, 10][Math.floor(rnd() * (easy ? 4 : 7))];
+          if (t[1] === 'ลูกอม') q = [2, 4, 5, 10][Math.floor(rnd() * (easy ? 2 : 4))];
+          add(x, q);
+        }
+      }
+      const sum = () => it.reduce((s, a) => s + P(items[a[0]][2]) * a[1], 0);
+      let p = sum();
+      if (easy && p > 10000) { for (let j = 0; j < it.length; j++) it[j][1] = 1; p = sum(); }
+      let next = 0;
+      for (let j = 0; j < NOTES.length; j++) if (NOTES[j] > p) { next = NOTES[j]; break; }
+      if (!next) next = Math.ceil((p + 1) / 100000) * 100000;
+      const extra = p % 1000, r = rnd();   // extra = เศษที่ลูกค้าเติมให้ได้เงินทอนเป็นเลขกลมสิบ (เช่น ยอด 85 จ่าย 105)
+      let y = next;
+      if (!easy) {
+        if (k === 'veg' || k === 'chow') y = r < 0.6 ? next : r < 0.9 ? next + extra : (p >= 12000 && p < 50000 ? 50000 : next);   // ตลาด/โชห่วย ไม่รับแบงก์พัน
+        else if (k === 'mart') y = r < 0.5 ? next : r < 0.75 ? next + extra : r < 0.9 ? (p >= 4000 && p < 50000 ? 50000 : next) : (p >= 15000 ? 100000 : next);
+        else y = r < 0.7 ? next : r < 0.9 ? next + extra : (p >= 8000 && p < 50000 ? 50000 : next);
+      }
+      if (y <= p) y = next;
+      qs.push({ it: it, p: p, y: y });
+    }
+    return qs;
+  }
+  /* GAME-GEN:END */
+  const genQs = (n, shop, rnd, ymd) => gameGenCore(rnd || Math.random, n, shopDef(shop, ymd), shop);
+  let pracBag = [];
+  function pracShop() { if (Math.random() < 0.12) return 'fair'; if (!pracBag.length) pracBag = NORMAL.slice().sort(() => Math.random() - 0.5); return pracBag.shift(); }
+  function split(x, list) { const g = {}; (list || ALLM).slice().sort((a, b) => b - a).forEach(v => { const n = Math.floor(x / v); if (n) { g[v] = n; x -= n * v; } }); return g; }
+  const minCoins = x => Object.values(split(x)).reduce((s, n) => s + n, 0);
+  const sumOf = g => Object.keys(g).reduce((s, k) => s + k * g[k], 0);
+  const cntOf = g => Object.values(g).reduce((s, n) => s + n, 0);
+  const medalOf = (ok, M) => (M || [{ n: 15, k: 'gold', pt: 3 }, { n: 10, k: 'silver', pt: 2 }, { n: 6, k: 'bronze', pt: 1 }]).find(m => ok >= m.n) || null;
+
+  /* ───── สินค้าบนเคาน์เตอร์ (ป้ายราคาตามแบบร้านจริง) ───── */
+  function itemHtml(S, a, k) {
+    const I = S.it[a[0]], q = a[1], d = `style="--d:${(k * 0.12 + 0.5).toFixed(2)}s"`, pr = baht(Math.round(I[2] * 100));
+    if (I[4]) {   // หม่าล่า: มัดไม้ เว้นช่องทุก 5 ไม้ (ราคาดูที่ป้ายผนัง)
+      let sk = '';
+      for (let j = 0; j < q; j++) sk += (j && j % 5 === 0 ? '<i class="gap"></i>' : '') + C.skewer(I[0], I[4], 58);
+      return `<div class="mkg-it sk" ${d} aria-label="${esc(I[1])} ${q} ไม้"><div class="mkg-sks">${sk}</div><small>${esc(I[1])}</small></div>`;
+    }
+    const unit = I[3] && I[3] !== '+' ? I[3] : '';
+    const tag = S.pos ? '' : I[3] === '+' ? `<b class="tg mn">+${pr}</b>` : S.k === 'tea' ? `<b class="tg mn">${unit} ${pr}</b>` : S.k === 'chow' ? `<b class="tg st">${I[2] < 1 ? pr + ' ' + CUR : (unit ? unit + ' ' : '') + pr}</b>` : `<b class="tg cb">${unit ? unit + ' ' : ''}${pr}${unit ? '' : ' ' + CUR}</b>`;
+    return `<div class="mkg-it" ${d} aria-label="${esc(I[1])} ${q} ${unit ? unit.replace('ละ', '') : 'ชิ้น'}${S.pos ? '' : ' ราคา ' + unit + ' ' + pr + ' ' + CUR}">${C.item(I[0], 46)}${q > 1 ? `<em class="num">×${q}</em>` : ''}<small>${esc(I[1])}</small>${tag}</div>`;
+  }
+  function teaHtml(S, q) {   // ชานม: ท็อปปิ้งอยู่ในแก้ว (แก้วละ 1 อย่าง) · ป้ายราคาแก้ว + ท็อปปิ้ง
+    const cups = [], tops = [];
+    q.it.forEach(a => { for (let j = 0; j < a[1]; j++) (S.it[a[0]][3] === '+' ? tops : cups).push(a[0]); });
+    const g = [], idx = {};
+    cups.forEach((c, j) => { const t = j < tops.length ? tops[j] : -1, key = c + '|' + t; if (idx[key] == null) { idx[key] = g.length; g.push({ c: c, t: t, n: 0 }); } g[idx[key]].n++; });
+    return g.map((x, k) => {
+      const I = S.it[x.c], T = x.t > -1 ? S.it[x.t] : null, d = `style="--d:${(k * 0.12 + 0.5).toFixed(2)}s"`;
+      return `<div class="mkg-it tea" ${d} aria-label="${esc(I[1])}${T ? ' ใส่' + esc(T[1]) : ''} ${x.n} แก้ว ราคาแก้วละ ${I[2]} ${CUR}${T ? ' ท็อปปิ้งเพิ่ม ' + T[2] + ' ' + CUR : ''}">${C.teaCup(I[0], T ? [T[0].split(':')[1]] : [], 50)}${x.n > 1 ? `<em class="num">×${x.n}</em>` : ''}<small>${esc(I[1])}${T ? `<br><i>+${esc(T[1])}</i>` : ''}</small><b class="tg mn">แก้วละ ${I[2]}</b>${T ? `<b class="tg mn tp">+${T[2]}</b>` : ''}</div>`;
+    }).join('');
+  }
+  function posHtml(S, q) {   // จอเครื่องคิดเงินหันมาทางแคชเชียร์
+    const lines = q.it.map(a => `<div><span>${esc(S.it[a[0]][1])}${a[1] > 1 ? ' ×' + a[1] : ''}</span><b class="num">${baht(Math.round(S.it[a[0]][2] * 100) * a[1])}</b></div>`).join('');
+    return `<div class="mkg-pos" aria-label="ยอดรวม ${baht(q.p)} ${CUR}"><div class="ln">${lines}</div><div class="tt"><span>รวม</span><b class="num">${baht(q.p)}</b></div></div>`;
+  }
+  function boardHtml(S) {   // ป้ายราคาบนผนังร้านหม่าล่า
+    if (S.k !== 'mala') return '';
+    const row = k => { const x = S.it.find(i => i[4] === k); return x ? `<span>${C.tipIcon(k, 13)}ไม้${{ g: 'เขียว', r: 'แดง', y: 'ทอง' }[k]}<b>${x[2]}</b></span>` : ''; };
+    return `<div class="mkg-board" aria-label="ป้ายราคา"><strong>ราคา (${CUR})</strong>${row('g')}${row('r')}${row('y')}${S.it.filter(i => !i[4] && !/^(cup|water|can)/.test(i[0])).map(x => `<span>${esc(x[1])}<b>${x[2]}</b></span>`).join('')}</div>`;
+  }
+
+  /* ───── CSS ───── */
+  function css() {
+    if (document.getElementById('mkg-css')) return;
+    const st = document.createElement('style'); st.id = 'mkg-css';
+    st.textContent = `
+.mkg-lob{display:grid;gap:12px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.mkg-box{background:var(--card,#fff);border-radius:20px;padding:16px;border:2px solid #1c1f1c;box-shadow:0 3px 0 #1c1f1c}
+.mkg-box>b{font-size:calc(16px * var(--fs,1))}
+.mkg-hero{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;background:linear-gradient(135deg,#fff6d6,#ffe2a0)}
+.mkg-hero .ic{width:72px;height:72px;border-radius:20px;background:#c98a4a;border:2px solid #1c1f1c;display:grid;place-items:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}
+.mkg-hero b{font-size:calc(21px * var(--fs,1));display:block;color:#1c1f1c}.mkg-hero p{margin:2px 0 0;color:#4a3a10;font-size:calc(14px * var(--fs,1));line-height:1.45}
+.mkg-time{display:inline-flex;align-items:center;gap:6px;margin-top:8px;background:#1c1f1c;color:#ffd54a;border-radius:99px;padding:3px 11px;font-size:calc(13px * var(--fs,1));font-weight:700}
+.mkg-purse{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mkg-pc{border-radius:16px;padding:12px;background:#fff8e1;border:2px solid #1c1f1c;display:grid;gap:2px}.mkg-pc.sp{background:linear-gradient(135deg,#fff3c4,#ffd76a)}
+.mkg-pc span{font-size:calc(13px * var(--fs,1));color:#5b4a10}.mkg-pc b{font:800 calc(28px * var(--fs,1)) Anuphan,sans-serif;color:#2a2004}.mkg-pc b em{font:600 calc(14px * var(--fs,1)) Anuphan,sans-serif;font-style:normal;color:#7a6830}
+.mkg-pc small{font-size:calc(12px * var(--fs,1));color:#6b5a20}
+.mkg-sp{border-radius:14px;padding:10px 12px;background:#fde8f1;border:2px solid #1c1f1c;color:#8a1f52;font-size:calc(14px * var(--fs,1))}
+.mkg-x{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mkg-x button{min-height:60px;border-radius:14px;border:2px solid #1c1f1c;background:#fff;font:800 calc(19px * var(--fs,1)) Anuphan,sans-serif;color:#1c1f1c;display:grid;place-items:center;line-height:1.1;cursor:pointer}
+.mkg-x button small{font:600 calc(12px * var(--fs,1)) Anuphan,sans-serif;color:#5b625c}
+.mkg-x button[aria-pressed=true]{background:#1c1f1c;color:#ffd54a}.mkg-x button[aria-pressed=true] small{color:#e8e2c8}.mkg-x button:disabled{opacity:.35}
+.mkg-go{width:100%;min-height:56px;border-radius:999px;border:2px solid #1c1f1c;background:#ffd54a;font:800 calc(17px * var(--fs,1)) Anuphan,sans-serif;color:#1c1f1c;box-shadow:0 4px 0 #1c1f1c;cursor:pointer}
+.mkg-go:active{transform:translateY(3px);box-shadow:0 1px 0 #1c1f1c}.mkg-go:disabled{opacity:.45;box-shadow:none}
+.mkg-prac{width:100%;min-height:48px;border-radius:999px;border:2px dashed #8a7a50;background:transparent;font:700 calc(15px * var(--fs,1)) Anuphan,sans-serif;color:var(--text,#1c1f1c);cursor:pointer}
+.mkg-shops{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mkg-shops div{border:2px solid #1c1f1c;border-radius:14px;padding:8px 4px;text-align:center;background:#fff;font-size:calc(13px * var(--fs,1));font-weight:700;line-height:1.3}
+.mkg-shops div i{display:block;font-style:normal;font-size:22px}.mkg-shops div small{display:block;font-weight:500;color:#5b625c;font-size:calc(11.5px * var(--fs,1))}
+.mkg-shops .sp{background:linear-gradient(135deg,#2a1f5c,#5a3a9a);color:#ffd54a}.mkg-shops .sp small{color:#ece4ff}
+.mkg-med{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.mkg-med div{border-radius:14px;padding:8px 4px;background:var(--bg2,#f4f5f2);border:2px solid #1c1f1c}.mkg-med i{font-style:normal;font-size:26px;display:block}
+.mkg-med b{display:block;font-size:calc(14px * var(--fs,1))}.mkg-med small{font-size:calc(12.5px * var(--fs,1));color:var(--muted,#4f5650)}
+.mkg-rules{display:grid;gap:7px;margin:0;padding:0;list-style:none;font-size:calc(14px * var(--fs,1));line-height:1.45}.mkg-rules li{display:grid;grid-template-columns:22px 1fr;gap:6px}
+.mkg-best{display:flex;justify-content:space-between;gap:8px;font-size:calc(14px * var(--fs,1));border-top:1.5px dashed #c9bfa0;padding-top:10px}
+dialog.mkg-d{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding:0;background:#2a1a0e;color:#1c1f1c;overflow:hidden}
+dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{display:none!important}
+.mkg-p{height:100%;display:flex;flex-direction:column;box-sizing:border-box;font-family:Anuphan,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;position:relative;max-width:520px;margin:0 auto;background:#2a1a0e}
+.mkg-hud{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;padding:max(8px,env(safe-area-inset-top)) 10px 6px;color:#fff}
+.mkg-q{width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:transparent;color:#fff;font-size:18px;cursor:pointer}
+.mkg-clock{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;background:#fff;color:#1c1f1c;border-radius:99px;padding:4px 12px 4px 8px;border:2px solid #1c1f1c}
+.mkg-clock .s{font:800 calc(22px * var(--fs,1)) Anuphan,sans-serif;min-width:36px;text-align:center}
+.mkg-clock .bar{height:10px;border-radius:99px;background:#eadfc0;overflow:hidden;border:1.5px solid #1c1f1c}.mkg-clock .bar i{display:block;height:100%;background:#3fae5a;transition:width .2s linear}
+.mkg-clock.low .bar i{background:#e5484d}.mkg-clock.low .s{color:#d32f2f}.mkg-clock.hold .bar i{background:#9aa3ad}
+.mkg-plus{position:absolute;right:6px;top:-6px;font:800 calc(14px * var(--fs,1)) Anuphan,sans-serif;color:#14682f;background:#d6f5df;border:2px solid #1c1f1c;border-radius:99px;padding:0 8px;animation:mkgPlus 1.05s ease-out forwards;pointer-events:none;white-space:nowrap}
+@keyframes mkgPlus{0%{opacity:0;transform:translateY(8px)}20%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.mkg-sc{display:grid;justify-items:end;line-height:1.1}.mkg-sc b{font:800 calc(20px * var(--fs,1)) Anuphan,sans-serif;color:#ffd54a}.mkg-sc small{font-size:calc(12px * var(--fs,1));color:#f0e2c4}
+.mkg-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 6px;color:#f6ead2;font-size:calc(13px * var(--fs,1))}
+.mkg-sub .shop{font-weight:700;white-space:nowrap}.mkg-sub .shop em{font-style:normal;background:#ffd54a;color:#1c1f1c;border-radius:99px;padding:0 6px;margin-left:4px;font-size:calc(11.5px * var(--fs,1))}
+.mkg-combo{display:flex;gap:3px;align-items:center}.mkg-combo i{width:10px;height:10px;border-radius:50%;background:#5a4a30;border:1.5px solid #f3e6cc}.mkg-combo i.on{background:#ffd54a}.mkg-combo b{color:#ffd54a;margin-left:4px}
+.mkg-scene-w{position:relative;flex:1 1 auto;min-height:150px;overflow:hidden;border-top:3px solid #1c1f1c}
+.mkg-scene{position:absolute;inset:0;width:100%;height:100%}
+.mkg-board{position:absolute;top:8px;left:8px;z-index:2;display:grid;gap:2px;background:#2b2b30;color:#fff;border:3px solid #8a5a2b;border-radius:8px;padding:5px 9px;font-size:calc(12.5px * var(--fs,1));box-shadow:0 3px 0 rgba(0,0,0,.4);min-width:118px}
+.mkg-board strong{color:#ffd54a;font-size:calc(12px * var(--fs,1))}.mkg-board span{display:flex;align-items:center;gap:5px}.mkg-board b{color:#ffd54a;margin-left:auto;padding-left:8px}
+.mkg-cw{position:absolute;left:0;right:0;bottom:-8px;display:flex;justify-content:center;pointer-events:none;z-index:1}
+.mkg-line{position:absolute;left:0;right:0;bottom:-8px;height:0;pointer-events:none;z-index:1}.mkg-qc{position:absolute;left:50%;bottom:0;width:min(52vw,210px);margin-left:calc(min(52vw,210px) / -2);transform-origin:50% 0;transition:transform .72s cubic-bezier(.45,.05,.4,1)}.mkg-qc svg{width:100%;height:auto;display:block}.mkg-qc.far{filter:brightness(.93) saturate(.92)}.mkg-qc .mkg-legA,.mkg-qc .mkg-legB,.mkg-qc .mkg-armA,.mkg-qc .mkg-armB{animation-play-state:paused}.mkg-qc:not(.walking) .mkg-legA,.mkg-qc:not(.walking) .mkg-legB,.mkg-qc:not(.walking) .mkg-armA,.mkg-qc:not(.walking) .mkg-armB{animation:none}.mkg-qc.walking .mkg-legA,.mkg-qc.walking .mkg-legB,.mkg-qc.walking .mkg-armA,.mkg-qc.walking .mkg-armB{animation-play-state:running;animation-duration:.36s}.mkg-qc.walking>svg{animation:mkgStep .18s ease-in-out infinite alternate}.mkg-cw{z-index:2}.mkg-cust{width:min(52vw,210px);transform-origin:50% 100%}.mkg-cust svg{width:100%;height:auto;display:block}
+.mkg-cust.idle{animation:mkgBreath 2.8s ease-in-out infinite}@keyframes mkgBreath{50%{transform:scaleY(1.015) translateY(-1px)}}
+.mkg-cust.in{animation:mkgIn .62s cubic-bezier(.3,.7,.4,1) both}
+@keyframes mkgIn{0%{transform:translateX(75vw)}25%{transform:translateX(52vw) translateY(-8px)}50%{transform:translateX(26vw)}75%{transform:translateX(6vw) translateY(-6px)}100%{transform:none}}
+.mkg-cust.out{animation:mkgOut .5s ease-in both}@keyframes mkgOut{30%{transform:translateX(-12vw) translateY(-6px)}60%{transform:translateX(-36vw)}100%{transform:translateX(-80vw) translateY(-4px)}}
+.mkg-cust.hop{animation:mkgHop .5s ease-out}@keyframes mkgHop{30%{transform:translateY(-18px) scale(1.03)}60%{transform:translateY(0) scaleY(.96)}}
+.mkg-cust.no{animation:mkgNo .5s ease-in-out}@keyframes mkgNo{20%{transform:rotate(-5deg)}40%{transform:rotate(5deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(3deg)}}
+.mkg-cust.tap{animation:mkgTap .5s ease-in-out infinite}@keyframes mkgTap{50%{transform:translateY(-3px) rotate(-1deg)}}
+.mkc-wave{transform-box:fill-box;transform-origin:30% 100%;animation:mkcWave 1s ease-in-out infinite}@keyframes mkcWave{50%{transform:rotate(-10deg)}}
+.mkc-sweat{animation:mkcSweat 1s ease-in infinite}@keyframes mkcSweat{0%{opacity:0;transform:translateY(-4px)}40%{opacity:1}100%{opacity:0;transform:translateY(8px)}}
+.mkg-hearts{position:absolute;left:50%;bottom:58%;z-index:3;pointer-events:none}
+.mkg-hearts i{position:absolute;font-style:normal;font-size:20px;animation:mkgHeart 1s ease-out both}
+@keyframes mkgHeart{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(var(--x),-70px) scale(1.1)}}
+.mkg-bub{position:absolute;z-index:3;right:4%;top:10%;max-width:46%;background:#fff;border:2.5px solid #1c1f1c;border-radius:16px 16px 16px 4px;padding:7px 11px;font:700 calc(14px * var(--fs,1)) Anuphan,sans-serif;line-height:1.35;box-shadow:0 3px 0 #1c1f1c;animation:mkgSay .25s ease-out both}
+.s-mala .mkg-bub{top:auto;bottom:62%}
+.mkg-bub.late{animation-delay:.55s}
+.mkg-bub.think{border-radius:22px;background:#eef2ff;font-weight:600;font-style:italic;color:#2f3460;box-shadow:none}
+.mkg-bub.think::before,.mkg-bub.think::after{content:"";position:absolute;background:#eef2ff;border:2.5px solid #1c1f1c;border-radius:50%}
+.mkg-bub.think::before{width:14px;height:14px;left:-12px;bottom:-10px}.mkg-bub.think::after{width:8px;height:8px;left:-24px;bottom:-20px}
+@keyframes mkgSay{from{opacity:0;transform:scale(.7) translateY(6px)}}
+.mkg-fb{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);z-index:4;font:800 calc(23px * var(--fs,1)) Anuphan,sans-serif;padding:6px 16px;border-radius:16px;border:2.5px solid #1c1f1c;background:#fff;white-space:nowrap;pointer-events:none;animation:mkgPop .85s ease-out forwards}
+.mkg-fb.ok{background:#d6f5df;color:#14682f}.mkg-fb.no{background:#ffe1e1;color:#a3191e}
+@keyframes mkgPop{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
+.mkg-ctr{position:relative;flex:0 0 auto;min-height:150px;padding:14px 12px 16px;background:linear-gradient(var(--ctr,#c98a4a),color-mix(in srgb,var(--ctr,#c98a4a) 78%,#000));clip-path:polygon(4% 0,96% 0,100% 100%,0 100%);box-shadow:inset 0 10px 0 rgba(255,255,255,.18);display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}
+.mkg-ctr::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.05) 46px 48px);pointer-events:none}
+.mkg-top2{display:flex;gap:8px;align-items:flex-start;min-width:0;position:relative}
+.mkg-its{flex:1;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;justify-content:center}
+.mkg-it{position:relative;background:#fffaf0;border:2px solid #1c1f1c;border-radius:12px;padding:3px 6px 5px;display:grid;justify-items:center;min-width:64px;box-shadow:0 5px 0 -1px rgba(0,0,0,.28);animation:mkgDrop .3s ease-out var(--d,0s) both}
+.mkg-it small{font-size:calc(12px * var(--fs,1));color:#3a2a08;font-weight:600;white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis}
+.mkg-it em{position:absolute;top:-9px;right:-8px;background:#1c1f1c;color:#fff;font:800 calc(13px * var(--fs,1)) Anuphan,sans-serif;font-style:normal;border-radius:99px;padding:1px 7px}
+.mkg-it .tg{font:800 calc(13px * var(--fs,1)) Itim,Anuphan,sans-serif;margin-top:2px;padding:1px 7px;white-space:nowrap}
+.mkg-it .tg.st{background:#fff27a;border:1.5px solid #b89a00;border-radius:3px;transform:rotate(-4deg)}
+.mkg-it.tea small i{font-style:normal;color:#c2185b}.mkg-it .tg.mn.tp{background:#ffe3ef;margin-top:3px;transform:rotate(-2deg)}.mkg-paid .num .cur{font-size:.55em;margin-left:3px;opacity:.9}.mkg-it .tg.mn{background:#fff;color:#c2185b;border:1.5px solid #ff8fb1;border-radius:20px}.mkg-it .tg.cb{background:#d9b98a;color:#3a2410;border:1.5px solid #8a5a2b;border-radius:2px;transform:rotate(3deg)}
+.mkg-it.sk{background:rgba(255,250,240,.82);padding:4px 6px}
+.mkg-sks{display:flex;flex-wrap:wrap;max-width:178px;justify-content:center;gap:0 1px}.mkg-sks .gap{width:7px}
+@keyframes mkgDrop{from{opacity:0;transform:translateY(-28px) scale(.9)}}
+.mkg-pos{width:46%;max-width:180px;flex:none;background:#16352a;color:#c8ffd9;border:2.5px solid #1c1f1c;border-radius:10px;padding:6px 8px;font:600 calc(12.5px * var(--fs,1)) Anuphan,sans-serif;display:grid;gap:3px;box-shadow:0 4px 0 #0c1f18;animation:mkgDrop .3s ease-out .5s both}
+.mkg-pos .ln{display:grid;gap:1px}.mkg-pos .ln div{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}.mkg-pos .ln span{overflow:hidden;text-overflow:ellipsis}
+.mkg-pos .tt{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed #6fbf8f;padding-top:3px}.mkg-pos .tt b{font:800 calc(22px * var(--fs,1)) Anuphan,sans-serif;color:#effff3}
+.mkg-paid{position:relative;display:grid;justify-items:center;gap:3px;background:#2f7fc4;border:2.5px solid #1c1f1c;border-radius:12px;padding:6px 7px 7px;min-width:86px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.25),0 4px 0 rgba(0,0,0,.28);animation:mkgDrop .3s ease-out .8s both}
+.mkg-paid .lb{font-size:calc(12px * var(--fs,1));color:#fff;font-weight:700}.mkg-paid .pays{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:120px}
+.mkg-paid b{font:800 calc(19px * var(--fs,1)) Anuphan,sans-serif;color:#fff;text-shadow:0 1px 0 #1c1f1c}
+.mkg-paid .mkg-m.note{width:46px;height:23px}.mkg-paid .mkg-m.coin{width:24px;height:24px}
+.mkg-tray{position:relative;margin:-10px 16px 0;background:radial-gradient(ellipse at 50% 30%,#fdfdfd,#cfd5db);border:2.5px solid #1c1f1c;border-radius:40px;padding:4px 14px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;min-height:54px;z-index:2;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.mkg-tray .lb{font-size:calc(12px * var(--fs,1));color:#3a3f45;font-weight:800;line-height:1.15;text-align:center}
+.mkg-tray .sum{font:800 calc(17px * var(--fs,1)) Anuphan,sans-serif;white-space:nowrap}
+.mkg-chips{display:flex;flex-wrap:wrap;gap:2px;align-items:center;justify-content:center;min-height:44px}
+.mkg-chips button{position:relative;border:0;background:none;padding:0 2px;min-width:44px;min-height:44px;display:grid;place-items:center;cursor:pointer}
+.mkg-chips button em{position:absolute;right:-2px;bottom:1px;background:#1c1f1c;color:#fff;font:800 12px Anuphan,sans-serif;font-style:normal;border-radius:99px;padding:0 5px}
+.mkg-chips .mkg-m.note{width:50px;height:25px}.mkg-chips .mkg-m.coin{max-width:40px;max-height:40px}
+.mkg-chips .none{font-size:calc(13px * var(--fs,1));color:#4f5650}
+.mkg-drawer{flex:0 0 auto;margin-top:6px;background:linear-gradient(#3e444b,#23272c);border-top:3px solid #1c1f1c;padding:8px 8px 6px;display:grid;gap:6px;position:relative;transition:opacity .15s}
+.mkg-drawer.hold{opacity:.5;pointer-events:none}
+.mkg-row{display:grid;gap:5px}.mkg-row.notes{grid-template-columns:repeat(4,1fr)}.mkg-row.coins{grid-template-columns:repeat(5,1fr)}
+.mkg-row button{border:2px solid #111;border-radius:8px;cursor:pointer;display:grid;place-items:center;padding:4px;min-height:52px;position:relative}
+.mkg-row.notes button{background:linear-gradient(#d7dce1,#a9b0b7);box-shadow:inset 0 -5px 0 rgba(0,0,0,.2);min-height:56px}
+.mkg-row.coins button{background:radial-gradient(ellipse at 50% 88%,#5f656d 0 55%,#9aa1a8 56%);border-radius:10px 10px 24px 24px;min-height:62px}
+.mkg-row button:active{transform:translateY(2px)}
+.mkg-row button:focus-visible,.mkg-act button:focus-visible,.mkg-chips button:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
+.mkg-act{display:grid;grid-template-columns:1fr 2.2fr;gap:8px;padding:6px 10px max(10px,env(safe-area-inset-bottom));background:#23272c}
+.mkg-act button{min-height:54px;border-radius:999px;border:2.5px solid #1c1f1c;font:800 calc(18px * var(--fs,1)) Anuphan,sans-serif;cursor:pointer;color:#1c1f1c}
+.mkg-clr{background:#fff}.mkg-ok{background:#2f9e4f;color:#fff!important;box-shadow:0 4px 0 #0e3a1c}.mkg-ok:active{transform:translateY(3px);box-shadow:0 1px 0 #0e3a1c}
+.mkg-fly{position:fixed;z-index:20;pointer-events:none;transition:transform .42s cubic-bezier(.3,.6,.4,1),opacity .42s}
+.mkg-res{position:absolute;inset:0;z-index:10;background:linear-gradient(#fff6dc,#ffe6b0);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;overflow:auto;padding:24px 16px max(24px,env(safe-area-inset-bottom))}
+.mkg-res .big{font-size:76px;line-height:1}.mkg-res h2{margin:0;font-size:calc(24px * var(--fs,1))}
+.mkg-res .n{font:800 calc(48px * var(--fs,1)) Anuphan,sans-serif}.mkg-res .n small{font-size:calc(18px * var(--fs,1));font-weight:700}
+.mkg-res .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;width:100%;max-width:360px}
+.mkg-res .grid div{background:#fff;border:2px solid #1c1f1c;border-radius:14px;padding:8px 4px}.mkg-res .grid b{display:block;font-size:calc(20px * var(--fs,1))}.mkg-res .grid small{font-size:calc(12.5px * var(--fs,1));color:#4a3a10}
+.mkg-gain{background:#fff3c4;border:2px solid #1c1f1c;border-radius:16px;padding:10px 16px;font-size:calc(17px * var(--fs,1));font-weight:700}.mkg-gain.rec{background:#fde8f1}
+.mkg-res .btns{display:grid;gap:8px;width:100%;max-width:360px}
+.mkg-miss{width:100%;max-width:380px;text-align:left;background:#fff;border:2px solid #1c1f1c;border-radius:16px;padding:10px 12px}
+.mkg-miss summary{font-weight:800;cursor:pointer;min-height:32px}.mkg-miss div{font-size:calc(13.5px * var(--fs,1));line-height:1.45;border-top:1px dashed #d9cfb0;padding-top:6px;margin-top:6px}.mkg-miss b{color:#a3191e}
+.mkg-cf{position:absolute;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:12}
+.mkg-cf div{background:#fff;border:2.5px solid #1c1f1c;border-radius:20px;padding:20px;width:min(320px,86vw);display:grid;gap:10px;text-align:center}.mkg-cf p{margin:0;font-size:calc(16px * var(--fs,1))}
+.mkg-321{position:absolute;inset:0;display:grid;place-items:center;z-index:11;background:rgba(42,26,14,.55);font:800 110px Anuphan,sans-serif;color:#ffd54a;text-shadow:0 5px 0 #1c1f1c}
+.mkg-321 span{animation:mkgPop321 .6s ease-out}@keyframes mkgPop321{from{transform:scale(1.6);opacity:0}}
+.mkg-steam{animation:mkgSteam 2.4s ease-in-out infinite}.mkg-steam.s2{animation-delay:1.2s}@keyframes mkgSteam{0%{opacity:0;transform:translateY(8px)}40%{opacity:.5}100%{opacity:0;transform:translateY(-14px)}}
+.mkg-boil{animation:mkgBoil 1.2s ease-in-out infinite}.mkg-boil.b2{animation-delay:.4s}.mkg-boil.b3{animation-delay:.8s}@keyframes mkgBoil{50%{transform:translateY(-3px);opacity:.6}}
+.mkg-bulb{animation:mkgBulb 1s steps(2) infinite}.mkg-scene .mkg-bob{animation:mkgBob var(--t,3.6s) ease-in-out infinite}@keyframes mkgBob{50%{transform:translateY(-1.6px)}}.mkg-walk{animation:mkgWalk var(--t,20s) linear infinite}@keyframes mkgWalk{from{transform:translateX(-50px)}to{transform:translateX(450px)}}.mkg-step{animation:mkgStep .3s ease-in-out infinite alternate}@keyframes mkgStep{from{transform:translateY(0)}to{transform:translateY(-1.4px)}}.mkg-legA,.mkg-legB,.mkg-armA,.mkg-armB{animation:mkgLimb .6s ease-in-out infinite alternate}.mkg-legB,.mkg-armA{animation-direction:alternate-reverse}.mkg-armA,.mkg-armB{animation-name:mkgArm}@keyframes mkgLimb{from{transform:rotate(20deg)}to{transform:rotate(-20deg)}}@keyframes mkgArm{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}.mkg-swing{animation:mkgSwing 3.4s ease-in-out infinite}.mkg-swing.sm{animation-duration:4.2s}@keyframes mkgSwing{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}.mkg-sip{animation:mkgSip 6.5s ease-in-out infinite}@keyframes mkgSip{0%,52%,100%{transform:translate(0,0) rotate(0)}64%,84%{transform:translate(4px,-14px) rotate(-14deg)}}.mkg-eat{animation:mkgEat 2.6s ease-in-out infinite}@keyframes mkgEat{0%,40%,100%{transform:translateY(0)}55%,70%{transform:translateY(-7px)}}.mkg-spin{animation:mkgSpin 48s linear infinite}.mkg-cabin{animation:mkgSpin 48s linear infinite reverse}@keyframes mkgSpin{to{transform:rotate(360deg)}}.mkg-snow{animation:mkgSnow var(--t,8s) linear infinite}@keyframes mkgSnow{from{transform:translate(0,0)}50%{transform:translate(6px,120px)}to{transform:translate(-4px,240px)}}.mkg-drop{animation:mkgRain var(--t,2s) ease-in infinite}@keyframes mkgRain{0%{transform:translateY(-20px);opacity:0}15%{opacity:1}100%{transform:translateY(120px);opacity:0}}.mkg-burst{animation:mkgBurst 3.3s ease-out infinite}@keyframes mkgBurst{0%{transform:scale(.1);opacity:0}12%{opacity:1}55%{transform:scale(1.1);opacity:.9}80%,100%{transform:scale(1.25);opacity:0}}.mkg-shim{animation:mkgShim 2.8s ease-in-out infinite}@keyframes mkgShim{50%{opacity:.15;transform:translateX(4px)}}.mkg-float{animation:mkgFloat 3.6s ease-in-out infinite}@keyframes mkgFloat{50%{transform:translate(3px,-2px) rotate(2deg)}}.mkg-flame,.mkg-flick{animation:mkgFlick 1.3s ease-in-out infinite}@keyframes mkgFlick{0%,100%{opacity:1}40%{opacity:.7}70%{opacity:.9}}.mkg-ride{animation:mkgRide 7s linear infinite}.mkg-ride.rev{animation-duration:9s;animation-direction:reverse}@keyframes mkgRide{from{transform:translateX(-60px)}to{transform:translateX(460px)}}.mkg-beckon{transform-box:fill-box;transform-origin:0% 100%;animation:mkgBeckon 1.4s ease-in-out infinite}@keyframes mkgBeckon{50%{transform:rotate(-28deg)}}@keyframes mkgBulb{50%{opacity:.35}}
+.mkg-ctr.pos .mkg-it{min-width:50px;padding:3px 4px}.mkg-ctr.pos .mkg-it small{display:none}.mkg-ctr.pos .mkg-it .mki{width:38px;height:38px}.mkg-ctr.pos .mkg-its{gap:10px 8px}
+.s-mala{--ctr:#9c5a2a}.s-mart{--ctr:#dfe4e8}.s-chow{--ctr:#a8743f}.s-veg{--ctr:#8a6440}.s-tea{--ctr:#f0d6bf}.s-fair{--ctr:#c0392b}
+@media (prefers-reduced-motion: reduce){.mkg-cust,.mkg-cust.idle,.mkg-cust.in,.mkg-cust.out,.mkg-cust.hop,.mkg-cust.no,.mkg-cust.tap,.mkc-wave,.mkc-sweat,.mkg-it,.mkg-pos,.mkg-paid,.mkg-bub,.mkg-fb,.mkg-steam,.mkg-boil,.mkg-bulb,.mkg-beckon,.mkg-ride,.mkg-qc,.mkg-qc>svg,.mkg-bob,.mkg-walk,.mkg-step,.mkg-legA,.mkg-legB,.mkg-armA,.mkg-armB,.mkg-swing,.mkg-sip,.mkg-eat,.mkg-spin,.mkg-cabin,.mkg-snow,.mkg-drop,.mkg-burst,.mkg-shim,.mkg-float,.mkg-flame,.mkg-flick,.mkg-hearts i,.mkg-plus,.mkg-321 span{animation:none!important}.mkg-clock .bar i{transition:none}.mkg-fly{transition:none}}
+@media (max-height:760px){.mkg-cust{width:min(42vw,160px)}.mkg-qc{width:min(42vw,160px);margin-left:calc(min(42vw,160px) / -2)}.mkg-row button{min-height:46px}.mkg-row.notes button{min-height:48px}.mkg-row.coins button{min-height:52px}.mkg-act button{min-height:48px}.mkg-ctr{min-height:128px}.mkg-it .mki{width:38px;height:38px}}
+@media (max-height:640px){.mkg-sub{display:none}.mkg-scene-w{min-height:110px}}`;
+    document.head.appendChild(st);
+  }
+
+  /* ───── 🏠 หน้าตู้เกม (แท็บ ตู้เกม ในหน้ากิจกรรม) ───── */
+  function lobby(el, o) {
+    css();
+    let x = 1;
+    const draw = () => {
+      const gc = o.gc || {}, c = +gc.c || 0, sc = +gc.sc || 0, have = c + sc, cap = +gc.cap || 10, best = (gc.best || {}).chg || 0, bc = (gc.bc || {}).chg || 0;
+      if (x > Math.max(1, have)) x = Math.max(1, Math.min(3, have));
+      const M = gc.medal || [{ n: 15, k: 'gold', pt: 3 }, { n: 10, k: 'silver', pt: 2 }, { n: 6, k: 'bronze', pt: 1 }];
+      const fair = C.fairOf();
+      el.innerHTML = `<div class="mkg-lob">
+        <div class="mkg-box mkg-hero"><span class="ic" aria-hidden="true">${money(1000)}</span><div><b>แมวทอนเงิน</b><p>เป็นแคชเชียร์ ดูราคา รับเงิน แล้วหยิบเงินทอนจากลิ้นชักให้ลูกค้าให้ถูก</p><span class="mkg-time">⏱ เล่นรอบละประมาณ 1–2 นาทีครึ่ง</span></div></div>
+        ${gc.special ? `<div class="mkg-sp">🌟 ${esc(gc.special.name)} ได้เหรียญพิเศษ ${gc.special.n} เหรียญแล้ววันนี้</div>` : ''}
+        <div class="mkg-purse"><div class="mkg-pc"><span>เหรียญตู้</span><b class="num">${c}<em>/${cap}</em></b><small>ได้ฟรีวันละ ${gc.daily || 3} เหรียญ</small></div><div class="mkg-pc sp"><span>🌟 เหรียญพิเศษ</span><b class="num">${sc}</b><small>ได้วันสำคัญ · เก็บได้ไม่จำกัด</small></div></div>
+        <div class="mkg-box" style="display:grid;gap:10px">
+          <div class="mkg-x" role="group" aria-label="ตัวคูณแต้ม">${[1, 2, 3].map(n => `<button type="button" data-x="${n}" aria-pressed="${x === n}"${have >= n ? '' : ' disabled'}>×${n}<small>ใช้ ${n} เหรียญ</small></button>`).join('')}</div>
+          <button type="button" class="mkg-go" data-play="1"${have >= x ? '' : ' disabled'}>${have ? `หยอด ${x} เหรียญ · เปิดร้าน` : 'เหรียญหมดแล้ว · พรุ่งนี้มาใหม่'}</button>
+          <button type="button" class="mkg-prac" data-prac="1">ฝึกเล่นฟรี (ไม่ได้แต้ม · ถาดบอกยอด)</button>
+        </div>
+        <div class="mkg-box" style="display:grid;gap:10px"><b>ร้านที่จะได้ไปทำงาน (สุ่มทุกรอบ)</b>
+          <div class="mkg-shops">${NORMAL.map(k => `<div><i aria-hidden="true">${SHOP_IC[k]}</i>${esc(shopDef(k).name)}<small>${shopDef(k).pos ? 'มีจอบอกยอด · ทอนถูก +1 วิ' : k === 'mala' ? 'นับไม้ตามสี · +3 วิ' : 'ดูป้ายแล้วบวกเอง · +3 วิ'}</small></div>`).join('')}<div class="sp"><i aria-hidden="true">🎪</i>${esc(fair.name)}<small>นานๆ มา · คะแนน ×2</small></div></div></div>
+        <div class="mkg-box" style="display:grid;gap:10px"><b>รางวัลต่อรอบ</b>
+          <div class="mkg-med">${M.slice().reverse().map(m => `<div><i aria-hidden="true">${MEDAL[m.k][0]}</i><b>ทอนถูก ${m.n}+</b><small>${m.pt * x} แต้ม${x > 1 ? ` (×${x})` : ''}</small></div>`).join('')}</div>
+          <ul class="mkg-rules"><li><span aria-hidden="true">⏱</span><span>เริ่ม 60 วิ · นาฬิกาหยุดตอนลูกค้าเดินเข้าและวางของ</span></li><li><span aria-hidden="true">⚡</span><span>ทอนถูกติดกันครบ 5 คน ได้เวลาเพิ่มอีก ${gc.combo || 3} วิ และคะแนนคูณ</span></li><li><span aria-hidden="true">🙈</span><span>เล่นจริง ถาดทอนไม่บอกยอด ต้องนับเอง</span></li><li><span aria-hidden="true">💡</span><span>ทอนด้วยเหรียญ/แบงก์น้อยชิ้นที่สุด ได้ทิป</span></li><li><span aria-hidden="true">🎟</span><span>ทำสถิติใหม่ ได้ตั๋วสุ่มการ์ด 1 ใบ (สัปดาห์ละครั้ง)</span></li></ul>
+          <div class="mkg-best"><span>สถิติของคุณ</span><b>${best ? `${fmt(best)} คะแนน · ทอนถูกสูงสุด ${bc} คน` : 'ยังไม่เคยเล่น'}</b></div>
+        </div></div>`;
+    };
+    el.onclick = e => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      e.stopPropagation();
+      if (b.dataset.x) { x = +b.dataset.x; draw(); return; }
+      if (b.dataset.prac) { play(o, { practice: true }); return; }
+      if (b.dataset.play) start();
+    };
+    async function start() {
+      const r = await o.api('gstart', { x: x });
+      if (!r || !r.run) return;
+      if (r.album) { o.gc = r.album.gc; o.done && o.done(r); }
+      draw();
+      play(o, { run: r.run, x: x, after: r2 => { if (r2 && r2.album) { o.gc = r2.album.gc; o.done && o.done(r2); } draw(); } });
+    }
+    draw();
+    return { refresh: gc2 => { if (gc2) o.gc = gc2; draw(); } };
+  }
+
+  /* ───── 🎮 เล่น (เต็มจอ) ───── */
+  function play(o, P) {
+    css();
+    const practice = !!P.practice, pk = practice ? (P.shop || pracShop()) : (P.run.shop && P.run.shop.k) || 'mart';
+    const S = practice ? shopDef(pk, P.ymd) : Object.assign(shopDef(pk), P.run.shop || {}), MUL = S.special ? 2 : 1;
+    const qs = practice ? genQs(60, pk, null, P.ymd) : P.run.qs;
+    const SEC = ((P.run && P.run.sec) || 60) * 1000, BON = ((P.run && P.run.bonus) || (S.pos ? 1 : 3)) * 1000, COMBO = ((P.run && P.run.combo) || 3) * 1000;
+    const d = document.createElement('dialog'); d.className = 'mkg-d no-drag s-' + S.k; d.setAttribute('aria-label', 'แมวทอนเงิน · ' + S.name);
+    document.body.appendChild(d);
+    let cur = null, i = practice && P.skip ? Math.min(50, P.skip) : 0, give = {}, ans = [], ok = 0, streak = 0, maxC = 0, score = 0, tips = 0, bonusMs = 0;
+    let t0 = 0, raf = 0, over = false, busy = true, fbT = 0, closed = false, pushed = false, timers = [];
+    let held = false, holdStart = 0, holdUntil = 0, heldTotal = 0, custStart = 0, custHeld = 0, mood = '';
+    const misses = [];
+    const ownHist = !document.querySelector('script[src*="hk.js"]');   // เว็บกลุ่มปิด dialog ด้วยปุ่มย้อนกลับเองอยู่แล้ว
+    const q$ = s => d.querySelector(s);
+    const now = () => performance.now();
+    const later = (fn, ms) => { const t = setTimeout(() => { timers = timers.filter(x => x !== t); fn(); }, ms); timers.push(t); return t; };
+    /* ⏱ นาฬิกา: นับเฉพาะเวลาที่เดินจริง (ไม่นับช่วงหยุดตอนลูกค้าเดิน/ทำท่า) */
+    function settle() {
+      if (held && now() >= holdUntil) {
+        heldTotal += holdUntil - holdStart; custHeld += holdUntil - holdStart; held = false;
+        const c = q$('.mkg-clock'); c && c.classList.remove('hold'); const dw = q$('.mkg-drawer'); dw && dw.classList.remove('hold');
+      }
+    }
+    const active = () => { settle(); return now() - t0 - heldTotal - (held ? now() - holdStart : 0); };
+    const left = () => SEC + bonusMs - active();
+    function hold(ms) {
+      if (!t0) return;
+      settle();
+      const room = Math.max(0, HOLD_MAX - custHeld - (held ? now() - holdStart : 0));
+      ms = Math.min(ms, room); if (ms <= 0) return;
+      if (!held) { held = true; holdStart = now(); holdUntil = now() + ms; } else holdUntil = Math.max(holdUntil, now() + ms);
+      const c = q$('.mkg-clock'); c && c.classList.add('hold'); const dw = q$('.mkg-drawer'); dw && dw.classList.add('hold');
+    }
+    function shell() {
+      d.innerHTML = `<div class="mkg-p">
+        <div class="mkg-hud"><button type="button" class="mkg-q" data-q="1" aria-label="ปิดร้าน (จบรอบ)">✕</button>
+          <div class="mkg-clock" role="timer" aria-label="เวลาที่เหลือ"><span class="s num">${SEC / 1000}</span><span class="bar"><i style="width:100%"></i></span></div>
+          <div class="mkg-sc"><b class="num" data-s="sc">0</b><small>คะแนน</small></div></div>
+        <div class="mkg-sub"><span class="shop">${SHOP_IC[S.k] || '🏪'} ${esc(S.name)}${S.special ? '<em>คะแนน ×2</em>' : ''}${practice ? '<em>ฝึก</em>' : ''}</span><span>คนที่ <b class="num" data-s="n">1</b> · ถูก <b class="num" data-s="ok">0</b></span><span class="mkg-combo" aria-label="คอมโบ" data-s="cb"></span></div>
+        <div class="mkg-scene-w" data-scene="1">${C.scene(S.k, S.fair)}${boardHtml(S)}<div class="mkg-line" data-line="1" aria-hidden="true"></div><div class="mkg-cw" data-cw="1"></div></div>
+        <div class="mkg-ctr${S.pos ? ' pos' : ''}" data-ctr="1"></div>
+        <div class="mkg-tray"><span class="lb">ถาด<br>ทอน</span><div class="mkg-chips" data-chips="1"></div><span class="sum num" data-s="sum"></span></div>
+        <div class="mkg-drawer" aria-label="ลิ้นชักเก็บเงิน"><div class="mkg-row notes">${NOTES.map(v => `<button type="button" data-nv="${v}" aria-label="หยิบแบงก์ ${mname(v)}">${money(v)}</button>`).join('')}</div><div class="mkg-row coins">${COINS.map(v => `<button type="button" data-nv="${v}" aria-label="หยิบเหรียญ ${mname(v)}">${money(v)}</button>`).join('')}</div></div>
+        <div class="mkg-act"><button type="button" class="mkg-clr" data-clr="1">ล้างถาด</button><button type="button" class="mkg-ok" data-ok="1">ทอนเงิน ✓</button></div>
+      </div>`;
+      combo();
+    }
+    function combo() { const n = streak % 5, full = streak > 0 && n === 0, m = Math.min(3, 1 + Math.floor(Math.max(0, streak - 1) / 5)); q$('[data-s="cb"]').innerHTML = Array.from({ length: 5 }, (_, j) => `<i class="${j < (full ? 5 : n) ? 'on' : ''}"></i>`).join('') + (m > 1 ? `<b>×${m}</b>` : ''); }
+    function face(cls, md, line, kind) {   // ลูกค้า: ท่าทาง + สีหน้า + คำพูด/ความคิด
+      mood = md || '';
+      const cw = q$('[data-cw]'); if (!cw) return;
+      cw.innerHTML = `<div class="mkg-cust ${cls || 'idle'}">${C.cat(cur, md)}</div>`;
+      const old = q$('.mkg-bub'); if (old) old.remove();
+      if (line) { const b = document.createElement('div'); b.className = 'mkg-bub' + (kind === 'think' ? ' think' : '') + (cls === 'in' ? ' late' : ''); b.textContent = line; q$('[data-scene]').appendChild(b); }
+      if (cls && cls !== 'idle' && cls !== 'tap') later(() => { const c = q$('.mkg-cust'); if (c && !over && !/out/.test(c.className)) c.className = 'mkg-cust ' + (mood === 'wait' || mood === 'mad' ? 'tap' : 'idle'); }, 680);
+    }
+    function hearts() { if (calm()) return; const h = document.createElement('div'); h.className = 'mkg-hearts'; h.innerHTML = ['💗', '💛', '💚'].map((x, j) => `<i style="--x:${(j - 1) * 30}px;animation-delay:${j * 0.08}s;left:${(j - 1) * 14}px">${x}</i>`).join(''); q$('[data-scene]').appendChild(h); later(() => h.remove(), 1200); }
+    const payHtml = y => { const g = split(y, ALLM.concat([100000])); return Object.keys(g).sort((a, b) => b - a).map(k => Array.from({ length: g[k] }, () => money(+k, 'sm')).join('')).join(''); };
+    /* 🧍🧍 คิว: ลูกค้าคนถัดไป 2 คนยืนต่อแถวด้านหลัง (เป็นลูกค้าจริงที่จะมาคิดเงิน) · คนหน้าเดินออก → คิวขยับขึ้นมาทีละช่อง */
+    const custs = [], custOf = j => custs[j] || (custs[j] = C.random());
+    const QP = [[0, 42.42, 1], [30, 47, .84], [50, 51, .7], [140, 51, .7]];   // ช่องคิว: [x%, y%, ขนาด] · 0 = หน้าเคาน์เตอร์
+    let queue = [];
+    function qPos(o, p) { o.pos = p; const P2 = QP[Math.min(p, 3)]; o.el.style.transform = `translate(${P2[0]}%, ${P2[1]}%) scale(${P2[2]})`; o.el.style.zIndex = String(10 - p); o.el.classList.toggle('far', p >= 2); }
+    function qWalk(o, p, ms) { o.el.classList.add('walking'); qPos(o, p); later(() => o.el.classList.remove('walking'), ms || 760); }
+    function qAdd(j, p, from) {
+      const box = q$('[data-line]'); if (!box || j >= qs.length) return;
+      const el = document.createElement('div'); el.className = 'mkg-qc'; el.innerHTML = C.catFull(custOf(j), { w: 200 }); box.appendChild(el);
+      const o = { el: el, j: j, pos: p }; queue.push(o);
+      if (from == null || calm()) { qPos(o, p); return; }
+      el.style.transition = 'none'; qPos(o, from); void el.offsetWidth; el.style.transition = ''; qWalk(o, p, 1100);
+    }
+    function qAdvance(done) {   // คิวขยับ: คนแรกเดินมาหน้าเคาน์เตอร์ · คนหลังขยับตาม · คนใหม่เดินมาต่อท้าย
+      const front = queue.find(o => o.pos === 1);
+      queue.forEach(o => qWalk(o, o.pos - 1));
+      qAdd(i + 2, 2, 3);
+      later(() => { if (front) { front.el.remove(); queue = queue.filter(o => o !== front); } done(!!front); }, calm() ? 40 : 720);
+    }
+    function cust(first, walked) {
+      const q = qs[i], mv = !calm();
+      cur = custOf(i); custHeld = 0;
+      face(mv && !walked ? 'in' : 'idle', '', C.say(cur, 'hi', S.k));
+      if (first) { qAdd(i + 1, 1, mv ? 3 : null); later(() => qAdd(i + 2, 2, mv ? 3 : null), mv ? 380 : 0); }
+      q$('[data-ctr]').innerHTML = `<div class="mkg-top2">${S.pos ? posHtml(S, q) : ''}<div class="mkg-its">${S.k === 'tea' ? teaHtml(S, q) : q.it.map((a, k) => itemHtml(S, a, k)).join('')}</div></div>
+        <div class="mkg-paid" aria-label="ลูกค้าจ่าย ${baht(q.y)} ${CUR}"><span class="lb">ลูกค้าจ่าย</span><span class="pays">${payHtml(q.y)}</span><b class="num">${baht(q.y)}<small class="cur">${CUR}</small></b></div>`;
+      q$('[data-s="n"]').textContent = i + 1;
+      if (!first) hold(mv ? Math.min(1100, 500 + q.it.length * 120) : 300);
+      custStart = t0 ? active() : 0;
+    }
+    function tray() {
+      const s = sumOf(give), ch = q$('[data-chips]');
+      q$('[data-s="sum"]').textContent = practice ? baht(s) + ' ' + CUR : cntOf(give) ? `${cntOf(give)} ชิ้น` : '';
+      const ks = Object.keys(give).filter(k => give[k] > 0).sort((a, b) => b - a);
+      ch.innerHTML = ks.length ? ks.map(k => `<button type="button" data-rm="${k}" aria-label="เอา ${mname(+k)} ออก 1 ${+k >= 2000 ? 'ใบ' : 'เหรียญ'} (มี ${give[k]})">${money(+k, 'sm')}${give[k] > 1 ? `<em>×${give[k]}</em>` : ''}</button>`).join('') : '<span class="none">แตะเงินในลิ้นชักเพื่อหยิบทอน</span>';
+    }
+    function fb(txt, good) {
+      const sh = q$('[data-scene]'); const old = sh.querySelector('.mkg-fb'); if (old) old.remove();
+      const f = document.createElement('div'); f.className = 'mkg-fb ' + (good ? 'ok' : 'no'); f.textContent = txt; sh.appendChild(f);
+      clearTimeout(fbT); fbT = setTimeout(() => f.remove(), 1000);
+    }
+    function plus(ms, label) { const c = q$('.mkg-clock'); if (!c || !ms) return; const p = document.createElement('span'); p.className = 'mkg-plus'; p.textContent = `+${ms / 1000} วิ${label ? ' ' + label : ''}`; c.appendChild(p); later(() => p.remove(), 1150); }
+    function fly(fromEl, toEl, v) {   // เงินลอยจากลิ้นชักไปถาดทอน
+      if (calm() || !fromEl || !toEl) return;
+      const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect(), f = document.createElement('div');
+      f.className = 'mkg-fly'; f.innerHTML = money(v); f.style.left = (a.left + a.width / 2 - 24) + 'px'; f.style.top = (a.top + a.height / 2 - 16) + 'px';
+      d.appendChild(f); requestAnimationFrame(() => { f.style.transform = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.7)`; f.style.opacity = '.2'; });
+      later(() => f.remove(), 460);
+    }
+    function submit() {
+      if (over || busy || held) return;
+      const q = qs[i], need = q.y - q.p, s = sumOf(give);
+      if (!s) { fb('ยังไม่ได้หยิบเงินทอน', false); return; }
+      ans.push({ g: Object.assign({}, give), t: Math.round(active()) });
+      const good = s === need;
+      if (good) {
+        ok++; streak++; maxC = Math.max(maxC, streak); const tip = cntOf(give) === minCoins(need); if (tip) tips++;
+        const m = Math.min(3, 1 + Math.floor((streak - 1) / 5)), add = (10 * m + (tip ? 5 : 0)) * MUL; score += add;
+        let gain = BON; if (streak % 5 === 0) gain += COMBO; bonusMs += gain;
+        ding(streak % 5 === 0); fb(`+${add}${tip ? ' 💡' : ''}`, true); plus(gain, streak % 5 === 0 ? 'คอมโบ!' : ''); hearts();
+        face('hop', 'happy', C.say(cur, tip ? 'tip' : 'ok'));
+        hold(calm() ? 250 : 950);
+      } else {
+        streak = 0; buzz(); misses.push({ q: q, gave: s });
+        if (s > need) { fb(`ทอนเกิน ${baht(s - need)} ${CUR}`, false); face('', 'wow', C.think(), 'think'); }   // ทอนเกิน: ลูกค้าคิดในใจ ไม่พูดออกมา
+        else { fb(`ต้องทอน ${baht(need)} ${CUR}`, false); face('no', 'mad', C.say(cur, 'short')); }
+        hold(calm() ? 300 : 1150);
+      }
+      give = {}; i++; q$('[data-s="ok"]').textContent = ok; q$('[data-s="sc"]').textContent = fmt(score); combo(); tray();
+      if (i >= qs.length) { finish(); return; }
+      busy = true;
+      later(() => {   // ลูกค้าเดินออก แล้วคนต่อไปเดินเข้า
+        if (over) return;
+        const c = q$('.mkg-cust'); if (c && !calm()) c.className = 'mkg-cust out';
+        later(() => { if (over) return; hold(calm() ? 100 : 760); qAdvance(w => { if (!over) { busy = false; cust(false, w); } }); }, calm() ? 50 : 360);
+      }, calm() ? 200 : good ? 560 : 800);
+    }
+    function tick() {
+      if (over) return;
+      const l = left(), c = q$('.mkg-clock');
+      if (l <= 0) { finish(); return; }
+      c.querySelector('.bar i').style.width = Math.min(100, l / SEC * 100) + '%';
+      c.classList.toggle('low', l < 10000);
+      c.querySelector('.s').textContent = Math.ceil(l / 1000);
+      if (!held && !busy && cur) {   // ลูกค้ารอนาน → เริ่มหงุดหงิด (ไม่มีผลกับคะแนน)
+        const w = active() - custStart;
+        if (w > 12000 && mood !== 'mad') face('tap', 'mad', C.say(cur, 'late'));
+        else if (w > 7000 && !mood) face('tap', 'wait', C.say(cur, 'wait'));
+      }
+      raf = requestAnimationFrame(tick);
+    }
+    async function finish(quit) {
+      if (over) return; over = true; cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = [];
+      const p = q$('.mkg-p'); if (!p) return;
+      const box = document.createElement('div'); box.className = 'mkg-res'; p.appendChild(box);
+      let res;
+      if (practice) { const m = medalOf(ok); res = { ok: ok, score: score, tips: tips, maxCombo: maxC, medal: m ? m.k : '', pt: 0 }; }
+      else {
+        box.innerHTML = `<div class="big" aria-hidden="true">🧮</div><h2>กำลังนับเงินในลิ้นชัก…</h2>`;
+        const r = await o.api('gend', { id: P.run.id, ans: ans });
+        if (!r) { box.innerHTML = `<div class="big" aria-hidden="true">📶</div><h2>ส่งผลไม่สำเร็จ</h2><p>เช็กอินเทอร์เน็ตแล้วกดส่งอีกครั้ง</p><div class="btns"><button type="button" class="mkg-go" data-retry="1">ส่งผลอีกครั้ง</button><button type="button" class="mkg-prac" data-close="1">ปิด</button></div>`; d._retry = () => { box.remove(); over = false; finish(quit); }; return; }
+        res = r.result || {}; P.after && P.after(r);
+      }
+      const M = MEDAL[res.medal];
+      let gain;
+      if (!practice && res.void) gain = `<div class="mkg-gain">⏱ เวลารอบนี้ไม่ตรงกับนาฬิกาจริง เลยไม่นับแต้ม</div>`;
+      else if (!practice) gain = `${res.pt ? `<div class="mkg-gain">⭐ ได้ ${res.pt} แต้ม${res.x > 1 ? ` (×${res.x})` : ''}</div>` : `<div class="mkg-gain">ทอนถูกอีก ${Math.max(0, 6 - (res.ok || 0))} คน จะได้เหรียญทองแดง</div>`}${res.record ? `<div class="mkg-gain rec">🏆 สถิติใหม่! (เดิม ${fmt(res.prev)})${res.ticket ? ' · ได้ตั๋ว 1 ใบ 🎟' : ''}</div>` : ''}`;
+      else gain = `<div class="mkg-gain">โหมดฝึก · ไม่ได้แต้ม${M ? ` (ถ้าเล่นจริงได้${M[1]})` : ''}</div>`;
+      if (M) ding(true);
+      if (M && res.medal === 'gold' && !calm()) { try { window.MKCat && MKCat.rain && MKCat.rain(); } catch (e) {} }
+      const missHtml = misses.length ? `<details class="mkg-miss"><summary>ดูคนที่ทอนผิด (${misses.length})</summary>${misses.slice(0, 8).map(m => `<div>${m.q.it.map(a => esc(S.it[a[0]][1]) + (a[1] > 1 ? ' ×' + a[1] : '')).join(' · ')}<br>ราคา ${baht(m.q.p)} · จ่าย ${baht(m.q.y)} → ต้องทอน <b>${baht(m.q.y - m.q.p)}</b> (ทอนไป ${baht(m.gave)}) ${CUR}</div>`).join('')}</details>` : '';
+      box.innerHTML = `<div class="big" aria-hidden="true">${M ? M[0] : '🐾'}</div><h2>${quit ? 'ปิดร้านแล้ว' : 'หมดเวลา!'}${M ? ' · ' + M[1] : ''}</h2>
+        <div class="n num">${res.ok || 0} <small>คน ที่ทอนถูก</small></div>
+        <div class="grid"><div><b class="num">${fmt(res.score)}</b><small>คะแนน</small></div><div><b class="num">${res.maxCombo != null ? res.maxCombo : maxC}</b><small>คอมโบสูงสุด</small></div><div><b class="num">${res.tips || 0}</b><small>ทิป</small></div></div>
+        ${gain}${missHtml}
+        <div class="btns">${practice ? `<button type="button" class="mkg-go" data-again="1">ฝึกอีกรอบ</button>` : ''}<button type="button" class="${practice ? 'mkg-prac' : 'mkg-go'}" data-close="1">กลับตู้เกม</button></div>`;
+      const f = box.querySelector('[data-close],[data-again]'); f && f.focus();
+    }
+    function askQuit() {
+      if (over) { close(); return; }
+      const p = q$('.mkg-p'); if (p.querySelector('.mkg-cf')) return;
+      const c = document.createElement('div'); c.className = 'mkg-cf';
+      c.innerHTML = `<div><p><b>ปิดร้านตอนนี้?</b></p><p style="font-size:14px;color:#4f5650">${practice ? 'โหมดฝึก ไม่เสียอะไร' : 'นับเฉพาะลูกค้าที่ทอนไปแล้ว · เหรียญที่หยอดไม่คืน'}</p><button type="button" class="mkg-go" data-endnow="1">ปิดร้าน</button><button type="button" class="mkg-prac" data-resume="1">ขายต่อ</button></div>`;
+      p.appendChild(c); c.querySelector('[data-resume]').focus();
+    }
+    function close(keep) {
+      if (closed) return; closed = true; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
+      if (!over && !practice) finish(true);
+      try { if (d.open) d.close(); } catch (e) {}
+      d.remove(); removeEventListener('popstate', onPop);
+      if (ownHist && pushed && !keep && history.state && history.state.mkg) { pushed = false; try { history.back(); } catch (e) {} }
+    }
+    d.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.nv) { if (over || busy || held) return; const v = b.dataset.nv; give[v] = (give[v] || 0) + 1; fly(b, q$('.mkg-tray'), +v); tray(); return; }
+      if (b.dataset.rm) { if (over) return; const v = b.dataset.rm; give[v] = Math.max(0, (give[v] || 0) - 1); if (!give[v]) delete give[v]; tray(); return; }
+      if (b.dataset.clr) { give = {}; tray(); return; }
+      if (b.dataset.ok) { submit(); return; }
+      if (b.dataset.q) { askQuit(); return; }
+      if (b.dataset.resume) { b.closest('.mkg-cf').remove(); return; }
+      if (b.dataset.endnow) { b.closest('.mkg-cf').remove(); finish(true); return; }
+      if (b.dataset.retry && d._retry) { d._retry(); return; }
+      if (b.dataset.again) { close(true); play(o, { practice: true }); return; }
+      if (b.dataset.close) { close(); return; }
+    });
+    d.addEventListener('cancel', e => { e.preventDefault(); askQuit(); });
+    d.addEventListener('close', () => { if (closed) return; closed = true; timers.forEach(clearTimeout); if (!over && !practice) finish(true).then(() => d.remove()); else d.remove(); removeEventListener('popstate', onPop); });
+    const onPop = () => { if (!ownHist || closed) return; pushed = false; if (over) close(); else { try { history.pushState({ mkx: 'game', mkg: 1 }, ''); pushed = true; } catch (e) {} askQuit(); } };
+    if (ownHist) { if (history.state && history.state.mkg) pushed = true; else { try { history.pushState({ mkx: 'game', mkg: 1 }, ''); pushed = true; } catch (e) {} } addEventListener('popstate', onPop); }
+    shell(); tray();
+    try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
+    cust(true);
+    const begin = () => { t0 = now(); busy = false; custStart = 0; tick(); };
+    const api = () => ({ el: d, close: close, state: () => ({ i, ok, score, ans, held, busy, left: left(), need: qs[i] ? qs[i].y - qs[i].p : 0 }) });
+    if (P.instant) { begin(); return api(); }
+    const cd = document.createElement('div'); cd.className = 'mkg-321'; q$('.mkg-p').appendChild(cd);
+    let n = 3; const step = () => { if (closed) return; if (n === 0) { cd.remove(); begin(); return; } cd.innerHTML = `<span>${n}</span>`; n--; later(step, calm() ? 450 : 650); };
+    step();
+    return api();
+  }
+
+  window.MKGame = { lobby: lobby, play: play, genQs: genQs };
+})();

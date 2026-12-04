@@ -8,5 +8,5 @@
   let name = '';
   try { const u = JSON.parse(localStorage.getItem('m:user') || 'null'); name = (u && (u.nick || u.name)) || ''; } catch (e) {}
   const tab = (location.hash.slice(1) || '').replace(/[^a-z]/g, '');
-  MKCard.activity(box, { call: call, name: name, heading: false, hash: true, event: ev, tab: ['gacha', 'album', 'shop', 'ach', 'title', 'cal'].indexOf(tab) >= 0 ? tab : undefined });
+  MKCard.activity(box, { call: call, name: name, heading: false, hash: true, event: ev, tab: ['gacha', 'album', 'shop', 'ach', 'title', 'cal', 'game'].indexOf(tab) >= 0 ? tab : undefined });
 })();
