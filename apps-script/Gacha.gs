@@ -93,6 +93,7 @@ function gachaApi_(uid, op, body) {
   body = body || {};
   { const r0 = gachaRow_(uid); if (gameRefill_(r0)) lnkSave_(r0); }   // 🪙 เติมเหรียญตู้รายวัน/วันพิเศษ
   if (op === 'gstart' || op === 'gend') return gameApi_(uid, op, body);
+  if (op === 'gboard') return { board: gameBoard_(uid) };
   if (op === 'daily') {
     const r0 = gachaRow_(uid), ck = gachaCheckin_(r0);
     if (ck) lnkSave_(r0);
@@ -514,6 +515,15 @@ function gameScore_(qs, ans, mul, bonus) {
   }
   return { ok: ok, score: score, maxCombo: maxC, tips: tips, end: left };
 }
+/** 🏆 อันดับสัปดาห์นี้: ฉัน + เพื่อนในแมวกวัก (คะแนนดีสุดของแต่ละคน · ไม่ส่ง uid ออกไป) */
+function gameBoard_(uid) {
+  const rows = lnkRows_(), users = hkUsers_(), wk = gameWeek_();
+  const list = [{ uid: uid, me: true }].concat(frList_(uid, rows, users).slice(0, 80));
+  return { week: wk, list: list.map(f => {
+    const r = rows.find(x => x.kind === 'gacha' && x.a === f.uid), wb = r && r.d && r.d.gc && r.d.gc.wb, on = wb && wb.w === wk;
+    return { name: f.me ? 'ฉัน' : String(f.name || 'เพื่อน').slice(0, 24), me: !!f.me, sc: on ? +wb.sc || 0 : 0, ok: on ? +wb.ok || 0 : 0 };
+  }).sort((a, b) => (b.sc - a.sc) || (b.ok - a.ok) || (b.me ? 1 : 0) - (a.me ? 1 : 0)) };
+}
 function gameWeek_() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
 function gameApi_(uid, op, body) {
   const r = gachaRow_(uid), g = r.d.gc;
@@ -548,6 +558,7 @@ function gameApi_(uid, op, body) {
     if (m && g.best.chg && out.record && g.wk.chg !== gameWeek_()) { g.wk.chg = gameWeek_(); out.ticket = 1; }
   }
   g.bc.chg = Math.max(+g.bc.chg || 0, res.ok);
+  { const wk = gameWeek_(); if (!g.wb || g.wb.w !== wk) g.wb = { w: wk, sc: 0, ok: 0 }; if (res.score > (+g.wb.sc || 0)) g.wb = { w: wk, sc: res.score, ok: res.ok }; }   // 🏆 คะแนนดีสุดสัปดาห์นี้ (อันดับเพื่อน)
   r.d.s = Object.assign({}, r.d.s); r.d.s.gbest = Math.max(r.d.s.gbest || 0, res.ok);
   if (out.ticket) gachaGrant_(uid, 1, 'game', r); else lnkSave_(r);
   return { result: out, album: gachaView_(r) };

@@ -212,6 +212,7 @@
 
   /* ═════════════ 💬 คำพูด + ความคิด ═════════════ */
   const LINES = {
+    reg: ['มาอีกแล้ว{p}', 'ร้านประจำเลย{p}', 'วันนี้ก็มาอุดหนุน{p}', 'จำกันได้ไหม{p}', 'เหมือนเดิม{p}'],
     hi: ['คิดเงินด้วย{p}', 'เอาแค่นี้{p}', 'รับตามนี้{p}', 'วันนี้ร้อนจัง คิดเงินเลย{p}', 'สวัสดี{p}', 'ขอถุงด้วย{p}', 'ไม่เอาถุง{p} ช่วยลดโลกร้อน', 'คิดตังค์หน่อย{p}'],
     mala: ['เผ็ดน้อยหน่อย{p}', 'นับไม้ดีๆ {p}', 'ขอน้ำจิ้มเยอะๆ{p}'],
     mart: ['อุ่นข้าวกล่องด้วย{p}', 'มีแสตมป์ไหม{p}', 'สะสมแต้มด้วย{p}'],
@@ -227,6 +228,17 @@
   };
   const THINK = ['เงียบไว้… ได้ชานมฟรีแก้วนึง 555', 'แคชเชียร์ใจดีจัง หรือว่าตาฝาด', 'รีบเดินออกเลยดีกว่า', 'วันนี้ดวงดีจริงๆ ไปซื้อหวยดีกว่า', 'ถือว่าเป็นทิปขากลับละกัน', 'ทำหน้านิ่งไว้… นิ่งไว้…', 'โอ้โห ได้กำไรตั้งแต่เช้า', 'เดี๋ยวคืนก็ได้… พรุ่งนี้… มั้ง'];
   const QEND = { 'ค่ะ': 'คะ', 'ค่า': 'คะ', 'นะคะ': 'คะ', 'นะ': '', 'จ้ะ': 'จ๊ะ', 'จ้า': 'จ๊ะ' };
+  /* ⭐ ลูกค้าประจำ 8 ตัว (หน้าตาตายตัว · ชอบร้านหนึ่งเป็นพิเศษ) · ชื่อเล่นไม่ผูกเพศ */
+  const REGULARS = [
+    { n: 'ข้าวปั้น', breed: 'manee', body: 'fat', outfit: 'student', acc: ['bow'], pose: 'wave', voice: 'จ้า', shop: 'mart' },
+    { n: 'มะม่วง', breed: 'orange', body: 'mid', outfit: 'rider', acc: ['cap'], pose: 'phone', voice: 'ครับ', shop: 'mala' },
+    { n: 'ทองหยิบ', breed: 'siam', body: 'thin', outfit: 'office', acc: ['glasses'], pose: 'wallet', voice: 'ค่ะ', shop: 'tea' },
+    { n: 'โอวัลติน', breed: 'brit', body: 'fat', outfit: 'sweater', acc: ['beanie'], pose: 'none', voice: 'คร้าบ', shop: 'chow' },
+    { n: 'บัวลอย', breed: 'persian', body: 'mid', outfit: 'apron', acc: ['flower', 'blush'], pose: 'cheek', voice: 'นะคะ', shop: 'veg' },
+    { n: 'ถั่วแดง', breed: 'bengal', body: 'thin', outfit: 'jersey', acc: ['phones'], pose: 'peace', voice: 'จ้ะ', shop: 'fair' },
+    { n: 'ส้มโอ', breed: 'calico', body: 'mid', outfit: 'farmer', acc: [], pose: 'none', voice: 'จ้า', shop: 'veg' },
+    { n: 'ขนมครก', breed: 'black', body: 'mid', outfit: 'chef', acc: ['elder'], pose: 'wave', voice: 'นะ', shop: 'mala' }
+  ].map((x, i) => Object.assign({ id: 700 + i, reg: x.n }, x));
   function say(c, kind, shop) {
     const pool = (kind === 'hi' && LINES[shop] && Math.random() < 0.5 ? LINES[shop] : LINES[kind]) || LINES.hi;
     const s = pick(pool); let p = (c && c.voice) || 'จ้า';
@@ -578,5 +590,5 @@
     return `<svg class="mkg-scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${defs}</defs>${s}</svg>`;
   }
 
-  window.MKCast = { random, cat, catFull, say, think, item, teaCup, skewer, tipIcon, money, scene, shops, FAIR, FAIR_BASE, fairOf, lunarFest, shopDef, POS, BREEDS, BODY, OUTFITS, ACC, POSES, LINES, THINK, STICK, COIN };
+  window.MKCast = { REGULARS, random, cat, catFull, say, think, item, teaCup, skewer, tipIcon, money, scene, shops, FAIR, FAIR_BASE, fairOf, lunarFest, shopDef, POS, BREEDS, BODY, OUTFITS, ACC, POSES, LINES, THINK, STICK, COIN };
 })();

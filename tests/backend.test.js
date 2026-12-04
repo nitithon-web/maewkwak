@@ -147,4 +147,5 @@ const pt17=ga('album').album.pt, st17=ga('gstart',{x:3});
 ok(st17.album.gc.c===0 && st17.album.gc.sc===1 && st17.run.x===3,'×3 = ใช้เหรียญธรรมดาก่อน 2 + พิเศษ 1');
 const e17=ga('gend',{id:st17.run.id,ans:st17.run.qs.slice(0,10).map((q,i)=>({g:giveOf(q.y-q.p),t:(i+1)*260}))});
 ok(e17.result.pt===6 && e17.album.pt===pt17+6,'×3 ได้เหรียญเงิน = 2×3 = 6 แต้ม');
+{ const bd=ga('gboard').board; ok(bd && bd.list[0].me && bd.list[0].sc>0 && bd.list[0].ok>=10 && !('uid' in bd.list[0]),'อันดับสัปดาห์: มีคะแนนดีสุดของฉัน ไม่ส่ง uid'); }
 let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม่พอ/.test(err17),'เหรียญไม่พอตัวคูณ = เล่นไม่ได้');
