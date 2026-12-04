@@ -22,6 +22,7 @@
   const sndOn = () => { try { return localStorage.getItem('m:sound') !== '0'; } catch (e) { return true; } };
   function sfx(kind) {   // 🔊 เสียงสั้นๆ ด้วย WebAudio (ไม่มีไฟล์เสียง) · ปิดได้ด้วย LS m:sound = '0'
     if (!sndOn()) return;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     try {
       AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
       const t = AC.currentTime, out = AC.createGain(); out.gain.value = .22; out.connect(AC.destination);
@@ -34,7 +35,7 @@
       else if (kind === 'no') { tone(220, 0, .16, .35, 'square'); tone(180, .1, .18, .3, 'square'); }
     } catch (e) {}
   }
-  const tap = ms => { try { if (sndOn() && navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} };
+  const tap = ms => { try { if (sndOn() && navigator.vibrate && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) navigator.vibrate(ms || 8); } catch (e) {} };
   const buzz = () => { try { if (localStorage.getItem('m:sound') !== '0' && navigator.vibrate) navigator.vibrate(60); } catch (e) {} };
   const money = (v, cls) => C.money(v, cls);
 

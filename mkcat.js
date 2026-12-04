@@ -680,6 +680,7 @@ function tone(f, t0, dur, vol) {
 }
 function ding(big) {
   if (!soundOn()) return;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;   // ยังไม่แตะหน้าเลย = เครื่องไม่ยอมให้สั่น/เล่นเสียง (เลี่ยง error ใน console)
   try { navigator.vibrate && navigator.vibrate(big ? [20, 60, 30] : 18); } catch (e) {}
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();

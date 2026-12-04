@@ -941,7 +941,7 @@ function activity(el, o) {
 
   async function load() {
     const r = await api('album', {}, true);
-    if (!r) { root.innerHTML = `<div class="mkx-load">โหลดกิจกรรมไม่สำเร็จ<button type="button" class="mk-btn ink mkx-retry">ลองใหม่</button></div>`; return; }
+    if (!r || !r.album) { root.innerHTML = `<div class="mkx-load">โหลดกิจกรรมไม่สำเร็จ<button type="button" class="mk-btn ink mkx-retry">ลองใหม่</button></div>`; return; }
     setA(r);
     if (!A.daily) { const d = await api('daily', {}, true); if (d && d.album) { setA(d); A.daily = true; pressed = true; draw(); pressed = false; const D2 = d.daily || {}, x = []; if (+D2.t) x.push(`+${D2.t} ตั๋ว`); if (D2.special) x.push(`${D2.special.name} ${calRw(D2.special)}`); if (D2.monthly) x.push(`ครบ ${D2.monthly.n} วัน ${calRw(D2.monthly.rw)}`); setTimeout(() => { ding(!!(D2.special || D2.monthly)); toast(`🐾 ประทับตราวันนี้แล้ว${x.length ? ' · ' + x.join(' · ') : ''}`); }, 650); return; } }
     draw();
@@ -952,7 +952,7 @@ function activity(el, o) {
   /* ───── 🏠 โฮมกิจกรรม ───── */
   function stripHtml() {
     const have = ALL.filter(id => cnt(id) > 0).length;
-    return `<div class="mkh-strip"><div class="mkh-s"><span aria-hidden="true">🎟</span><b class="num">${+A.t || 0}</b><small>ตั๋ว</small></div><div class="mkh-s"><span aria-hidden="true">⭐</span><b class="num">${+A.pt || 0}</b><small>แต้ม</small></div><div class="mkh-s"><span aria-hidden="true">📖</span><b class="num">${have}<em>/${+A.total || 50}</em></b><small>การ์ด</small></div>
+    return `<div class="mkh-strip"><div class="mkh-s"><span aria-hidden="true">🎟</span><b class="num">${+A.t || 0}</b><small>ตั๋ว</small></div><div class="mkh-s"><span aria-hidden="true">⭐</span><b class="num">${+A.pt || 0}</b><small>แต้ม</small></div><div class="mkh-s"><span aria-hidden="true">📖</span><b class="num">${have}<em>/${+A.total || 50}</em></b><small>การ์ด</small></div><button type="button" class="mkh-s" data-go="game" aria-label="เหรียญตู้เกม ${(+(A.gc || {}).c || 0) + (+(A.gc || {}).sc || 0)} เหรียญ"><span aria-hidden="true">🪙</span><b class="num">${(+(A.gc || {}).c || 0) + (+(A.gc || {}).sc || 0)}</b><small>เหรียญตู้</small></button>
       <button type="button" class="mkh-tt" data-go="title"><span aria-hidden="true">🏷</span>${A.title ? `<b>${esc(A.title)}</b>` : '<i>ยังไม่ได้ใช้ฉายา</i>'}<span class="mkh-chev" aria-hidden="true">›</span></button></div>`;
   }
   function calLine() {
@@ -971,7 +971,7 @@ function activity(el, o) {
     return `${up ? `<button type="button" class="mkh-next" data-pv="${up.key}" aria-label="ดูตัวอย่างธีม${esc(up.label)} อีก ${up.days} วัน"><span class="mkh-nd"><b class="num">${up.days}</b><small>วัน</small></span><span class="mkh-nt"><small>ธีมถัดไป</small><b>${esc(up.label)}</b></span><span class="mkh-np">${pvT ? 'กำลังดู…' : 'ดูตัวอย่าง'}</span></button>` : ''}
       ${stripHtml()}
       <nav class="mkh-grid" aria-label="เมนูกิจกรรม">
-        ${card('gacha', t ? `มีตั๋ว <b>${t}</b> ใบ · หมุนได้เลย` : 'ยังไม่มีตั๋ว · จ่ายบิล/เช็กอินเพื่อรับ', t ? `<em class="mkh-live" aria-hidden="true"><i></i>LIVE</em>` : '', 'big')}
+        ${card('gacha', t ? `มีตั๋ว <b>${t}</b> ใบ · หมุนได้เลย` : 'ยังไม่มีตั๋ว · จ่ายบิล/เช็กอินเพื่อรับ', '', 'big')}
         ${card('album', `สะสมแล้ว ${have}/${tot} ใบ`, '', '', `<span class="mkh-bar" aria-hidden="true"><i style="width:${Math.min(100, have / tot * 100).toFixed(0)}%"></i></span>`)}
         ${card('ach', can ? `รับรางวัลได้ <b>${can}</b> ภารกิจ` : `ครบแล้ว ${done}/${ach.length}`, can ? `<em class="mkh-dot" aria-label="มีรางวัลรอรับ ${can}">${can}</em>` : '', can ? 'hot' : '')}
         ${card('cal', calLine(), A.daily ? '' : '<em class="mkh-dot" aria-hidden="true"></em>')}
@@ -1653,8 +1653,8 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkh-nd b{font:700 19px/1 Anuphan,sans-serif;color:#ffe27a}.mkh-nd small{font-size:10.5px;opacity:.9}
 .mkh-nt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.mkh-nt small{font-size:11.5px;opacity:.85}.mkh-nt b{font:700 16px/1.2 Anuphan,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mkh-np{flex:none;font:600 12.5px/1 Anuphan,sans-serif;padding:8px 11px;border-radius:999px;background:#fff;color:#3a1b66}
-.mkh-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--x-card);border:1px solid var(--x-line);border-radius:16px;padding:8px}
-.mkh-s{display:flex;align-items:baseline;justify-content:center;gap:5px;min-width:0;padding:4px 2px}.mkh-s span{font-size:15px;align-self:center}.mkh-s b{font:700 19px/1.1 Anuphan,sans-serif}.mkh-s b em{font-style:normal;font-size:12px;color:var(--x-mute)}.mkh-s small{font-size:12px;color:var(--x-mute)}
+.mkh-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--x-card);border:1px solid var(--x-line);border-radius:16px;padding:8px}
+.mkh-s{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;column-gap:4px;row-gap:0;min-width:0;padding:4px 2px;text-align:center}.mkh-s small{flex-basis:100%;line-height:1.2}button.mkh-s{background:none;border:0;border-left:1px solid var(--x-line);color:inherit;font:inherit;cursor:pointer;border-radius:0}.mkh-s span{font-size:15px;align-self:center}.mkh-s b{font:700 19px/1.1 Anuphan,sans-serif}.mkh-s b em{font-style:normal;font-size:12px;color:var(--x-mute)}.mkh-s small{font-size:12px;color:var(--x-mute)}
 .mkh-s+.mkh-s{border-left:1px solid var(--x-line)}
 .mkh-tt{all:unset;box-sizing:border-box;grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border-radius:11px;background:var(--x-soft);cursor:pointer;font-size:13.5px;min-width:0}
 .mkh-tt b{font:700 14px/1.2 Anuphan,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.mkh-tt i{font-style:normal;color:var(--x-mute)}.mkh-chev{margin-left:auto;color:var(--x-mute);font-size:18px}
