@@ -156,7 +156,7 @@
 .mkg-x button[aria-pressed=true]{background:#1c1f1c;color:#ffd54a}.mkg-x button[aria-pressed=true] small{color:#e8e2c8}.mkg-x button:disabled{opacity:.35}
 .mkg-go{width:100%;min-height:56px;border-radius:999px;border:2px solid #1c1f1c;background:#ffd54a;font:800 calc(17px * var(--fs,1)) Anuphan,sans-serif;color:#1c1f1c;box-shadow:0 4px 0 #1c1f1c;cursor:pointer}
 .mkg-go:active{transform:translateY(3px);box-shadow:0 1px 0 #1c1f1c}.mkg-go:disabled{opacity:.45;box-shadow:none}
-.mkg-prac{width:100%;min-height:48px;border-radius:999px;border:2px dashed #8a7a50;background:transparent;font:700 calc(15px * var(--fs,1)) Anuphan,sans-serif;color:var(--text,#1c1f1c);cursor:pointer}
+.mkg-prac{width:100%;min-height:48px;border-radius:999px;border:2px dashed #8a7a50;background:transparent;font:700 calc(15px * var(--fs,1)) Anuphan,sans-serif;color:var(--text,#1c1f1c);cursor:pointer}.mkg-res .mkg-prac,.mkg-cf .mkg-prac{color:#3a2a08;border-color:#8a7a50}
 .mkg-shops{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mkg-shops div{border:2px solid #1c1f1c;border-radius:14px;padding:8px 4px;text-align:center;background:#fff;font-size:calc(13px * var(--fs,1));font-weight:700;line-height:1.3}
 .mkg-shops div i{display:block;font-style:normal;font-size:22px}.mkg-shops div small{display:block;font-weight:500;color:#5b625c;font-size:calc(11.5px * var(--fs,1))}
