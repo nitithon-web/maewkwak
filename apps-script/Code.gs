@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 45;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 46;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า
@@ -209,6 +209,11 @@ function doPost(e) {
       case 'money_cfg_set': return json_({ ok: true, ...moneyCfgSet_(body) });
       case 'money_save':   return json_({ ok: true, item: moneySave_(body.item) });
       case 'money_delete': moneyDelete_(body.id); return json_({ ok: true });
+      case 'money_recat': {   // 🗂 ย้ายหมวดหลายรายการ + งบ/รายการประจำที่ผูกชื่อหมวดเดิม (ครั้งเดียวจบ)
+        const n = moneyRecat_(body.changes);
+        const cfg = (body.budgets || body.recur) ? moneyCfgSet_({ budgets: body.budgets, recur: body.recur }) : null;
+        return json_(Object.assign({ ok: true, n: n }, cfg || {}));
+      }
       case 'owe_list':     return json_({ ok: true, docs: oweAll_() });
       case 'owe_save': {
         const saved = oweSave_(body.docs, true);

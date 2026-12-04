@@ -152,3 +152,17 @@ const e17=ga('gend',{id:st17.run.id,ans:st17.run.qs.slice(0,10).map((q,i)=>({g:g
 { const md=run('gameMedalOf')(e17.result.score,st17.run.kind), fx=st17.run.shop.k==='fair'?2:1, ex=md?run('GAME_MEDAL_PT')[md]*3*fx:0; ok(e17.result.pt===ex && e17.album.pt===pt17+ex && ex>0,'×3 แต้มคูณ 3 ('+md+' = '+ex+' แต้ม)'); }
 { const bd=ga('gboard').board; ok(bd && bd.list[0].me && bd.list[0].sc>0 && bd.list[0].ok>=10 && !('uid' in bd.list[0]),'อันดับสัปดาห์: มีคะแนนดีสุดของฉัน ไม่ส่ง uid'); }
 let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม่พอ/.test(err17),'เหรียญไม่พอตัวคูณ = เล่นไม่ได้');
+// 18) 🗂 หมวด 2 ชั้น: กลุ่ม · งบรวมหมวดย่อย · ชื่อเดิม · รายการประจำยอดเปลี่ยน
+{ const G=run('moneyCatGroup_');
+  ok(G('out','ค่าไฟ')==='ค่าบิล' && G('out','ค่าน้ำไฟ/โทรศัพท์')==='ค่าบิล' && G('out','ขนมแมวเอง')==='ขนมแมวเอง','กลุ่มของหมวด (ย่อย/ชื่อเดิม/ตั้งเอง)');
+  const L18=[{type:'out',cat:'ค่าไฟ',amount:'800'},{type:'out',cat:'ค่าน้ำ',amount:'150'},{type:'out',cat:'ค่าบิล',amount:'50'},{type:'out',cat:'กาแฟ',amount:'60'}];
+  const u=run('moneyBudUsed_')(L18,['ค่าบิล','ค่าไฟ','กาแฟ','เครื่องดื่ม']);
+  ok(u['ค่าบิล']===1000 && u['ค่าไฟ']===800 && u['เครื่องดื่ม']===60 && u['กาแฟ']===60,'งบที่กลุ่ม = รวมหมวดย่อย · งบหมวดย่อยแยกได้');
+  M.length=0; M.push({id:'o1',type:'out',cat:'ค่าน้ำไฟ/โทรศัพท์',note:'ค่าไฟ',amount:'700',date:'2026-11-05'});
+  ok(run('moneyGuessCat_')('out','ค่าไฟ',M)==='ค่าไฟ' && run('moneyGuessCat_')('out','ค่าทรู',[{type:'out',cat:'ค่าน้ำไฟ/โทรศัพท์',note:'ค่าทรู'}])==='ค่าบิล','เคยจดหมวดเดิม = เดาหมวดใหม่ (ย่อยในกลุ่มเดียวกัน หรือชื่อกลุ่ม)');
+  const P18=run('moneyRecPaid_');
+  ok(P18({note:'ค่าไฟบ้าน',cat:'ค่าไฟ',vary:true,type:'out'},[{type:'out',cat:'ค่าไฟ',note:'บิลไฟ',amount:'913'}]) && !P18({note:'ค่าเน็ต',cat:'ค่าเน็ต',amount:599,type:'out'},[{type:'out',cat:'ค่าเน็ต',note:'x',amount:'600'}]),'รายการประจำ: ยอดเปลี่ยน = หมวดตรงพอ · ยอดเท่าเดิม = ต้องยอดตรง');
+  ok(!P18({note:'ค่าน้ำ',cat:'ค่าน้ำ',vary:true,type:'out'},[{type:'out',cat:'น้ำมัน',note:'ค่าน้ำมัน',amount:'500'}]) && !P18({note:'ค่าน้ำ',cat:'ค่าน้ำไฟ/โทรศัพท์',vary:true,type:'out'},[{type:'out',cat:'ค่าน้ำไฟ/โทรศัพท์',note:'ค่าไฟ',amount:'800'}]),'รายการประจำ: ค่าน้ำ ≠ ค่าน้ำมัน · หมวดเดิมกว้างไม่นับว่าจ่ายแล้ว');
+  const c18=run('moneyCfgSet_')({recur:[{note:'ค่าไฟ',cat:'ค่าไฟ',vary:true,auto:true,day:10},{note:'ค่าเน็ต',amount:599,day:5,auto:true},{note:'ไม่มียอด',day:3}]});
+  ok(c18.recur.length===2 && c18.recur[0].vary && !c18.recur[0].auto && c18.recur[1].auto,'ยอดเปลี่ยน = ไม่ต้องมียอด และจดให้เองไม่ได้');
+}

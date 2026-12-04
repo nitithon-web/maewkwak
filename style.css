@@ -2349,3 +2349,49 @@ dialog[open]::backdrop{animation:bkIn .28s ease-out}@keyframes bkIn{from{opacity
 .mo-item{overflow:hidden}
 .seg button:not(.on),.chip:not(.on){color:color-mix(in srgb,var(--text,#1c1f1c) 82%,transparent)}
 .bud-edit{display:block;margin:4px 0 0 auto}
+
+/* 🗂 หมวด 2 ชั้น (v178) */
+#qCats .qc-grp { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; padding: 6px 0; border-top: 1px dashed var(--line); }
+#qCats .qc-grp:first-child { border-top: 0; padding-top: 0; }
+#qCats .qc-g { font-weight: 600; border-color: var(--line-strong, var(--line)); }
+#qCats .qc-l { align-self: center; font-size: calc(12.5px * var(--fs, 1)); color: var(--muted); }
+.mo-legend details.lg-g { display: block; }
+.mo-legend details.lg-g > summary { list-style: none; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 34px; gap: 6px; align-items: center; cursor: pointer; font-size: calc(13.5px * var(--fs, 1)); }
+.mo-legend details.lg-g > summary::-webkit-details-marker { display: none; }
+.mo-legend details.lg-g > summary span::after { content: ' ▾'; color: var(--muted); font-size: .85em; }
+.mo-legend details.lg-g[open] > summary span::after { content: ' ▴'; }
+.mo-legend details.lg-g > summary i { width: 10px; height: 10px; border-radius: 3px; }
+.mo-legend .lg-s { margin: 4px 0 0 16px; font-size: calc(12.5px * var(--fs, 1)) !important; color: var(--muted); }
+.mo-legend .lg-s b { font-weight: 500; color: var(--text); }
+.bud-g { display: grid; gap: 4px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.bud-subs > summary { font-size: calc(12.5px * var(--fs, 1)); color: var(--muted); cursor: pointer; padding: 4px 0; min-height: 32px; }
+.bud-subs .bud-in { padding-left: 14px; }
+.rec-l3 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rec-kind { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.rec-kind button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: calc(13px * var(--fs, 1)); padding: 8px 10px; min-height: 40px; }
+.rec-kind button.on { background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--text); font-weight: 600; }
+.rec-note { font-size: calc(12.5px * var(--fs, 1)); color: var(--muted); flex: 1; }
+.rec-l3 .ck-x { margin-left: auto; }
+.rec-sum { margin: 0 0 6px; font-size: calc(13px * var(--fs, 1)); color: var(--muted); }
+.rec-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: calc(13.5px * var(--fs, 1)); }
+.rec-row:last-of-type { border-bottom: 0; }
+.rec-row .trend-v small { font-size: calc(11.5px * var(--fs, 1)); color: var(--muted); }
+.rec-row .trend-v small.up { color: #c2410c; }
+.rec-row .trend-v small.down { color: var(--in); }
+.rec-row .rec-wait { color: var(--warn, #b45309) !important; }
+.rec-v, .shop-n { font-style: normal; font-size: calc(11px * var(--fs, 1)); color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+.rec-card .link-btn { margin-top: 6px; }
+.todo-r.bill b { color: #c2410c; }
+.todo-r.recat em, .nag-rows .todo-r em { font-style: normal; color: var(--accent); font-weight: 600; }
+.nag-rows { display: grid; margin: 4px 0 8px; }
+.nag-rows .todo-r:first-child { border-top: 0; }
+.recat-rows { display: grid; gap: 6px; max-height: 52vh; overflow: auto; margin: 6px 0 10px; }
+.recat-g { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.recat-g > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; cursor: pointer; list-style: none; }
+.recat-g > summary::-webkit-details-marker { display: none; }
+.recat-g > summary span { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.recat-g > summary b { grid-column: 1; font-weight: 600; }
+.recat-g > summary small { grid-row: 1 / span 2; grid-column: 2; align-self: center; color: var(--muted); }
+.recat-i { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); font-size: calc(12.5px * var(--fs, 1)); }
+.recat-i small { color: var(--muted); white-space: nowrap; }
+@media (prefers-color-scheme: dark) { .todo-r.bill b, .rec-row .trend-v small.up { color: #fdba74; } }

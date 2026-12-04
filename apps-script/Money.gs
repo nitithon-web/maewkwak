@@ -8,23 +8,84 @@ const MONEY_HEADERS = ['id', 'date', 'type', 'amount', 'cat', 'note', 'pay', 'fi
 // type: out = รายจ่าย | in = รายรับ · file: JSON {id,url,thumb,mime} ของสลิป/ใบเสร็จ (ถ้ามี)
 const MONEY_FOLDER = 'แมวกวัก - รายรับรายจ่าย';
 
+/* หมวด 2 ชั้น ชุดเดียวกับ CAT_TREE ใน mcore.js (tests/cats.test.js ตรวจ) */
+const MONEY_TREE = {
+  out: [
+    ['อาหาร', '🍚', [['ตลาด/ของสด', '🥬'], ['เดลิเวอรี', '🛵'], ['ขนม/ของว่าง', '🍪']]],
+    ['เครื่องดื่ม', '🧃', [['กาแฟ', '☕'], ['ชานม/ชา', '🧋'], ['น้ำดื่ม/น้ำอัดลม', '🥤'], ['เหล้า/เบียร์', '🍺']]],
+    ['เดินทาง', '🚗', [['น้ำมัน', '⛽'], ['รถสาธารณะ', '🚇'], ['แท็กซี่/Grab', '🚕'], ['ทางด่วน/จอดรถ', '🅿️'], ['ตั๋วเครื่องบิน', '✈️'], ['ดูแลรถ', '🔧']]],
+    ['ค่าบิล', '🧾', [['ค่าไฟ', '💡'], ['ค่าน้ำ', '🚰'], ['ค่าโทรศัพท์', '📱'], ['ค่าเน็ต', '📶'], ['ค่าแก๊ส', '🔥']]],
+    ['บ้าน', '🏠', [['ค่าเช่า', '🔑'], ['ส่วนกลาง', '🏢'], ['ซักผ้า', '🧺'], ['ซ่อม/แต่งบ้าน', '🛋']]],
+    ['ช้อปปิ้ง', '🛍', [['เสื้อผ้า', '👕'], ['ของใช้', '🧴'], ['ความงาม', '💄'], ['ไอที/มือถือ', '💻']]],
+    ['บันเทิง', '🎬', [['หนัง/คอนเสิร์ต', '🎟'], ['สตรีมมิ่ง/แอป', '📺'], ['เที่ยว/ที่พัก', '🏖'], ['เติมเกม', '🎮'], ['การ์ด', '🃏']]],
+    ['กีฬา', '🏅', [['ออกกำลังกาย', '🏃'], ['อุปกรณ์กีฬา', '🏸']]],
+    ['สุขภาพ', '🩺', [['ยา/วิตามิน', '💊'], ['หาหมอ', '🏥'], ['ทำฟัน', '🦷']]],
+    ['การศึกษา', '📚', [['ค่าเทอม', '🎓'], ['หนังสือ', '📖'], ['คอร์ส', '🧑‍🏫']]],
+    ['ให้/ทำบุญ', '🎁', [['ของขวัญ', '🎀'], ['ทำบุญ', '🙏'], ['ให้ครอบครัว', '👪']]],
+    ['สัตว์เลี้ยง', '🐾', []],
+    ['การเงิน', '💳', [['ผ่อน/บัตรเครดิต', '💳'], ['ประกัน', '🛡'], ['ภาษี', '🏛'], ['ค่าธรรมเนียม', '🏦']]],
+    ['อื่นๆ', '📦', []],
+  ],
+  in: [['เงินเดือน', '💼', []], ['โบนัส', '🎉', []], ['งานเสริม/ฟรีแลนซ์', '🧑‍💻', []], ['ขายของ', '🏷', []], ['ดอกเบี้ย/ปันผล', '📈', []], ['ได้เงินคืน', '↩️', []], ['ได้รับให้', '🧧', []], ['อื่นๆ', '💰', []]],
+};
+const MONEY_CAT_OLD = { 'เครื่องดื่ม/กาแฟ': 'เครื่องดื่ม', 'ค่าเช่าห้อง': 'ค่าเช่า', 'ค่าน้ำไฟ/โทรศัพท์': 'ค่าบิล', 'บันเทิง/ท่องเที่ยว': 'บันเทิง' };
+/** กลุ่มของหมวด (ชื่อเดิม → กลุ่มใหม่ · หมวดที่ตั้งเอง = ตัวมันเอง) */
+function moneyCatGroup_(type, cat) {
+  const c = String(cat || '').trim() || 'อื่นๆ', c2 = MONEY_CAT_OLD[c] || c;
+  for (const [g, , subs] of MONEY_TREE[type === 'in' ? 'in' : 'out']) if (g === c2 || subs.some(s => s[0] === c2)) return g;
+  return c;
+}
 const MONEY_CATS = {
   out: [
-    ['อาหาร', /ข้าว|ก๋วยเตี๋ยว|อาหาร|กับข้าว|ส้มตำ|หมูกระทะ|ชาบู|บุฟเฟ่|ร้านอาหาร|line\s*man|grab\s*food|foodpanda|robinhood|ขนม|มื้อ|kfc|mcdonald|mk\b|เซเว่น|7-?eleven|ตลาด/i],
-    ['เครื่องดื่ม/กาแฟ', /กาแฟ|ชานม|ชาไข่มุก|coffee|cafe|café|คาเฟ่|starbucks|amazon|อเมซอน|น้ำดื่ม|เครื่องดื่ม|เบียร์/i],
-    ['เดินทาง', /grab|bolt|แท็กซี่|taxi|bts|mrt|รถไฟ|รถเมล์|วินมอไซ|มอเตอร์ไซค์รับจ้าง|น้ำมัน|เติมน้ำมัน|ปตท|ptt|บางจาก|shell|caltex|ทางด่วน|easy\s*pass|m-?pass|จอดรถ|ตั๋ว|เครื่องบิน|airasia/i],
-    ['ค่าเช่าห้อง', /ค่าเช่า|ค่าห้อง|เช่าห้อง|คอนโด|หอพัก|อพาร์ท|ส่วนกลาง/i],
-    ['เสื้อผ้า', /เสื้อ|กางเกง|กระโปรง|ชุด|รองเท้า|ถุงเท้า|uniqlo|h&m|zara|เสื้อผ้า/i],
-    ['อุปกรณ์กีฬา', /อุปกรณ์กีฬา|ไม้แบด|ลูกแบด|ลูกขนไก่|ไม้เทนนิส|ลูกบอล|ฟุตบอล|ดัมเบล|เสื่อโยคะ|จักรยาน|decathlon|super\s*sports|กีฬา/i],
-    ['ออกกำลังกาย', /ฟิตเนส|fitness|gym|ยิม|วิ่ง|ว่ายน้ำ|สระ|โยคะ|yoga|มวย|แบด|ค่าสนาม|ค่าคอร์ท|เทรนเนอร์|ปั่นจักรยาน|ออกกำลัง/i],
-    ['ค่าน้ำไฟ/โทรศัพท์', /ค่าไฟ|การไฟฟ้า|ค่าน้ำ|การประปา|ค่าเน็ต|อินเทอร์เน็ต|internet|wifi|ais|true|dtac|ค่าโทร|มือถือ|รายเดือน/i],
-    ['สุขภาพ', /ยา\b|ร้านยา|หมอ|คลินิก|โรงพยาบาล|ทันตกรรม|ทำฟัน|ประกันสุขภาพ/i],
-    ['เติมเกม', /เติมเกม|เติมเพชร|เติมเงินเกม|top-?up|rov|free\s*fire|pubg|genshin|honkai|garena|steam|playstation|psn|nintendo|valorant|razer\s*gold|truemoney\s*game/i],
-    ['การ์ด', /การ์ด|โปเกมอน|pokemon|pokémon|yu-?gi-?oh|ยูกิ|tcg|บูสเตอร์|booster|one\s*piece\s*card|magic\s*the\s*gathering|การ์ดเกม/i],
-    ['บันเทิง/ท่องเที่ยว', /หนัง|โรงหนัง|major|netflix|spotify|youtube|disney|คอนเสิร์ต|เที่ยว|โรงแรม|hotel|agoda|ที่พัก/i],
+    ['สัตว์เลี้ยง', /อาหารแมว|ข้าวแมว|ข้าวหมา|อาหารหมา|อาหารสุนัข|ทรายแมว|ขนมแมว|ขนมหมา|สัตวแพทย์|หมอหมา|หมอแมว|คลินิกสัตว์|โรงพยาบาลสัตว์|ร้านสัตว์|petshop|pet\s*shop/i],
+    ['ค่าไฟ', /ค่าไฟ|การไฟฟ้า|กฟน|กฟภ|\bmea\b|\bpea\b/i],
+    ['ค่าน้ำ', /ค่าน้ำ(?!มัน|ดื่ม|แข็ง|หอม)|ประปา|กปน|กปภ/i],
+    ['ค่าเน็ต', /ค่าเน็ต|เน็ตบ้าน|อินเทอร์เน็ต|อินเตอร์เน็ต|internet|wi-?fi|ไวไฟ|3bb|true\s*online|ไฟเบอร์|fibre|fiber/i],
+    ['ค่าโทรศัพท์', /ค่าโทร|ค่ามือถือ|มือถือรายเดือน|เติมเงินมือถือ|เติมเงินโทรศัพท์|\bais\b|\bdtac\b|truemove|ทรูมูฟ|ดีแทค|เอไอเอส|ค่าซิม/i],
+    ['ค่าแก๊ส', /ค่าแก๊ส|แก๊สหุงต้ม|ถังแก๊ส|เติมแก๊ส/i],
+    ['ดูแลรถ', /ซ่อมรถ|เปลี่ยนยาง|ล้างรถ|น้ำมันเครื่อง|ประกันรถ|พ\.?ร\.?บ|ภาษีรถ|ศูนย์รถ|เช็คระยะ|เช็กระยะ|อู่/i],
+    ['ค่าเช่า', /ค่าเช่า|ค่าห้อง|เช่าห้อง|คอนโด|หอพัก|อพาร์ท|ค่าบ้าน/i],
+    ['ส่วนกลาง', /ส่วนกลาง|นิติบุคคล/i],
     ['ซักผ้า', /ซักผ้า|ร้านซัก|เครื่องซัก|อบผ้า|ผงซักฟอก|น้ำยาซักผ้า|ปรับผ้านุ่ม|ซักรีด|รีดผ้า|otteri|หยอดเหรียญ/i],
-    ['ของใช้', /ของใช้|สบู่|แชมพู|ยาสีฟัน|แปรงสีฟัน|ทิชชู่|ทิชชู|กระดาษชำระ|ถุงขยะ|โฟมล้างหน้า|ครีม|ผ้าอนามัย|มีดโกน|watsons|วัตสัน|boots|eveandboy|shopee|lazada|lotus|โลตัส|big\s*c|บิ๊กซี|makro|แม็คโคร|tops|ikea|เฟอร์นิเจอร์/i],
-    ['การศึกษา', /หนังสือ|คอร์ส|course|เรียน|ค่าเทอม|udemy/i],
+    ['ซ่อม/แต่งบ้าน', /เฟอร์นิเจอร์|ikea|อิเกีย|homepro|โฮมโปร|ไทวัสดุ|ซ่อมบ้าน|ช่างแอร์|ล้างแอร์|ผ้าม่าน|ที่นอน|ของแต่งบ้าน/i],
+    ['สตรีมมิ่ง/แอป', /netflix|spotify|youtube|disney|prime\s*video|\bviu\b|wetv|iqiyi|apple\s*music|icloud|google\s*one|chatgpt|canva|สมาชิกรายเดือน|subscription/i],
+    ['เติมเกม', /เติมเกม|เติมเพชร|เติมเงินเกม|top-?up|rov|free\s*fire|pubg|genshin|honkai|garena|steam|playstation|psn|nintendo|valorant|razer\s*gold|truemoney\s*game/i],
+    ['การ์ด', /การ์ด|โปเกมอน|pokemon|pokémon|yu-?gi-?oh|ยูกิ|tcg|บูสเตอร์|booster|one\s*piece\s*card|magic\s*the\s*gathering/i],
+    ['ตั๋วเครื่องบิน', /เครื่องบิน|ตั๋วบิน|airasia|แอร์เอเชีย|nok\s*air|นกแอร์|lion\s*air|ไลอ้อน|vietjet|การบินไทย|thai\s*airways/i],
+    ['เที่ยว/ที่พัก', /เที่ยว|ทริป|โรงแรม|hotel|agoda|booking|airbnb|ที่พัก|รีสอร์ท/i],
+    ['หนัง/คอนเสิร์ต', /หนัง(?!สือ)|โรงหนัง|major|sf\s*cinema|คอนเสิร์ต|บัตรคอน|โบว์ลิ่ง|คาราโอเกะ|สวนสนุก/i],
+    ['เดลิเวอรี', /line\s*man|grab\s*food|foodpanda|robinhood|shopee\s*food|เดลิเวอรี|delivery|สั่งอาหาร/i],
+    ['น้ำมัน', /น้ำมัน|ปตท|ptt|บางจาก|shell|เชลล์|caltex|คาลเท็กซ์|esso|เอสโซ่|ชาร์จรถ|ev\s*charg/i],
+    ['แท็กซี่/Grab', /grab|bolt|แท็กซี่|taxi|วินมอไซ|วินมอเตอร์ไซค์|มอไซรับจ้าง|มอเตอร์ไซค์รับจ้าง|indrive/i],
+    ['รถสาธารณะ', /bts|mrt|\barl\b|รถไฟ|รถเมล์|รถตู้|รถทัวร์|บขส|เรือด่วน|ค่าเรือ|สองแถว|ตั๋วรถ|rabbit/i],
+    ['ทางด่วน/จอดรถ', /ทางด่วน|easy\s*pass|m-?pass|มอเตอร์เวย์|จอดรถ|ที่จอด/i],
+    ['กาแฟ', /กาแฟ|coffee|cafe|café|คาเฟ่|starbucks|amazon|อเมซอน|ลาเต้|latte|อเมริกาโน่|americano|มอคค่า|คาปูชิโน่|เอสเปรสโซ่/i],
+    ['ชานม/ชา', /ชานม|ชาไข่มุก|ไข่มุก|ชาเย็น|ชาเขียว|ชาไทย|ชาดำ|ชามะนาว|ชาตรามือ|ฉลองกรุง|kamu|เต่าบิน/i],
+    ['เหล้า/เบียร์', /เบียร์|beer|เหล้า|ไวน์|wine|ค็อกเทล|cocktail|โซจู|ผับ|บาร์(?!บี)/i],
+    ['น้ำดื่ม/น้ำอัดลม', /น้ำดื่ม|น้ำเปล่า|น้ำแข็ง|น้ำอัดลม|โค้ก|coke|pepsi|เป๊ปซี่|สไปรท์|แฟนต้า|เครื่องดื่ม|น้ำหวาน|น้ำผลไม้|น้ำปั่น|ชูกำลัง|m-?150|กระทิงแดง|เก๊กฮวย/i],
+    ['ขนม/ของว่าง', /ขนม|เบเกอรี่|bakery|เค้ก|cake|ไอติม|ไอศกรีม|ice\s*cream|โดนัท|donut|ของว่าง|ผลไม้|after\s*you|swensen/i],
+    ['ตลาด/ของสด', /ตลาด|ของสด|ผักสด|วัตถุดิบ|หมูสด|ไก่สด|ปลาสด|เนื้อสด|ไข่ไก่|แผงไข่/i],
+    ['อาหาร', /ข้าว|ก๋วยเตี๋ยว|อาหาร|กับข้าว|ส้มตำ|หมูกระทะ|ชาบู|สุกี้|บุฟเฟ่|ร้านอาหาร|มื้อ|kfc|mcdonald|mk\b|เซเว่น|7-?eleven|ราเมง|ซูชิ|พิซซ่า|pizza|burger|เบอร์เกอร์|ไก่ทอด|ปิ้งย่าง|หม่าล่า|หมาล่า|กะเพรา/i],
+    ['ความงาม', /เครื่องสำอาง|ลิปสติก|ลิป|เซรั่ม|serum|สกินแคร์|skincare|น้ำหอม|ทำเล็บ|ทำผม|ตัดผม|ร้านเสริมสวย|สปา|นวด|eveandboy|sephora|beautrium/i],
+    ['ไอที/มือถือ', /มือถือ|โทรศัพท์|iphone|ipad|samsung|ซัมซุง|โน้ตบุ๊ก|โน้ตบุ๊ค|notebook|laptop|คอมพิวเตอร์|หูฟัง|airpods|ที่ชาร์จ|สายชาร์จ|เคสมือถือ|banana\s*it|\bjib\b|power\s*buy/i],
+    ['เสื้อผ้า', /เสื้อ|กางเกง|กระโปรง|ชุด|รองเท้า|ถุงเท้า|กระเป๋า|uniqlo|h&m|zara|เสื้อผ้า/i],
+    ['ของใช้', /ของใช้|สบู่|แชมพู|ยาสีฟัน|แปรงสีฟัน|ทิชชู่|ทิชชู|กระดาษชำระ|ถุงขยะ|โฟมล้างหน้า|ครีม|ผ้าอนามัย|มีดโกน|watsons|วัตสัน|boots|shopee|lazada|lotus|โลตัส|big\s*c|บิ๊กซี|makro|แม็คโคร|tops/i],
+    ['อุปกรณ์กีฬา', /อุปกรณ์กีฬา|ไม้แบด|ลูกแบด|ลูกขนไก่|ไม้เทนนิส|ลูกบอล|ฟุตบอล|ดัมเบล|เสื่อโยคะ|จักรยาน|decathlon|super\s*sports|กีฬา/i],
+    ['ออกกำลังกาย', /ฟิตเนส|fitness|gym|ยิม|วิ่ง|ว่ายน้ำ|สระ|โยคะ|yoga|มวย|แบด|ค่าสนาม|ค่าคอร์ท|เทรนเนอร์|ออกกำลัง/i],
+    ['ทำฟัน', /ทันตกรรม|ทำฟัน|หมอฟัน|ขูดหินปูน|จัดฟัน|อุดฟัน|ถอนฟัน/i],
+    ['หาหมอ', /หมอ|คลินิก|โรงพยาบาล|รพ\.|ตรวจสุขภาพ|ค่ารักษา/i],
+    ['ยา/วิตามิน', /(?:^|\s)ยา(?=$|[\s\d])|ร้านยา|ค่ายา|ยาแก้|ยาลด|ยาดม|ยาหม่อง|วิตามิน|vitamin|อาหารเสริม|เภสัช/i],
+    ['ค่าเทอม', /ค่าเทอม|ค่าเรียน|หน่วยกิต|มหาลัย|มหาวิทยาลัย|โรงเรียน/i],
+    ['หนังสือ', /หนังสือ|se-?ed|ซีเอ็ด|นายอินทร์|kinokuniya|ebook|นิยาย|มังงะ/i],
+    ['คอร์ส', /คอร์ส|course|udemy|coursera|เรียนพิเศษ|ติว|ค่าสมัครสอบ|เรียน/i],
+    ['ทำบุญ', /ทำบุญ|บริจาค|ใส่บาตร|กฐิน|ผ้าป่า|มูลนิธิ|ถวาย/i],
+    ['ของขวัญ', /ของขวัญ|ของฝาก|gift|วันเกิด|ซองงาน|งานแต่ง|ใส่ซอง|อั่งเปา|แต๊ะเอีย/i],
+    ['ให้ครอบครัว', /ให้แม่|ให้พ่อ|ให้ที่บ้าน|ส่งเงินบ้าน|ส่งเงินให้|ค่าขนมลูก|ให้ลูก|ให้น้อง/i],
+    ['ผ่อน/บัตรเครดิต', /ผ่อน|ค่างวด|งวดรถ|บัตรเครดิต|จ่ายบัตร|สินเชื่อ|เงินกู้/i],
+    ['ประกัน', /ประกัน|เบี้ย|\baia\b|\bfwd\b|allianz/i],
+    ['ภาษี', /ภาษี|สรรพากร|\btax\b/i],
+    ['ค่าธรรมเนียม', /ค่าธรรมเนียม|ค่าโอน|\bfee\b/i],
+    ['ค่าบิล', /รายเดือน|ค่าบิล/i],
   ],
   in: [
     ['เงินเดือน', /เงินเดือน|salary|payroll/i],
@@ -33,6 +94,7 @@ const MONEY_CATS = {
     ['ขายของ', /ขาย|ขายของ|ออเดอร์/i],
     ['ดอกเบี้ย/ปันผล', /ดอกเบี้ย|ปันผล|dividend|interest/i],
     ['ได้เงินคืน', /คืน|refund|cashback|เบิกได้/i],
+    ['ได้รับให้', /อั่งเปา|แต๊ะเอีย|ของขวัญ|เงินขวัญ|แม่ให้|พ่อให้|ให้มา/i],
   ],
 };
 
@@ -41,8 +103,9 @@ function moneyGuessCat_(type, text, all) {
   const t = String(text || '').trim();
   if (!t) return '';
   const hit = (all || []).slice().reverse().find(x => x.type === type && x.cat && String(x.note).trim() === t);
-  if (hit) return hit.cat;
   const r = (MONEY_CATS[type] || []).find(x => x[1].test(t));
+  if (hit && MONEY_CAT_OLD[hit.cat]) return r && moneyCatGroup_(type, r[0]) === moneyCatGroup_(type, hit.cat) ? r[0] : MONEY_CAT_OLD[hit.cat];   // ชื่อหมวดเดิม → หมวดใหม่
+  if (hit) return hit.cat;
   return r ? r[0] : '';
 }
 
@@ -256,6 +319,7 @@ function moneyCfg_() {
   let c = {};
   try { c = JSON.parse(props.getProperty('MONEY_CFG') || '{}'); } catch (e) { c = {}; }
   c.budgets = c.budgets || {}; c.recur = Array.isArray(c.recur) ? c.recur : []; c.warned = c.warned || {};
+  c.recur.forEach(r => { if (!r.auto && r.nag === undefined) r.nag = r.last || ''; });   // v46: เตือนแล้ว (nag) แยกจากจดแล้ว (last)
   return c;
 }
 function moneyCfgSet_(p) {
@@ -270,8 +334,8 @@ function moneyCfgSet_(p) {
       id: String(r.id || Utilities.getUuid().replace(/-/g, '').slice(0, 12)),
       note: String(r.note || '').trim().slice(0, 80), cat: String(r.cat || '').slice(0, 40),
       amount: Math.max(0, Number(String(r.amount).replace(/[,\s]/g, '')) || 0), day: Math.min(31, Math.max(1, Number(r.day) || 1)),
-      type: r.type === 'in' ? 'in' : 'out', auto: !!r.auto, last: String(r.last || ''),
-    })).filter(r => r.note && r.amount);
+      type: r.type === 'in' ? 'in' : 'out', vary: !!r.vary, auto: !!r.auto && !r.vary, last: String(r.last || ''), nag: String(r.nag || ''),
+    })).filter(r => r.note && (r.amount || r.vary));   // vary = ยอดเปลี่ยนทุกเดือน (ค่าไฟ ค่าน้ำ) จดให้เองไม่ได้ เตือนอย่างเดียว
   }
   // 🐷 เป้าออมเงิน [{id, name, target, saved, by:'yyyy-mm', log:[{d, a}]}]
   if (p.goals) {
@@ -299,20 +363,20 @@ function moneyDaily_() {
   let changed = false;
   // 🔁 รายการประจำ
   // วันนี้ถึง/เลยวันกำหนดแล้วยังไม่ได้จดเดือนนี้ = ทำ (เดิมต้องตรงวันพอดี ถ้าเช้านั้นระบบไม่รัน = ข้ามทั้งเดือน · ไอดีตายตัวกันจดซ้ำ)
-  const due = c.recur.filter(r => r.last !== month && dd >= Math.min(r.day, lastDay));
+  const mon = moneyMonth_(month).list;
+  const due = c.recur.filter(r => (r.auto ? r.last : r.nag) !== month && dd >= Math.min(r.day, lastDay));
   const done = [], remind = [];
   due.forEach(r => {
+    if (!r.auto) { r.nag = month; changed = true; if (!moneyRecPaid_(r, mon)) remind.push(r); return; }
     if (r.auto) { moneySave_({ id: 'rc' + String(r.id || r.note).replace(/\W/g, '').slice(0, 24) + month.replace('-', ''), date: today, type: r.type, amount: r.amount, cat: r.cat, note: '🔁 ' + r.note }); done.push(r); }   // ไอดีตายตัวต่อเดือน: รันซ้ำ = ทับรายการเดิม ไม่จดซ้ำ
-    else remind.push(r);
     r.last = month; changed = true;
   });
   if (done.length) out.push('🔁 จดรายการประจำให้แล้ว\n' + done.map(r => '• ' + r.note + ' ' + fmtBaht_(r.amount)).join('\n'));
-  if (remind.length) out.push('🔔 ถึงวันจ่ายรายการประจำ\n' + remind.map(r => '• ' + r.note + ' ' + fmtBaht_(r.amount)).join('\n') + '\n(จ่ายแล้วจดในแอปหรือพิมพ์ "จ่าย ' + remind[0].amount + ' ' + remind[0].note + '")');
+  if (remind.length) out.push('🔔 ถึงวันจ่ายรายการประจำ\n' + remind.map(r => '• ' + r.note + ' ' + (r.vary ? '(ยอดเปลี่ยนทุกเดือน' + (r.amount ? ' ประมาณ ' + fmtBaht_(r.amount) : '') + ')' : fmtBaht_(r.amount))).join('\n') + '\n(จ่ายแล้วจดในแอปหรือพิมพ์ "จ่าย ' + remind[0].amount + ' ' + remind[0].note + '")');
   // 🎯 งบใกล้เต็ม (เตือนครั้งเดียวต่อระดับ 80% / 100% ต่อเดือน)
   const cats = Object.keys(c.budgets);
   if (cats.length) {
-    const m = moneyMonth_(month), by = {};
-    m.list.filter(x => x.type === 'out').forEach(x => { const k = x.cat || 'อื่นๆ'; by[k] = (by[k] || 0) + Number(x.amount || 0); });
+    const by = moneyBudUsed_(mon, cats);
     const w = c.warned[month] = c.warned[month] || {};
     const warns = [];
     cats.forEach(k => {
@@ -326,9 +390,9 @@ function moneyDaily_() {
   if (dd === 1 && c.monthSent !== month) {
     const pm = Utilities.formatDate(new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 2, 15), TZ, 'yyyy-MM');
     const ppm = Utilities.formatDate(new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 3, 15), TZ, 'yyyy-MM');
-    const a = moneyMonth_(pm), b = moneyMonth_(ppm), by = {};
-    a.list.filter(x => x.type === 'out').forEach(x => { const k = x.cat || 'อื่นๆ'; by[k] = (by[k] || 0) + Number(x.amount || 0); });
-    const top = Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 5);
+    const a = moneyMonth_(pm), b = moneyMonth_(ppm), byG = {}, by = moneyBudUsed_(a.list, Object.keys(c.budgets));
+    a.list.filter(x => x.type === 'out').forEach(x => { const k = moneyCatGroup_('out', x.cat); byG[k] = (byG[k] || 0) + Number(x.amount || 0); });
+    const top = Object.entries(byG).sort((x, y) => y[1] - x[1]).slice(0, 5);
     const cmp = b.out ? ' (' + (a.out >= b.out ? '▲' : '▼') + Math.abs(Math.round((a.out - b.out) / b.out * 100)) + '% จากเดือนก่อน)' : '';
     const bud = Object.keys(c.budgets).map(k => { const u = by[k] || 0; return (u > c.budgets[k] ? '🔴 ' : '🟢 ') + k + ' ' + fmtBaht_(u) + ' / ' + fmtBaht_(c.budgets[k]); });
     out.push('📊 สรุปเดือน ' + pm + '\nรายรับ ' + fmtBaht_(a.inc) + '\nรายจ่าย ' + fmtBaht_(a.out) + cmp + '\nคงเหลือ ' + fmtBaht_(a.inc - a.out) +
@@ -339,15 +403,49 @@ function moneyDaily_() {
   return out.join('\n\n');
 }
 
+/** ยอดใช้ต่องบ: งบที่กลุ่ม = รวมทุกหมวดย่อยในกลุ่ม · งบที่หมวดย่อย = เฉพาะหมวดนั้น */
+function moneyBudUsed_(list, keys) {
+  const out = {};
+  (keys || []).forEach(k => { out[k] = 0; });
+  (list || []).filter(x => x.type === 'out').forEach(x => {
+    const c = String(x.cat || '').trim() || 'อื่นๆ', g = moneyCatGroup_('out', c), a = Number(x.amount || 0);
+    if (Object.prototype.hasOwnProperty.call(out, c)) out[c] += a;
+    if (g !== c && Object.prototype.hasOwnProperty.call(out, g)) out[g] += a;
+  });
+  return out;
+}
+/** รายการประจำนี้จดแล้วในเดือนนั้นไหม (ชื่อตรง หรือ หมวดตรง + ยอดตรง/ยอดเปลี่ยนได้) · ตรงกับ recPaid ใน money.js */
+function moneyRecPaid_(r, list) {
+  const nm = String(r.note || '').trim().slice(0, 6), t = r.type === 'in' ? 'in' : 'out', rg = r.cat ? moneyCatGroup_(t, r.cat) : '';
+  const tree = MONEY_TREE[t].find(g => g[0] === r.cat), leaf = r.cat && !MONEY_CAT_OLD[r.cat] && !(tree && tree[2].length);
+  return (list || []).some(x => x.type === t && !x.goal && ((nm && String(x.note || '').indexOf(nm) > -1 && (!rg || !x.cat || moneyCatGroup_(t, x.cat) === rg)) || (leaf && x.cat === r.cat && (r.vary || Number(x.amount) === Number(r.amount)))));
+}
+/** 🗂 ย้ายหมวดหลายรายการทีเดียว [{id, cat}] (ย้ายหมวดเก่า → หมวดย่อย / ยกเลิกการย้าย) · เขียนเฉพาะคอลัมน์ cat + updated */
+function moneyRecat_(changes) {
+  const map = {};
+  (Array.isArray(changes) ? changes : []).slice(0, 5000).forEach(c => { if (c && c.id) map[String(c.id)] = String(c.cat || '').trim().slice(0, 40); });
+  if (!Object.keys(map).length) return 0;
+  const sh = moneySheet_(), n = sh.getLastRow() - 1;
+  if (n < 1) return 0;
+  const ii = MONEY_HEADERS.indexOf('id'), ci = MONEY_HEADERS.indexOf('cat'), ui = MONEY_HEADERS.indexOf('updated');
+  const ids = sh.getRange(2, ii + 1, n, 1).getValues(), cr = sh.getRange(2, ci + 1, n, 1), cats = cr.getValues();
+  const ur = sh.getRange(2, ui + 1, n, 1), ups = ur.getValues(), now = stamp_();
+  let k = 0;
+  ids.forEach((r, i) => { const id = String(r[0]); if (Object.prototype.hasOwnProperty.call(map, id) && String(cats[i][0]) !== map[id]) { cats[i][0] = map[id]; ups[i][0] = now; k++; } });
+  if (k) { cr.setNumberFormat('@').setValues(cats); ur.setNumberFormat('@').setValues(ups.map(r => [String(r[0])])); moneyBump_(); }
+  return k;
+}
+
 /** สรุปเงินของเดือน (ใช้ในข้อความ สรุปเดือน) */
 function monthMoney_(month) {
   if (!/^\d{4}-\d{2}$/.test(String(month || ''))) month = todayStr_().slice(0, 7);
   const mm = moneyMonth_(month), byCat = {};
-  mm.list.filter(x => x.type === 'out').forEach(x => { const k = x.cat || 'อื่นๆ'; byCat[k] = (byCat[k] || 0) + Number(x.amount || 0); });
+  mm.list.filter(x => x.type === 'out').forEach(x => { const k = moneyCatGroup_('out', x.cat); byCat[k] = (byCat[k] || 0) + Number(x.amount || 0); });
   const pm = Utilities.formatDate(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 2, 15), TZ, 'yyyy-MM');
   const prev = moneyMonth_(pm);
   const c = moneyCfg_();
-  const budgets = Object.keys(c.budgets || {}).map(k => ({ cat: k, limit: c.budgets[k], used: byCat[k] || 0 }));
+  const bu = moneyBudUsed_(mm.list, Object.keys(c.budgets || {}));
+  const budgets = Object.keys(c.budgets || {}).map(k => ({ cat: k, limit: c.budgets[k], used: bu[k] || 0 }));
   let they = 0, me = 0, people = [];
   try { people = oweNet_(); people.forEach(p => { if (p.net > 0) they += p.net; else me -= p.net; }); } catch (e) {}
   return {

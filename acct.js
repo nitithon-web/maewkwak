@@ -324,7 +324,7 @@ function cfgSet(p) {
   const c = cfgGet();
   if (p.budgets) { const b = {}; Object.keys(p.budgets).forEach(k => { const v = Number(String(p.budgets[k]).replace(/[,\s]/g, '')); if (k && v > 0) b[String(k).slice(0, 40)] = Math.round(v); }); c.budgets = b; }
   if (p.recur) c.recur = p.recur.slice(0, 50).map(r => ({ id: String(r.id || rid().slice(0, 12)), note: String(r.note || '').trim().slice(0, 80), cat: String(r.cat || '').slice(0, 40),
-    amount: Math.max(0, Number(String(r.amount).replace(/[,\s]/g, '')) || 0), day: Math.min(31, Math.max(1, Number(r.day) || 1)), type: r.type === 'in' ? 'in' : 'out', auto: !!r.auto, last: String(r.last || '') })).filter(r => r.note && r.amount);
+    amount: Math.max(0, Number(String(r.amount).replace(/[,\s]/g, '')) || 0), day: Math.min(31, Math.max(1, Number(r.day) || 1)), type: r.type === 'in' ? 'in' : 'out', vary: !!r.vary, auto: !!r.auto && !r.vary, last: String(r.last || ''), nag: String(r.nag || '') })).filter(r => r.note && (r.amount || r.vary));
   if (p.goals) c.goals = p.goals.slice(0, 20).map(x => ({ id: String(x.id || rid().slice(0, 12)), name: String(x.name || '').trim().slice(0, 60), target: Math.max(0, Number(x.target) || 0), saved: Math.max(0, Number(x.saved) || 0),
     by: /^\d{4}-\d{2}$/.test(String(x.by || '')) ? String(x.by) : '', log: (Array.isArray(x.log) ? x.log : []).slice(-60).map(y => ({ d: String(y.d || '').slice(0, 10), a: Number(y.a) || 0 })) })).filter(x => x.name && x.target);
   if (p.pp !== undefined) { const d = String(p.pp || '').replace(/\D/g, ''); if (d && !/^(0\d{9}|\d{13}|\d{15})$/.test(d)) throw new Error('พร้อมเพย์ต้องเป็นเบอร์ 10 หลัก หรือเลข 13/15 หลัก'); c.pp = d; }
@@ -366,6 +366,13 @@ async function handle(b) {
     case 'app_bills': return remote(b);
     case 'money_save': { canWrite(); const id = b.item && b.item.id; const m = moneyNorm(b.item || {}, id && DB.Money[id]); put('Money', m.id, m); return { item: m }; }
     case 'money_delete': canWrite(); del('Money', String(b.id)); return {};
+    case 'money_recat': {   // 🗂 ย้ายหมวดหลายรายการ (ชุดเดียวกับ moneyRecat_ หลังบ้านเจ้าของ)
+      canWrite(); let n = 0;
+      (Array.isArray(b.changes) ? b.changes : []).slice(0, 5000).forEach(c => { const m = c && DB.Money[String(c.id)]; const cat = String((c && c.cat) || '').trim().slice(0, 40); if (m && m.cat !== cat) { DB.Money[m.id] = Object.assign({}, m, { cat: cat, updated: stamp() }); markDirty('Money', m.id); n++; } });
+      if (n) { saveDB(); sync(); }
+      const cfg = (b.budgets || b.recur) ? cfgSet({ budgets: b.budgets, recur: b.recur }) : null;
+      return Object.assign({ n: n }, cfg || {});
+    }
     case 'money_cfg': return cfgGet();
     case 'money_cfg_set': canWrite(); return cfgSet(b);
     case 'owe_list': return { docs: list('Owe') };

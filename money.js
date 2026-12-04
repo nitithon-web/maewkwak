@@ -84,27 +84,39 @@ function allCats(type) {
   return base.slice(0, -1).concat(used, base.slice(-1));
 }
 let catsOpen = false;
+/* หมวดที่โชว์ก่อนตอนยังไม่เคยจด (ไม่งั้นเรียงตามที่ใช้บ่อย) */
+const CAT_START = { out: ['อาหาร', 'กาแฟ', 'เดินทาง', 'ของใช้', 'ค่าบิล', 'ช้อปปิ้ง', 'บันเทิง'], in: ['เงินเดือน', 'งานเสริม/ฟรีแลนซ์', 'ขายของ', 'ได้เงินคืน'] };
 /* หมวดเรียงตามที่ใช้บ่อย (90 วันล่าสุด) · โชว์ 7 อันแรก ที่เหลือกด "หมวดอื่น" */
 function catsByUse(type) {
   const since = ymd(new Date(Date.now() - 90 * 864e5)), n = {};
   items.forEach(x => { if (x.type === type && x.cat && x.date >= since) n[x.cat] = (n[x.cat] || 0) + 1; });
-  const all = allCats(type), base = all.map((c, i) => [c, i]);
-  return base.sort((a, b) => (n[b[0]] || 0) - (n[a[0]] || 0) || a[1] - b[1]).map(x => x[0]);
+  const all = allCats(type), pri = c => { const i = (CAT_START[type] || []).indexOf(c); return i < 0 ? 99 : i; }, base = all.map((c, i) => [c, i]);
+  return base.sort((a, b) => (n[b[0]] || 0) - (n[a[0]] || 0) || pri(a[0]) - pri(b[0]) || a[1] - b[1]).map(x => x[0]);
+}
+/** ชั่วโมงที่จด (เวลาไทยของเครื่อง) จาก created: ISO ลงท้าย Z = แปลงเป็นเวลาเครื่อง · yyyy-MM-ddTHH:mm:ss = ตามที่เขียน */
+function hourOf(s) {
+  s = String(s || '');
+  if (/Z$|[+-]\d\d:?\d\d$/.test(s)) { const d = new Date(s); return isNaN(d) ? -1 : d.getHours(); }
+  const m = s.match(/[T ](\d{2}):/);
+  return m ? +m[1] : -1;
 }
 /* ⚡ จดบ่อย: รายการเดิมที่จดซ้ำ (ชื่อ+ยอดเดียวกัน ≥2 ครั้งใน 60 วัน) แตะเดียวจดเลย (ยกเลิกได้จาก toast) */
 function renderQFreq() {
   let box = $('#qFreq');
   if (!box) { box = document.createElement('div'); box.id = 'qFreq'; box.className = 'mo-freq'; $('#qCats').before(box); }
-  const since = ymd(new Date(Date.now() - 60 * 864e5)), m = {};
+  const since = ymd(new Date(Date.now() - 60 * 864e5)), m = {}, nowH = new Date().getHours();
   items.forEach(x => {
     if (x.type !== qType || x.date < since || !x.note || /^(รายจ่าย|รายรับ)$/.test(x.note) || x.goal || x.hkb) return;
     const k = x.note.trim() + '|' + Number(x.amount);
-    const o = m[k] = m[k] || { note: x.note.trim(), amount: Number(x.amount), cat: x.cat || '', n: 0, last: '' };
+    const o = m[k] = m[k] || { note: x.note.trim(), amount: Number(x.amount), cat: x.cat || '', n: 0, near: 0, last: '' };
     o.n++; if (x.date > o.last) { o.last = x.date; o.cat = x.cat || o.cat; }
+    const h = hourOf(x.created);   // 🕘 จดช่วงเวลาใกล้ตอนนี้ (±2 ชม.) = ขึ้นก่อน เช้ากาแฟ เที่ยงข้าว
+    if (h > -1) { const dh = Math.abs(h - nowH); if (Math.min(dh, 24 - dh) <= 2) o.near++; }
   });
-  const top = Object.values(m).filter(o => o.n >= 2 && o.amount > 0).sort((a, b) => b.n - a.n || b.last.localeCompare(a.last)).slice(0, 6);
+  const sc = o => o.n + o.near * 1.5;
+  const top = Object.values(m).filter(o => o.n >= 2 && o.amount > 0).sort((a, b) => sc(b) - sc(a) || b.n - a.n || b.last.localeCompare(a.last)).slice(0, 6);
   box.hidden = !top.length;
-  box.innerHTML = top.length ? '<span class="lbl">⚡ จดบ่อย</span>' + top.map((o, i) => `<button type="button" data-qf="${i}" title="แตะเพื่อจดทันที">${esc(icon(qType, o.cat))} ${esc(o.note)} <b>${esc(baht(o.amount))}</b></button>`).join('') : '';
+  box.innerHTML = top.length ? `<span class="lbl">⚡ ${top[0].near ? 'จดบ่อยช่วงนี้' : 'จดบ่อย'}</span>` + top.map((o, i) => `<button type="button" data-qf="${i}" title="แตะเพื่อจดทันที">${esc(icon(qType, o.cat))} ${esc(o.note)} <b>${esc(baht(o.amount))}</b></button>`).join('') : '';
   box.querySelectorAll('[data-qf]').forEach(b => b.onclick = () => {
     const o = top[+b.dataset.qf]; qCat = o.cat; $('#mInput').value = o.amount + ' ' + o.note;
     $('#mQuick').requestSubmit ? $('#mQuick').requestSubmit() : $('#mQuick').dispatchEvent(new Event('submit', { cancelable: true }));
@@ -116,23 +128,36 @@ function renderQCats() {
   box.innerHTML = '';
   const list = catsByUse(qType);
   const SHOW = 7;
-  let shown = catsOpen ? list : list.slice(0, SHOW);
-  if (qCat && !shown.includes(qCat)) shown = shown.concat(qCat);
-  shown.forEach(c => {
+  const chip = (c, label) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.innerHTML = '<span class="ic"></span><span></span>';
     b.firstChild.textContent = icon(qType, c);
-    b.lastChild.textContent = c;
+    b.lastChild.textContent = label || c;
     b.classList.toggle('on', qCat === c);
     b.setAttribute('aria-pressed', qCat === c);
     b.onclick = () => { qCat = qCat === c ? '' : c; renderQCats(); $('#mInput').focus(); };
-    box.appendChild(b);
-  });
+    return b;
+  };
+  if (catsOpen) {
+    // 🗂 ทุกหมวดแยกตามกลุ่ม: แตะชื่อกลุ่ม = หมวดทั่วไปของกลุ่ม · หมวดย่อยตามมา
+    CAT_TREE[qType].forEach(([g, , subs]) => {
+      const row = document.createElement('div'); row.className = 'qc-grp';
+      const h = chip(g); h.classList.add('qc-g'); row.appendChild(h);
+      subs.forEach(([n]) => row.appendChild(chip(n)));
+      box.appendChild(row);
+    });
+    const own = list.filter(c => !CAT_GRP[qType][c]);
+    if (own.length) { const row = document.createElement('div'); row.className = 'qc-grp'; const l = document.createElement('span'); l.className = 'qc-l'; l.textContent = '✏️ ตั้งเอง'; row.appendChild(l); own.forEach(c => row.appendChild(chip(c))); box.appendChild(row); }
+  } else {
+    let shown = list.slice(0, SHOW);
+    if (qCat && !shown.includes(qCat)) shown = shown.concat(qCat);
+    shown.forEach(c => box.appendChild(chip(c)));
+  }
   if (list.length > SHOW) {
     const m = document.createElement('button');
     m.type = 'button'; m.className = 'more';
-    m.textContent = catsOpen ? 'ย่อ' : `หมวดอื่น (${list.length - SHOW})`;
+    m.textContent = catsOpen ? '▴ ย่อ' : `🗂 หมวดทั้งหมด (${list.length - SHOW})`;
     m.onclick = () => { catsOpen = !catsOpen; renderQCats(); };
     box.appendChild(m);
   }
@@ -149,9 +174,10 @@ function renderQCats() {
 
 /* สีประจำหมวด (ตรงกับกราฟ) */
 function catColor(type, cat) {
-  const list = allCats(type);
-  const i = Math.max(0, list.indexOf(cat || 'อื่นๆ'));
-  return type === 'in' ? ['#15803d', '#0f766e', '#0891b2', '#65a30d', '#2563eb', '#7c3aed', '#78716c'][i % 7] : PALETTE[i % PALETTE.length];
+  // สีตามกลุ่ม (หมวดย่อยในกลุ่มเดียวกันสีเดียวกัน) · หมวดตั้งเองต่อท้าย
+  const t = type === 'in' ? 'in' : 'out', g = catGroup(t, cat), gi = CAT_TREE[t].findIndex(x => x[0] === g);
+  const i = gi >= 0 ? gi : CAT_TREE[t].length + Math.max(0, allCats(t).indexOf(cat));
+  return t === 'in' ? ['#15803d', '#0f766e', '#0891b2', '#65a30d', '#2563eb', '#7c3aed', '#b45309', '#78716c'][i % 8] : PALETTE[i % PALETTE.length];
 }
 
 function row(x) {
@@ -288,7 +314,7 @@ function renderCal(mm) {
 const short$ = n => n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + 'k' : Math.round(n).toLocaleString('th-TH');
 
 /* ---------- สรุปและกราฟ ---------- */
-const PALETTE = ['#0f766e', '#2563eb', '#d97706', '#db2777', '#7c3aed', '#059669', '#dc2626', '#0891b2', '#65a30d', '#9333ea', '#78716c'];
+const PALETTE = ['#d97706', '#0891b2', '#2563eb', '#ca8a04', '#0f766e', '#db2777', '#7c3aed', '#059669', '#dc2626', '#4f46e5', '#be185d', '#a16207', '#475569', '#78716c'];
 function donut(parts, total) {
   let a = -Math.PI / 2, out = '';
   const R = 60, r = 38, cx = 70, cy = 70;
@@ -302,15 +328,20 @@ function donut(parts, total) {
   return `<svg viewBox="0 0 140 140" class="donut">${out}</svg>`;
 }
 function catCard(title, list, type) {
-  const by = {};
-  list.forEach(x => { const k = x.cat || 'อื่นๆ'; by[k] = (by[k] || 0) + Number(x.amount || 0); });
+  const by = {}, sub = {};
+  list.forEach(x => { const c = String(x.cat || '').trim() || 'อื่นๆ', g = catGroup(type, c), a = Number(x.amount || 0); by[g] = (by[g] || 0) + a; (sub[g] = sub[g] || {})[c] = (sub[g][c] || 0) + a; });
   const parts = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v, catColor(type, k)]);
   const total = sum(list);
   const card = document.createElement('section');
   card.className = 's-card';
   if (!total) { card.innerHTML = `<h3>${title}</h3><p class="hint">ยังไม่มีข้อมูล</p>`; return card; }
-  card.innerHTML = `<h3>${title} <small>${baht(total)}</small></h3><div class="mo-donut">${donut(parts, total)}<div class="mo-legend">${parts.map(([k, v, col]) =>
-    `<div><i style="background:${col}"></i><span>${icon(type, k)} ${esc(k)}</span><b>${baht(v)}</b><small>${Math.round(v / total * 100)}%</small></div>`).join('')}</div></div>`;
+  // แตะกลุ่ม = เปิดดูหมวดย่อย (กลุ่มที่มีหมวดเดียวและเป็นชื่อกลุ่มเอง = ไม่ต้องเปิด)
+  card.innerHTML = `<h3>${title} <small>${baht(total)}</small></h3><div class="mo-donut">${donut(parts, total)}<div class="mo-legend">${parts.map(([k, v, col]) => {
+    const head = `<i style="background:${col}"></i><span>${icon(type, k)} ${esc(k)}</span><b>${baht(v)}</b><small>${Math.round(v / total * 100)}%</small>`;
+    const ss = Object.entries(sub[k] || {}).sort((a, b) => b[1] - a[1]);
+    if (ss.length < 2 && (!ss[0] || ss[0][0] === k)) return `<div>${head}</div>`;
+    return `<details class="lg-g"><summary>${head}</summary>${ss.map(([c, w]) => `<div class="lg-s"><i></i><span>${icon(type, c)} ${esc(c === k ? 'ทั่วไป' : c)}</span><b>${baht(w)}</b><small>${Math.round(w / v * 100)}%</small></div>`).join('')}</details>`;
+  }).join('')}</div></div>`;
   return card;
 }
 function renderChart(mm) {
@@ -321,6 +352,8 @@ function renderChart(mm) {
   tools.className = 's-card mo-tools';
   const nb = Object.keys(mcfg.budgets || {}).length, nr = (mcfg.recur || []).length;
   tools.innerHTML = `<button type="button" id="goBud">🎯 งบรายหมวด<small>${nb ? 'ตั้งไว้ ' + nb + ' หมวด' : 'ยังไม่ได้ตั้ง'}</small></button><button type="button" id="goRec">🔁 รายการประจำ<small>${nr ? nr + ' รายการ' : 'เช่น ค่าเน็ต ค่าโทรศัพท์'}</small></button><button type="button" id="goCard">🖼 การ์ดสรุปเดือน<small>ทำรูปไว้แชร์ลงสตอรี่</small></button><button type="button" id="goExp">📤 ส่งออกข้อมูล<small>ไฟล์ CSV เปิดใน Excel ได้</small></button>${window.JK_ROLE === 'user' ? '<button type="button" id="goBills" class="wide">📥 ดึงรายจ่ายจากบิลหาร<small>ส่วนที่คุณจ่ายในบิลกลุ่ม LINE จดเข้าแอปได้เลย ไม่ต้องจดซ้ำ</small></button>' : ''}`;
+  const ru = LS.get('recatUndo', null);
+  if (ru && Date.now() - ru.at < 14 * 864e5) { tools.insertAdjacentHTML('beforeend', '<button type="button" id="goRecatUndo" class="wide">↩️ ยกเลิกการแยกหมวดย่อย<small>ย้ายรายการเก่ากลับหมวดเดิม (ได้ถึง 14 วันหลังแยก)</small></button>'); tools.querySelector('#goRecatUndo').onclick = async () => { if (await askOk('ย้าย ' + ru.changes.length + ' รายการกลับหมวดเดิม?', { ok: 'ย้ายกลับ' })) recatUndo(); }; }
   tools.querySelector('#goBud').onclick = openBud;
   tools.querySelector('#goRec').onclick = openRec;
   tools.querySelector('#goExp').onclick = openExport;
@@ -330,6 +363,10 @@ function renderChart(mm) {
   const bud = budCard(mm);
   if (bud) box.appendChild(bud);
   box.appendChild(catCard('รายจ่ายแยกหมวด', mm.filter(x => x.type === 'out'), 'out'));
+  const rc = recCard();
+  if (rc) box.appendChild(rc);
+  const sh = shopCard();
+  if (sh) box.appendChild(sh);
   const tr = trendCard();
   if (tr) box.appendChild(tr);
   box.appendChild(catCard('รายรับแยกหมวด', mm.filter(x => x.type === 'in'), 'in'));
@@ -351,12 +388,52 @@ function renderChart(mm) {
   box.appendChild(t);
 }
 
+/* ---------- 🔁 จ่ายประจำ: เดือนนี้เทียบเดือนก่อน (เดือนที่กำลังดู) ---------- */
+function recCard() {
+  const list = (mcfg.recur || []).filter(r => r.type !== 'in');
+  if (!list.length) return null;
+  const pm = addMonth(month, -1);
+  const rows = list.map(r => { const cur = sum(recHits(r, month)), prev = sum(recHits(r, pm)); return { r, cur, prev, est: cur || (r.vary ? prev || r.amount : r.amount) }; }).sort((a, b) => a.r.day - b.r.day);
+  const est = rows.reduce((t, x) => t + Number(x.est || 0), 0), paid = rows.reduce((t, x) => t + x.cur, 0);
+  const c = document.createElement('section');
+  c.className = 's-card rec-card';
+  c.innerHTML = `<h3>🔁 จ่ายประจำ <small>เดือนละประมาณ ${baht(Math.round(est))}</small></h3>
+    <p class="rec-sum">จ่ายแล้ว ${baht(paid)} จาก ${rows.length} รายการ · จ่ายแล้ว ${rows.filter(x => x.cur).length}/${rows.length}</p>
+    ${rows.map(({ r, cur, prev }) => {
+      const ch = cur && prev ? (cur - prev) / prev : 0;
+      const tag = !cur ? `<small class="rec-wait">${month === today().slice(0, 7) ? (r.auto && !r.vary ? 'ระบบจดให้วันที่ ' : 'ยังไม่จ่าย · วันที่ ') + r.day : 'ไม่ได้จด'}</small>` : prev ? `<small class="${ch > 0.1 ? 'up' : ch < -0.1 ? 'down' : ''}">${ch > 0.1 ? '▲' : ch < -0.1 ? '▼' : '≈'} เดือนก่อน ${baht(prev)}${Math.abs(ch) > 0.1 ? ' (' + (ch > 0 ? '+' : '') + Math.round(ch * 100) + '%)' : ''}</small>` : '<small>เดือนก่อนไม่ได้จด</small>';
+      return `<div class="rec-row"><span class="trend-k">${icon('out', r.cat)} ${esc(r.note)}${r.vary ? ' <em class="rec-v">ยอดเปลี่ยน</em>' : ''}</span><span class="trend-v"><b>${cur ? baht(cur) : r.vary ? '—' : baht(r.amount)}</b>${tag}</span></div>`;
+    }).join('')}
+    <button type="button" class="link-btn" id="recEdit">⚙️ จัดการรายการประจำ</button>`;
+  c.querySelector('#recEdit').onclick = openRec;
+  return c;
+}
+/* ---------- 🏪 ร้าน/รายการที่จ่ายบ่อย 90 วัน (ชื่อเดียวกัน ≥3 ครั้ง) ---------- */
+const shopKey = n => String(n || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/[\d,.]+\s*(บาท|บ\.?)?/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+function shopCard() {
+  const since = ymd(new Date(Date.now() - 90 * 864e5)), m = {};
+  items.forEach(x => {
+    if (x.type !== 'out' || x.date < since || x.goal || x.hkb || /^🔁/.test(x.note || '') || ['ค่าบิล', 'บ้าน', 'การเงิน'].includes(catGroup('out', x.cat))) return;   // บิลประจำไม่ใช่ร้าน
+    const k = shopKey(x.note);
+    if (!k || k.length < 2 || /^(รายจ่าย|อื่นๆ)$/.test(k)) return;
+    const o = m[k] = m[k] || { name: '', n: 0, total: 0, last: '', cat: '' };
+    o.n++; o.total += Number(x.amount || 0);
+    if (x.date >= o.last) { o.last = x.date; o.name = String(x.note).trim(); o.cat = x.cat || o.cat; }
+  });
+  const top = Object.values(m).filter(o => o.n >= 3).sort((a, b) => b.n - a.n || b.total - a.total).slice(0, 5);
+  if (!top.length) return null;
+  const c = document.createElement('section');
+  c.className = 's-card shop-card';
+  c.innerHTML = `<h3>🏪 จ่ายบ่อย <small>90 วันล่าสุด</small></h3>${top.map(o => `<div class="rec-row"><span class="trend-k">${icon('out', o.cat)} ${esc(o.name)} <em class="shop-n">×${o.n}</em></span><span class="trend-v"><b>${baht(Math.round(o.total))}</b><small>เฉลี่ยครั้งละ ${baht(Math.round(o.total / o.n))}</small></span></div>`).join('')}`;
+  return c;
+}
+
 /* ---------- 📈 แนวโน้ม 6 เดือนรายหมวด ---------- */
 function trendCard() {
   const ms = Array.from({ length: 6 }, (_, i) => addMonth(month, i - 5));
   const by = {};
   items.filter(x => x.type === 'out' && ms.includes((x.date || '').slice(0, 7))).forEach(x => {
-    const k = x.cat || 'อื่นๆ', i = ms.indexOf(x.date.slice(0, 7));
+    const k = catGroup('out', x.cat), i = ms.indexOf(x.date.slice(0, 7));
     (by[k] = by[k] || [0, 0, 0, 0, 0, 0])[i] += Number(x.amount || 0);
   });
   const cats = Object.entries(by).map(([k, v]) => {
@@ -454,23 +531,148 @@ function renderTodo() {
   const box = $('#todo');
   if (!box) return;
   const ym = today().slice(0, 7), d = +today().slice(8, 10);
-  const due = view === 'owe' || month !== ym ? [] : (mcfg.recur || []).filter(r => !r.auto && String(r.last || '').slice(0, 7) !== ym && r.day - d <= 3)
-    .filter(r => !items.some(x => inMonth(x, ym) && x.type === (r.type || 'out') && Number(x.amount) === Number(r.amount) && String(x.note || '').includes(String(r.note || '').slice(0, 6))));
+  const due = view === 'owe' || month !== ym ? [] : recDue(3);
+  const bills = view === 'owe' || month !== ym ? [] : billAlerts(ym).filter(b => (LS.get('billHide', {}))[b.k] !== ym);
+  const plan = view === 'owe' || month !== ym || LS.get('recat', '') ? [] : recatPlan();
   const dues = view === 'owe' || month !== ym ? [] : dueDebts();
   // 🎯 งบหมวดที่ใช้ถึง 80% แล้ว (เดือนนี้) · ไม่ส่ง LINE · ปิดได้ทีละหมวดจนสิ้นเดือน
   const hid = LS.get('budHide', {}), buds = view === 'owe' || month !== ym ? [] : budUse(items.filter(x => inMonth(x, ym))).filter(b => b.pct >= 80 && hid[b.k] !== ym);
-  box.hidden = !due.length && !dues.length && !buds.length;
-  if (!due.length && !dues.length && !buds.length) { box.innerHTML = ''; return; }
+  const none = !due.length && !dues.length && !buds.length && !bills.length && !plan.length;
+  box.hidden = none;
+  if (none) { box.innerHTML = ''; return; }
   const when = s => { const n = Math.round((new Date(s + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5); return n < 0 ? 'เลยนัดมา ' + (-n) + ' วัน' : n === 0 ? 'นัดคืนวันนี้' : 'นัดคืนพรุ่งนี้'; };
-  box.innerHTML = `<h3>ต้องจัดการ</h3>` + due.map((r, i) => `<button type="button" class="todo-r" data-i="${i}"><span><b>${esc(r.note)} ${baht(r.amount)}</b><small>รายการประจำ · ${r.day < d ? 'เลยกำหนดวันที่ ' + r.day : r.day === d ? 'ครบกำหนดวันนี้' : 'ครบกำหนดอีก ' + (r.day - d) + ' วัน'}</small></span><em>จดเลย</em></button>`).join('')
+  box.innerHTML = `<h3>ต้องจัดการ</h3>` + due.map((r, i) => `<button type="button" class="todo-r" data-i="${i}"><span><b>${icon(r.type || 'out', r.cat)} ${esc(r.note)} ${r.vary ? '' : baht(r.amount)}</b><small>${r.vary ? 'ยอดเปลี่ยนทุกเดือน' + (recLast(r) ? ' · เดือนก่อน ' + baht(recLast(r)) : '') : 'รายการประจำ'} · ${r.day < d ? 'เลยกำหนดวันที่ ' + r.day : r.day === d ? 'ครบกำหนดวันนี้' : 'ครบกำหนดอีก ' + (r.day - d) + ' วัน'}</small></span><em>จดเลย</em></button>`).join('')
     + dues.map((x, i) => `<button type="button" class="todo-r" data-d="${i}"><span><b>${esc(x.they ? x.name + ' ค้างเรา' : 'เราค้าง ' + x.name)} ${baht(x.left)}</b><small>${esc([x.title, when(x.due)].filter(Boolean).join(' · '))}</small></span><em>${x.they ? 'ทวง' : 'ดู'}</em></button>`).join('')
     + buds.map(b => `<div class="todo-r bud" data-b="${esc(b.k)}"><span><b>${icon('out', b.k)} ${esc(b.k)} ใช้ไป ${Math.round(b.pct)}% ของงบ</b><small>${baht(b.used)} / ${baht(b.lim)} · เหลือ ${baht(Math.max(0, b.lim - b.used))}${b.pct >= 100 ? ' · เกินงบแล้ว' : ''}</small></span><button type="button" class="link-btn" data-bh="${esc(b.k)}">ซ่อน</button></div>`).join('');
+  if (bills.length) box.insertAdjacentHTML('beforeend', bills.map(b => `<div class="todo-r bud bill"><span><b>${icon('out', b.k)} ${esc(b.k)} เดือนนี้แพงกว่าปกติ ${Math.round(b.pct * 100)}%</b><small>${baht(b.cur)} · เฉลี่ย ${b.n} เดือนก่อน ${baht(Math.round(b.avg))} · ลองเช็กบิลว่ามีอะไรผิดปกติไหม</small></span><button type="button" class="link-btn" data-billh="${esc(b.k)}">ซ่อน</button></div>`).join(''));
+  if (plan.length) box.insertAdjacentHTML('beforeend', `<button type="button" class="todo-r recat" id="recatGo"><span><b>🗂 แยกหมวดย่อยให้รายการเก่า ${plan.length} รายการ</b><small>เช่น ค่าน้ำไฟ → ค่าไฟ / ค่าน้ำ · ดูก่อนได้ ยกเลิกทีหลังได้</small></span><em>ดู</em></button>`);
+  const rg = box.querySelector('#recatGo'); if (rg) rg.onclick = openRecat;
+  box.querySelectorAll('[data-billh]').forEach(b => b.onclick = e => { e.stopPropagation(); const h = LS.get('billHide', {}); h[b.dataset.billh] = ym; LS.set('billHide', h); renderTodo(); });
   box.querySelectorAll('[data-bh]').forEach(b => b.onclick = e => { e.stopPropagation(); const h = LS.get('budHide', {}); h[b.dataset.bh] = ym; LS.set('budHide', h); renderTodo(); });
   box.querySelectorAll('[data-b]').forEach(b => b.onclick = () => goView('chart'));
   if (due.length) { const rl = document.createElement('button'); rl.type = 'button'; rl.className = 'link-btn'; rl.textContent = '🔁 จัดการรายการประจำ'; rl.onclick = openRec; box.appendChild(rl); }
-  box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const r = due[+b.dataset.i]; qType = r.type || 'out'; qCat = r.cat || ''; render(); openJod(`${r.amount} ${r.note}`); });
+  box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => jodRec(due[+b.dataset.i]));
   box.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const x = dues[+b.dataset.d]; location.hash = 'owe'; setTimeout(() => { if (x.person && typeof openPerson === 'function') openPerson(x.person, false, x.they); }, 60); });
 }
+/* ---------- 🔁 รายการประจำ: จ่ายแล้วหรือยัง · ยอดเท่าเดิม/ยอดเปลี่ยนทุกเดือน ---------- */
+/** รายการที่นับว่าเป็นรายการประจำนี้ในเดือน ym (ชื่อตรง หรือ หมวดตรง + ยอดตรง/ยอดเปลี่ยนได้) · ตรงกับ moneyRecPaid_ หลังบ้าน */
+function recHits(r, ym) {
+  // ชื่อตรงต้องอยู่กลุ่มเดียวกัน (ค่าน้ำ ≠ ค่าน้ำมัน) · หมวดตรงนับเฉพาะหมวดย่อย (ชื่อกลุ่ม/ชื่อเดิมกว้างเกิน)
+  const nm = String(r.note || '').trim().slice(0, 6), t = r.type === 'in' ? 'in' : 'out', rg = r.cat ? catGroup(t, r.cat) : '';
+  const leaf = r.cat && !CAT_OLD[r.cat] && !(CAT_GRP[t][r.cat] === r.cat && catSubs(t, r.cat).length);
+  return items.filter(x => inMonth(x, ym) && x.type === t && !x.goal && ((nm && String(x.note || '').includes(nm) && (!rg || !x.cat || catGroup(t, x.cat) === rg)) || (leaf && x.cat === r.cat && (r.vary || Number(x.amount) === Number(r.amount)))));
+}
+const recPaid = (r, ym) => recHits(r, ym).length > 0;
+const recLast = r => sum(recHits(r, addMonth(today().slice(0, 7), -1)));
+/** ที่ยังไม่ได้จดเดือนนี้ และถึงกำหนดภายใน ahead วัน (auto = ระบบจดให้ ไม่ต้องเตือน) */
+function recDue(ahead) {
+  const ym = today().slice(0, 7), d = +today().slice(8, 10), last = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
+  return (mcfg.recur || []).filter(r => !(r.auto && !r.vary) && Math.min(r.day, last) - d <= ahead && !recPaid(r, ym));
+}
+/** แตะรายการประจำ = เปิดแผ่นจด (ยอดเปลี่ยน = ใส่แค่ชื่อ ให้พิมพ์ยอดจริงเอง) */
+function jodRec(r) {
+  qType = r.type || 'out'; qCat = r.cat || ''; render();
+  openJod(r.vary ? r.note + ' ' : `${r.amount} ${r.note}`);
+  if (r.vary) toast('ใส่ยอดจริงของ' + r.note + 'เดือนนี้' + (recLast(r) ? ' (เดือนก่อน ' + baht(recLast(r)) + ')' : ''));
+}
+/* 🔔 เปิดแอปแล้วมีรายการประจำถึงวัน/เลยวันยังไม่จด = เด้งเตือนวันละครั้ง (รอข้อมูลสดทั้งรายการและตั้งค่าก่อน) */
+let nagReady = { items: false, cfg: false };
+document.addEventListener('m:synced', () => { nagReady.items = true; recNag(); });
+function recNag() {
+  if (!nagReady.items || !nagReady.cfg || view === 'owe' || LS.get('recNag', '') === today() || document.querySelector('dialog[open]') || document.body.classList.contains('jod')) return;
+  const list = recDue(0);
+  if (!list.length) return;
+  LS.set('recNag', today());
+  let dlg = $('#nagDlg');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'nagDlg'; document.body.appendChild(dlg); }
+  const d = +today().slice(8, 10);
+  dlg.innerHTML = `<form method="dialog"><h2 tabindex="-1" autofocus>🔔 ถึงวันจ่ายแล้ว</h2><p class="hint">รายการประจำที่ยังไม่ได้จดเดือนนี้ แตะเพื่อจด</p><div class="nag-rows">${list.map((r, i) =>
+    `<button type="button" class="todo-r" data-n="${i}"><span><b>${icon(r.type || 'out', r.cat)} ${esc(r.note)} ${r.vary ? '' : baht(r.amount)}</b><small>${r.vary ? 'ยอดเปลี่ยนทุกเดือน' + (recLast(r) ? ' · เดือนก่อน ' + baht(recLast(r)) : '') : (r.auto ? 'รายการประจำ' : 'ยอดเท่าเดิม')} · ${r.day < d ? 'เลยกำหนดวันที่ ' + r.day : 'ครบกำหนดวันนี้'}</small></span><em>จด</em></button>`).join('')}</div>
+    <div class="dlg-actions"><span class="spacer"></span><button class="ghost" value="later">ไว้ทีหลัง</button></div></form>`;
+  dlg.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { dlg.close(); jodRec(list[+b.dataset.n]); });
+  dlg.showModal();
+}
+/* ⚠️ บิลแพงผิดปกติ: หมวดย่อยในกลุ่มค่าบิล เดือนนี้ > 1.3 เท่าของค่าเฉลี่ย 3 เดือนก่อน (มีข้อมูล ≥2 เดือน และต่างกัน ≥ ฿50) */
+function billAlerts(ym) {
+  const out = [];
+  catSubs('out', 'ค่าบิล').forEach(c => {
+    const of = m => sum(items.filter(x => x.type === 'out' && x.cat === c && inMonth(x, m)));
+    const cur = of(ym);
+    if (!cur) return;
+    const prev = [1, 2, 3].map(i => of(addMonth(ym, -i))).filter(v => v > 0);
+    if (prev.length < 2) return;
+    const avg = prev.reduce((a, b) => a + b, 0) / prev.length;
+    if (cur > avg * 1.3 && cur - avg >= 50) out.push({ k: c, cur, avg, n: prev.length, pct: (cur - avg) / avg });
+  });
+  return out;
+}
+/* 🗂 ย้ายรายการเก่าเข้าหมวดย่อย: หมวดเดิม (ค่าน้ำไฟ/โทรศัพท์ …) และชื่อกลุ่มที่มีหมวดย่อย → เดาจากชื่อรายการ
+   ย้ายได้เฉพาะภายในกลุ่มเดียวกัน (เดาไม่ได้ = ไปชื่อกลุ่ม) · ดูก่อนยืนยัน · ยกเลิกได้ 14 วัน */
+const RECAT_BEFORE = '2026-12-05';
+function recatGuess(t, note, fall) {
+  const g = catGroup(t, fall), k = ((KW[t] || []).find(x => x[1].test(String(note || ''))) || [])[0];
+  return k && catGroup(t, k) === g ? k : fall;
+}
+function recatPlan() {
+  const ch = [];
+  items.forEach(x => {
+    const c = String(x.cat || '').trim(), t = x.type === 'in' ? 'in' : 'out';
+    if (!c || !x.id) return;
+    const old = CAT_OLD[c], grp = CAT_GRP[t][c] === c && catSubs(t, c).length && String(x.created || '') < RECAT_BEFORE;   // ชื่อกลุ่มที่จดหลังมีหมวดย่อย = ตั้งใจเลือกกลุ่ม ไม่ย้าย
+    if (!old && !grp) return;
+    const to = recatGuess(t, x.note, old || c);
+    if (to !== c) ch.push({ id: x.id, from: c, cat: to, note: x.note || '', amount: x.amount, date: x.date });
+  });
+  return ch;
+}
+function recatCfg() {
+  // งบ: ชื่อเดิม → หมวดใหม่ (รวมยอดถ้าซ้ำ) · รายการประจำ: เดาจากชื่อในกลุ่มเดียวกัน
+  const B = mcfg.budgets || {}, nb = {};
+  let bch = false;
+  Object.keys(B).forEach(k => { const n = CAT_OLD[k] || k; if (n !== k) bch = true; nb[n] = (nb[n] || 0) + Number(B[k] || 0); });
+  let rch = false;
+  const nr = (mcfg.recur || []).map(r => { const t = r.type === 'in' ? 'in' : 'out', c = String(r.cat || ''); if (!CAT_OLD[c] && !(CAT_GRP[t][c] === c && catSubs(t, c).length)) return r; const to = recatGuess(t, r.note, CAT_OLD[c] || c); if (to === c) return r; rch = true; return { ...r, cat: to }; });
+  return { budgets: bch ? nb : null, recur: rch ? nr : null };
+}
+async function openRecat() {
+  const plan = recatPlan(), cfgCh = recatCfg();
+  if (!plan.length && !cfgCh.budgets && !cfgCh.recur) { LS.set('recat', 'done'); renderTodo(); return; }
+  const by = {};
+  plan.forEach(c => { const k = c.from + '→' + c.cat; (by[k] = by[k] || { from: c.from, to: c.cat, list: [] }).list.push(c); });
+  const groups = Object.values(by).sort((a, b) => b.list.length - a.list.length);
+  let dlg = $('#recatDlg');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'recatDlg'; dlg.className = 'wide'; document.body.appendChild(dlg); }
+  dlg.innerHTML = `<form method="dialog"><h2 tabindex="-1" autofocus>🗂 แยกหมวดย่อย</h2>
+    <p class="hint">ย้าย ${plan.length} รายการตามชื่อที่จดไว้ ยอดเงินไม่เปลี่ยน · อันไหนเดาไม่ได้จะอยู่ในหมวดกลุ่มเหมือนเดิม${cfgCh.budgets ? ' · ย้ายงบให้ด้วย' : ''}${cfgCh.recur ? ' · ย้ายหมวดรายการประจำให้ด้วย' : ''}</p>
+    <div class="recat-rows">${groups.map(g => `<details class="recat-g"><summary><span>${icon('out', g.from)} ${esc(g.from)}</span><b>→ ${icon('out', g.to)} ${esc(g.to)}</b><small>${g.list.length} รายการ</small></summary>${g.list.slice(0, 30).map(c => `<div class="recat-i"><span>${esc(c.note || '—')}</span><small>${esc(c.date || '')} · ${baht(c.amount)}</small></div>`).join('')}${g.list.length > 30 ? `<p class="hint">และอีก ${g.list.length - 30} รายการ</p>` : ''}</details>`).join('')}</div>
+    <div class="dlg-actions"><button type="button" class="ghost" id="recatSkip">ไม่ต้อง</button><span class="spacer"></span><button class="ghost" value="cancel">ไว้ก่อน</button><button type="button" class="primary" id="recatOk">ย้ายเลย</button></div></form>`;
+  dlg.querySelector('#recatSkip').onclick = async () => { if (await askOk('ไม่แยกหมวดรายการเก่า? รายการเดิมยังอยู่ครบ ใช้หมวดย่อยได้กับรายการใหม่', { ok: 'ไม่ต้องแยก' })) { LS.set('recat', 'skip'); dlg.close(); renderTodo(); } };
+  dlg.querySelector('#recatOk').onclick = async () => {
+    const b = dlg.querySelector('#recatOk'); b.disabled = true;
+    const undo = { at: Date.now(), changes: plan.map(c => ({ id: c.id, cat: c.from })), budgets: cfgCh.budgets ? { ...(mcfg.budgets || {}) } : null, recur: cfgCh.recur ? JSON.parse(JSON.stringify(mcfg.recur || [])) : null };
+    try {
+      await recatApply(plan.map(c => ({ id: c.id, cat: c.cat })), cfgCh.budgets, cfgCh.recur);
+      LS.set('recatUndo', undo); LS.set('recat', 'done'); dlg.close();
+      toast(`🗂 แยกหมวดแล้ว ${plan.length} รายการ`, () => recatUndo());
+    } catch (e) { b.disabled = false; showStatus('ย้ายหมวดไม่สำเร็จ: ' + e.message); }
+  };
+  dlg.showModal();
+}
+async function recatApply(changes, budgets, recur) {
+  const r = await api('money_recat', { changes, ...(budgets ? { budgets } : {}), ...(recur ? { recur } : {}) });
+  const m = {}; changes.forEach(c => { m[c.id] = c.cat; });
+  items = items.map(x => Object.prototype.hasOwnProperty.call(m, x.id) ? { ...x, cat: m[x.id] } : x); LS.set('money', items); LS.set('moneyVer', '');
+  if (r && r.budgets) mcfg.budgets = r.budgets; else if (budgets) mcfg.budgets = budgets;
+  if (r && r.recur) mcfg.recur = r.recur; else if (recur) mcfg.recur = recur;
+  LS.set('moneyCfg', mcfg); render();
+}
+async function recatUndo() {
+  const u = LS.get('recatUndo', null);
+  if (!u) return;
+  try { await recatApply(u.changes, u.budgets, u.recur); LS.del ? LS.del('recatUndo') : LS.set('recatUndo', null); LS.set('recat', ''); toast('↩ ยกเลิกการแยกหมวดแล้ว'); }
+  catch (e) { showStatus('ยกเลิกไม่สำเร็จ: ' + e.message); }
+}
+
 /** ⏰ ยืม-คืนที่ถึงวันนัด (วันนี้ / พรุ่งนี้ / เลยมาแล้ว) ทั้งค้างกันในแอปและที่ลิงก์กับเพื่อน · ไม่ส่ง LINE */
 function dueDebts() {
   const lim = ymd(new Date(Date.now() + 864e5)), out = [];
@@ -510,11 +712,16 @@ $('#goalForm').addEventListener('submit', () => {
 
 /* ---------- 🎯 งบรายหมวด / 🔁 รายการประจำ (เก็บที่หลังบ้าน MONEY_CFG) ---------- */
 let mcfg = LS.get('moneyCfg', { budgets: {}, recur: [] });
-async function syncCfg() { try { const r = await api('money_cfg'); mcfg = { budgets: r.budgets || {}, recur: r.recur || [], goals: r.goals || [] }; LS.set('moneyCfg', mcfg); LS.set('ppId', r.pp || ''); render(); } catch (e) {} }
+async function syncCfg() { try { const r = await api('money_cfg'); mcfg = { budgets: r.budgets || {}, recur: r.recur || [], goals: r.goals || [] }; LS.set('moneyCfg', mcfg); LS.set('ppId', r.pp || ''); render(); nagReady.cfg = true; setTimeout(recNag, 600); } catch (e) {} }
+/* งบตั้งที่กลุ่ม = รวมทุกหมวดย่อยในกลุ่ม · ตั้งที่หมวดย่อย = เฉพาะหมวดนั้น (ตรงกับ moneyBudUsed_ หลังบ้าน) */
 function budUse(mm) {
-  const by = {};
-  mm.filter(x => x.type === 'out').forEach(x => { const k = x.cat || 'อื่นๆ'; by[k] = (by[k] || 0) + Number(x.amount || 0); });
-  return Object.entries(mcfg.budgets || {}).map(([k, lim]) => ({ k, lim, used: by[k] || 0, pct: lim ? (by[k] || 0) / lim * 100 : 0 })).sort((a, b) => b.pct - a.pct);
+  const keys = mcfg.budgets || {}, by = {};
+  mm.filter(x => x.type === 'out').forEach(x => {
+    const c = String(x.cat || '').trim() || 'อื่นๆ', g = catGroup('out', c), a = Number(x.amount || 0);
+    if (c in keys) by[c] = (by[c] || 0) + a;
+    if (g !== c && g in keys) by[g] = (by[g] || 0) + a;
+  });
+  return Object.entries(keys).map(([k, lim]) => ({ k, lim, used: by[k] || 0, pct: lim ? (by[k] || 0) / lim * 100 : 0 })).sort((a, b) => b.pct - a.pct);
 }
 const budBar = b => `<div class="bud-r${b.pct >= 100 ? ' over' : b.pct >= 80 ? ' near' : ''}"><span>${icon('out', b.k)} ${esc(b.k)}</span><b>${baht(b.used)} <small>/ ${baht(b.lim)}</small></b><i><em style="width:${Math.min(100, b.pct)}%"></em></i></div>`;
 function renderBudStrip(mm) {
@@ -537,11 +744,19 @@ function budCard(mm) {
   return c;
 }
 function openBud() {
-  const cats = allCats('out').filter(c => c !== 'อื่นๆ').concat('อื่นๆ');
-  const by = {};
-  items.filter(x => x.type === 'out').forEach(x => { by[x.cat] = (by[x.cat] || 0) + 1; });
-  cats.sort((a, b) => (by[b] || 0) - (by[a] || 0));
-  $('#budRows').innerHTML = cats.map(k => `<label class="bud-in"><span>${icon('out', k)} ${esc(k)}</span><input inputmode="numeric" data-k="${esc(k)}" placeholder="—" value="${(mcfg.budgets || {})[k] || ''}"></label>`).join('');
+  // ตั้งงบที่กลุ่ม (รวมหมวดย่อย) หรือแยกหมวดย่อยก็ได้ · กลุ่มที่ใช้บ่อยขึ้นก่อน
+  const by = {}, B = mcfg.budgets || {};
+  items.filter(x => x.type === 'out').forEach(x => { const g = catGroup('out', x.cat); by[g] = (by[g] || 0) + 1; });
+  const inp = (k, label) => `<label class="bud-in"><span>${icon('out', k)} ${esc(label || k)}</span><input inputmode="numeric" data-k="${esc(k)}" placeholder="—" value="${B[k] || ''}"></label>`;
+  const grps = CAT_TREE.out.map(x => x[0]).sort((a, b) => (by[b] || 0) - (by[a] || 0) || (a === 'อื่นๆ') - (b === 'อื่นๆ'));
+  const own = allCats('out').filter(c => !CAT_GRP.out[c] && !CAT_OLD[c]);
+  const olds = Object.keys(B).filter(k => CAT_OLD[k]);   // งบที่ตั้งไว้กับชื่อหมวดเดิม (ยังไม่ได้ย้าย)
+  $('#budRows').innerHTML = grps.map(g => {
+    const subs = catSubs('out', g);
+    if (!subs.length) return inp(g);
+    const open = subs.some(n => B[n]);
+    return `<div class="bud-g">${inp(g, g + ' (ทั้งกลุ่ม)')}<details class="bud-subs"${open ? ' open' : ''}><summary>แยกตามหมวดย่อย</summary>${subs.map(n => inp(n)).join('')}</details></div>`;
+  }).join('') + own.concat(olds).map(k => inp(k)).join('');
   $('#budDlg').showModal();
 }
 $('#budCancel').onclick = () => $('#budDlg').close();
@@ -553,12 +768,15 @@ $('#budForm').addEventListener('submit', async () => {
 });
 let recDraft = [];
 function paintRec() {
-  const opts = t => allCats(t).map(c => `<option>${esc(c)}</option>`).join('');
+  // หมวดแบบกลุ่ม (optgroup) + หมวดที่ตั้งเอง + หมวดเดิมของรายการนี้ (กันค่าหายตอนยังไม่ได้ย้ายหมวด)
+  const opts = (t, cur) => CAT_TREE[t].map(([g, , subs]) => subs.length ? `<optgroup label="${esc(g)}"><option value="${esc(g)}">${esc(g)} (ทั่วไป)</option>${subs.map(([n]) => `<option>${esc(n)}</option>`).join('')}</optgroup>` : `<option>${esc(g)}</option>`).join('')
+    + [...new Set(allCats(t).filter(c => !CAT_GRP[t][c]).concat(cur && !CAT_GRP[t][cur] ? [cur] : []))].map(c => `<option>${esc(c)}</option>`).join('');
   $('#recRows').innerHTML = recDraft.length ? recDraft.map((r, i) => `<div class="rec-r" data-i="${i}">
       <div class="rec-l1"><select data-f="type" aria-label="ประเภท"><option value="out"${r.type !== 'in' ? ' selected' : ''}>💸 จ่าย</option><option value="in"${r.type === 'in' ? ' selected' : ''}>💰 รับ</option></select>
-        <input data-f="note" aria-label="ชื่อรายการประจำ" placeholder="ชื่อ เช่น ค่าเน็ต" value="${esc(r.note)}"><input data-f="amount" inputmode="decimal" aria-label="ยอด" placeholder="ยอด" value="${r.amount || ''}"></div>
-      <div class="rec-l2"><label>ทุกวันที่ <input data-f="day" inputmode="numeric" value="${r.day || 1}"></label><select data-f="cat" aria-label="หมวด">${opts(r.type === 'in' ? 'in' : 'out')}</select>
-        <label class="rec-auto"><input type="checkbox" data-f="auto"${r.auto ? ' checked' : ''}> จดให้เลย</label><button type="button" class="ck-x" data-x="${i}" aria-label="ลบรายการนี้">🗑</button></div>
+        <input data-f="note" aria-label="ชื่อรายการประจำ" placeholder="ชื่อ เช่น ค่าเน็ต" value="${esc(r.note)}"><input data-f="amount" inputmode="decimal" aria-label="${r.vary ? 'ยอดประมาณ' : 'ยอด'}" placeholder="${r.vary ? '~ยอด' : 'ยอด'}" value="${r.amount || ''}"></div>
+      <div class="rec-l2"><label>ทุกวันที่ <input data-f="day" inputmode="numeric" value="${r.day || 1}"></label><select data-f="cat" aria-label="หมวด">${opts(r.type === 'in' ? 'in' : 'out', r.cat)}</select></div>
+      <div class="rec-l3"><span class="rec-kind" role="radiogroup" aria-label="ยอดแต่ละเดือน"><button type="button" data-k="fix" class="${r.vary ? '' : 'on'}" aria-pressed="${!r.vary}">ยอดเท่าเดิม</button><button type="button" data-k="vary" class="${r.vary ? 'on' : ''}" aria-pressed="${!!r.vary}">ยอดเปลี่ยนทุกเดือน</button></span>
+        ${r.vary ? '<span class="rec-note">เตือนให้ใส่ยอดจริง</span>' : `<label class="rec-auto"><input type="checkbox" data-f="auto"${r.auto ? ' checked' : ''}> จดให้เลย</label>`}<button type="button" class="ck-x" data-x="${i}" aria-label="ลบรายการนี้">🗑</button></div>
     </div>`).join('') : '<p class="hint">ยังไม่มีรายการ</p>';
   $('#recRows').querySelectorAll('.rec-r').forEach(el => { const r = recDraft[el.dataset.i]; const sel = el.querySelector('[data-f=cat]'); sel.value = r.cat || guessCat(r.type, r.note || '') || sel.options[0].value; r.cat = sel.value; });
 }
@@ -571,10 +789,13 @@ $('#recRows').addEventListener('input', e => {
   if (f === 'note' && !r.catSet) { const g = guessCat(r.type, r.note); const sel = el.querySelector('[data-f=cat]'); if (g && [...sel.options].some(o => o.value === g)) { sel.value = g; r.cat = g; } }
 });
 $('#recRows').addEventListener('change', e => { const el = e.target.closest('.rec-r'), f = e.target.dataset.f; if (!el || !f) return; const r = recDraft[el.dataset.i]; r[f] = f === 'auto' ? e.target.checked : e.target.value; if (f === 'cat') r.catSet = true; if (f === 'type') { r.cat = ''; r.catSet = false; paintRec(); } });
-$('#recRows').addEventListener('click', async e => { const b = e.target.closest('[data-x]'); if (b) { const r = recDraft[+b.dataset.x]; if ((r.note || r.amount) && !(await askOk('ลบ ' + (r.note || 'รายการนี้') + '?'))) return; recDraft.splice(+b.dataset.x, 1); paintRec(); } });
+$('#recRows').addEventListener('click', async e => {
+  const k = e.target.closest('[data-k]');
+  if (k) { const r = recDraft[+k.closest('.rec-r').dataset.i]; r.vary = k.dataset.k === 'vary'; if (r.vary) r.auto = false; paintRec(); return; }
+  const b = e.target.closest('[data-x]'); if (b) { const r = recDraft[+b.dataset.x]; if ((r.note || r.amount) && !(await askOk('ลบ ' + (r.note || 'รายการนี้') + '?'))) return; recDraft.splice(+b.dataset.x, 1); paintRec(); } });
 $('#recCancel').onclick = () => $('#recDlg').close();
 $('#recForm').addEventListener('submit', async () => {
-  const list = recDraft.filter(r => r.note && Number(r.amount) > 0).map(({ catSet, ...r }) => ({ ...r, amount: Number(r.amount), day: Math.min(31, Math.max(1, parseInt(r.day) || 1)) }));
+  const list = recDraft.filter(r => r.note && (Number(normNum(String(r.amount || ''))) > 0 || r.vary)).map(({ catSet, ...r }) => ({ ...r, amount: Number(normNum(String(r.amount || '')).replace(/,/g, '')) || 0, vary: !!r.vary, auto: !!r.auto && !r.vary, day: Math.min(31, Math.max(1, parseInt(r.day) || 1)) }));
   try { const r = await api('money_cfg_set', { recur: list }); mcfg.recur = r.recur; LS.set('moneyCfg', mcfg); render(); toast('🔁 บันทึกรายการประจำแล้ว'); }
   catch (e) { showStatus('บันทึกไม่สำเร็จ: ' + e.message); }
 });

@@ -462,7 +462,9 @@ function aiRegress_(p) {
 }
 
 function moneyCatList_(type) {
-  const base = (MONEY_CATS[type === 'in' ? 'in' : 'out'] || []).map(c => Array.isArray(c) ? c[0] : c);
+  const base = [];   // หมวดย่อยก่อน แล้วค่อยชื่อกลุ่ม (ใช้เมื่อไม่แน่ใจ)
+  MONEY_TREE[type === 'in' ? 'in' : 'out'].forEach(([g, , subs]) => subs.forEach(s => base.push(s[0])));
+  MONEY_TREE[type === 'in' ? 'in' : 'out'].forEach(([g]) => base.push(g));
   return Array.from(new Set(base.concat(['อื่นๆ'])));
 }
 
