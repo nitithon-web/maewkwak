@@ -99,7 +99,7 @@
   const GAME_RULE = {
     pos: { medal: [110, 270, 420], fast: [4000, 7000], bonus: 1 },    // มินิมาร์ท (มีจอบอกยอด)
     add: { medal: [70, 190, 320], fast: [6000, 10000], bonus: 3 },    // ดูป้ายแล้วบวกเอง (โชห่วย ผัก ชานม ซุ้ม)
-    mala: { medal: [45, 115, 175], fast: [8000, 12000], bonus: 3 }    // นับไม้ตามสี
+    mala: { medal: [55, 140, 220], fast: [8000, 12000], bonus: 3 }    // นับไม้ตามสี
   };
   const GAME_MEDAL_PT = { bronze: 1, silver: 2, gold: 3 };
   function gameKind(k, pos) { return pos ? 'pos' : k === 'mala' ? 'mala' : 'add'; }
