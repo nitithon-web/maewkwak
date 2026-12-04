@@ -359,7 +359,7 @@ function gachaGrantLog_() { try { return JSON.parse(PropertiesService.getScriptP
 // ไม่มีเพดานรายวัน: เก็บเหรียญไว้เล่นรวดได้ · โจทย์สุ่มที่หลังบ้าน หน้าเว็บส่งคำตอบ+เวลากลับมา หลังบ้านตรวจเองทั้งหมด
 const GAME_CAP = 10, GAME_DAILY = 3;
 const GAME_SP = { '01-01': 3, '12-31': 3 };   // วันพิเศษ (ตาม GACHA_SPECIAL) ได้เหรียญพิเศษ 2 · ยกเว้นในนี้
-const GAME_MEDAL = [{ n: 15, k: 'gold', pt: 3 }, { n: 10, k: 'silver', pt: 2 }, { n: 6, k: 'bronze', pt: 1 }];   // ทอนถูกกี่คน → เหรียญรางวัล/แต้ม
+// เหรียญรางวัล = GAME_RULE / gameMedalOf (อยู่ใน GAME-GEN ใช้ร่วมกับหน้าเว็บ)
 const GAME_SEC = 60, GAME_QS = 60;
 const GAME_NOTE = [25, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 50000];   // เงินที่ใช้ทอน หน่วยสตางค์ (25 สต. ถึงแบงก์ 500)
 
@@ -378,7 +378,7 @@ function gameRefill_(r) {
 }
 function gameView_(r) {
   const g = r.d.gc || {}, sp = g.sp === todayStr_() ? g.spGot || null : null;
-  return { c: +g.c || 0, sc: +g.sc || 0, cap: GAME_CAP, daily: GAME_DAILY, best: g.best || {}, bc: g.bc || {}, medal: GAME_MEDAL, sec: GAME_SEC, bonusPos: GAME_BONUS_POS, bonusAdd: GAME_BONUS_ADD, combo: GAME_COMBO, special: sp };
+  return { c: +g.c || 0, sc: +g.sc || 0, cap: GAME_CAP, daily: GAME_DAILY, best: g.best || {}, bc: g.bc || {}, medal: GAME_RULE, medalPt: GAME_MEDAL_PT, sec: GAME_SEC, bonusPos: GAME_BONUS_POS, bonusAdd: GAME_BONUS_ADD, combo: GAME_COMBO, special: sp };
 }
 /* 🏪 สินค้าทุกร้าน + ซุ้มเทศกาล = mkcast.js (ซิงก์ด้วย tools_game_sync.py · tests ตรวจว่าโจทย์ตรงกับหน้าเว็บ) */
 /* GAME-CAT:BEGIN — สร้างจาก mkcast.js ด้วย tools_game_sync.py ห้ามแก้ตรงนี้ */
@@ -491,29 +491,46 @@ function gameGenCore(rnd, n, S, k) {
   }
   return qs;
 }
+
+/** 🏅 กติกาคะแนน (ใช้ทั้งหน้าเว็บและหลังบ้าน · เจ้าของตัดสิน 4 ธ.ค. 2569)
+ * คะแนนต่อคน = ทอนถูก 10 × คอมโบ (×1 · ×2 ตั้งแต่คนที่ 6 · ×3 ตั้งแต่คนที่ 11) + ทิป 5 (ชิ้นน้อยสุด) + ความไว 5/2/0
+ * ความไว = เวลาที่ใช้กับลูกค้าคนนั้น (ไม่นับช่วงลูกค้าเดิน) · เหรียญรางวัลดูคะแนน แยกตามความยากของร้าน
+ * เทศกาล (ซุ้มงานวัด) ไม่คูณคะแนน แต่คูณแต้มที่ได้ ×2 */
+const GAME_RULE = {
+  pos: { medal: [110, 270, 420], fast: [4000, 7000], bonus: 1 },    // มินิมาร์ท (มีจอบอกยอด)
+  add: { medal: [70, 190, 320], fast: [6000, 10000], bonus: 3 },    // ดูป้ายแล้วบวกเอง (โชห่วย ผัก ชานม ซุ้ม)
+  mala: { medal: [45, 115, 175], fast: [8000, 12000], bonus: 3 }    // นับไม้ตามสี
+};
+const GAME_MEDAL_PT = { bronze: 1, silver: 2, gold: 3 };
+function gameKind(k, pos) { return pos ? 'pos' : k === 'mala' ? 'mala' : 'add'; }
+function gameSpeedPt(dt, kind) { const f = GAME_RULE[kind].fast; return dt <= f[0] ? 5 : dt <= f[1] ? 2 : 0; }
+function gameMedalOf(score, kind) { const m = GAME_RULE[kind].medal; return score >= m[2] ? 'gold' : score >= m[1] ? 'silver' : score >= m[0] ? 'bronze' : ''; }
 /* GAME-GEN:END */
 /** โจทย์ของรอบ (ตัวสุ่มจาก seed · ymd = วันที่เริ่มรอบ ใช้เลือกของในซุ้มเทศกาล) */
 function gameRnd_(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function gameQs_(seed, n, shop, ymd) { return gameGenCore(gameRnd_(seed), n, GAME_CAT.shopDef(shop, ymd || todayStr_()), shop); }
 function gameMinCoins_(x) { let n = 0; for (let i = GAME_NOTE.length - 1; i >= 0; i--) { n += Math.floor(x / GAME_NOTE[i]); x %= GAME_NOTE[i]; } return n; }
 /** ตรวจคำตอบ: ans = [{g: {เงิน (สตางค์): จำนวน}, t: มิลลิวินาทีที่นาฬิกาเดิน (ไม่นับช่วงอนิเมชัน)}] เรียงตามโจทย์ · คืน {ok ถูกกี่คน, score, maxCombo, tips, end เวลาจบ} */
-function gameScore_(qs, ans, mul, bonus) {
-  mul = mul || 1; bonus = bonus || GAME_BONUS_ADD;
-  let ok = 0, score = 0, streak = 0, maxC = 0, tips = 0, prev = -1, left = GAME_SEC * 1000;
+function gameScore_(qs, ans, kind, bonus) {
+  kind = GAME_RULE[kind] ? kind : 'add'; bonus = bonus || GAME_RULE[kind].bonus;
+  let ok = 0, score = 0, streak = 0, maxC = 0, tips = 0, fast = 0, prev = -1, lastT = 0, left = GAME_SEC * 1000;
+  const br = { base: 0, tip: 0, speed: 0 };
   for (let i = 0; i < ans.length && i < qs.length; i++) {
     const a = ans[i] || {}, t = Math.floor(Number(a.t) || 0);
     if (!(t >= prev + 250) || t >= left) break;   // เร็วผิดคน / เลยเวลา = ไม่นับจากตรงนี้
     prev = t;
+    const dt = t - lastT; lastT = t;
     let sum = 0, cnt = 0;
     Object.keys(a.g || {}).forEach(k => { const v = Number(k), c = Math.floor(Number(a.g[k]) || 0); if (GAME_NOTE.indexOf(v) > -1 && c > 0 && c <= 60) { sum += v * c; cnt += c; } });
     const need = qs[i].y - qs[i].p;
     if (sum === need) {
       ok++; streak++; maxC = Math.max(maxC, streak); left += bonus * 1000 + (streak % 5 === 0 ? GAME_COMBO * 1000 : 0);
       const tip = cnt === gameMinCoins_(need); if (tip) tips++;
-      score += (10 * Math.min(3, 1 + Math.floor((streak - 1) / 5)) + (tip ? 5 : 0)) * mul;
+      const b = 10 * Math.min(3, 1 + Math.floor((streak - 1) / 5)), sp = gameSpeedPt(dt, kind); if (sp === 5) fast++;
+      br.base += b; br.tip += tip ? 5 : 0; br.speed += sp; score += b + (tip ? 5 : 0) + sp;
     } else streak = 0;
   }
-  return { ok: ok, score: score, maxCombo: maxC, tips: tips, end: left };
+  return { ok: ok, score: score, maxCombo: maxC, tips: tips, fast: fast, br: br, end: left };
 }
 /** 🏆 อันดับสัปดาห์นี้: ฉัน + เพื่อนในแมวกวัก (คะแนนดีสุดของแต่ละคน · ไม่ส่ง uid ออกไป) */
 function gameBoard_(uid) {
@@ -537,20 +554,20 @@ function gameApi_(uid, op, body) {
     r.d.s = Object.assign({}, r.d.s); r.d.s.gplay = (r.d.s.gplay || 0) + 1;
     lnkSave_(r);
     const S = GAME_CAT.shopDef(shop, ymd);
-    return { run: { id: g.run.id, qs: gameQs_(seed, GAME_QS, shop, ymd), sec: GAME_SEC, bonus: gameBonus_(shop), combo: GAME_COMBO, anim: GAME_ANIM, x: x, shop: { k: shop, name: S.name, it: S.it, pos: !!S.pos, special: !!S.special, fair: S.fair || '' } }, album: gachaView_(r) };
+    return { run: { id: g.run.id, qs: gameQs_(seed, GAME_QS, shop, ymd), sec: GAME_SEC, bonus: gameBonus_(shop), combo: GAME_COMBO, anim: GAME_ANIM, x: x, kind: gameKind(shop, GAME_CAT.POS[shop]), shop: { k: shop, name: S.name, it: S.it, pos: !!S.pos, special: !!S.special, fair: S.fair || '' } }, album: gachaView_(r) };
   }
   // gend
   const run = g.run;
   if (!run || run.id !== String(body.id || '')) throw new Error('รอบนี้จบไปแล้ว');
   delete g.run;
   const ans = Array.isArray(body.ans) ? body.ans.slice(0, GAME_QS) : [];
-  const res = gameScore_(gameQs_(run.seed, GAME_QS, run.s || 'mart', run.ymd), ans, run.s === 'fair' ? 2 : 1, gameBonus_(run.s)), real = Date.now() - run.at;
+  const kind = gameKind(run.s, GAME_CAT.POS[run.s]), res = gameScore_(gameQs_(run.seed, GAME_QS, run.s || 'mart', run.ymd), ans, kind, gameBonus_(run.s)), real = Date.now() - run.at;
   // เวลาจริงต้องไม่น้อยกว่าที่อ้าง (ส่งคำตอบล่วงหน้าไม่ได้) และไม่นานเกินเวลาเกม + ช่วงอนิเมชันต่อคน + 25 วิ (หยุดคิดนานๆ แล้วอ้างว่าเร็วไม่ได้)
   const lastT = ans.reduce((x, a) => Math.max(x, Math.floor(Number((a || {}).t) || 0)), 0);
   if (lastT > real + 3000 || real > res.end + ans.length * GAME_ANIM + 25000) { lnkSave_(r); return { result: Object.assign(res, { pt: 0, medal: '', x: +run.x || 1, void: true }), album: gachaView_(r) }; }
-  const m = GAME_MEDAL.find(x => res.ok >= x.n) || null;
+  const m = gameMedalOf(res.score, kind), fairX = run.s === 'fair' ? 2 : 1;   // 🎪 เทศกาลคูณแต้ม ไม่คูณคะแนน
   const x = Math.max(1, Math.min(3, +run.x || 1));
-  const out = Object.assign(res, { medal: m ? m.k : '', x: x, pt: m ? m.pt * x : 0, record: false, ticket: 0 });
+  const out = Object.assign(res, { medal: m, kind: kind, fairX: fairX, x: x, pt: m ? GAME_MEDAL_PT[m] * x * fairX : 0, record: false, ticket: 0 });
   if (out.pt) r.d.pt = (r.d.pt || 0) + out.pt;
   g.best = Object.assign({}, g.best); g.bc = Object.assign({}, g.bc); g.wk = Object.assign({}, g.wk);
   if (res.score > (+g.best.chg || 0)) {

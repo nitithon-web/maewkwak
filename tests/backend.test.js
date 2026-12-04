@@ -132,9 +132,12 @@ ok(['mala','mart','chow','veg','tea','fair'].every(k=>run('gameQs_')(9,60,k).eve
 }
 ok(run('gameScore_')(qs16,[{g:giveOf(qs16[0].y-qs16[0].p),t:1000},{g:giveOf(qs16[1].y-qs16[1].p),t:1100}]).ok===1,'ตอบเร็วผิดคน (<250ms) = หยุดนับ');
 ok(run('gameScore_')(qs16,[{g:giveOf(qs16[0].y-qs16[0].p),t:61000}]).ok===0,'เลยเวลา 60 วิ = ไม่นับ');
-let plays=0, pts0=g16.album.pt;
-for(let k=0;k<3;k++){ const st=ga('gstart'); plays++; const q=st.run.qs; const ans=q.slice(0,10).map((x,i)=>({g:giveOf(x.y-x.p),t:(i+1)*260})); const e=ga('gend',{id:st.run.id,ans}); ok(e.result.ok===10 && e.result.pt===2,'รอบ '+plays+': ทอนถูก 10 = เหรียญเงิน 2 แต้ม'); }
-g16=ga('album'); ok(g16.album.pt===pts0+6 && g16.album.gc.c===0,'เล่นรวด 3 รอบ ได้แต้มครบทุกรอบ (ไม่มีเพดาน) · เหรียญหมด');
+{ const f=run('gameScore_')(qs16,[{g:giveOf(qs16[0].y-qs16[0].p),t:3000}],'add'), s2=run('gameScore_')(qs16,[{g:giveOf(qs16[0].y-qs16[0].p),t:9000}],'add'), s3=run('gameScore_')(qs16,[{g:giveOf(qs16[0].y-qs16[0].p),t:15000}],'add');
+  ok(f.br.speed===5 && s2.br.speed===2 && s3.br.speed===0 && f.score-s3.score===5,'ตอบไว +5 (≤6 วิ) · +2 (≤10 วิ) · ช้า 0 (ร้านบวกเอง)'); }
+ok(run('gameMedalOf')(69,'add')==='' && run('gameMedalOf')(70,'add')==='bronze' && run('gameMedalOf')(190,'add')==='silver' && run('gameMedalOf')(320,'add')==='gold' && run('gameMedalOf')(175,'mala')==='gold' && run('gameMedalOf')(419,'pos')==='silver','เกณฑ์เหรียญแยกตามร้าน');
+let plays=0, pts0=g16.album.pt, ptsGot=0;
+for(let k=0;k<3;k++){ const st=ga('gstart'); plays++; const q=st.run.qs; const ans=q.slice(0,10).map((x,i)=>({g:giveOf(x.y-x.p),t:(i+1)*260})); const e=ga('gend',{id:st.run.id,ans}); const md=run('gameMedalOf')(e.result.score,st.run.kind), fx=st.run.shop.k==='fair'?2:1; ok(e.result.ok===10 && e.result.medal===md && e.result.pt===(md?run('GAME_MEDAL_PT')[md]*fx:0),'รอบ '+plays+': ทอนถูก 10 · เหรียญตามคะแนน ('+st.run.kind+' '+e.result.score+' → '+md+')'); pts0+= -0; ptsGot=(typeof ptsGot==='number'?ptsGot:0)+e.result.pt; }
+g16=ga('album'); ok(g16.album.pt===pts0+ptsGot && g16.album.gc.c===0,'เล่นรวด 3 รอบ ได้แต้มครบทุกรอบ (ไม่มีเพดาน) · เหรียญหมด');
 let err16=''; try{ ga('gstart'); }catch(e){ err16=e.message; } ok(/หมด/.test(err16),'เหรียญหมด = เล่นไม่ได้');
 const st16b=(()=>{ const r=run('gachaRow_')('Ugame'); r.d.gc.sc=2; run('lnkSave_')(r); return ga('gstart'); })();
 ok(st16b.album.gc.sc===1,'เหรียญธรรมดาหมด = ใช้เหรียญพิเศษ');
@@ -146,6 +149,6 @@ let e16b=''; try{ ga('gend',{id:st16b.run.id,ans:[]}); }catch(e){ e16b=e.message
 const pt17=ga('album').album.pt, st17=ga('gstart',{x:3});
 ok(st17.album.gc.c===0 && st17.album.gc.sc===1 && st17.run.x===3,'×3 = ใช้เหรียญธรรมดาก่อน 2 + พิเศษ 1');
 const e17=ga('gend',{id:st17.run.id,ans:st17.run.qs.slice(0,10).map((q,i)=>({g:giveOf(q.y-q.p),t:(i+1)*260}))});
-ok(e17.result.pt===6 && e17.album.pt===pt17+6,'×3 ได้เหรียญเงิน = 2×3 = 6 แต้ม');
+{ const md=run('gameMedalOf')(e17.result.score,st17.run.kind), fx=st17.run.shop.k==='fair'?2:1, ex=md?run('GAME_MEDAL_PT')[md]*3*fx:0; ok(e17.result.pt===ex && e17.album.pt===pt17+ex && ex>0,'×3 แต้มคูณ 3 ('+md+' = '+ex+' แต้ม)'); }
 { const bd=ga('gboard').board; ok(bd && bd.list[0].me && bd.list[0].sc>0 && bd.list[0].ok>=10 && !('uid' in bd.list[0]),'อันดับสัปดาห์: มีคะแนนดีสุดของฉัน ไม่ส่ง uid'); }
 let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม่พอ/.test(err17),'เหรียญไม่พอตัวคูณ = เล่นไม่ได้');
