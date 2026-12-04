@@ -191,8 +191,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* ---------- 🗒 ลายพื้นหลัง (LS bgStyle) + สีพื้น (LS bgTint) ---------- */
   const BGS = [['plain', 'เรียบ'], ['dots', 'ลายจุด'], ['stagger', 'จุดสลับ'], ['lines', 'เส้นบรรทัด'], ['grid', 'ตาราง'], ['diag', 'เส้นเฉียง'], ['waves', 'คลื่น'], ['noise', 'กระดาษสา'],
-    ['circles', 'วงกลมซ้อน'], ['hex', 'รังผึ้ง'], ['topo', 'เส้นแผนที่'], ['leaves', 'ใบไม้'], ['sparkle', 'ประกาย'], ['terrazzo', 'หินขัด'], ['memphis', 'รูปทรงสนุก'], ['plaid', 'ผ้าขาวม้า']];
-  const TINTS = [['auto', 'ตามหมวด'], ['mono', 'เทา'], ['sky', 'ฟ้า'], ['mint', 'มินต์'], ['peach', 'พีช'], ['lavender', 'ลาเวนเดอร์'], ['sand', 'ทราย'],
+    ['circles', 'วงกลมซ้อน'], ['hex', 'รังผึ้ง'], ['topo', 'เส้นแผนที่'], ['leaves', 'ใบไม้'], ['sparkle', 'ประกาย'], ['terrazzo', 'หินขัด'], ['memphis', 'รูปทรงสนุก'], ['plaid', 'ผ้าขาวม้า'],
+    ['aurora', 'แสงเช้า'], ['lattice', 'ลายไทย'], ['silk', 'ผ้าไหม'], ['seigaiha', 'คลื่นน้ำ'], ['coins', 'เหรียญกวัก'], ['paws', 'อุ้งเท้าแมว'], ['notebook', 'สมุดจด']];
+  /* 🎨 ธีม (LS uiPreset): ปุ่มหลัก การ์ดยอดเงิน แถบล่าง ลาย ไปสีเดียวกัน · '' = แมวกวัก (หมึกดำ) */
+  const PRESETS = [['', 'แมวกวัก', '#1b1d21', '#f1f2f4', '#16181b'], ['matcha', 'มัทฉะ', 'linear-gradient(135deg,#2f6b4f,#1e4636)', '#eaf3ec', '#2f6b4f'],
+    ['andaman', 'ทะเลอันดามัน', 'linear-gradient(135deg,#0e7490,#1e3a8a)', '#e6f2f6', '#0e7490'], ['somtam', 'ส้มตำ', 'linear-gradient(135deg,#c2571a,#9a3412)', '#fbeee4', '#c2571a'],
+    ['dusk', 'ม่วงพลบค่ำ', 'linear-gradient(135deg,#6d28d9,#be185d)', '#efebfa', '#6d28d9'], ['gold', 'ทองกวัก', 'linear-gradient(135deg,#3b2a0a,#a16207)', '#f6f0e1', '#a16207'],
+    ['sakura', 'ซากุระ', 'linear-gradient(135deg,#be185d,#7e22ce)', '#fbecf3', '#be185d']];
+  const applyPreset = () => { const v = get('uiPreset', ''); if (v && PRESETS.some(x => x[0] === v)) document.documentElement.dataset.preset = v; else delete document.documentElement.dataset.preset; };
+  applyPreset();
+  const TINTS = [['auto', 'ตามธีม'], ['mono', 'เทา'], ['sky', 'ฟ้า'], ['mint', 'มินต์'], ['peach', 'พีช'], ['lavender', 'ลาเวนเดอร์'], ['sand', 'ทราย'],
     ['g-dawn', 'รุ่งเช้า'], ['g-sea', 'ทะเล'], ['g-leaf', 'ใบไม้'], ['g-dusk', 'พลบค่ำ'], ['g-sunset', 'ตะวันตก']];
   // 🎨 ลายใหญ่ (SVG ~43KB) อยู่ใน bgpat.css โหลดเฉพาะตอนใช้ลายเหล่านี้ หรือเปิดตั้งค่า (เดิมทุกหน้าโหลดตลอด)
   const BIG_BG = /^(circles|hex|topo|leaves|sparkle|terrazzo|memphis|plaid)$/;
@@ -245,9 +253,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function uiPaint(dlg) {
     dlg.querySelector('#uiBody').innerHTML = `${window.acctHtml ? window.acctHtml() : ''}
       <div class="ui-grp">👀 หน้าตา</div>
+      <h3>ธีม</h3><div class="ui-preset" data-k="preset">${PRESETS.map(([v, l, hero, paper, acc]) => `<button type="button" aria-pressed="${v === get('uiPreset', '')}" data-v="${v}"><span class="mk" style="--mk-hero:${hero};--mk-paper:${paper};--mk-acc:${acc}"><i></i><b></b><em></em></span>${l}</button>`).join('')}</div>
       <h3>โหมดสี</h3>${seg('theme', [['auto', 'อัตโนมัติ'], ['light', 'กลางวัน'], ['dark', 'กลางคืน']], window.hubTheme ? hubTheme.get() : 'auto')}
       <h3>ขนาดตัวอักษร</h3>${seg('scale', [[1, 'ปกติ'], [1.1, 'ใหญ่'], [1.2, 'ใหญ่มาก']], get('fontScale', 1))}
-      ${window.MKCat ? `<h3>เสียงและการสั่น</h3>${seg('sound', [['1', '🔊 เปิด (เสียงเหรียญตอนจด)'], ['0', 'ปิด']], MKCat.soundOn() ? '1' : '0')}<label class="ui-bday">🎂 วันเกิดของคุณ (แมวจะใส่หมวกฉลองให้วันนั้น) <input type="date" id="uiBday" value="${(() => { try { const b = localStorage.getItem('m:bday'); return b ? '2000-' + b : ''; } catch (x) { return ''; } })()}"></label>` : ''}
+      ${window.MKCat ? `<h3>เสียงและการสั่น</h3>${seg('sound', [['1', '🔊 เปิด'], ['0', 'ปิด']], MKCat.soundOn() ? '1' : '0')}<label class="ui-bday">🎂 วันเกิดของคุณ (แมวจะใส่หมวกฉลองให้วันนั้น) <input type="date" id="uiBday" value="${(() => { try { const b = localStorage.getItem('m:bday'); return b ? '2000-' + b : ''; } catch (x) { return ''; } })()}"></label>` : ''}
       <details class="ui-more"${window.__uiMore || hubBg.get() !== 'dots' || hubBg.tint() !== 'auto' ? ' open' : ''}><summary>🎨 ลายและสีพื้นหลัง</summary>
       <h3>ลายพื้นหลัง</h3>
       <div class="ui-sw" data-k="bg">${BGS.map(([v, l]) => `<button type="button" aria-pressed="${v === hubBg.get()}" data-v="${v}"><i class="pv" data-bg="${v}" data-tint="${hubBg.tint()}"></i><span>${l}</span></button>`).join('')}
@@ -281,6 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const v = b.dataset.v, k = box.dataset.k;
           if (k === 'theme' && window.hubTheme) hubTheme.set(v);
           if (k === 'scale') hubScale.set(Number(v));
+          if (k === 'preset') { put('uiPreset', v); applyPreset(); }
           if (k === 'sound') { try { localStorage.setItem('m:sound', v); } catch (x) {} if (v === '1' && window.MKCat) MKCat.ding(); }
           if (k === 'bg' && v === 'photo' && !get('bgPhoto', '')) { pickPhoto().then(() => uiPaint(dlg)); return; }
           if (k === 'bg') hubBg.set(v);

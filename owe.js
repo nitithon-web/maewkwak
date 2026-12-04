@@ -179,7 +179,7 @@ function personCard(p, closed) {
   const wait = closed ? '' : told ? `⏳ ${p.alias ? p.alias.fname : p.name} แจ้งคืน ${bahtS(told)} · แตะยืนยัน` : inbox ? `📨 ${p.alias ? p.alias.fname : p.name} จดไว้ ${inbox} รายการ · รอคุณยืนยัน` : '';
   const tag = closed ? '<span class="tag ok">ครบแล้ว</span>' : p.paid ? '<span class="tag">ทยอยคืน</span>' : p.me && !p.they ? '<span class="tag">เราค้าง</span>' : '';
   el.innerHTML = `<div class="ow-row"><span class="av${net < 0 ? ' neg' : ''}">${esc(initial(p.name))}</span>
-    <div class="ow-mid"><b>${esc(p.name)}</b> ${tag}<div class="meta">${closed ? 'ไม่มียอดค้าง' : esc(sub)}${p.due && !closed ? ' · นัดคืน ' + fmtD(p.due) : ''}</div></div>
+    <div class="ow-mid"><b>${esc(p.name)}</b> ${tag}<div class="meta">${closed ? 'ไม่มียอดค้าง' : esc(sub)}${p.due && !closed ? (p.due < today() ? ` · <span class="due late">เลยนัด ${Math.round((new Date(today() + 'T00:00:00') - new Date(p.due + 'T00:00:00')) / 864e5)} วัน</span>` : ' · นัดคืน ' + fmtD(p.due)) : ''}</div></div>
     ${closed ? '' : `<b class="${net >= 0 ? 'in' : 'out'}">${bahtS(Math.abs(net))}</b>`}</div>
     ${closed ? '' : `<div class="ow-bar"><i style="width:${pct}%"></i></div>
     <div class="btns"><button type="button" class="mini p">💵 ${net >= 0 ? 'รับคืน' : 'จ่ายคืน'}</button><button type="button" class="mini d">✅ ครบแล้ว</button>${net > 0 ? '<button type="button" class="mini n">💬 ทวง</button>' : ''}</div>${wait ? `<button type="button" class="mini pri ow-wait">${esc(wait)}</button>` : ''}`}`;

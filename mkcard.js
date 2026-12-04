@@ -973,7 +973,7 @@ function activity(el, o) {
       <nav class="mkh-grid" aria-label="เมนูกิจกรรม">
         ${card('gacha', t ? `มีตั๋ว <b>${t}</b> ใบ · หมุนได้เลย` : 'ยังไม่มีตั๋ว · จ่ายบิล/เช็กอินเพื่อรับ', '', 'big')}
         ${card('album', `สะสมแล้ว ${have}/${tot} ใบ`, '', '', `<span class="mkh-bar" aria-hidden="true"><i style="width:${Math.min(100, have / tot * 100).toFixed(0)}%"></i></span>`)}
-        ${card('ach', can ? `รับรางวัลได้ <b>${can}</b> ภารกิจ` : `ครบแล้ว ${done}/${ach.length}`, can ? `<em class="mkh-dot" aria-label="มีรางวัลรอรับ ${can}">${can}</em>` : '', can ? 'hot' : '')}
+        ${card('ach', can ? `รับรางวัลได้ <b>${can}</b> ภารกิจ` : (ach.length ? `ครบแล้ว ${done}/${ach.length}` : 'ยังไม่มีภารกิจ'), can ? `<em class="mkh-dot" aria-label="มีรางวัลรอรับ ${can}">${can}</em>` : '', can ? 'hot' : '')}
         ${card('cal', calLine(), A.daily ? '' : '<em class="mkh-dot" aria-hidden="true"></em>')}
         ${card('shop', `มี ${pt} แต้ม${tkc ? ` · แลกได้ ${Math.floor(pt / tkc)} ตั๋ว` : ''}`)}
         ${card('title', A.title ? `ใช้อยู่: ${esc(A.title)}` : nT ? `มี ${nT} ฉายา · ยังไม่ได้ใช้` : 'ทำภารกิจเพื่อปลดล็อก')}

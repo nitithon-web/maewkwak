@@ -1687,7 +1687,7 @@ body.sysstat { --accent: var(--ink-status); }
     --shadow-2: none; --shadow-3: 0 16px 40px -10px rgba(0, 0, 0, .7);
   }
 }
-body.split { --accent: var(--out); }
+/* body.split ใช้ --accent ของหน้าเอง (เดิมทับเป็น --out) */
 html, body { background: var(--bg); }
 body::before, body::after { content: none; display: none; }
 body { --shadow-card: none; --glass: var(--card); --glass-strong: var(--card); }
@@ -2400,3 +2400,108 @@ dialog[open]::backdrop{animation:bkIn .28s ease-out}@keyframes bkIn{from{opacity
 .v-subs .chip { font-size: calc(12.5px * var(--fs, 1)); min-height: 34px; padding: 4px 10px; }
 .grace-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .grace-row select { width: auto; }
+.recat-all { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: calc(12.5px * var(--fs, 1)); color: var(--muted); padding: 8px 0 4px; }
+.recat-all select, .recat-i select { width: auto; max-width: 52%; min-height: 40px; font-size: calc(13px * var(--fs, 1)); }
+.recat-i { align-items: center; }
+.recat-i > span { display: grid; min-width: 0; }
+.recat-i > span b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#recatDlg .dlg-actions button { white-space: nowrap; padding-inline: 14px; }
+
+/* ======================================================================
+   🎨 v179 ธีม (html[data-preset]) — ปุ่มหลัก การ์ดยอดเงิน แถบล่าง ลายพื้นหลัง ไปทางเดียวกัน
+   รายรับ/รายจ่าย (--in/--out) คงสีเดิมทุกธีม
+   ====================================================================== */
+html[data-preset="matcha"]  { --pacc: #2f6b4f; --pacc2: #8fd3ae; --phero: linear-gradient(135deg, #2f6b4f, #1e4636); }
+html[data-preset="andaman"] { --pacc: #0e7490; --pacc2: #67d4ea; --phero: linear-gradient(135deg, #0e7490, #1e3a8a); }
+html[data-preset="somtam"]  { --pacc: #c2571a; --pacc2: #f2a36b; --phero: linear-gradient(135deg, #c2571a, #9a3412); }
+html[data-preset="dusk"]    { --pacc: #6d28d9; --pacc2: #c4b5fd; --phero: linear-gradient(135deg, #6d28d9, #be185d); }
+html[data-preset="gold"]    { --pacc: #a16207; --pacc2: #fcd34d; --phero: linear-gradient(135deg, #3b2a0a, #a16207); }
+html[data-preset="sakura"]  { --pacc: #be185d; --pacc2: #f9a8d4; --phero: linear-gradient(135deg, #be185d, #7e22ce); }
+html[data-preset] body {
+  --ink: var(--pacc); --on-ink: #fff;
+  --hero-bg: var(--phero); --hero-deep: var(--pacc);
+  --mark: color-mix(in srgb, var(--pacc) 22%, transparent);
+  --accent-soft: color-mix(in srgb, var(--pacc) 13%, transparent);
+}
+html[data-preset] body[data-tint="auto"] { --paper: color-mix(in srgb, var(--pacc) 7%, var(--bg)); }
+html[data-preset] .tabbar a[aria-current="page"] span, html[data-preset] .tabbar a[aria-current="page"] span.ico { background: color-mix(in srgb, var(--pacc) 14%, transparent); color: var(--pacc); }
+html[data-preset] .tabbar a.tb-jod span { background: var(--pacc); color: #fff; }
+html[data-preset] #vTabs.mo-tabs button.on, html[data-preset] .seg button.on { color: var(--pacc); }
+html[data-preset] .s-card h3::first-letter { color: inherit; }
+@media (prefers-color-scheme: dark) {
+  html[data-preset] body { --ink: var(--pacc2); --on-ink: #111214; --mark: color-mix(in srgb, var(--pacc2) 15%, transparent); --accent-soft: color-mix(in srgb, var(--pacc2) 16%, transparent); }
+  html[data-preset] body[data-tint="auto"] { --paper: color-mix(in srgb, var(--pacc) 10%, var(--bg)); }
+  html[data-preset] .tabbar a[aria-current="page"] span, html[data-preset] .tabbar a[aria-current="page"] span.ico { background: color-mix(in srgb, var(--pacc2) 16%, transparent); color: var(--pacc2); }
+  html[data-preset] .tabbar a.tb-jod span { background: var(--pacc2); color: #111214; }
+  html[data-preset] #vTabs.mo-tabs button.on, html[data-preset] .seg button.on { color: var(--pacc2); }
+  html[data-preset] .mo-hero { border-color: transparent; }
+}
+/* ตัวอย่างธีมในหน้าตั้งค่า */
+.ui-preset { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.ui-preset button { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--card); color: var(--text); font: inherit; font-size: calc(13px * var(--fs, 1)); font-weight: 600; text-align: left; cursor: pointer; min-height: 44px; }
+.ui-preset button[aria-pressed="true"] { outline: 2.5px solid var(--ink); outline-offset: 2px; }
+.ui-preset .mk { display: grid; grid-template-columns: 1fr 34%; gap: 5px; height: 54px; padding: 6px; border-radius: 10px; background: var(--mk-paper); }
+.ui-preset .mk i { border-radius: 7px; background: var(--mk-hero); grid-row: span 2; }
+.ui-preset .mk b { border-radius: 6px; background: #fff; opacity: .9; }
+.ui-preset .mk em { border-radius: 999px; background: var(--mk-acc); }
+@media (prefers-color-scheme: dark) { .ui-preset .mk b { background: #2a2b30; } }
+
+/* 🌸 ลายใหม่ (สีตามธีมผ่าน --mark) */
+[data-bg="aurora"] { --pat: radial-gradient(60% 40% at 15% 0%, color-mix(in srgb, var(--pacc, var(--accent)) 18%, transparent), transparent 70%), radial-gradient(50% 35% at 100% 22%, color-mix(in srgb, #f472b6 12%, transparent), transparent 70%), radial-gradient(70% 50% at 50% 108%, color-mix(in srgb, var(--pacc, var(--accent)) 14%, transparent), transparent 70%); --pat-size: 100% 100%, 100% 100%, 100% 100%; --pat-pos: 0 0, 0 0, 0 0; }
+@media (prefers-color-scheme: dark) { [data-bg="aurora"] { --pat: radial-gradient(60% 40% at 15% 0%, color-mix(in srgb, var(--pacc2, var(--accent)) 20%, transparent), transparent 70%), radial-gradient(50% 35% at 100% 22%, color-mix(in srgb, #f472b6 12%, transparent), transparent 70%), radial-gradient(70% 50% at 50% 108%, color-mix(in srgb, var(--pacc2, var(--accent)) 16%, transparent), transparent 70%); } }
+[data-bg="silk"] { --pat: repeating-linear-gradient(45deg, var(--mark) 0 1px, transparent 1px 7px), repeating-linear-gradient(-45deg, color-mix(in srgb, var(--mark) 55%, transparent) 0 1px, transparent 1px 7px); --pat-size: auto, auto; --pat-pos: 0 0, 0 0; }
+[data-bg="lattice"] { --pat: radial-gradient(circle at 0 0, transparent 15px, var(--mark) 15.5px 16.5px, transparent 17px), radial-gradient(circle at 100% 0, transparent 15px, var(--mark) 15.5px 16.5px, transparent 17px), radial-gradient(circle at 0 100%, transparent 15px, var(--mark) 15.5px 16.5px, transparent 17px), radial-gradient(circle at 100% 100%, transparent 15px, var(--mark) 15.5px 16.5px, transparent 17px), radial-gradient(circle, var(--mark) 1.6px, transparent 2.1px); --pat-size: 32px 32px, 32px 32px, 32px 32px, 32px 32px, 32px 32px; --pat-pos: 0 0, 0 0, 0 0, 0 0, 0 0; }
+[data-bg="seigaiha"] { --pat: radial-gradient(circle at 50% 100%, transparent 0 5px, var(--mark) 5px 6px, transparent 6px 10px, var(--mark) 10px 11px, transparent 11px 15px, var(--mark) 15px 16px, transparent 16px 20px, var(--mark) 20px 21px, transparent 21px), radial-gradient(circle at 50% 100%, transparent 0 5px, var(--mark) 5px 6px, transparent 6px 10px, var(--mark) 10px 11px, transparent 11px 15px, var(--mark) 15px 16px, transparent 16px 20px, var(--mark) 20px 21px, transparent 21px); --pat-size: 42px 21px, 42px 21px; --pat-pos: 0 0, 21px 10.5px; }
+[data-bg="coins"] { --pat: radial-gradient(circle, transparent 4.2px, var(--mark) 4.7px 6.2px, transparent 6.7px), radial-gradient(circle, var(--mark) 1.4px, transparent 1.9px); --pat-size: 48px 48px, 48px 48px; --pat-pos: 0 0, 24px 24px; }
+[data-bg="paws"] { --pat: radial-gradient(ellipse 7px 6px at 20px 30px, var(--mark) 98%, transparent), radial-gradient(circle at 12px 21px, var(--mark) 2.6px, transparent 3px), radial-gradient(circle at 17px 17px, var(--mark) 2.6px, transparent 3px), radial-gradient(circle at 23px 17px, var(--mark) 2.6px, transparent 3px), radial-gradient(circle at 28px 21px, var(--mark) 2.6px, transparent 3px); --pat-size: 64px 64px, 64px 64px, 64px 64px, 64px 64px, 64px 64px; --pat-pos: 0 0, 0 0, 0 0, 0 0, 0 0; }
+[data-bg="notebook"] { --pat: linear-gradient(90deg, transparent 22px, color-mix(in srgb, #ef4444 28%, transparent) 22px 23px, transparent 23px), repeating-linear-gradient(to bottom, transparent 0 27px, var(--mark) 27px 28px); --pat-size: 100% 100%, auto; --pat-pos: 0 0, 0 0; }
+/* ลายจัด: จางที่หัวหน้า ให้อ่านชื่อหน้าออก */
+body[data-bg="memphis"]::before, body[data-bg="plaid"]::before, body[data-bg="terrazzo"]::before, body[data-bg="leaves"]::before, body[data-bg="sparkle"]::before {
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.25) 0, #000 220px); mask-image: linear-gradient(to bottom, rgba(0,0,0,.25) 0, #000 220px);
+}
+
+/* ======================================================================
+   🧭 v179 UX/UI (ตรวจโดยผู้เชี่ยวชาญ)
+   ====================================================================== */
+/* หัวหน้า: ชื่อไม่ลอดใต้ปุ่มบนจอแคบ */
+h1 { white-space: normal; }
+.top h1 { font-size: clamp(24px, 7.4vw, calc(34px * var(--fs, 1))); line-height: 1.12; overflow-wrap: anywhere; }
+.m-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* ค้างกัน: การ์ดแต่ละคนแยกกันชัด */
+#owList { display: grid; gap: 10px; }
+#owList > .ow-card { margin: 0; }
+.ow-card .due.late, .due.late { color: var(--warn, #c2410c); font-weight: 600; }
+/* หมวดในวงกลม: แถวกลุ่มแตะง่าย มีลูกศรหมุน */
+.mo-legend details.lg-g > summary { min-height: 40px; }
+.mo-legend details.lg-g > summary span::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 0 2px 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .2s; }
+.mo-legend details.lg-g[open] > summary span::after { content: ''; transform: rotate(-135deg); margin-bottom: -2px; }
+.mo-legend .lg-hint { font-size: calc(11.5px * var(--fs, 1)); color: var(--faint, var(--muted)); margin-top: 2px; }
+/* ช่องจด: วงโฟกัสเดียว */
+.mo-comp input:focus-visible, .mo-comp textarea:focus-visible, .quick input:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 18%, transparent); }
+/* แถบล่าง: ปุ่มเงินไม่ตัวหนาตลอด (หน้าอื่นเห็นเลือกอยู่ 2 อัน) */
+.tabbar a.tb-jod { font-weight: 500; color: var(--muted); }
+.tabbar a.tb-jod[aria-current="page"] { font-weight: 600; color: var(--text); }
+/* แท็บ/ปุ่มเล็ก ≥44px */
+.seg button, #vTabs.mo-tabs button, .mo-comp .mo-type button { min-height: 44px; }
+#qCats button, .mo-cats button { min-height: 44px; }
+.todo-r em, .todo-r > button:not(.link-btn) { min-width: 64px; text-align: center; }
+/* หน้าเงิน: แท็บรายการติดหัวเมื่อเลื่อน */
+body.money #vTabs.mo-tabs { position: sticky; top: calc(6px + env(safe-area-inset-top)); z-index: 5; box-shadow: 0 6px 16px -10px rgba(0,0,0,.25); }
+/* ต้องจัดการ: เกิน 3 แถวพับไว้ */
+#todo .todo-r[hidden] { display: none; }
+#todo .todo-more { display: block; width: 100%; min-height: 44px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--accent); font: inherit; font-weight: 600; }
+/* งบ: ช่องกรอกตรงกันทุกแถว */
+.bud-in { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 10px; min-height: 44px; }
+.bud-in span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bud-in input { width: 100%; }
+.bud-subs > summary { min-height: 44px; display: flex; align-items: center; }
+/* รายการประจำบนจอแคบ */
+.rec-kind { flex: 1 1 auto; }
+@media (max-width: 380px) { .rec-kind { flex-basis: 100%; } .rec-kind button { flex: 1; } .rec-note { white-space: nowrap; } }
+/* ปุ่มเลือกที่เลือกอยู่ในโหมดมืดเห็นชัด */
+@media (prefers-color-scheme: dark) { .seg button.on, .mo-comp .mo-type button.on, #vTabs.mo-tabs button.on { background: color-mix(in srgb, #fff 12%, var(--raised)); outline: 1px solid var(--line-strong); } }
+/* ตู้รหัส: สีอวตารตามชื่อ */
+.v-item .avatar[data-h] { background: color-mix(in srgb, var(--av) 16%, var(--card)); color: var(--av); border-color: color-mix(in srgb, var(--av) 30%, transparent); }
+@media (prefers-color-scheme: dark) { .v-item .avatar[data-h] { background: color-mix(in srgb, var(--av) 24%, var(--card)); color: color-mix(in srgb, var(--av) 55%, #fff); } }
+/* หน้าแคบ: แผ่นจด */
+@media (max-width: 360px) { .mo-snap span, .mo-snap small { display: none; } }

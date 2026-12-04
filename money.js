@@ -24,7 +24,7 @@ function countTo(el, to, fmt) {
 function render() {
   if (!month) month = today().slice(0, 7);
   const cur = today().slice(0, 7);
-  $('#mLabel').textContent = monthName(month) + (month === cur ? ' · เดือนนี้' : '');
+  $('#mLabel').textContent = (innerWidth < 370 ? monthShort(month) + ' ' + (+month.slice(0, 4) + 543) : monthName(month)) + (month === cur ? ' · เดือนนี้' : '');   // จอแคบ = ชื่อเดือนย่อ ไม่ตัดคำ
   $('#mNext').disabled = month >= cur;
   const mm = items.filter(x => inMonth(x, month));
   // เดือนนี้ = เทียบช่วงวันเดียวกันของเดือนก่อน (เดิมเทียบ 3 วันกับทั้งเดือน ขึ้น ▼98% ต้นเดือน)
@@ -314,7 +314,7 @@ function renderCal(mm) {
 const short$ = n => n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + 'k' : Math.round(n).toLocaleString('th-TH');
 
 /* ---------- สรุปและกราฟ ---------- */
-const PALETTE = ['#d97706', '#0891b2', '#2563eb', '#ca8a04', '#0f766e', '#db2777', '#7c3aed', '#059669', '#dc2626', '#4f46e5', '#be185d', '#a16207', '#475569', '#78716c'];
+const PALETTE = ['#ea580c', '#0891b2', '#2563eb', '#ca8a04', '#0d9488', '#db2777', '#7c3aed', '#16a34a', '#e11d48', '#4f46e5', '#c026d3', '#92400e', '#475569', '#94a3b8'];   // สีห่างกันตามกลุ่ม (อาหารส้ม · ค่าบิลเหลืองทอง ไม่ชนกัน)
 function donut(parts, total) {
   let a = -Math.PI / 2, out = '';
   const R = 60, r = 38, cx = 70, cy = 70;
@@ -340,8 +340,8 @@ function catCard(title, list, type) {
     const head = `<i style="background:${col}"></i><span>${icon(type, k)} ${esc(k)}</span><b>${baht(v)}</b><small>${Math.round(v / total * 100)}%</small>`;
     const ss = Object.entries(sub[k] || {}).sort((a, b) => b[1] - a[1]);
     if (ss.length < 2 && (!ss[0] || ss[0][0] === k)) return `<div>${head}</div>`;
-    return `<details class="lg-g"><summary>${head}</summary>${ss.map(([c, w]) => `<div class="lg-s"><i></i><span>${icon(type, c)} ${esc(c === k ? 'ทั่วไป' : c)}</span><b>${baht(w)}</b><small>${Math.round(w / v * 100)}%</small></div>`).join('')}</details>`;
-  }).join('')}</div></div>`;
+    return `<details class="lg-g"><summary>${head}</summary>${ss.map(([c, w]) => `<div class="lg-s"><i></i><span>${icon(type, c)} ${esc(c === k ? 'ทั่วไป' : c)}</span><b>${baht(w)}</b><small>${Math.round(w / total * 100)}%</small></div>`).join('')}</details>`;
+  }).join('')}${parts.some(([k]) => { const ss = Object.keys(sub[k] || {}); return ss.length > 1 || (ss[0] && ss[0] !== k); }) ? '<p class="lg-hint">แตะกลุ่มที่มีลูกศรเพื่อดูหมวดย่อย</p>' : ''}</div></div>`;
   return card;
 }
 function renderChart(mm) {
@@ -398,7 +398,7 @@ function recCard() {
   const c = document.createElement('section');
   c.className = 's-card rec-card';
   c.innerHTML = `<h3>🔁 จ่ายประจำ <small>เดือนละประมาณ ${baht(Math.round(est))}</small></h3>
-    <p class="rec-sum">จ่ายแล้ว ${baht(paid)} จาก ${rows.length} รายการ · จ่ายแล้ว ${rows.filter(x => x.cur).length}/${rows.length}</p>
+    <p class="rec-sum">จ่ายแล้ว ${rows.filter(x => x.cur).length} จาก ${rows.length} รายการ · ${baht(paid)}</p>
     ${rows.map(({ r, cur, prev }) => {
       const ch = cur && prev ? (cur - prev) / prev : 0;
       const tag = !cur ? `<small class="rec-wait">${month === today().slice(0, 7) ? (r.auto && !r.vary ? 'ระบบจดให้วันที่ ' : 'ยังไม่จ่าย · วันที่ ') + r.day : 'ไม่ได้จด'}</small>` : prev ? `<small class="${ch > 0.1 ? 'up' : ch < -0.1 ? 'down' : ''}">${ch > 0.1 ? '▲' : ch < -0.1 ? '▼' : '≈'} เดือนก่อน ${baht(prev)}${Math.abs(ch) > 0.1 ? ' (' + (ch > 0 ? '+' : '') + Math.round(ch * 100) + '%)' : ''}</small>` : '<small>เดือนก่อนไม่ได้จด</small>';
@@ -449,7 +449,7 @@ function trendCard() {
     ${up ? `<p class="trend-note">⚠️ <b>${esc(up.k)}</b> เดือนนี้ ${baht(up.cur)} สูงกว่าค่าเฉลี่ย 3 เดือนก่อน ${baht(Math.round(up.cur - up.avg))} (+${Math.round(up.ch * 100)}%)</p>` : ''}
     ${cats.map(x => `<div class="trend-r"><span class="trend-k">${icon('out', x.k)} ${esc(x.k)}</span>
       <span class="spark">${x.v.map((v, i) => `<i style="height:${Math.max(2, Math.round(v / mx * 26))}px"${i === 5 ? ' class="now"' : ''} title="${monthShort(ms[i])} ${baht(v)}"></i>`).join('')}</span>
-      <span class="trend-v"><b>${baht(x.cur)}</b><small class="${x.ch > 0.15 ? 'up' : x.ch < -0.15 ? 'down' : ''}">${x.avg ? (x.ch > 0.15 ? '▲' : x.ch < -0.15 ? '▼' : '≈') + ' เฉลี่ย ' + baht(Math.round(x.avg)) : 'ใหม่'}</small></span></div>`).join('')}`;
+      <span class="trend-v"><b>${baht(x.cur)}</b><small class="${!x.cur && month === today().slice(0, 7) ? '' : x.ch > 0.15 ? 'up' : x.ch < -0.15 ? 'down' : ''}">${!x.cur && month === today().slice(0, 7) ? 'เดือนนี้ยังไม่มี · เฉลี่ย ' + baht(Math.round(x.avg)) : x.avg ? (x.ch > 0.15 ? '▲' : x.ch < -0.15 ? '▼' : '≈') + ' เฉลี่ย ' + baht(Math.round(x.avg)) : 'ใหม่'}</small></span></div>`).join('')}`;
   return c;
 }
 
@@ -527,6 +527,7 @@ function renderSave(mm) {
   box.appendChild(p);
 }
 /* ต้องจัดการ: รายการประจำที่ไม่ได้ตั้งให้จดเอง ใกล้ถึงหรือเลยกำหนดเดือนนี้ แตะแล้วเปิดแผ่นจดพร้อมข้อความ */
+let todoOpen = false;
 function renderTodo() {
   const box = $('#todo');
   if (!box) return;
@@ -545,8 +546,12 @@ function renderTodo() {
     + dues.map((x, i) => `<button type="button" class="todo-r" data-d="${i}"><span><b>${esc(x.they ? x.name + ' ค้างเรา' : 'เราค้าง ' + x.name)} ${baht(x.left)}</b><small>${esc([x.title, when(x.due)].filter(Boolean).join(' · '))}</small></span><em>${x.they ? 'ทวง' : 'ดู'}</em></button>`).join('')
     + buds.map(b => `<div class="todo-r bud" data-b="${esc(b.k)}"><span><b>${icon('out', b.k)} ${esc(b.k)} ใช้ไป ${Math.round(b.pct)}% ของงบ</b><small>${baht(b.used)} / ${baht(b.lim)} · เหลือ ${baht(Math.max(0, b.lim - b.used))}${b.pct >= 100 ? ' · เกินงบแล้ว' : ''}</small></span><button type="button" class="link-btn" data-bh="${esc(b.k)}">ซ่อน</button></div>`).join('');
   if (bills.length) box.insertAdjacentHTML('beforeend', bills.map(b => `<div class="todo-r bud bill"><span><b>${icon('out', b.k)} ${esc(b.k)} เดือนนี้แพงกว่าปกติ ${Math.round(b.pct * 100)}%</b><small>${baht(b.cur)} · เฉลี่ย ${b.n} เดือนก่อน ${baht(Math.round(b.avg))} · ลองเช็กบิลว่ามีอะไรผิดปกติไหม</small></span><button type="button" class="link-btn" data-billh="${esc(b.k)}">ซ่อน</button></div>`).join(''));
-  if (plan.length) box.insertAdjacentHTML('beforeend', `<button type="button" class="todo-r recat" id="recatGo"><span><b>🗂 แยกหมวดย่อยให้รายการเก่า ${plan.length} รายการ</b><small>เช่น ค่าน้ำไฟ → ค่าไฟ / ค่าน้ำ · ดูก่อนได้ ยกเลิกทีหลังได้</small></span><em>ดู</em></button>`);
+  if (plan.length) box.insertAdjacentHTML('beforeend', `<button type="button" class="todo-r recat" id="recatGo"><span><b>🗂 แยกหมวดย่อยให้รายการเก่า ${plan.length} รายการ</b><small>เช่น ค่าน้ำไฟ → ค่าไฟ / ค่าน้ำ · ดูก่อนได้ ยกเลิกทีหลังได้</small></span><em>ดูเลย</em></button>`);
   const rg = box.querySelector('#recatGo'); if (rg) rg.onclick = openRecat;
+  // เกิน 3 แถว = พับไว้ (แท็บรายการอยู่ใกล้ขึ้น) · แตะ "อีก N รายการ" เปิดดู
+  const nRows = box.querySelectorAll('.todo-r').length;
+  box.querySelectorAll('.todo-r').forEach((r, i) => { r.hidden = nRows > 3 && !todoOpen && i >= 3; });
+  if (nRows > 3) { const m = document.createElement('button'); m.type = 'button'; m.className = 'todo-more'; m.textContent = todoOpen ? '▴ ย่อ' : `อีก ${nRows - 3} รายการ ▾`; m.onclick = () => { todoOpen = !todoOpen; renderTodo(); }; box.appendChild(m); }
   box.querySelectorAll('[data-billh]').forEach(b => b.onclick = e => { e.stopPropagation(); const h = LS.get('billHide', {}); h[b.dataset.billh] = ym; LS.set('billHide', h); renderTodo(); });
   box.querySelectorAll('[data-bh]').forEach(b => b.onclick = e => { e.stopPropagation(); const h = LS.get('budHide', {}); h[b.dataset.bh] = ym; LS.set('budHide', h); renderTodo(); });
   box.querySelectorAll('[data-b]').forEach(b => b.onclick = () => goView('chart'));
@@ -610,8 +615,14 @@ function billAlerts(ym) {
    ย้ายได้เฉพาะภายในกลุ่มเดียวกัน (เดาไม่ได้ = ไปชื่อกลุ่ม) · ดูก่อนยืนยัน · ยกเลิกได้ 14 วัน */
 const RECAT_BEFORE = '2026-12-05';
 function recatGuess(t, note, fall) {
-  const g = catGroup(t, fall), k = ((KW[t] || []).find(x => x[1].test(String(note || ''))) || [])[0];
-  return k && catGroup(t, k) === g ? k : fall;
+  // ชื่อรายการตรงชื่อหมวด = ใช้หมวดนั้น · ตรงชื่อหมวดเดิม (เช่น "บันเทิง/ท่องเที่ยว") = ไปกลุ่มใหม่ ไม่เดาจากคำในชื่อ
+  // ไม่งั้นเดาจากคำ (ข้ามกลุ่มได้ เช่น หมวดเดิมเครื่องดื่มแต่ชื่อ "ข้าวผัด" = อาหาร) · เดาไม่ได้ = กลุ่มของหมวดเดิม
+  const n = String(note || '').trim();
+  if (!n) return fall;
+  if (CAT_GRP[t][n]) return n;
+  if (CAT_OLD[n]) return CAT_OLD[n];
+  const k = ((KW[t] || []).find(x => x[1].test(n)) || [])[0];
+  return k || fall;
 }
 function recatPlan() {
   const ch = [];
@@ -637,23 +648,41 @@ function recatCfg() {
 async function openRecat() {
   const plan = recatPlan(), cfgCh = recatCfg();
   if (!plan.length && !cfgCh.budgets && !cfgCh.recur) { LS.set('recat', 'done'); renderTodo(); return; }
+  plan.forEach(c => { c.to = c.cat; });   // c.to = ที่เลือกจริง (แก้ทีละรายการได้) · KEEP = ไม่ย้าย
+  const KEEP = '\u0000keep';
   const by = {};
   plan.forEach(c => { const k = c.from + '→' + c.cat; (by[k] = by[k] || { from: c.from, to: c.cat, list: [] }).list.push(c); });
   const groups = Object.values(by).sort((a, b) => b.list.length - a.list.length);
+  const opts = (cur, from) => `<option value="${KEEP}"${cur === KEEP ? ' selected' : ''}>ไม่ย้าย (คง ${esc(from)})</option>` + CAT_TREE.out.map(([g, , subs]) => subs.length
+    ? `<optgroup label="${esc(g)}"><option value="${esc(g)}"${cur === g ? ' selected' : ''}>${esc(g)} (ทั่วไป)</option>${subs.map(([n]) => `<option${cur === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>`
+    : `<option${cur === g ? ' selected' : ''}>${esc(g)}</option>`).join('');
+  const count = () => plan.filter(c => c.to !== KEEP && c.to !== c.from).length;
   let dlg = $('#recatDlg');
   if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'recatDlg'; dlg.className = 'wide'; document.body.appendChild(dlg); }
   dlg.innerHTML = `<form method="dialog"><h2 tabindex="-1" autofocus>🗂 แยกหมวดย่อย</h2>
-    <p class="hint">ย้าย ${plan.length} รายการตามชื่อที่จดไว้ ยอดเงินไม่เปลี่ยน · อันไหนเดาไม่ได้จะอยู่ในหมวดกลุ่มเหมือนเดิม${cfgCh.budgets ? ' · ย้ายงบให้ด้วย' : ''}${cfgCh.recur ? ' · ย้ายหมวดรายการประจำให้ด้วย' : ''}</p>
-    <div class="recat-rows">${groups.map(g => `<details class="recat-g"><summary><span>${icon('out', g.from)} ${esc(g.from)}</span><b>→ ${icon('out', g.to)} ${esc(g.to)}</b><small>${g.list.length} รายการ</small></summary>${g.list.slice(0, 30).map(c => `<div class="recat-i"><span>${esc(c.note || '—')}</span><small>${esc(c.date || '')} · ${baht(c.amount)}</small></div>`).join('')}${g.list.length > 30 ? `<p class="hint">และอีก ${g.list.length - 30} รายการ</p>` : ''}</details>`).join('')}</div>
-    <div class="dlg-actions"><button type="button" class="ghost" id="recatSkip">ไม่ต้อง</button><span class="spacer"></span><button class="ghost" value="cancel">ไว้ก่อน</button><button type="button" class="primary" id="recatOk">ย้ายเลย</button></div></form>`;
+    <p class="hint">เดาจากชื่อที่จดไว้ ยอดเงินไม่เปลี่ยน · <b>แตะกล่องเพื่อแก้ทีละรายการ</b> หรือเลือก "ไม่ย้าย"${cfgCh.budgets ? ' · ย้ายงบให้ด้วย' : ''}${cfgCh.recur ? ' · ย้ายหมวดรายการประจำให้ด้วย' : ''}</p>
+    <div class="recat-rows">${groups.map((g, gi) => `<details class="recat-g" data-g="${gi}"><summary><span>${icon('out', g.from)} ${esc(g.from)}</span><b>→ ${icon('out', g.to)} ${esc(g.to)}</b><small>${g.list.length} รายการ ▾</small></summary>
+      <label class="recat-all">ทั้งกล่องนี้ย้ายไป <select data-all="${gi}">${opts(g.to, g.from)}</select></label><div class="recat-list"></div></details>`).join('')}</div>
+    <div class="dlg-actions"><button type="button" class="ghost" id="recatSkip">ไม่ต้อง</button><span class="spacer"></span><button class="ghost" value="cancel">ไว้ก่อน</button><button type="button" class="primary" id="recatOk">ย้าย ${count()}</button></div></form>`;
+  const paintCount = () => { dlg.querySelector('#recatOk').textContent = `ย้าย ${count()}`; };
+  const paintList = gi => {
+    const g = groups[gi], box = dlg.querySelector(`[data-g="${gi}"] .recat-list`);
+    box.innerHTML = g.list.map((c, i) => `<div class="recat-i"><span><b>${esc(c.note || '—')}</b><small>${esc(c.date || '')} · ${baht(c.amount)}</small></span><select data-i="${i}" aria-label="หมวดของ ${esc(c.note || 'รายการนี้')}">${opts(c.to, c.from)}</select></div>`).join('');
+    box.querySelectorAll('select').forEach(sel => sel.onchange = () => { g.list[+sel.dataset.i].to = sel.value; paintCount(); });
+  };
+  dlg.querySelectorAll('details.recat-g').forEach(d => d.addEventListener('toggle', () => { if (d.open && !d.querySelector('.recat-list').children.length) paintList(+d.dataset.g); }));
+  dlg.querySelectorAll('[data-all]').forEach(sel => sel.onchange = () => { const gi = +sel.dataset.all; groups[gi].list.forEach(c => { c.to = sel.value; }); paintList(gi); paintCount(); });
   dlg.querySelector('#recatSkip').onclick = async () => { if (await askOk('ไม่แยกหมวดรายการเก่า? รายการเดิมยังอยู่ครบ ใช้หมวดย่อยได้กับรายการใหม่', { ok: 'ไม่ต้องแยก' })) { LS.set('recat', 'skip'); dlg.close(); renderTodo(); } };
   dlg.querySelector('#recatOk').onclick = async () => {
-    const b = dlg.querySelector('#recatOk'); b.disabled = true;
-    const undo = { at: Date.now(), changes: plan.map(c => ({ id: c.id, cat: c.from })), budgets: cfgCh.budgets ? { ...(mcfg.budgets || {}) } : null, recur: cfgCh.recur ? JSON.parse(JSON.stringify(mcfg.recur || [])) : null };
+    const b = dlg.querySelector('#recatOk');
+    const go = plan.filter(c => c.to !== KEEP && c.to !== c.from);
+    if (!go.length && !cfgCh.budgets && !cfgCh.recur) { LS.set('recat', 'done'); dlg.close(); renderTodo(); return; }
+    b.disabled = true;
+    const undo = { at: Date.now(), changes: go.map(c => ({ id: c.id, cat: c.from })), budgets: cfgCh.budgets ? { ...(mcfg.budgets || {}) } : null, recur: cfgCh.recur ? JSON.parse(JSON.stringify(mcfg.recur || [])) : null };
     try {
-      await recatApply(plan.map(c => ({ id: c.id, cat: c.cat })), cfgCh.budgets, cfgCh.recur);
+      await recatApply(go.map(c => ({ id: c.id, cat: c.to })), cfgCh.budgets, cfgCh.recur);
       LS.set('recatUndo', undo); LS.set('recat', 'done'); dlg.close();
-      toast(`🗂 แยกหมวดแล้ว ${plan.length} รายการ`, () => recatUndo());
+      toast(`🗂 แยกหมวดแล้ว ${go.length} รายการ`, () => recatUndo());
     } catch (e) { b.disabled = false; showStatus('ย้ายหมวดไม่สำเร็จ: ' + e.message); }
   };
   dlg.showModal();

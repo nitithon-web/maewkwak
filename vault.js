@@ -254,6 +254,7 @@ $('#vUnlock').addEventListener('submit', async e => {
   } catch {
     close();
     showStatus('รหัสหลักไม่ถูกต้อง');
+    const tip = $('#pwTip'); if (tip) tip.hidden = false;   // คำแนะนำขึ้นหลังพิมพ์ผิดเท่านั้น
     pw.select();
     return;
   }
@@ -381,6 +382,7 @@ function row(it) {
   const av = document.createElement('span');
   av.className = 'avatar';
   av.textContent = (it.name || '?').trim().charAt(0).toUpperCase();
+  { let h = 0; for (const ch of String(it.name || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0; av.dataset.h = h % 8; av.style.setProperty('--av', ['#0f766e', '#2563eb', '#7c3aed', '#db2777', '#ea580c', '#ca8a04', '#16a34a', '#0891b2'][h % 8]); }   // สีอวตารตามชื่อ แยกง่าย
   const body = document.createElement('button');
   body.className = 'body';
   body.innerHTML = '<span class="title"></span><span class="meta"></span>';
