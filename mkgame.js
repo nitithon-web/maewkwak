@@ -150,7 +150,7 @@
 .mkg-best{display:flex;justify-content:space-between;gap:8px;font-size:calc(14px * var(--fs,1));border-top:1.5px dashed #c9bfa0;padding-top:10px}
 dialog.mkg-d{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding:0;background:#2a1a0e;color:#1c1f1c;overflow:hidden}
 dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{display:none!important}
-.mkg-p{height:100%;display:flex;flex-direction:column;box-sizing:border-box;font-family:Anuphan,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;position:relative;max-width:520px;margin:0 auto;background:#2a1a0e}
+.mkg-p{width:100%;height:100%;display:flex;flex-direction:column;box-sizing:border-box;font-family:Anuphan,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;position:relative;max-width:520px;margin:0 auto;background:#2a1a0e}
 .mkg-hud{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;padding:max(8px,env(safe-area-inset-top)) 10px 6px;color:#fff}
 .mkg-q{width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:transparent;color:#fff;font-size:18px;cursor:pointer}
 .mkg-clock{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;background:#fff;color:#1c1f1c;border-radius:99px;padding:4px 12px 4px 8px;border:2px solid #1c1f1c}
@@ -182,14 +182,14 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
 .mkg-hearts i{position:absolute;font-style:normal;font-size:20px;animation:mkgHeart 1s ease-out both}
 @keyframes mkgHeart{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(var(--x),-70px) scale(1.1)}}
 .mkg-bub{position:absolute;z-index:3;right:4%;top:10%;max-width:46%;background:#fff;border:2.5px solid #1c1f1c;border-radius:16px 16px 16px 4px;padding:7px 11px;font:700 calc(14px * var(--fs,1)) Anuphan,sans-serif;line-height:1.35;box-shadow:0 3px 0 #1c1f1c;animation:mkgSay .25s ease-out both}
-.s-mala .mkg-bub{top:auto;bottom:62%}
+.s-mala .mkg-bub{top:auto;bottom:62%}.mkg-fb small{display:block;font-size:.62em;font-weight:700;margin-top:2px}
 .mkg-bub.late{animation-delay:.55s}
 .mkg-bub.think{border-radius:22px;background:#eef2ff;font-weight:600;font-style:italic;color:#2f3460;box-shadow:none}
 .mkg-bub.think::before,.mkg-bub.think::after{content:"";position:absolute;background:#eef2ff;border:2.5px solid #1c1f1c;border-radius:50%}
 .mkg-bub.think::before{width:14px;height:14px;left:-12px;bottom:-10px}.mkg-bub.think::after{width:8px;height:8px;left:-24px;bottom:-20px}
 @keyframes mkgSay{from{opacity:0;transform:scale(.7) translateY(6px)}}
-.mkg-fb{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);z-index:4;font:800 calc(23px * var(--fs,1)) Anuphan,sans-serif;padding:6px 16px;border-radius:16px;border:2.5px solid #1c1f1c;background:#fff;white-space:nowrap;pointer-events:none;animation:mkgPop .85s ease-out forwards}
-.mkg-fb.ok{background:#d6f5df;color:#14682f}.mkg-fb.no{background:#ffe1e1;color:#a3191e}
+.mkg-fb{position:absolute;left:4%;top:31%;transform:translateY(-50%);max-width:72%;text-align:left;z-index:4;font:800 calc(23px * var(--fs,1)) Anuphan,sans-serif;padding:6px 16px;border-radius:16px;border:2.5px solid #1c1f1c;background:#fff;white-space:normal;pointer-events:none;animation:mkgFb .85s ease-out forwards}
+.mkg-fb.long{animation-duration:2.3s}@keyframes mkgFb{0%{opacity:0;transform:translateY(-30%) scale(.85)}15%{opacity:1;transform:translateY(-50%) scale(1.04)}25%{transform:translateY(-50%)}80%{opacity:1;transform:translateY(-50%)}100%{opacity:0;transform:translateY(-80%)}}.mkg-fb.ok{background:#d6f5df;color:#14682f}.mkg-fb.no{background:#ffe1e1;color:#a3191e}
 @keyframes mkgPop{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
 .mkg-ctr{position:relative;flex:0 0 auto;min-height:150px;padding:14px 12px 16px;background:linear-gradient(var(--ctr,#c98a4a),color-mix(in srgb,var(--ctr,#c98a4a) 78%,#000));clip-path:polygon(4% 0,96% 0,100% 100%,0 100%);box-shadow:inset 0 10px 0 rgba(255,255,255,.18);display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}
 .mkg-ctr::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.05) 46px 48px);pointer-events:none}
@@ -323,7 +323,8 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
         const c = q$('.mkg-clock'); c && c.classList.remove('hold'); const dw = q$('.mkg-drawer'); dw && dw.classList.remove('hold');
       }
     }
-    const active = () => { settle(); return now() - t0 - heldTotal - (held ? now() - holdStart : 0); };
+    let pauseAt = 0;   // โหมดฝึก: หยุดตอนเปิดหน้าถามปิดร้าน
+    const active = () => { settle(); return (pauseAt || now()) - t0 - heldTotal - (held ? (pauseAt || now()) - holdStart : 0); };
     const left = () => SEC + bonusMs - active();
     function hold(ms) {
       if (!t0) return;
@@ -394,10 +395,10 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
       const ks = Object.keys(give).filter(k => give[k] > 0).sort((a, b) => b - a);
       ch.innerHTML = ks.length ? ks.map(k => `<button type="button" data-rm="${k}" aria-label="เอา ${mname(+k)} ออก 1 ${+k >= 2000 ? 'ใบ' : 'เหรียญ'} (มี ${give[k]})">${money(+k, 'sm')}${give[k] > 1 ? `<em>×${give[k]}</em>` : ''}</button>`).join('') : '<span class="none">แตะเงินในลิ้นชักเพื่อหยิบทอน</span>';
     }
-    function fb(txt, good) {
+    function fb(txt, good, sub) {
       const sh = q$('[data-scene]'); const old = sh.querySelector('.mkg-fb'); if (old) old.remove();
-      const f = document.createElement('div'); f.className = 'mkg-fb ' + (good ? 'ok' : 'no'); f.textContent = txt; sh.appendChild(f);
-      clearTimeout(fbT); fbT = setTimeout(() => f.remove(), 1000);
+      const f = document.createElement('div'); f.className = 'mkg-fb ' + (good ? 'ok' : 'no') + (sub ? ' long' : ''); f.innerHTML = esc(txt) + (sub ? `<small>${esc(sub)}</small>` : ''); sh.appendChild(f);
+      clearTimeout(fbT); fbT = setTimeout(() => f.remove(), sub ? 2300 : 1000);
     }
     function plus(ms, label) { const c = q$('.mkg-clock'); if (!c || !ms) return; const p = document.createElement('span'); p.className = 'mkg-plus'; p.textContent = `+${ms / 1000} วิ${label ? ' ' + label : ''}`; c.appendChild(p); later(() => p.remove(), 1150); }
     function fly(fromEl, toEl, v) {   // เงินลอยจากลิ้นชักไปถาดทอน
@@ -422,9 +423,10 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
         hold(calm() ? 250 : 950);
       } else {
         streak = 0; buzz(); misses.push({ q: q, gave: s });
-        if (s > need) { fb(`ทอนเกิน ${baht(s - need)} ${CUR}`, false); face('', 'wow', C.think(), 'think'); }   // ทอนเกิน: ลูกค้าคิดในใจ ไม่พูดออกมา
-        else { fb(`ต้องทอน ${baht(need)} ${CUR}`, false); face('no', 'mad', C.say(cur, 'short')); }
-        hold(calm() ? 300 : 1150);
+        const how = `ต้องทอน ${baht(need)} = ` + Object.keys(split(need)).sort((a, b) => b - a).map(v => { const n = split(need)[v], nm = v < 100 ? v + ' เหมียว' : v / 100; return n > 1 ? `${nm}×${n}` : nm; }).join(' + ');
+        if (s > need) { fb(`ทอนเกิน ${baht(s - need)} ${CUR}`, false, how); face('', 'wow', C.think(), 'think'); }   // ทอนเกิน: ลูกค้าคิดในใจ ไม่พูดออกมา
+        else { fb(`ทอนขาด ${baht(need - s)} ${CUR}`, false, how); face('no', 'mad', C.say(cur, 'short')); }
+        hold(calm() ? 300 : 1700);
       }
       give = {}; i++; q$('[data-s="ok"]').textContent = ok; q$('[data-s="sc"]').textContent = fmt(score); combo(); tray();
       if (i >= qs.length) { finish(); return; }
@@ -444,8 +446,8 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
       c.querySelector('.s').textContent = Math.ceil(l / 1000);
       if (!held && !busy && cur) {   // ลูกค้ารอนาน → เริ่มหงุดหงิด (ไม่มีผลกับคะแนน)
         const w = active() - custStart;
-        if (w > 12000 && mood !== 'mad') face('tap', 'mad', C.say(cur, 'late'));
-        else if (w > 7000 && !mood) face('tap', 'wait', C.say(cur, 'wait'));
+        if (w > 20000 && mood !== 'mad') face('tap', 'mad', C.say(cur, 'late'));
+        else if (w > 12000 && !mood) face('tap', 'wait', C.say(cur, 'wait'));
       }
       raf = requestAnimationFrame(tick);
     }
@@ -482,6 +484,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
       const c = document.createElement('div'); c.className = 'mkg-cf';
       c.innerHTML = `<div><p><b>ปิดร้านตอนนี้?</b></p><p style="font-size:14px;color:#4f5650">${practice ? 'โหมดฝึก ไม่เสียอะไร' : 'นับเฉพาะลูกค้าที่ทอนไปแล้ว · เหรียญที่หยอดไม่คืน'}</p><button type="button" class="mkg-go" data-endnow="1">ปิดร้าน</button><button type="button" class="mkg-prac" data-resume="1">ขายต่อ</button></div>`;
       p.appendChild(c); c.querySelector('[data-resume]').focus();
+      if (practice && t0 && !pauseAt) pauseAt = now();
     }
     function close(keep) {
       if (closed) return; closed = true; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
@@ -497,7 +500,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
       if (b.dataset.clr) { give = {}; tray(); return; }
       if (b.dataset.ok) { submit(); return; }
       if (b.dataset.q) { askQuit(); return; }
-      if (b.dataset.resume) { b.closest('.mkg-cf').remove(); return; }
+      if (b.dataset.resume) { b.closest('.mkg-cf').remove(); if (pauseAt) { const dt = now() - pauseAt; heldTotal += dt; if (held) { holdStart += dt; holdUntil += dt; } pauseAt = 0; } return; }
       if (b.dataset.endnow) { b.closest('.mkg-cf').remove(); finish(true); return; }
       if (b.dataset.retry && d._retry) { d._retry(); return; }
       if (b.dataset.again) { close(true); play(o, { practice: true }); return; }
