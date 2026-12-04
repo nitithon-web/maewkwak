@@ -399,16 +399,19 @@ function row(it) {
 }
 
 function copyBtn(icon, label, value) {
+  // ไอคอนเส้นชุดเดียวกับทั้งแอป + ป้ายคำใต้ไอคอน (ผู้ใช้ / รหัส) · คัดลอกแล้วขึ้น ✓ และแจ้ง
   const b = document.createElement('button');
-  b.className = 'edit-btn';
+  b.className = 'edit-btn v-copy';
   b.type = 'button';
   b.setAttribute('aria-label', label);
   b.title = label;
-  b.textContent = icon;
+  const kind = icon === '🔑' ? 'key' : 'user', I = window.ICO || {};
+  const paint = ok => { b.innerHTML = (ok === undefined ? (I[kind] || icon) : ok ? (I.check || '✓') : '✗') + `<small>${kind === 'key' ? 'รหัส' : 'ผู้ใช้'}</small>`; };
+  paint();
   b.onclick = async () => {
-    try { await navigator.clipboard.writeText(value); b.textContent = '✓'; }
-    catch { b.textContent = '✗'; }
-    setTimeout(() => { b.textContent = icon; }, 1500);
+    try { await navigator.clipboard.writeText(value); paint(true); showStatus(label.replace('คัดลอก', 'คัดลอก') + 'แล้ว', true); setTimeout(() => showStatus(''), 1500); }
+    catch { paint(false); }
+    setTimeout(() => paint(), 1500);
   };
   return b;
 }

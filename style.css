@@ -2505,3 +2505,27 @@ body.money #vTabs.mo-tabs { position: sticky; top: calc(6px + env(safe-area-inse
 @media (prefers-color-scheme: dark) { .v-item .avatar[data-h] { background: color-mix(in srgb, var(--av) 24%, var(--card)); color: color-mix(in srgb, var(--av) 55%, #fff); } }
 /* หน้าแคบ: แผ่นจด */
 @media (max-width: 360px) { .mo-snap span, .mo-snap small { display: none; } }
+/* 🎯 ปุ่มหลักสีเดียวกันทุกหน้า (หมึก/สีธีม) · สีประจำหน้าเหลือไว้ที่ไอคอนและแถบเล็กๆ */
+.ow-card .btns .p, .d-tr .btns .p, #pSave, .sp-big, .snap-big, .do-snap .primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+/* ตู้รหัส: ปุ่มคัดลอกมีป้ายคำ */
+.v-copy { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 48px; min-height: 48px; padding: 4px 6px; }
+.v-copy svg { width: 20px; height: 20px; }
+.v-copy small { font-size: calc(10.5px * var(--fs, 1)); color: var(--muted); line-height: 1; }
+.top-actions .icon-btn[data-ico] svg { width: 21px; height: 21px; display: block; }
+/* 📍 หน้าสรุป: แถบกระโดดไปแต่ละส่วน */
+.s-jump { position: sticky; top: calc(58px + env(safe-area-inset-top)); z-index: 4; display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; margin: 0 0 4px; scrollbar-width: none; }
+.s-jump::-webkit-scrollbar { display: none; }
+.s-jump button { flex: none; min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: calc(13px * var(--fs, 1)); white-space: nowrap; }
+.s-jump button:active { background: var(--sunken); }
+#vChart .s-card { scroll-margin-top: calc(110px + env(safe-area-inset-top)); }
+/* 🔁 รายการประจำแบบย่อ: แตะแถวเพื่อแก้ */
+.rec-sumrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; text-align: left; }
+.rec-sumrow .ic { font-size: calc(20px * var(--fs, 1)); }
+.rec-sumrow span { display: grid; min-width: 0; }
+.rec-sumrow b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-sumrow small { color: var(--muted); font-size: calc(12.5px * var(--fs, 1)); }
+.rec-sumrow em { font-style: normal; color: var(--muted); }
+.rec-r .rec-done { align-self: flex-end; min-height: 40px; }
+.rec-l2 label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.rec-l2 [data-f=day] { height: 46px; }
+.rec-r.rec-closed { padding: 0; border: 0; }

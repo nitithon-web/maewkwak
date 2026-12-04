@@ -360,6 +360,8 @@ function renderChart(mm) {
   tools.querySelector('#goCard').onclick = () => openMonthCard(mm);
   const gb = tools.querySelector('#goBills'); if (gb) gb.onclick = openBillImport;
   box.appendChild(tools);
+  const jump = document.createElement('nav'); jump.className = 's-jump'; jump.setAttribute('aria-label', 'ไปยังส่วน');
+  box.appendChild(jump);
   const bud = budCard(mm);
   if (bud) box.appendChild(bud);
   box.appendChild(catCard('รายจ่ายแยกหมวด', mm.filter(x => x.type === 'out'), 'out'));
@@ -369,7 +371,8 @@ function renderChart(mm) {
   if (sh) box.appendChild(sh);
   const tr = trendCard();
   if (tr) box.appendChild(tr);
-  box.appendChild(catCard('รายรับแยกหมวด', mm.filter(x => x.type === 'in'), 'in'));
+  const ins = mm.filter(x => x.type === 'in');
+  if (new Set(ins.map(x => catGroup('in', x.cat))).size > 1) box.appendChild(catCard('รายรับแยกหมวด', ins, 'in'));   // หมวดเดียว = วงกลมเต็มวงไม่บอกอะไร
   // 12 เดือน
   const ms = Array.from({ length: 12 }, (_, i) => addMonth(month, i - 11));
   const data = ms.map(m => { const l = items.filter(x => inMonth(x, m)); return [m, sum(l.filter(x => x.type === 'in')), sum(l.filter(x => x.type === 'out'))]; });
@@ -383,9 +386,20 @@ function renderChart(mm) {
   // ตาราง
   const t = document.createElement('section');
   t.className = 's-card';
+  t.dataset.jump = 'ตาราง';
   t.innerHTML = `<h3>สรุปรายเดือน</h3><table class="mo-tbl"><thead><tr><th>เดือน</th><th>รายรับ</th><th>รายจ่าย</th><th>คงเหลือ</th></tr></thead><tbody>${data.slice().reverse().filter(d => d[1] || d[2]).map(([m, i, o]) =>
     `<tr><td>${monthName(m)}</td><td class="in">${baht(i)}</td><td class="out">${baht(o)}</td><td class="${i - o < 0 ? 'out' : ''}">${i - o < 0 ? '-' : ''}${baht(Math.abs(i - o))}</td></tr>`).join('') || '<tr><td colspan="4" class="hint">ยังไม่มีข้อมูล</td></tr>'}</tbody></table>`;
   box.appendChild(t);
+  // 📍 ปุ่มลัดไปแต่ละการ์ด (ชื่อสั้นจากหัวการ์ด)
+  const SHORT = [[/งบ/, '🎯 งบ'], [/รายจ่ายแยก/, '🍩 หมวด'], [/จ่ายประจำ/, '🔁 ประจำ'], [/จ่ายบ่อย/, '🏪 ร้าน'], [/แนวโน้ม/, '📈 แนวโน้ม'], [/รายรับแยก/, '💰 รายรับ'], [/12 เดือน/, '📊 12 เดือน'], [/สรุปรายเดือน/, '🗓 ตาราง']];
+  box.querySelectorAll('.s-card:not(.mo-tools)').forEach(c => {
+    const h = c.querySelector('h3'), k = h && SHORT.find(x => x[0].test(h.textContent));
+    if (!k) return;
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = k[1];
+    b.onclick = () => c.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    jump.appendChild(b);
+  });
+  if (jump.children.length < 3) jump.remove();
 }
 
 /* ---------- 🔁 จ่ายประจำ: เดือนนี้เทียบเดือนก่อน (เดือนที่กำลังดู) ---------- */
@@ -656,7 +670,7 @@ async function openRecat() {
   const opts = (cur, from) => `<option value="${KEEP}"${cur === KEEP ? ' selected' : ''}>ไม่ย้าย (คง ${esc(from)})</option>` + CAT_TREE.out.map(([g, , subs]) => subs.length
     ? `<optgroup label="${esc(g)}"><option value="${esc(g)}"${cur === g ? ' selected' : ''}>${esc(g)} (ทั่วไป)</option>${subs.map(([n]) => `<option${cur === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>`
     : `<option${cur === g ? ' selected' : ''}>${esc(g)}</option>`).join('');
-  const count = () => plan.filter(c => c.to !== KEEP && c.to !== c.from).length;
+  const count = () => plan.filter(c => c.to && c.to !== KEEP && c.to !== c.from).length;
   let dlg = $('#recatDlg');
   if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'recatDlg'; dlg.className = 'wide'; document.body.appendChild(dlg); }
   dlg.innerHTML = `<form method="dialog"><h2 tabindex="-1" autofocus>🗂 แยกหมวดย่อย</h2>
@@ -675,7 +689,7 @@ async function openRecat() {
   dlg.querySelector('#recatSkip').onclick = async () => { if (await askOk('ไม่แยกหมวดรายการเก่า? รายการเดิมยังอยู่ครบ ใช้หมวดย่อยได้กับรายการใหม่', { ok: 'ไม่ต้องแยก' })) { LS.set('recat', 'skip'); dlg.close(); renderTodo(); } };
   dlg.querySelector('#recatOk').onclick = async () => {
     const b = dlg.querySelector('#recatOk');
-    const go = plan.filter(c => c.to !== KEEP && c.to !== c.from);
+    const go = plan.filter(c => c.to && c.to !== KEEP && c.to !== c.from);
     if (!go.length && !cfgCh.budgets && !cfgCh.recur) { LS.set('recat', 'done'); dlg.close(); renderTodo(); return; }
     b.disabled = true;
     const undo = { at: Date.now(), changes: go.map(c => ({ id: c.id, cat: c.from })), budgets: cfgCh.budgets ? { ...(mcfg.budgets || {}) } : null, recur: cfgCh.recur ? JSON.parse(JSON.stringify(mcfg.recur || [])) : null };
@@ -800,14 +814,17 @@ function paintRec() {
   // หมวดแบบกลุ่ม (optgroup) + หมวดที่ตั้งเอง + หมวดเดิมของรายการนี้ (กันค่าหายตอนยังไม่ได้ย้ายหมวด)
   const opts = (t, cur) => CAT_TREE[t].map(([g, , subs]) => subs.length ? `<optgroup label="${esc(g)}"><option value="${esc(g)}">${esc(g)} (ทั่วไป)</option>${subs.map(([n]) => `<option>${esc(n)}</option>`).join('')}</optgroup>` : `<option>${esc(g)}</option>`).join('')
     + [...new Set(allCats(t).filter(c => !CAT_GRP[t][c]).concat(cur && !CAT_GRP[t][cur] ? [cur] : []))].map(c => `<option>${esc(c)}</option>`).join('');
-  $('#recRows').innerHTML = recDraft.length ? recDraft.map((r, i) => `<div class="rec-r" data-i="${i}">
+  // ย่อเป็นแถวเดียว (แตะเพื่อแก้) · รายการใหม่/ยังไม่ครบ = เปิดแก้เลย
+  const sumRow = (r, i) => `<div class="rec-r rec-closed" data-i="${i}"><button type="button" class="rec-sumrow" data-open="${i}"><span class="ic">${icon(r.type === 'in' ? 'in' : 'out', r.cat)}</span><span><b>${esc(r.note)}</b><small>ทุกวันที่ ${r.day || 1} · ${r.vary ? 'ยอดเปลี่ยนทุกเดือน' + (Number(r.amount) ? ' ~' + baht(r.amount) : '') : baht(r.amount)} · ${r.vary || !r.auto ? 'เตือน' : 'จดให้เอง'}${r.type === 'in' ? ' · รับ' : ''}</small></span><em>✏️</em></button></div>`;
+  $('#recRows').innerHTML = recDraft.length ? recDraft.map((r, i) => r.note && !r._open && (Number(r.amount) > 0 || r.vary) ? sumRow(r, i) : `<div class="rec-r" data-i="${i}">
       <div class="rec-l1"><select data-f="type" aria-label="ประเภท"><option value="out"${r.type !== 'in' ? ' selected' : ''}>💸 จ่าย</option><option value="in"${r.type === 'in' ? ' selected' : ''}>💰 รับ</option></select>
         <input data-f="note" aria-label="ชื่อรายการประจำ" placeholder="ชื่อ เช่น ค่าเน็ต" value="${esc(r.note)}"><input data-f="amount" inputmode="decimal" aria-label="${r.vary ? 'ยอดประมาณ' : 'ยอด'}" placeholder="${r.vary ? '~ยอด' : 'ยอด'}" value="${r.amount || ''}"></div>
       <div class="rec-l2"><label>ทุกวันที่ <input data-f="day" inputmode="numeric" value="${r.day || 1}"></label><select data-f="cat" aria-label="หมวด">${opts(r.type === 'in' ? 'in' : 'out', r.cat)}</select></div>
       <div class="rec-l3"><span class="rec-kind" role="radiogroup" aria-label="ยอดแต่ละเดือน"><button type="button" data-k="fix" class="${r.vary ? '' : 'on'}" aria-pressed="${!r.vary}">ยอดเท่าเดิม</button><button type="button" data-k="vary" class="${r.vary ? 'on' : ''}" aria-pressed="${!!r.vary}">ยอดเปลี่ยนทุกเดือน</button></span>
-        ${r.vary ? '<span class="rec-note">เตือนให้ใส่ยอดจริง</span>' : `<label class="rec-auto"><input type="checkbox" data-f="auto"${r.auto ? ' checked' : ''}> จดให้เลย</label>`}<button type="button" class="ck-x" data-x="${i}" aria-label="ลบรายการนี้">🗑</button></div>
+        ${r.vary ? '' : `<label class="rec-auto"><input type="checkbox" data-f="auto"${r.auto ? ' checked' : ''}> จดให้เลย</label>`}<button type="button" class="ck-x" data-x="${i}" aria-label="ลบรายการนี้">🗑</button></div>
+      ${r.note ? `<button type="button" class="mini rec-done" data-close="${i}">✓ เสร็จ</button>` : ''}
     </div>`).join('') : '<p class="hint">ยังไม่มีรายการ</p>';
-  $('#recRows').querySelectorAll('.rec-r').forEach(el => { const r = recDraft[el.dataset.i]; const sel = el.querySelector('[data-f=cat]'); sel.value = r.cat || guessCat(r.type, r.note || '') || sel.options[0].value; r.cat = sel.value; });
+  $('#recRows').querySelectorAll('.rec-r:not(.rec-closed)').forEach(el => { const r = recDraft[el.dataset.i]; const sel = el.querySelector('[data-f=cat]'); sel.value = r.cat || guessCat(r.type, r.note || '') || sel.options[0].value; r.cat = sel.value; });
 }
 function openRec() { recDraft = JSON.parse(JSON.stringify(mcfg.recur || [])); paintRec(); $('#recDlg').showModal(); }
 $('#recAdd').onclick = () => { recDraft.push({ id: uid(), type: 'out', note: '', amount: '', day: new Date().getDate(), cat: '', auto: false }); paintRec(); const l = $('#recRows').lastElementChild; if (l) l.querySelector('[data-f=note]').focus(); };
@@ -819,12 +836,14 @@ $('#recRows').addEventListener('input', e => {
 });
 $('#recRows').addEventListener('change', e => { const el = e.target.closest('.rec-r'), f = e.target.dataset.f; if (!el || !f) return; const r = recDraft[el.dataset.i]; r[f] = f === 'auto' ? e.target.checked : e.target.value; if (f === 'cat') r.catSet = true; if (f === 'type') { r.cat = ''; r.catSet = false; paintRec(); } });
 $('#recRows').addEventListener('click', async e => {
+  const op = e.target.closest('[data-open]'); if (op) { recDraft[+op.dataset.open]._open = true; paintRec(); const el = $('#recRows').querySelector(`.rec-r[data-i="${op.dataset.open}"] [data-f=note]`); if (el) el.focus(); return; }
+  const cl = e.target.closest('[data-close]'); if (cl) { recDraft[+cl.dataset.close]._open = false; paintRec(); return; }
   const k = e.target.closest('[data-k]');
   if (k) { const r = recDraft[+k.closest('.rec-r').dataset.i]; r.vary = k.dataset.k === 'vary'; if (r.vary) r.auto = false; paintRec(); return; }
   const b = e.target.closest('[data-x]'); if (b) { const r = recDraft[+b.dataset.x]; if ((r.note || r.amount) && !(await askOk('ลบ ' + (r.note || 'รายการนี้') + '?'))) return; recDraft.splice(+b.dataset.x, 1); paintRec(); } });
 $('#recCancel').onclick = () => $('#recDlg').close();
 $('#recForm').addEventListener('submit', async () => {
-  const list = recDraft.filter(r => r.note && (Number(normNum(String(r.amount || ''))) > 0 || r.vary)).map(({ catSet, ...r }) => ({ ...r, amount: Number(normNum(String(r.amount || '')).replace(/,/g, '')) || 0, vary: !!r.vary, auto: !!r.auto && !r.vary, day: Math.min(31, Math.max(1, parseInt(r.day) || 1)) }));
+  const list = recDraft.filter(r => r.note && (Number(normNum(String(r.amount || ''))) > 0 || r.vary)).map(({ catSet, _open, ...r }) => ({ ...r, amount: Number(normNum(String(r.amount || '')).replace(/,/g, '')) || 0, vary: !!r.vary, auto: !!r.auto && !r.vary, day: Math.min(31, Math.max(1, parseInt(r.day) || 1)) }));
   try { const r = await api('money_cfg_set', { recur: list }); mcfg.recur = r.recur; LS.set('moneyCfg', mcfg); render(); toast('🔁 บันทึกรายการประจำแล้ว'); }
   catch (e) { showStatus('บันทึกไม่สำเร็จ: ' + e.message); }
 });
