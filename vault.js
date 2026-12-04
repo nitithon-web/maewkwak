@@ -41,6 +41,26 @@ const CAT_RULES_PERSONAL = [
   ['🏛 ราชการ/สุขภาพ/ประกัน', /สรรพากร|ภาษี|ประกันสังคม|go\.th|ไทยดี|thaid|หมอพร้อม|กยศ|โรงพยาบาล|hospital|ประกัน|insurance|aia|เมืองไทย|allianz|fwd|คลินิก|ฟิตเนส|fitness|gym/i],
   ['🎓 เรียน/แอปอื่นๆ', /udemy|coursera|skooldio|duolingo|มหาวิทยาลัย|\.ac\.th|เรียน|คอร์ส|chatgpt|openai|claude|canva|notion|dropbox/i],
 ];
+/* 🗂 หมวดย่อย (ตู้ส่วนตัว): เก็บใน it.sub (เข้ารหัสไปด้วย) · รายการเก่าที่ไม่มี sub = เดาให้ตอนแสดง ไม่ต้องบันทึกใหม่ */
+const SUB_RULES = {
+  '📧 อีเมล/บัญชีหลัก': [['Google', /gmail|google|youtube/i], ['Apple', /apple|icloud/i], ['Microsoft', /outlook|hotmail|microsoft|live\.com/i], ['อีเมลอื่น', /yahoo|proton|mail|อีเมล/i]],
+  '🏦 ธนาคาร/บัตร': [['บัตรเครดิต', /บัตร|card|credit|ktc|aeon|อิออน|first ?choice|citi|amex/i], ['e-Wallet', /truemoney|ทรูมันนี่|wallet|rabbit|line ?pay|shopee ?pay|paypal|เป๋าตัง|paotang/i], ['แอปธนาคาร', /bank|ธนาคาร|กสิกร|kbank|k ?plus|scb|ไทยพาณิชย์|กรุงเทพ|bbl|กรุงไทย|ktb|krungthai|ttb|กรุงศรี|krungsri|ออมสิน|gsb|ธกส|uob|cimb|kkp|เกียรตินาคิน|tisco/i]],
+  '📈 ลงทุน': [['คริปโต', /bitkub|binance|crypto|คริปโต|okx|bybit|coinbase|metamask/i], ['ทอง', /ทอง|gold|ฮั่วเซ่งเฮง/i], ['หุ้น/กองทุน', /หุ้น|กองทุน|fund|stock|settrade|streaming|finnomena|dime|webull|innovestx|ลงทุน/i]],
+  '💬 โซเชียล/แชท': [['Facebook/IG', /facebook|\bfb\b|instagram|\big\b|messenger|threads/i], ['LINE', /\bline\b|ไลน์/i], ['TikTok/X', /tiktok|twitter|x\.com/i], ['แชท/ชุมชน', /discord|telegram|whatsapp|pantip|reddit|linkedin/i]],
+  '🛒 ช้อปปิ้ง/เดลิเวอรี่': [['เดลิเวอรี่', /grab|lineman|line man|foodpanda|robinhood/i], ['ช้อปออนไลน์', /shopee|lazada|amazon|aliexpress|temu/i], ['ร้าน/สมาชิก', /central|ikea|lotus|bigc|makro|tops|uniqlo|nike|adidas|starbucks|7-?eleven|the ?1|shop|ช้อป/i]],
+  '🎬 ดูหนัง/ฟังเพลง': [['ฟังเพลง', /spotify|apple music|joox/i], ['ดูหนัง/ซีรีส์', /netflix|disney|hbo|\bmax\b|prime video|viu|wetv|iqiyi|trueid|monomax|youtube/i]],
+  '🎮 เกม': [['คอนโซล', /playstation|psn|xbox|nintendo/i], ['PC', /steam|epic|battle\.net|ubisoft|riot|valorant/i], ['มือถือ', /garena|rov|genshin|hoyoverse|roblox|minecraft/i]],
+  '✈️ เดินทาง': [['สายการบิน', /airasia|thai airways|การบินไทย|nok|lion|bangkok airways/i], ['ที่พัก/ทัวร์', /agoda|booking|airbnb|โรงแรม|traveloka|trip\.com|klook/i], ['เดินทางในเมือง', /bolt|bts|mrt|รถไฟ|grab/i]],
+  '📱 มือถือ/เน็ต/บ้าน': [['มือถือ', /\bais\b|true\b|dtac|ทรู|เอไอเอส|ดีแทค/i], ['เน็ตบ้าน/Wi-Fi', /3bb|\bnt\b|internet|wifi|wi-fi|router/i], ['บ้าน/คอนโด', /การไฟฟ้า|\bpea\b|\bmea\b|ประปา|คอนโด|นิติ|บ้าน/i]],
+  '🏛 ราชการ/สุขภาพ/ประกัน': [['ราชการ/ภาษี', /สรรพากร|ภาษี|ประกันสังคม|go\.th|ไทยดี|thaid|กยศ/i], ['สุขภาพ', /หมอพร้อม|โรงพยาบาล|hospital|คลินิก/i], ['ประกัน', /ประกัน|insurance|\baia\b|\bfwd\b|allianz/i]],
+  '🎓 เรียน/แอปอื่นๆ': [['เรียน', /udemy|coursera|skooldio|duolingo|มหาวิทยาลัย|\.ac\.th|เรียน|คอร์ส/i], ['แอปทำงาน/AI', /chatgpt|openai|claude|canva|notion|dropbox/i]],
+};
+function guessSub(o, c) {
+  const rs = SUB_RULES[c || o.cat] || [], t = [o.name, o.url, o.user && /@/.test(o.user) ? o.user.split('@')[1] : ''].filter(Boolean).join(' ');
+  const r = t && rs.find(x => x[1].test(t));
+  return r ? r[0] : '';
+}
+const subOf = it => it.sub || guessSub(it);
 let space = 'personal';   // ตู้รหัสส่วนตัว
 const rules = () => space === 'personal' ? CAT_RULES_PERSONAL : CAT_RULES_WORK;
 const defaultCats = () => [...rules().map(r => r[0]), '🔖 อื่นๆ'];
@@ -56,8 +76,9 @@ let vault = null;        // { salt, check, items:[{id, iv, ct}] } จากเ�
 let key = null;          // CryptoKey (อยู่ในหน่วยความจำเท่านั้น)
 let items = [];          // รายการที่ถอดรหัสแล้ว
 let cat = '';
+let subSel = '';
 let editing = null;
-let idleTimer = null, hiddenTimer = null;
+let idleTimer = null, hiddenTimer = null, hiddenAt = 0;
 const stash = { work: null, personal: null };   // สถานะของตู้ที่ไม่ได้เปิดอยู่ (กุญแจอยู่ในหน่วยความจำเท่านั้น)
 const SPACE_NAME = { work: '🔒 ตู้รหัส', personal: '🔒 ตู้รหัส' };   // ตู้เดียว
 function paintSpace() {
@@ -143,6 +164,34 @@ function show(id) {
   if (id === '#vSetup') setTimeout(() => $('#vSetup').elements.p1.focus(), 50);
 }
 
+/* 🔓 ออกจากแอปแล้วกลับมาภายใน N นาที (ตั้งได้ ค่าเริ่ม 5) ไม่ต้องใส่รหัสหลักใหม่
+   เก็บกุญแจแบบดึงค่าออกมาไม่ได้ (non-extractable CryptoKey) ไว้ใน IndexedDB ของเครื่องนี้ + เวลาหมดอายุ · ล็อกเอง/ไม่ได้ใช้ 5 นาที = ลบทิ้งทันที */
+const GRACE_OPT = [0, 1, 5, 15];
+const graceMin = () => { const v = localStorage.getItem('v:grace'); return v !== null && GRACE_OPT.includes(Number(v)) ? Number(v) : 5; };
+function gOp(mode, fn) {
+  return new Promise((ok, no) => {
+    const o = indexedDB.open('mk-vault', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('k');
+    o.onerror = () => no(o.error);
+    o.onsuccess = () => { const db = o.result, tx = db.transaction('k', mode), req = fn(tx.objectStore('k')); tx.oncomplete = () => { db.close(); ok(req && req.result); }; tx.onerror = tx.onabort = () => { db.close(); no(tx.error); }; };
+  });
+}
+let graceAt = 0;
+async function graceSave() {
+  if (!key || !vault || !vault.salt || !graceMin()) return graceDrop();
+  graceAt = Date.now();
+  try { await gOp('readwrite', st => st.put({ key, salt: vault.salt, until: Date.now() + graceMin() * 60000 }, space)); } catch (e) {}
+}
+async function graceDrop() { try { await gOp('readwrite', st => st.clear()); } catch (e) {} }
+async function graceLoad() {
+  if (!graceMin() || !window.indexedDB) return null;
+  try {
+    const r = await gOp('readonly', st => st.get(space));
+    if (!r || !r.key || r.until < Date.now() || r.salt !== vault.salt) { if (r) graceDrop(); return null; }
+    const c = JSON.parse(vault.check);
+    return (await decryptJSON(r.key, c.iv, c.ct)).t === CHECK_TEXT ? r.key : null;
+  } catch (e) { return null; }
+}
 async function load() {
   if (!cfg.key) { show('#vNoLink'); return; }
   try {
@@ -151,6 +200,7 @@ async function load() {
     showStatus('โหลดไม่สำเร็จ: ' + e.message);
     return;
   }
+  if (!key && vault.salt) { const k = await graceLoad(); if (k) { key = k; touch(); graceSave(); } }
   show(vault.salt ? (key ? '#vMain' : '#vUnlock') : '#vSetup');
   if (key) await decryptAll();
 }
@@ -181,7 +231,7 @@ $('#vSetup').addEventListener('submit', async e => {
     await api('vault_init', { salt, check });
   } catch (err) { showStatus('ตั้งค่าไม่สำเร็จ: ' + err.message); return; }
   f.p1.value = f.p2.value = '';
-  key = k;
+  key = k; graceSave();
   showStatus('');
   touch();
   await load();
@@ -199,6 +249,7 @@ $('#vUnlock').addEventListener('submit', async e => {
     const v = await decryptJSON(k, c.iv, c.ct);
     if (v.t !== CHECK_TEXT) throw new Error();
     key = k;
+    graceSave();
     close();
   } catch {
     close();
@@ -231,6 +282,7 @@ $('#btnForgot').onclick = async () => {
 /* ล็อก: ล้างกุญแจและข้อมูลที่ถอดรหัสแล้วออกจากหน่วยความจำ */
 function lock() {
   key = null;
+  graceDrop();
   items = [];
   ['work', 'personal'].forEach(s => { if (stash[s]) { stash[s].key = null; stash[s].items = []; } });
   editing = null;
@@ -245,11 +297,12 @@ $('#btnLock').onclick = lock;
 function touch() {
   clearTimeout(idleTimer);
   if (key) idleTimer = setTimeout(lock, LOCK_IDLE_MS);
+  if (key && Date.now() - graceAt > 20000) graceSave();   // ยืดเวลาจำกุญแจ (ไม่เกินทุก 20 วิ)
 }
 ['pointerdown', 'keydown', 'scroll'].forEach(ev => document.addEventListener(ev, touch, { passive: true }));
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') hiddenTimer = setTimeout(lock, LOCK_HIDDEN_MS);
-  else clearTimeout(hiddenTimer);
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); if (key) graceSave(); hiddenTimer = setTimeout(lock, graceMin() ? graceMin() * 60000 : LOCK_HIDDEN_MS); }
+  else { clearTimeout(hiddenTimer); if (key && hiddenAt && Date.now() - hiddenAt > (graceMin() ? graceMin() * 60000 : LOCK_HIDDEN_MS)) lock(); hiddenAt = 0; }   // เครื่องพักตัวจับเวลา = เช็กตอนกลับมาด้วย
 });
 
 /* ---------- รายการ ---------- */
@@ -270,17 +323,35 @@ function render() {
     b.innerHTML = '<span></span><span class="n"></span>';
     b.firstChild.textContent = label;
     b.lastChild.textContent = n;
-    b.onclick = () => { cat = val; render(); };
+    b.onclick = () => { if (cat !== val) subSel = ''; cat = val; render(); };
     nav.appendChild(b);
   });
 
+
+  // หมวดย่อยของหมวดที่เลือก (มีอย่างน้อย 1 รายการที่มีหมวดย่อย)
+  let sn = $('#vSubs');
+  if (!sn) { sn = document.createElement('nav'); sn.id = 'vSubs'; sn.className = 'chips v-subs'; sn.setAttribute('aria-label', 'หมวดย่อย'); nav.after(sn); }
+  sn.innerHTML = '';
+  const inCat = cat && cat !== FIX ? items.filter(i => (i.cat || '🔖 อื่นๆ') === cat) : [];
+  const subs = [...new Set(inCat.map(subOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th'));
+  if (subSel && !subs.includes(subSel)) subSel = '';
+  sn.hidden = !subs.length;
+  if (subs.length) [['ทั้งหมด', '', inCat.length], ...subs.map(x => [x, x, inCat.filter(i => subOf(i) === x).length]), ...(inCat.some(i => !subOf(i)) ? [['ไม่มีหมวดย่อย', '\u0000', inCat.filter(i => !subOf(i)).length]] : [])].forEach(([label, val, n]) => {
+    const b = document.createElement('button');
+    b.className = 'chip sm' + (subSel === val ? ' on' : '');
+    b.innerHTML = '<span></span><span class="n"></span>';
+    b.firstChild.textContent = label; b.lastChild.textContent = n;
+    b.onclick = () => { subSel = val; render(); };
+    sn.appendChild(b);
+  });
 
   // รายการ
   const q = $('#vSearch').value.trim().toLowerCase();
   const list = items
     .filter(i => !cat || (cat === FIX ? needFix(i) : (i.cat || '🔖 อื่นๆ') === cat))
-    .filter(i => !q || [i.name, i.user, i.url, i.note, i.cat].join(' ').toLowerCase().includes(q))
-    .sort((a, b) => (a.cat || '🔖 อื่นๆ').localeCompare(b.cat || '🔖 อื่นๆ', 'th') || a.name.localeCompare(b.name, 'th'));
+    .filter(i => !subSel || cat === FIX || (subSel === '\u0000' ? !subOf(i) : subOf(i) === subSel))
+    .filter(i => !q || [i.name, i.user, i.url, i.note, i.cat, subOf(i)].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => (a.cat || '🔖 อื่นๆ').localeCompare(b.cat || '🔖 อื่นๆ', 'th') || (subOf(a) || '\uffff').localeCompare(subOf(b) || '\uffff', 'th') || a.name.localeCompare(b.name, 'th'));
 
   const box = $('#vList');
   box.innerHTML = '';
@@ -290,7 +361,7 @@ function render() {
 
   let last = null, wrap = null;
   for (const it of list) {
-    const c = it.cat || '🔖 อื่นๆ';
+    const c = (it.cat || '🔖 อื่นๆ') + (subOf(it) ? ' · ' + subOf(it) : '');
     if (c !== last) {
       last = c;
       const sec = document.createElement('section');
@@ -350,7 +421,8 @@ function openDlg(it) {
   $('#btnVDelete').hidden = !it;
   $('#btnVMove').hidden = true;   // ตู้เดียว ไม่มีที่ให้ย้าย
   f.name.value = it ? it.name : '';
-  $('#vCatIn').value = it ? (it.cat || '') : (cat || '');
+  $('#vCatIn').value = it ? (it.cat || '') : (cat && cat !== FIX ? cat : '');
+  $('#vSubIn').value = it ? (it.sub || '') : (subSel && subSel !== '\u0000' ? subSel : '');
   paintCatChips();
   f.user.value = it ? (it.user || '') : '';
   f.pass.value = it ? (it.pass || '') : '';
@@ -417,6 +489,8 @@ form.addEventListener('submit', async () => {
     name: f.name.value.trim(), cat: $('#vCatIn').value.trim() || guessVaultCat({ name: f.name.value, url: f.url.value, user: f.user.value }) || '🔖 อื่นๆ', user: f.user.value.trim(),
     pass: f.pass.value, url: f.url.value.trim(), note: f.note.value,
   };
+  data.sub = ($('#vSubIn').value.trim() || guessSub(data)).slice(0, 40);
+  if (!data.sub) delete data.sub;
   const id = editing ? editing.id : (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replace(/-/g, '');
   const sealed = await encryptJSON(key, data);
   // อัปเดตบนจอทันที
@@ -474,13 +548,28 @@ function catChips(box, getVal, setVal) {
     box.appendChild(m);
   }
 }
-function paintCatChips() { catChips($('#vCatChips'), () => $('#vCatIn').value.trim(), v => { $('#vCatIn').value = v; }); }
+function paintCatChips() { catChips($('#vCatChips'), () => $('#vCatIn').value.trim(), v => { $('#vCatIn').value = v; paintSubChips(); }); paintSubChips(); }
+/** หมวดย่อยของหมวดที่เลือก: ที่ตั้งไว้ + ที่เคยใช้ · หมวดไม่มีหมวดย่อย = ซ่อนช่อง */
+function paintSubChips() {
+  const c = $('#vCatIn').value.trim(), box = $('#vSubChips'), inp = $('#vSubIn');
+  const opts = [...new Set((SUB_RULES[c] || []).map(x => x[0]).concat(items.filter(i => (i.cat || '') === c && i.sub).map(i => i.sub)))];
+  $('#vSubField').hidden = !opts.length && !inp.value.trim();
+  const cur = inp.value.trim();
+  box.innerHTML = '';
+  opts.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x; b.className = x === cur ? 'on' : ''; b.onclick = () => { inp.value = inp.value.trim() === x ? '' : x; paintSubChips(); }; box.appendChild(b); });
+}
 $('#vCatIn').addEventListener('input', paintCatChips);
+$('#vSubIn').addEventListener('input', paintSubChips);
 /* ยังไม่ได้เลือกหมวด: พิมพ์ชื่อ/เว็บแล้วเดาให้ */
 ['name', 'url', 'user'].forEach(n => form.elements[n].addEventListener('change', () => {
   if ($('#vCatIn').value.trim() || editing) return;
   const g = guessVaultCat({ name: form.elements.name.value, url: form.elements.url.value, user: form.elements.user.value });
   if (g) { $('#vCatIn').value = g; paintCatChips(); }
+}));
+['name', 'url', 'user'].forEach(n => form.elements[n].addEventListener('change', () => {
+  if ($('#vSubIn').value.trim()) return;
+  const g = guessSub({ name: form.elements.name.value, url: form.elements.url.value, user: form.elements.user.value }, $('#vCatIn').value.trim());
+  if (g) { $('#vSubIn').value = g; paintSubChips(); }
 }));
 
 /* ---------- นำเข้า: วางหลายรายการ (แยกช่องในเครื่องนี้ แล้วเข้ารหัสก่อนส่ง) ---------- */
@@ -882,6 +971,13 @@ $('#bioGo').onclick = async () => {
   } catch (e) { $('#bioState').textContent = '❌ เปิดไม่สำเร็จ: ' + (e.name === 'NotAllowedError' ? 'ยกเลิกการสแกน' : e.message); }
 };
 $('#bioOff').onclick = () => { localStorage.removeItem(bioKey()); bioPaint(); };
+/* ⏱ จำการปลดล็อกเมื่อออกจากแอป */
+(() => {
+  const sel = $('#graceSel'); if (!sel) return;
+  sel.value = String(graceMin());
+  $('#btnBak').addEventListener('click', () => { sel.value = String(graceMin()); });
+  sel.onchange = () => { localStorage.setItem('v:grace', sel.value); if (graceMin()) graceSave(); else graceDrop(); };
+})();
 $('#btnBio').onclick = async () => {
   const b = bioGet(); if (!b) return bioPaint();
   try {

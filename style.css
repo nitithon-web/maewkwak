@@ -2395,3 +2395,8 @@ dialog[open]::backdrop{animation:bkIn .28s ease-out}@keyframes bkIn{from{opacity
 .recat-i { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); font-size: calc(12.5px * var(--fs, 1)); }
 .recat-i small { color: var(--muted); white-space: nowrap; }
 @media (prefers-color-scheme: dark) { .todo-r.bill b, .rec-row .trend-v small.up { color: #fdba74; } }
+/* 🗂 ตู้รหัส: หมวดย่อย + เวลาจำการปลดล็อก (v178) */
+.v-subs { margin-top: -4px; }
+.v-subs .chip { font-size: calc(12.5px * var(--fs, 1)); min-height: 34px; padding: 4px 10px; }
+.grace-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.grace-row select { width: auto; }

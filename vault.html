@@ -79,6 +79,10 @@
       <div id="bakPwRow" class="bak-pw" hidden><label>ไฟล์นี้มาจากตู้อื่นหรือรหัสหลักเก่า ใส่รหัสหลักของไฟล์นี้ <input type="password" id="bakPw" autocomplete="off"></label><button type="button" id="bakPwGo" class="mini">เปิดไฟล์</button></div>
       <p class="hint" id="bakInfo"></p>
       <hr class="bak-hr">
+      <h3 class="bio-h">⏱ ออกจากแอปแล้วกลับมา</h3>
+      <label class="grace-row">ไม่ต้องใส่รหัสหลักใหม่ถ้ากลับมาภายใน <select id="graceSel"><option value="0">ล็อกทันที</option><option value="1">1 นาที</option><option value="5">5 นาที</option><option value="15">15 นาที</option></select></label>
+      <p class="hint">จำไว้เฉพาะเครื่องนี้ · กด 🔒 หรือไม่ได้แตะ 5 นาทีขณะเปิดอยู่ = ล็อกทันที</p>
+      <hr class="bak-hr">
       <h3 class="bio-h">👆 ปลดล็อกด้วยนิ้ว / ใบหน้า <small>(เฉพาะเครื่องนี้)</small></h3>
       <p class="hint" id="bioState"></p>
       <div id="bioOn" class="bak-pw" hidden><label>ใส่รหัสหลักอีกครั้งเพื่อเปิดใช้ <input type="password" id="bioPw" autocomplete="off"></label><button type="button" id="bioGo" class="mini">เปิดใช้</button></div>
@@ -95,6 +99,10 @@
       <div class="field">
         <label>หมวด <input name="vcat-pick" id="vCatIn" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="แตะเลือกด้านล่าง หรือพิมพ์หมวดเอง"></label>
         <div id="vCatChips" class="when-chips wrap v-cats"></div>
+      </div>
+      <div class="field" id="vSubField" hidden>
+        <label>หมวดย่อย <small class="hint">(ไม่ใส่ก็ได้)</small> <input id="vSubIn" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="แตะเลือก หรือพิมพ์เอง" maxlength="40"></label>
+        <div id="vSubChips" class="when-chips wrap v-cats"></div>
       </div>
       <label>ชื่อผู้ใช้ / อีเมล <input name="user" autocapitalize="off" spellcheck="false"></label>
       <label>รหัสผ่าน
