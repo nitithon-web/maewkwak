@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ฉัน · แมวกวัก</title>
+  <meta name="theme-color" content="#eff2ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101412" media="(prefers-color-scheme: dark)">
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="style.css?v=180">
+</head>
+<body class="me">
+  <header class="top">
+    <div>
+      <h1>ฉัน</h1>
+      <p class="sub">โปรไฟล์ · เพื่อน · ตู้รหัส</p>
+    </div>
+    <div class="top-actions"></div>
+  </header>
+
+  <div id="status" class="status" hidden></div>
+  <main id="meBox" class="me-main" aria-live="polite">
+    <section class="s-card me-pf" id="mePf"><span class="me-av" aria-hidden="true">🐱</span><div><b id="meName">…</b><small id="meSub">กำลังโหลด</small></div><a class="ui-mini" href="activity.html#friends">แก้โปรไฟล์</a></section>
+    <nav class="me-list" aria-label="เมนูของฉัน">
+      <a href="activity.html#friends"><span class="ic" aria-hidden="true">👥</span><span><b>เพื่อน</b><small id="meFr">เพิ่ม/รับเพื่อน · ดูการ์ดและคะแนนของเพื่อน</small></span><em aria-hidden="true">›</em></a>
+      <a href="vault.html"><span class="ic" data-ico="vault" aria-hidden="true">🔐</span><span><b>ตู้รหัส</b><small>รหัสส่วนตัว เข้ารหัสในเครื่องก่อนบันทึก</small></span><em aria-hidden="true">›</em></a>
+      <a href="activity.html#album"><span class="ic" aria-hidden="true">📖</span><span><b>สมุดการ์ดของฉัน</b><small id="meAlb">การ์ดแมวที่สะสม</small></span><em aria-hidden="true">›</em></a>
+      <a href="activity.html#title"><span class="ic" aria-hidden="true">🏷</span><span><b>ฉายา</b><small id="meTtl">ติดฉายาข้างชื่อ</small></span><em aria-hidden="true">›</em></a>
+      <a href="split.html"><span class="ic" aria-hidden="true">🍜</span><span><b>หารบิล</b><small>หารกับเพื่อน ติ๊กใครโอนแล้ว</small></span><em aria-hidden="true">›</em></a>
+    </nav>
+    <p class="hint me-hint">ตั้งค่าแอป ธีม และบัญชี อยู่ที่ปุ่ม ⚙ มุมขวาบน</p>
+  </main>
+
+  <nav class="tabbar" aria-label="ส่วนของแอป">
+    <a href="money.html"><span aria-hidden="true">💰</span>เงิน</a>
+    <a href="money.html#owe"><span aria-hidden="true">🤝</span>ค้างกัน</a>
+    <a href="money.html#jod" class="tb-jod" aria-label="จดเงิน (เปิดแผ่นจดได้จากทุกหน้า)"><span aria-hidden="true">＋</span>จด</a>
+    <a href="activity.html"><span aria-hidden="true">🎁</span>กิจกรรม</a>
+    <a href="me.html" aria-current="page"><span aria-hidden="true">🙋</span>ฉัน</a>
+  </nav>
+
+  <script src="mkcat.js?v=180"></script>
+  <script src="hub.js?v=180"></script>
+  <script src="acct.js?v=180"></script>
+  <script src="mcore.js?v=180"></script>
+  <script src="me.js?v=180"></script>
+</body>
+</html>

@@ -84,6 +84,7 @@
   <section id="vChart" hidden></section>
   <section id="vSave" hidden></section>
   <section id="vOwe" hidden>
+    <nav class="ow-seg" aria-label="ค้างกัน หรือ หารบิล"><a href="money.html#owe" aria-current="page">🤝 ค้างกัน</a><a href="split.html">🍜 หารบิล</a></nav>
     <div class="ow-hero">
       <button type="button" class="ow-k" id="owTheyBox"><small>คนอื่นค้างเรา</small><b id="owThey" class="in">฿0</b></button>
       <button type="button" class="ow-k" id="owMeBox"><small>เราค้างคนอื่น</small><b id="owMe" class="out">฿0</b></button>
@@ -218,12 +219,12 @@
   <div id="toast" class="toast" hidden role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">↩ ยกเลิก</button></div>
   <input type="file" id="mFile" accept="image/*,application/pdf" multiple hidden>
 
-  <nav class="tabbar" aria-label="ส่วนของแอปเงิน">
+  <nav class="tabbar" aria-label="ส่วนของแอป">
+    <a href="money.html" aria-current="page"><span aria-hidden="true">💰</span>เงิน</a>
     <a href="money.html#owe"><span aria-hidden="true">🤝</span>ค้างกัน</a>
-    <a href="split.html"><span aria-hidden="true">🍜</span>หาร</a>
-    <a href="money.html" class="tb-jod" aria-label="เงิน (อยู่หน้าเงินแล้วแตะอีกครั้ง = จดเงิน)" aria-current="page"><span aria-hidden="true">💰</span>เงิน</a>
-    <a href="vault.html"><span aria-hidden="true">🔐</span>รหัส</a>
+    <a href="money.html#jod" class="tb-jod" aria-label="จดเงิน (เปิดแผ่นจดได้จากทุกหน้า)"><span aria-hidden="true">＋</span>จด</a>
     <a href="activity.html"><span aria-hidden="true">🎁</span>กิจกรรม</a>
+    <a href="me.html"><span aria-hidden="true">🙋</span>ฉัน</a>
   </nav>
 
   <script src="mkcat.js?v=180"></script>

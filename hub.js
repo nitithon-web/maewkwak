@@ -190,7 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
     save: sv('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 17v2.5h14V17"/>'),
     check: sv('<path d="M5 12.5 10 17.5 19 7"/>'),
   };
-  const TAB = { 'money.html': 'money', 'vault.html': 'vault', 'split.html': 'split', 'money.html#owe': 'users', 'money.html#jod': 'plus', 'activity.html': 'gift' };
+  const TAB = { 'money.html': 'money', 'vault.html': 'vault', 'split.html': 'split', 'money.html#owe': 'users', 'money.html#jod': 'plus', 'activity.html': 'gift', 'me.html': 'user' };
   document.querySelectorAll('.tabbar a').forEach(a => { const k = TAB[a.getAttribute('href')], sp = a.querySelector('span'); if (k && sp) { sp.innerHTML = ICO[k]; sp.classList.add('ico'); } });
   document.querySelectorAll('[data-ico]').forEach(el => { if (ICO[el.dataset.ico]) el.innerHTML = ICO[el.dataset.ico]; });
 

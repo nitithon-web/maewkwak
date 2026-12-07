@@ -1084,8 +1084,7 @@ window.addEventListener('hashchange', () => { if (secFromHash()) render(); });
 document.querySelectorAll('.tabbar a[href="money.html"], .tabbar a[href="money.html#owe"]').forEach(a => a.addEventListener('click', e => {
   e.preventDefault();
   const owe = a.getAttribute('href').endsWith('#owe');
-  // 💰 ปุ่มกลาง = หน้าเงิน + จด: อยู่หน้าเงินแล้วแตะ = เปิด/ปิดแผ่นจด
-  if (!owe && view !== 'owe') { document.body.classList.contains('jod') ? closeJod() : openJod(); return; }
+  if (document.body.classList.contains('jod')) closeJod();   // แถบล่างใหม่ (v180): ปุ่ม ＋จด แยกจาก เงิน
   history.replaceState(null, '', location.pathname + location.search.replace(/[?&]fix=\d+/, '') + (owe ? '#owe' : ''));
   view = owe ? 'owe' : (view === 'owe' ? 'list' : view); LS.set('moneyView', view); render(); window.scrollTo(0, 0);
 }));

@@ -2535,3 +2535,29 @@ body.money #vTabs.mo-tabs { position: sticky; top: calc(6px + env(safe-area-inse
 .ac-nick div { display: flex; gap: 8px; }
 .ac-nick input { flex: 1; min-width: 0; min-height: 44px; }
 .ac-nick small { color: var(--muted); font-size: calc(12px * var(--fs, 1)); }
+/* 🧭 v180 แถบล่างใหม่: เงิน · ค้างกัน · ＋จด · กิจกรรม · ฉัน · ค้างกัน|หารบิล สลับด้านบน */
+.ow-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 0 0 12px; border-radius: 14px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.ow-seg a { display: grid; place-items: center; min-height: 44px; border-radius: 10px; text-decoration: none; color: var(--muted); font-weight: 600; }
+.ow-seg a[aria-current="page"] { background: var(--card); color: var(--text); box-shadow: var(--shadow-card); }
+body.split .ow-seg { margin: 4px 16px 12px; }
+.me-main { padding: 0 16px calc(110px + env(safe-area-inset-bottom)); display: grid; gap: 14px; max-width: 640px; margin: 0 auto; }
+.me-pf { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.me-pf > div { display: grid; min-width: 0; }
+.me-pf b { font-size: calc(20px * var(--fs, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-pf small { color: var(--muted); font-size: calc(12.5px * var(--fs, 1)); }
+.me-av { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 32px; font-weight: 700; background: #ffe7c2; color: #8a4b00; }
+.me-list { display: grid; border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; }
+.me-list a { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 64px; padding: 10px 14px; color: var(--text); text-decoration: none; border-top: 1px solid var(--line); }
+.me-list a:first-child { border-top: 0; }
+.me-list .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: var(--sunken, color-mix(in srgb, var(--text) 6%, transparent)); }
+.me-list .ic svg { width: 22px; height: 22px; }
+.me-list a > span:nth-child(2) { display: grid; min-width: 0; }
+.me-list small { color: var(--muted); font-size: calc(12.5px * var(--fs, 1)); }
+.me-list em { font-style: normal; color: var(--muted); font-size: 22px; }
+.me-dot { font-style: normal; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #e0453a; color: #fff; font-size: 12px; vertical-align: 2px; }
+.me-hint { text-align: center; }
+/* ปุ่ม ＋จด: ไม่มีป้ายซ้อน · เปิดแผ่นจดอยู่ = หมุนเป็น × */
+.tabbar a.tb-jod span::after { display: none; }
+.tabbar a.tb-jod span.ico svg { transition: transform .2s ease; }
+body.jod .tabbar a.tb-jod span.ico svg { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .tabbar a.tb-jod span.ico svg { transition: none; } }
