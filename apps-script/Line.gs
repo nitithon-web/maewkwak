@@ -13,11 +13,21 @@ const MONEY_HELP = [
   '👥 ในกลุ่ม: เชิญแมวกวักเข้ากลุ่ม แล้วพิมพ์ แมวกวัก',
 ].join('\n');
 
+/** 📖 วิธีใช้ของเจ้าของ (การ์ด · ข้อความ MONEY_HELP ยังใช้ตอนพิมพ์ไม่ตรงคำสั่ง) */
+function oaHelpOwnerFlex_() {
+  return oaHelpFlex_('คำสั่งแมวกวัก (จดเงิน)', 'คำสั่งแมวกวัก', 'พิมพ์ในแชทนี้ได้เลย · ไทยล้วน', [
+    ['💸 จดเงิน', [['ข้าว 60 · จ่าย 120 ข้าวมันไก่', 'รายจ่าย (มียอดแต่ไม่บอกรับ = จ่าย)'], ['รับ 5000 เงินเดือน', 'รายรับ'], ['ส่งรูปสลิป/ใบเสร็จ', 'AI อ่านให้ แล้วเลือก จ่าย / รับ / คืนเงิน']]],
+    ['📊 ดูสรุป', [['เงิน', 'สรุปเดือนนี้'], ['สรุปเดือน', 'ภาพรวมทุกหมวด']]],
+    ['🤝 ยืม-คืน · หาร', [['ใครค้าง', 'ยอดค้างกันทั้งหมด'], ['ต้นยืม 500 · ต้นคืน 200', 'จดยืม / คืน'], ['หาร 1200 ชาบู เอ็ม เจ', 'หารแล้วจดส่วนของแต่ละคน']]],
+    ['🔗 อื่นๆ', [['ลิงก์', 'ลิงก์เข้าแอปเงิน'], ['เพิ่มเข้ากลุ่ม', 'วิธีเชิญแมวกวักเข้ากลุ่มหารบิล']]]],
+    [oaBtn_('เปิดแอปเงิน', { type: 'uri', uri: HK_WEB + 'money.html' }, true), oaBtn_('เพิ่มแมวกวักเข้ากลุ่ม', { type: 'message', text: 'เพิ่มเข้ากลุ่ม' }, false)]);
+}
 /** ข้อความในแชทส่วนตัวของ OA แมวกวัก (ระบบเงิน) */
 function moneyLineText_(ev, text) {
   const tk = ev.replyToken, lock = LockService.getScriptLock();
   if (/^(id|ไอดี)$/i.test(text)) return reply_(tk, ev.source.userId);
-  if (/^(ช่วย|help|วิธีใช้|\?)$/i.test(text)) return reply_(tk, MONEY_HELP);
+  if (/^(ช่วย|help|วิธีใช้|คำสั่ง|\?)$/i.test(text)) return line_('reply', { replyToken: tk, messages: [oaHelpOwnerFlex_()] });
+  if (/^(เพิ่มเข้ากลุ่ม|เพิ่มแมวกวักเข้ากลุ่ม|เชิญเข้ากลุ่ม)$/.test(text)) return line_('reply', { replyToken: tk, messages: [oaAddGroupFlex_(true)] });
   if (/^(ลิงก์|ลิ้งค์|ลิงค์|link|แอป|app)$/i.test(text)) return reply_(tk, magicMsg_());
   if (/^(โควตา|โควต้า|quota)$/i.test(text)) return reply_(tk, quotaText_(quota_()));
   if (/^(สรุปเดือน|ภาพรวม|สรุปเดือนนี้|📊)$/.test(text)) return reply_(tk, moneyMonthText_());

@@ -461,13 +461,70 @@ function frLinkOwe_(body) {
 }
 
 /** แชทส่วนตัวจากคนที่ไม่ใช่เจ้าของ (แอด OA / ทักมา) → ตอบต้อนรับ หรือวิธีใช้ (ปุ่ม "วิธีใช้" ในเมนู) + ปุ่มเปิดเว็บ (reply ไม่เสียโควตา) */
+/* ===================== 🐱 การ์ด OA (แบบ Flaggy: หัวเรื่องหนา · ขั้นตอนเป็นข้อ · ปุ่มใหญ่) · ตอบกลับ = ไม่เสียโควตา ===================== */
+const OA_C = { ink: '#1c1f1c', mute: '#6b6f69', acc: '#c8551d', line: '#ececea', soft: '#f6f3ee' };
+const OA_ID = '@912spdex';
+const oaT_ = (text, o) => Object.assign({ type: 'text', text: String(text), wrap: true, color: OA_C.ink, size: 'sm' }, o || {});
+const oaBtn_ = (label, action, primary) => ({ type: 'button', style: primary ? 'primary' : 'secondary', color: primary ? OA_C.ink : undefined, height: 'md', action: Object.assign({ label: label }, action) });
+/** การ์ดขั้นตอน 1 2 3 (เพิ่มเข้ากลุ่ม · ต้อนรับ) */
+function oaStepsFlex_(alt, title, sub, steps, note, buttons) {
+  return { type: 'flex', altText: alt, contents: { type: 'bubble', size: 'mega',
+    body: { type: 'box', layout: 'vertical', spacing: 'md', paddingAll: '20px', contents: [
+      { type: 'box', layout: 'horizontal', alignItems: 'center', spacing: 'md', contents: [
+        { type: 'image', url: HK_WEB + 'jod.png?v=3', size: '52px', aspectRatio: '1:1', flex: 0 },
+        { type: 'box', layout: 'vertical', contents: [oaT_(title, { weight: 'bold', size: 'xl' }), ...(sub ? [oaT_(sub, { size: 'xs', color: OA_C.mute })] : [])] }] },
+      { type: 'separator', color: OA_C.line },
+      ...steps.map((t, i) => ({ type: 'box', layout: 'horizontal', spacing: 'md', contents: [
+        oaT_(String(i + 1), { weight: 'bold', color: OA_C.acc, size: 'md', flex: 0 }), oaT_(t, { size: 'md' })] })),
+      ...(note ? [oaT_(note, { size: 'xs', color: OA_C.mute, margin: 'md' })] : [])] },
+    footer: buttons && buttons.length ? { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '16px', contents: buttons } : undefined } };
+}
+/** การ์ดคำสั่ง: หมวด [ไอคอน หัวข้อ, [[คำสั่ง, คำอธิบาย]]] */
+function oaHelpFlex_(alt, title, sub, sections, buttons) {
+  const body = [oaT_(title, { weight: 'bold', size: 'xl' }), ...(sub ? [oaT_(sub, { size: 'xs', color: OA_C.mute })] : [])];
+  sections.forEach(([head, rows], i) => {
+    body.push({ type: 'separator', color: OA_C.line, margin: 'lg' });
+    body.push(oaT_(head, { weight: 'bold', color: OA_C.acc, margin: 'lg' }));
+    rows.forEach(([cmd, desc]) => body.push({ type: 'box', layout: 'vertical', margin: 'md', contents: [oaT_(cmd, { weight: 'bold', size: 'md' }), oaT_(desc, { size: 'sm', color: OA_C.mute })] }));
+  });
+  return { type: 'flex', altText: alt, contents: { type: 'bubble', size: 'mega',
+    body: { type: 'box', layout: 'vertical', paddingAll: '20px', contents: body },
+    footer: buttons && buttons.length ? { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '16px', contents: buttons } : undefined } };
+}
+const OA_SHARE = { type: 'uri', uri: 'https://line.me/R/nv/recommendOA/' + OA_ID };
+/** ➕ วิธีเพิ่มแมวกวักเข้ากลุ่ม */
+function oaAddGroupFlex_(isOwner) {
+  return oaStepsFlex_('วิธีเพิ่มแมวกวักเข้ากลุ่ม', 'เพิ่มแมวกวักเข้ากลุ่ม', 'หารบิลกับเพื่อนในกลุ่ม LINE · 1 กลุ่ม = 1 วงหาร', [
+    'เปิดกลุ่มเพื่อนที่จะหารบิลด้วยกัน (หรือสร้างกลุ่มใหม่)',
+    'กดปุ่มเมนู ≡ มุมขวาบน แล้วกด "เชิญ"',
+    'เลือก แมวกวัก จากรายชื่อเพื่อน แล้วกดเชิญ',
+    isOwner ? 'พิมพ์ "เปิดหาร" ในกลุ่ม แล้วพิมพ์ "หาร" เพื่อสร้างบิลได้เลย' : 'ให้เจ้าของแมวกวักพิมพ์ "เปิดหาร" ในกลุ่ม แล้วพิมพ์ "หาร" เพื่อสร้างบิล'],
+    'เพื่อนในกลุ่มไม่ต้องแอดแมวกวักก็ใช้ได้ แต่ถ้าแอดไว้จะได้รับแจ้งเตือนตอนมีบิลหรือมีคนจดยืม-คืน',
+    [oaBtn_('แชร์แมวกวักให้เพื่อน', OA_SHARE, false)]);
+}
+/** 👋 ต้อนรับคนแอดใหม่ */
+function oaWelcomeFlex_() {
+  return oaStepsFlex_('สวัสดีจากแมวกวัก', 'สวัสดีจากแมวกวัก 🐱', 'หารบิล · ยืม-คืนกับเพื่อน · ยอดขึ้นทั้งสองฝั่ง', [
+    'หารบิลในกลุ่ม LINE: เชิญแมวกวักเข้ากลุ่ม แล้วพิมพ์ "หาร"',
+    'ยอดของฉัน: กด "เปิดแมวกวัก" ดูว่าต้องจ่ายใคร รอรับคืนจากใคร จ่ายผ่าน QR ได้',
+    'เพื่อน · ยืม-คืน: ส่งลิงก์ชวนเป็นเพื่อน จดแล้วเห็นทั้งสองฝั่ง',
+    'กิจกรรม: สะสมการ์ดแมว ตู้เกมแมวทอนเงิน แข่งกับเพื่อน'],
+    'มีอะไรเกี่ยวกับเราข้อความจะส่งมาที่แชทนี้ · พิมพ์ "วิธีใช้" ดูคำสั่งทั้งหมด',
+    [oaBtn_('เปิดแมวกวัก', { type: 'uri', uri: frUrl_('') }, true), oaBtn_('เพิ่มแมวกวักเข้ากลุ่ม', { type: 'message', text: 'เพิ่มเข้ากลุ่ม' }, false)]);
+}
+/** 📖 วิธีใช้ (คนทั่วไป) */
+function oaHelpUserFlex_() {
+  return oaHelpFlex_('คำสั่งแมวกวัก', 'คำสั่งแมวกวัก', 'พิมพ์ในกลุ่มที่มีแมวกวัก หรือกดปุ่มด้านล่าง', [
+    ['🍜 หารบิลในกลุ่ม', [['หาร · แมวกวัก', 'เปิดการ์ด สร้างบิล / ดูยอดของฉัน'], ['ค้าง', 'ใครยังไม่จ่ายบ้าง'], ['ทวง', 'ทวงคนที่ยังไม่จ่าย'], ['จ่ายแล้ว', 'แจ้งว่าเราโอนแล้ว (แนบสลิปได้)']]],
+    ['💳 ยอดของฉัน', [['เปิดแมวกวัก', 'บิลที่ต้องจ่าย รอรับคืน จ่ายผ่าน QR']]],
+    ['👥 เพื่อน · ยืม-คืน', [['ลิงก์ชวนเพื่อน', 'จดยืม-ให้ยืม แจ้งคืน ยืนยัน ยอดขึ้นทั้งสองฝั่ง']]],
+    ['⚙️ อื่นๆ', [['ชื่อ เอ็ม', 'ตั้งชื่อที่เพื่อนเห็น (พิมพ์ในกลุ่ม)'], ['เพิ่มเข้ากลุ่ม', 'วิธีเชิญแมวกวักเข้ากลุ่ม']]]],
+    [oaBtn_('เปิดแมวกวัก', { type: 'uri', uri: frUrl_('') }, true), oaBtn_('เพื่อน · ยืม-คืน', { type: 'uri', uri: frUrl_('fr=1') }, false)]);
+}
 function frWelcome_(token, text) {
-  const how = /วิธีใช้|ช่วย|help|ทำอะไร/i.test(String(text || ''));
-  const msg = how
-    ? '🐱 แมวกวักทำอะไรได้บ้าง\n\n🍜 หารบิลในกลุ่ม\nเชิญแมวกวักเข้ากลุ่ม LINE แล้วพิมพ์ หาร ในกลุ่ม สร้างบิล เลือกคน แมวกวักทวงให้เองตามรอบ\n\n💳 ยอดของฉัน\nกด เปิดแมวกวัก ดูบิลที่ต้องจ่ายและรอรับคืน จ่ายผ่าน QR แนบสลิปได้\n\n👥 เพื่อน · ยืม-คืน\nส่งลิงก์ชวนเป็นเพื่อน จดยืม-ให้ยืม แล้วยอดขึ้นทั้งสองฝั่ง กดแจ้งคืนหรือยืนยันได้เอง\n\nข้อความแจ้งเตือนจากเพื่อนจะส่งมาที่แชทนี้'
-    : '🐱 สวัสดีจากแมวกวัก\nช่วยหารบิลในกลุ่ม LINE และจดยืม-คืนกับเพื่อน ยอดขึ้นทั้งสองฝั่ง\n\nใช้เมนูด้านล่างแชท หรือกดปุ่มเพื่อเปิดแมวกวัก ถ้าเพื่อนจดยืมกับคุณหรือแจ้งคืนเงิน ข้อความจะส่งมาที่แชทนี้';
-  line_('reply', { replyToken: token, messages: [{ type: 'text', text: msg,
-    quickReply: { items: [{ type: 'action', action: { type: 'uri', label: 'เปิดแมวกวัก', uri: frUrl_('') } }, { type: 'action', action: { type: 'uri', label: 'เพื่อน · ยืม-คืน', uri: frUrl_('fr=1') } }] } }] });
+  const t = String(text || '').trim();
+  const msg = /^(เพิ่มเข้ากลุ่ม|เพิ่มแมวกวักเข้ากลุ่ม|เชิญเข้ากลุ่ม)$/.test(t) ? oaAddGroupFlex_(false) : /วิธีใช้|ช่วย|help|ทำอะไร|คำสั่ง/i.test(t) ? oaHelpUserFlex_() : oaWelcomeFlex_();
+  line_('reply', { replyToken: token, messages: [msg] });
 }
 
 /* ===================== 📱 เมนูด้านล่างแชท OA (Rich menu) ===================== */
@@ -486,7 +543,7 @@ function rmApi_(method, url, payload, blob) {
 }
 function rmMake_(name, img, acts) {
   const W = 2500, H = 843, w = Math.floor(W / 3);
-  const res = rmApi_('post', 'https://api.line.me/v2/bot/richmenu', { size: { width: W, height: H }, selected: true, name: name, chatBarText: 'เมนูแมวกวัก',
+  const res = rmApi_('post', 'https://api.line.me/v2/bot/richmenu', { size: { width: W, height: H }, selected: true, name: name, chatBarText: 'เมนูแมวกวัก ▾',
     areas: acts.map((a, i) => ({ bounds: { x: i * w, y: 0, width: i === 2 ? W - 2 * w : w, height: H }, action: a })) });
   const blob = UrlFetchApp.fetch(HK_WEB + img + '?v=' + Date.now()).getBlob().setContentType('image/png');
   rmApi_('post', 'https://api-data.line.me/v2/bot/richmenu/' + res.richMenuId + '/content', null, blob);
@@ -496,7 +553,7 @@ function richMenuSetup_() {
   const old = (() => { try { return JSON.parse(props.getProperty('RICH_MENU') || '{}'); } catch (e) { return {}; } })();
   const all = rmMake_('maewkwak-all', 'rm-all.png', [
     { type: 'uri', label: 'เปิดแมวกวัก', uri: frUrl_('') },
-    { type: 'uri', label: 'เพื่อน ยืม-คืน', uri: frUrl_('fr=1') },
+    { type: 'message', label: 'เพิ่มเข้ากลุ่ม', text: 'เพิ่มเข้ากลุ่ม' },
     { type: 'message', label: 'วิธีใช้', text: 'วิธีใช้' }]);
   rmApi_('post', 'https://api.line.me/v2/bot/user/all/richmenu/' + all);
   const out = { all: all, at: stamp_() };
@@ -504,8 +561,8 @@ function richMenuSetup_() {
   if (owner) {
     out.owner = rmMake_('maewkwak-owner', 'rm-owner.png', [
       { type: 'uri', label: 'แอปเงิน', uri: HK_WEB + 'money.html' },
-      { type: 'uri', label: 'เว็บหารกัน', uri: frUrl_('') },
-      { type: 'uri', label: 'เพื่อน ยืม-คืน', uri: frUrl_('fr=1') }]);
+      { type: 'uri', label: 'หารกับเพื่อน', uri: frUrl_('') },
+      { type: 'message', label: 'วิธีใช้', text: 'วิธีใช้' }]);
     rmApi_('post', 'https://api.line.me/v2/bot/user/' + owner + '/richmenu/' + out.owner);
   }
   [old.all, old.owner].filter(Boolean).forEach(id => { try { rmApi_('delete', 'https://api.line.me/v2/bot/richmenu/' + id); } catch (e) { console.warn(e); } });

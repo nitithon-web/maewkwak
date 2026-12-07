@@ -232,6 +232,14 @@ function grpMention_(parts) {
 }
 
 /* ===================== การ์ด ===================== */
+/** 📖 คำสั่งในกลุ่ม (การ์ดแบบ Flaggy · ข้อความเดิม GRP_HELP ยังใช้เป็น altText) */
+function grpHelpFlex_() {
+  return Object.assign(oaHelpFlex_('คำสั่งแมวกวักในกลุ่ม', 'คำสั่งแมวกวัก', 'พิมพ์ในกลุ่มนี้ · หรือกดปุ่มในการ์ด', [
+    ['🍜 หารบิล', [['หาร · แมวกวัก', 'การ์ดสร้างบิล / ยอดของฉัน'], ['หาร 1200 ชาบู @เอ @บี', 'หารเร็วแบบพิมพ์ (+ชื่อ = คนนอกกลุ่ม)'], ['ลบบิล', 'ยกเลิกบิลล่าสุดที่เราสร้าง']]],
+    ['💰 ตามเงิน', [['ค้าง', 'ใครยังไม่จ่าย'], ['ทวง', 'ทวงตอนนี้เลย (ปกติทวงเองตอน 09:00)'], ['จ่ายแล้ว', 'แจ้งว่าเราโอนแล้ว · ส่งรูปสลิปได้']]],
+    ['📊 สรุป', [['สรุปกลุ่ม', 'เดือนนี้ใช้ไปกับอะไร ใครออกก่อนเท่าไร'], ['กองกลาง', 'ยอดกองกลางของทริปที่เปิดอยู่'], ['สรุปปี', 'ปีนี้หารอะไรไปบ้าง ใครแมวทองคำ']]],
+    ['⚙️ ตั้งค่าตัวเอง', [['ชื่อ เอ็ม', 'ตั้งชื่อที่เพื่อนเห็น'], ['พร้อมเพย์ 08xxxxxxxx', 'เบอร์รับเงินของเรา']]]], null), { sender: HK_SENDER });
+}
 const HK_INK = '#1c1f1c', HK_MUTE = '#5f645e';
 /** 🐱 แมวตอบตามเหตุการณ์ (การ์ดเล็ก): mood '' cheer flex angry sleep gold */
 function grpCatMsg_(mood, title, sub) {
@@ -302,7 +310,14 @@ function grpHandle_(ev) {
   const owner = props.getProperty('LINE_USER_ID');
   const cfg = grpCfg_(), g = cfg[gid];
 
-  if (ev.type === 'join') { reply_(ev.replyToken, '👋 สวัสดีครับ ช่วยหารบิลในกลุ่มนี้ได้\nเจ้าของบอทพิมพ์ เปิดหาร เพื่อเริ่มใช้'); return; }
+  if (ev.type === 'join') {   // 👋 การ์ดทักกลุ่มใหม่ (แบบขั้นตอน)
+    line_('reply', { replyToken: ev.replyToken, messages: [Object.assign(oaStepsFlex_('สวัสดีครับ แมวกวักช่วยหารบิลในกลุ่มนี้ได้', 'สวัสดีทุกคน 🐱', 'แมวกวักช่วยหารบิลในกลุ่มนี้ ไม่ต้องโหลดแอป', [
+      'เจ้าของแมวกวักพิมพ์ "เปิดหาร" เพื่อเริ่มใช้ในกลุ่มนี้',
+      'พิมพ์ "หาร" แล้วกด สร้างบิลใหม่ เลือกคนที่ต้องจ่าย',
+      'ทุกคนกด "ยอดของฉัน" ดูว่าต้องโอนใคร จ่ายผ่าน QR แนบสลิปได้',
+      'ใครยังไม่จ่าย แมวกวักทวงให้เองตามรอบ'], 'พิมพ์ "วิธีใช้" ดูคำสั่งทั้งหมด', null), { sender: HK_SENDER })] });
+    return;
+  }
   if (ev.type === 'leave') { if (g) { delete cfg[gid]; grpCfgSave_(cfg); } return; }
 
   if (ev.type === 'memberJoined' && g && g.on) {   // คนเข้ากลุ่มใหม่ = ชื่อขึ้นให้เลือกตอนหาร
@@ -371,7 +386,7 @@ function grpHandle_(ev) {
     g.on = false; grpCfgSave_(cfg);
     return reply_(ev.replyToken, 'ปิดหารกันในกลุ่มนี้แล้ว บิลเดิมยังเก็บไว้ เปิดใหม่พิมพ์ เปิดหาร');
   }
-  if (/^(วิธีใช้|ช่วย|help)$/i.test(text)) return grpReplyMsgs_(ev.replyToken, [grpText_(GRP_HELP), hkSummonFlex_(gid)]);
+  if (/^(วิธีใช้|ช่วย|help|คำสั่ง)$/i.test(text)) return grpReplyMsgs_(ev.replyToken, [grpHelpFlex_(), hkSummonFlex_(gid)]);
   if (/^(สรุปกลุ่ม|สรุปเดือน)$/.test(text)) return reply_(ev.replyToken, grpMonthText_(gid, Utilities.formatDate(new Date(), TZ, 'yyyy-MM')));
   if (/^(กองกลาง|กอง)$/.test(text)) {   // 🏦 สรุปกองกลางที่เปิดอยู่ในกลุ่มนี้
     const rows = grpRows_(true), pls = poolList_(gid, rows).filter(x => x.status === 'open');
