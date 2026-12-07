@@ -467,11 +467,12 @@ const OA_ID = '@912spdex';
 const oaT_ = (text, o) => Object.assign({ type: 'text', text: String(text), wrap: true, color: OA_C.ink, size: 'sm' }, o || {});
 const oaBtn_ = (label, action, primary) => ({ type: 'button', style: primary ? 'primary' : 'secondary', color: primary ? OA_C.ink : undefined, height: 'md', action: Object.assign({ label: label }, action) });
 /** การ์ดขั้นตอน 1 2 3 (เพิ่มเข้ากลุ่ม · ต้อนรับ) */
-function oaStepsFlex_(alt, title, sub, steps, note, buttons) {
-  return { type: 'flex', altText: alt, contents: { type: 'bubble', size: 'mega',
+const oaHero_ = k => k ? { type: 'image', url: HK_WEB + 'oa-' + k + '.png?v=1', size: 'full', aspectRatio: '1040:540', aspectMode: 'cover' } : undefined;   // ภาพหัวการ์ด (แมวลายเส้นเดิม)
+function oaStepsFlex_(alt, title, sub, steps, note, buttons, hero) {
+  return { type: 'flex', altText: alt, contents: { type: 'bubble', size: 'mega', hero: oaHero_(hero),
     body: { type: 'box', layout: 'vertical', spacing: 'md', paddingAll: '20px', contents: [
       { type: 'box', layout: 'horizontal', alignItems: 'center', spacing: 'md', contents: [
-        { type: 'image', url: HK_WEB + 'jod.png?v=3', size: '52px', aspectRatio: '1:1', flex: 0 },
+        ...(hero ? [] : [{ type: 'image', url: HK_WEB + 'jod.png?v=3', size: '52px', aspectRatio: '1:1', flex: 0 }]),
         { type: 'box', layout: 'vertical', contents: [oaT_(title, { weight: 'bold', size: 'xl' }), ...(sub ? [oaT_(sub, { size: 'xs', color: OA_C.mute })] : [])] }] },
       { type: 'separator', color: OA_C.line },
       ...steps.map((t, i) => ({ type: 'box', layout: 'horizontal', spacing: 'md', contents: [
@@ -480,14 +481,14 @@ function oaStepsFlex_(alt, title, sub, steps, note, buttons) {
     footer: buttons && buttons.length ? { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '16px', contents: buttons } : undefined } };
 }
 /** การ์ดคำสั่ง: หมวด [ไอคอน หัวข้อ, [[คำสั่ง, คำอธิบาย]]] */
-function oaHelpFlex_(alt, title, sub, sections, buttons) {
+function oaHelpFlex_(alt, title, sub, sections, buttons, hero) {
   const body = [oaT_(title, { weight: 'bold', size: 'xl' }), ...(sub ? [oaT_(sub, { size: 'xs', color: OA_C.mute })] : [])];
   sections.forEach(([head, rows], i) => {
     body.push({ type: 'separator', color: OA_C.line, margin: 'lg' });
     body.push(oaT_(head, { weight: 'bold', color: OA_C.acc, margin: 'lg' }));
     rows.forEach(([cmd, desc]) => body.push({ type: 'box', layout: 'vertical', margin: 'md', contents: [oaT_(cmd, { weight: 'bold', size: 'md' }), oaT_(desc, { size: 'sm', color: OA_C.mute })] }));
   });
-  return { type: 'flex', altText: alt, contents: { type: 'bubble', size: 'mega',
+  return { type: 'flex', altText: alt, contents: { type: 'bubble', size: 'mega', hero: oaHero_(hero),
     body: { type: 'box', layout: 'vertical', paddingAll: '20px', contents: body },
     footer: buttons && buttons.length ? { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '16px', contents: buttons } : undefined } };
 }
@@ -500,7 +501,7 @@ function oaAddGroupFlex_(isOwner) {
     'เลือก แมวกวัก จากรายชื่อเพื่อน แล้วกดเชิญ',
     isOwner ? 'พิมพ์ "เปิดหาร" ในกลุ่ม แล้วพิมพ์ "หาร" เพื่อสร้างบิลได้เลย' : 'ให้เจ้าของแมวกวักพิมพ์ "เปิดหาร" ในกลุ่ม แล้วพิมพ์ "หาร" เพื่อสร้างบิล'],
     'เพื่อนในกลุ่มไม่ต้องแอดแมวกวักก็ใช้ได้ แต่ถ้าแอดไว้จะได้รับแจ้งเตือนตอนมีบิลหรือมีคนจดยืม-คืน',
-    [oaBtn_('แชร์แมวกวักให้เพื่อน', OA_SHARE, false)]);
+    [oaBtn_('แชร์แมวกวักให้เพื่อน', OA_SHARE, false)], 'group');
 }
 /** 👋 ต้อนรับคนแอดใหม่ */
 function oaWelcomeFlex_() {
@@ -510,7 +511,7 @@ function oaWelcomeFlex_() {
     'เพื่อน · ยืม-คืน: ส่งลิงก์ชวนเป็นเพื่อน จดแล้วเห็นทั้งสองฝั่ง',
     'กิจกรรม: สะสมการ์ดแมว ตู้เกมแมวทอนเงิน แข่งกับเพื่อน'],
     'มีอะไรเกี่ยวกับเราข้อความจะส่งมาที่แชทนี้ · พิมพ์ "วิธีใช้" ดูคำสั่งทั้งหมด',
-    [oaBtn_('เปิดแมวกวัก', { type: 'uri', uri: frUrl_('') }, true), oaBtn_('เพิ่มแมวกวักเข้ากลุ่ม', { type: 'message', text: 'เพิ่มเข้ากลุ่ม' }, false)]);
+    [oaBtn_('เปิดแมวกวัก', { type: 'uri', uri: frUrl_('') }, true), oaBtn_('เพิ่มแมวกวักเข้ากลุ่ม', { type: 'message', text: 'เพิ่มเข้ากลุ่ม' }, false)], 'welcome');
 }
 /** 📖 วิธีใช้ (คนทั่วไป) */
 function oaHelpUserFlex_() {
@@ -519,7 +520,7 @@ function oaHelpUserFlex_() {
     ['💳 ยอดของฉัน', [['เปิดแมวกวัก', 'บิลที่ต้องจ่าย รอรับคืน จ่ายผ่าน QR']]],
     ['👥 เพื่อน · ยืม-คืน', [['ลิงก์ชวนเพื่อน', 'จดยืม-ให้ยืม แจ้งคืน ยืนยัน ยอดขึ้นทั้งสองฝั่ง']]],
     ['⚙️ อื่นๆ', [['ชื่อ เอ็ม', 'ตั้งชื่อที่เพื่อนเห็น (พิมพ์ในกลุ่ม)'], ['เพิ่มเข้ากลุ่ม', 'วิธีเชิญแมวกวักเข้ากลุ่ม']]]],
-    [oaBtn_('เปิดแมวกวัก', { type: 'uri', uri: frUrl_('') }, true), oaBtn_('เพื่อน · ยืม-คืน', { type: 'uri', uri: frUrl_('fr=1') }, false)]);
+    [oaBtn_('เปิดแมวกวัก', { type: 'uri', uri: frUrl_('') }, true), oaBtn_('เพื่อน · ยืม-คืน', { type: 'uri', uri: frUrl_('fr=1') }, false)], 'help');
 }
 function frWelcome_(token, text) {
   const t = String(text || '').trim();
