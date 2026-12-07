@@ -156,7 +156,10 @@ function renderOwe() {
   const closed = ps.filter(p => !p.open.length && !p.fr.length);
   const box = $('#owList');
   if (!open.length) {
-    box.innerHTML = `<p class="empty">${debts().length ? 'ไม่มีใครค้างแล้ว 🎉' : 'ยังไม่มีรายการ<br>แตะ 💸 ให้ยืม · 🙏 ยืมเขา ด้านบนเพื่อเริ่มจด<br><small>หารค่าใช้จ่ายกับเพื่อน ไปที่เมนู 🍜 หาร ด้านล่าง</small>'}</p>`;
+    const E = window.MKScene;
+    box.innerHTML = debts().length
+      ? (E ? E.empty('owe', 'ไม่มีใครค้างแล้ว', 'เคลียร์ครบทุกคน เก่งมาก 🎉') : '<p class="empty">ไม่มีใครค้างแล้ว 🎉</p>')
+      : (E ? E.empty('owe', 'ยังไม่มีใครค้างกัน', 'แตะ 💸 ให้ยืม หรือ 🙏 ยืมเขา ด้านบนเพื่อเริ่มจด<br>หารบิลกับเพื่อนอยู่ที่ปุ่ม หารบิล ด้านบน') : '<p class="empty">ยังไม่มีรายการ<br>แตะ 💸 ให้ยืม · 🙏 ยืมเขา ด้านบนเพื่อเริ่มจด</p>');
   } else box.innerHTML = '';
   open.forEach(p => box.appendChild(personCard(p)));
   $('#owClosed').hidden = !closed.length;
@@ -957,7 +960,9 @@ function renderSplits() {
   if ($('#owPeople')) $('#owPeople').innerHTML = peopleAll().map(p => `<option value="${esc(p)}">`).join('');
   const box = $('#spList');
   if ($('#spCount')) $('#spCount').textContent = all.length ? `${q ? list.length + '/' : ''}${all.length} บิล` : '';
-  box.innerHTML = list.length ? '' : q ? '<p class="empty">ไม่พบบิลที่ค้นหา</p>' : '<p class="empty">ยังไม่มีบิลหาร<br>แตะ 🍜 หารบิลใหม่ หรือ 📷 ถ่ายใบเสร็จ ด้านบน</p>';
+  const E = window.MKScene;
+  box.innerHTML = list.length ? '' : q ? (E ? E.empty('search', 'ไม่พบบิลที่ค้นหา', 'ลองค้นด้วยชื่อร้านหรือชื่อเพื่อน') : '<p class="empty">ไม่พบบิลที่ค้นหา</p>')
+    : (E ? E.empty('split', 'ยังไม่มีบิลหาร', 'แตะ 🍜 หารบิลใหม่ หรือ 📷 ถ่ายใบเสร็จ ด้านบน') : '<p class="empty">ยังไม่มีบิลหาร<br>แตะ 🍜 หารบิลใหม่ หรือ 📷 ถ่ายใบเสร็จ ด้านบน</p>');
   const fixN = oldDiscBills().length;
   if (fixN && !q) { const fx = document.createElement('div'); fx.className = 'note sp-fix'; fx.innerHTML = `🏷 มีบิลเก่า ${fixN} บิลที่ส่วนลดอาจยังไม่ได้อยู่กับเมนูที่ถูก <button type="button" class="link-btn">จัดเลย</button>`; fx.querySelector('button').onclick = () => fixOldDiscounts(); box.appendChild(fx); }
   const open = [], closed = [];

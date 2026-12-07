@@ -97,9 +97,9 @@
    * ความไว = เวลาที่ใช้กับลูกค้าคนนั้น (ไม่นับช่วงลูกค้าเดิน) · เหรียญรางวัลดูคะแนน แยกตามความยากของร้าน
    * เทศกาล (ซุ้มงานวัด) ไม่คูณคะแนน แต่คูณแต้มที่ได้ ×2 */
   const GAME_RULE = {
-    pos: { medal: [110, 270, 420], fast: [4000, 7000], bonus: 1 },    // มินิมาร์ท (มีจอบอกยอด)
+    pos: { medal: [90, 220, 360], fast: [4000, 7000], bonus: 1 },    // มินิมาร์ท (มีจอบอกยอด)
     add: { medal: [70, 190, 320], fast: [6000, 10000], bonus: 3 },    // ดูป้ายแล้วบวกเอง (โชห่วย ผัก ชานม ซุ้ม)
-    mala: { medal: [55, 140, 220], fast: [8000, 12000], bonus: 3 }    // นับไม้ตามสี
+    mala: { medal: [60, 160, 260], fast: [8000, 12000], bonus: 3 }    // นับไม้ตามสี
   };
   const GAME_MEDAL_PT = { bronze: 1, silver: 2, gold: 3 };
   function gameKind(k, pos) { return pos ? 'pos' : k === 'mala' ? 'mala' : 'add'; }
@@ -194,7 +194,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
 .mkg-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 6px;color:#f6ead2;font-size:calc(13px * var(--fs,1))}
 .mkg-sub .shop{font-weight:700;white-space:nowrap}.mkg-sub .shop em{font-style:normal;background:#ffd54a;color:#1c1f1c;border-radius:99px;padding:0 6px;margin-left:4px;font-size:calc(11.5px * var(--fs,1))}
 .mkg-combo{display:flex;gap:3px;align-items:center}.mkg-combo i{width:10px;height:10px;border-radius:50%;background:#5a4a30;border:1.5px solid #f3e6cc}.mkg-combo i.on{background:#ffd54a}.mkg-combo b{color:#ffd54a;margin-left:4px}
-.mkg-scene-w{position:relative;flex:1 1 auto;min-height:150px;overflow:hidden;border-top:3px solid #1c1f1c}
+.mkg-scene-w{position:relative;flex:1 1 0;min-height:64px;overflow:hidden;border-top:3px solid #1c1f1c}
 .mkg-scene{position:absolute;inset:0;width:100%;height:100%}
 .mkg-board{position:absolute;top:8px;left:8px;z-index:2;display:grid;gap:2px;background:#2b2b30;color:#fff;border:3px solid #8a5a2b;border-radius:8px;padding:5px 9px;font-size:calc(12.5px * var(--fs,1));box-shadow:0 3px 0 rgba(0,0,0,.4);min-width:118px}
 .mkg-board2{min-width:0;overflow:hidden}.mkg-lob>*{min-width:0}.mkg-bchips{max-width:100%;display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.mkg-bchips::-webkit-scrollbar{display:none}.mkg-bchips button{flex:none;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid rgba(0,0,0,.14);background:#fff;color:#3a2a08;font:inherit;font-size:calc(13px * var(--fs,1));white-space:nowrap}.mkg-bchips button[aria-selected="true"]{background:#3a2a08;color:#fff;border-color:#3a2a08;font-weight:600}
@@ -223,7 +223,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
 .mkg-fb{position:absolute;left:4%;top:31%;transform:translateY(-50%);max-width:72%;text-align:left;z-index:4;font:800 calc(23px * var(--fs,1)) Anuphan,sans-serif;padding:6px 16px;border-radius:16px;border:2.5px solid #1c1f1c;background:#fff;white-space:normal;pointer-events:none;animation:mkgFb .85s ease-out forwards}
 .mkg-fb.long{animation-duration:2.3s}@keyframes mkgFb{0%{opacity:0;transform:translateY(-30%) scale(.85)}15%{opacity:1;transform:translateY(-50%) scale(1.04)}25%{transform:translateY(-50%)}80%{opacity:1;transform:translateY(-50%)}100%{opacity:0;transform:translateY(-80%)}}.mkg-fb.ok{background:#d6f5df;color:#14682f}.mkg-fb.no{background:#ffe1e1;color:#a3191e}
 @keyframes mkgPop{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
-.mkg-ctr{position:relative;flex:0 0 auto;min-height:150px;padding:14px 12px 16px;background:linear-gradient(var(--ctr,#c98a4a),color-mix(in srgb,var(--ctr,#c98a4a) 78%,#000));clip-path:polygon(4% 0,96% 0,100% 100%,0 100%);box-shadow:inset 0 10px 0 rgba(255,255,255,.18);display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}
+.mkg-ctr{position:relative;flex:0 1 auto;min-height:0;max-height:44dvh;overflow-y:auto;overscroll-behavior:contain;padding:14px 12px 16px;background:linear-gradient(var(--ctr,#c98a4a),color-mix(in srgb,var(--ctr,#c98a4a) 78%,#000));clip-path:polygon(4% 0,96% 0,100% 100%,0 100%);box-shadow:inset 0 10px 0 rgba(255,255,255,.18);display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}
 .mkg-ctr::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.05) 46px 48px);pointer-events:none}
 .mkg-top2{display:flex;gap:8px;align-items:flex-start;min-width:0;position:relative}
 .mkg-its{flex:1;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;justify-content:center}
@@ -283,7 +283,10 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
 .s-mala{--ctr:#9c5a2a}.s-mart{--ctr:#dfe4e8}.s-chow{--ctr:#a8743f}.s-veg{--ctr:#8a6440}.s-tea{--ctr:#f0d6bf}.s-fair{--ctr:#c0392b}
 @media (prefers-reduced-motion: reduce){.mkg-cust,.mkg-cust.idle,.mkg-cust.in,.mkg-cust.out,.mkg-cust.hop,.mkg-cust.no,.mkg-cust.tap,.mkc-wave,.mkc-sweat,.mkg-it,.mkg-pos,.mkg-paid,.mkg-bub,.mkg-fb,.mkg-steam,.mkg-boil,.mkg-bulb,.mkg-beckon,.mkg-ride,.mkg-qc,.mkg-qc>svg,.mkg-bob,.mkg-walk,.mkg-step,.mkg-legA,.mkg-legB,.mkg-armA,.mkg-armB,.mkg-swing,.mkg-sip,.mkg-eat,.mkg-spin,.mkg-cabin,.mkg-snow,.mkg-drop,.mkg-burst,.mkg-shim,.mkg-float,.mkg-flame,.mkg-flick,.mkg-hearts i,.mkg-plus,.mkg-321 span{animation:none!important}.mkg-clock .bar i{transition:none}.mkg-fly{transition:none}}
 @media (max-height:760px){.mkg-cust{width:min(42vw,160px)}.mkg-qc{width:min(42vw,160px);margin-left:calc(min(42vw,160px) / -2)}.mkg-row button{min-height:46px}.mkg-row.notes button{min-height:48px}.mkg-row.coins button{min-height:52px}.mkg-act button{min-height:48px}.mkg-ctr{min-height:128px}.mkg-it .mki{width:38px;height:38px}}
-@media (max-height:640px){.mkg-sub{display:none}.mkg-scene-w{min-height:110px}}`;
+@media (max-height:640px){.mkg-sub{display:none}.mkg-scene-w{min-height:64px}.mkg-ctr{max-height:40dvh}}
+.mkg-ctr.dense .mki,.mkg-ctr.dense .mkg-its>*{transform:scale(.82);transform-origin:center}.mkg-ctr.dense{padding-top:8px;padding-bottom:10px}
+.mkg-drawer.busy{opacity:.55;pointer-events:none;transition:opacity .15s}
+@media (prefers-color-scheme:dark){.mkg-lob .mkg-muted{color:#d9c9a8}}`;
     document.head.appendChild(st);
   }
 
@@ -363,7 +366,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
       if (!r || !r.run) return;
       if (r.album) { o.gc = r.album.gc; o.done && o.done(r); }
       draw();
-      play(o, { run: r.run, x: x, after: r2 => { if (r2 && r2.album) { o.gc = r2.album.gc; o.done && o.done(r2); } board = null; draw(); loadBoard(); } });
+      play(o, { run: r.run, x: x, again: start, coins: () => { const g = o.gc || {}; return (+g.c || 0) + (+g.sc || 0); }, after: r2 => { if (r2 && r2.album) { o.gc = r2.album.gc; o.done && o.done(r2); } board = null; draw(); loadBoard(); } });
     }
     draw(); loadBoard();
     return { refresh: gc2 => { if (gc2) o.gc = gc2; draw(); } };
@@ -459,11 +462,14 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
     }
     function cust(first, walked) {
       const q = qs[i], mv = !calm();
+      // ⏱ ตัดยอดช่วงหยุดของลูกค้าคนก่อนก่อนรีเซ็ตโควตา (เดิมยกไปกินโควตาคนใหม่ นาฬิกาเลยเดินตอนแสดงผล)
+      settle(); if (held) { const t = now(); heldTotal += t - holdStart; holdStart = t; }
       cur = custOf(i); custHeld = 0; hinted = false; { const h = q$('.mkg-hint'); if (h) h.remove(); }
       face(mv && !walked ? 'in' : 'idle', '', C.say(cur, cur.reg && Math.random() < .7 ? 'reg' : 'hi', S.k));
       if (first) { qAdd(i + 1, 1, mv ? 3 : null); later(() => qAdd(i + 2, 2, mv ? 3 : null), mv ? 380 : 0); }
       q$('[data-ctr]').innerHTML = `<div class="mkg-top2">${S.pos ? posHtml(S, q) : ''}<div class="mkg-its">${S.k === 'tea' ? teaHtml(S, q) : q.it.map((a, k) => itemHtml(S, a, k)).join('')}</div></div>
         <div class="mkg-paid" aria-label="ลูกค้าจ่าย ${baht(q.y)} ${CUR}"><span class="lb">ลูกค้าจ่าย</span><span class="pays">${payHtml(q.y)}</span><b class="num">${baht(q.y)}<small class="cur">${CUR}</small></b></div>`;
+      { const n = q.it.reduce((t, x) => t + (Array.isArray(x) ? (+x[1] || 1) : (+x.n || 1)), 0); q$('[data-ctr]').classList.toggle('dense', q.it.length > 3 || n > 15); }   // ของเยอะ = ย่อ ไม่ดันลิ้นชักหลุดจอ
       q$('[data-s="n"]').textContent = i + 1;
       if (!first) hold(mv ? Math.min(1100, 500 + q.it.length * 120) : 300);
       custStart = t0 ? active() : 0;
@@ -489,7 +495,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
     }
     let stack = [], lastAnsT = 0, fastN = 0, BR = { base: 0, tip: 0, speed: 0 };   // ลำดับเงินที่หยิบ (ปุ่ม ⌫ เอาชิ้นล่าสุดออก)
     function addM(v, b) { if (over || busy || held) return; give[v] = (give[v] || 0) + 1; stack.push(v); sfx(+v >= 2000 ? 'note' : 'coin'); tap(); if (b) fly(b, q$('.mkg-tray'), +v); tray(); }
-    function rmM(v) { if (over || !give[v]) return; give[v]--; if (!give[v]) delete give[v]; const i2 = stack.lastIndexOf(v); if (i2 > -1) stack.splice(i2, 1); sfx('rm'); tray(); }
+    function rmM(v) { if (over || !give[v]) return; give[v]--; if (!give[v]) delete give[v]; const i2 = stack.lastIndexOf(v); if (i2 > -1) stack.splice(i2, 1); sfx('rm'); tray(); if (!d.contains(document.activeElement) || document.activeElement === d) { const k = q$('[data-ok]'); k && k.focus({ preventScroll: true }); } }
     function submit() {
       if (cur && cur.reg && !busy && !over && !held && sumOf(give) > 0) regCount(cur.reg);
       if (over || busy || held) return;
@@ -515,11 +521,11 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
       }
       give = {}; i++; q$('[data-s="ok"]').textContent = ok; q$('[data-s="sc"]').textContent = fmt(score); combo(); tray();
       if (i >= qs.length) { finish(); return; }
-      busy = true;
+      busy = true; { const dw = q$('.mkg-drawer'); dw && dw.classList.add('busy'); }
       later(() => {   // ลูกค้าเดินออก แล้วคนต่อไปเดินเข้า
         if (over) return;
         const c = q$('.mkg-cust'); if (c && !calm()) c.className = 'mkg-cust out';
-        later(() => { if (over) return; hold(calm() ? 100 : 760); qAdvance(w => { if (!over) { busy = false; cust(false, w); } }); }, calm() ? 50 : 360);
+        later(() => { if (over) return; hold(calm() ? 100 : 760); qAdvance(w => { if (!over) { busy = false; { const dw = q$('.mkg-drawer'); dw && dw.classList.remove('busy'); } cust(false, w); } }); }, calm() ? 50 : 360);
       }, calm() ? 200 : good ? 560 : 800);
     }
     function tick() {
@@ -539,6 +545,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
     }
     async function finish(quit) {
       if (over) return; over = true; cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = [];
+      { const cf = q$('.mkg-cf'); if (cf) cf.remove(); }   // หน้าถามปิดร้านค้างอยู่ตอนหมดเวลา = เอาออก ไม่ทับหน้าผล
       const p = q$('.mkg-p'); if (!p) return;
       const box = document.createElement('div'); box.className = 'mkg-res'; p.appendChild(box);
       let res;
@@ -565,8 +572,8 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
         <div class="n num">${res.ok || 0} <small>คน ที่ทอนถูก</small></div>
         <div class="grid"><div><b class="num">${fmt(res.score)}</b><small>คะแนน</small></div><div><b class="num">${res.maxCombo != null ? res.maxCombo : maxC}</b><small>คอมโบสูงสุด</small></div><div><b class="num">${res.tips || 0}</b><small>ทิป</small></div></div>
         ${gain}${missHtml}
-        <div class="btns">${practice ? `<button type="button" class="mkg-go" data-again="1">ฝึกอีกรอบ</button>` : ''}<button type="button" class="${practice ? 'mkg-prac' : 'mkg-go'}" data-close="1">กลับตู้เกม</button></div>`;
-      const f = box.querySelector('[data-close],[data-again]'); f && f.focus();
+        <div class="btns">${practice ? `<button type="button" class="mkg-go" data-again="1">ฝึกอีกรอบ</button>` : (P.again && P.coins && P.coins() >= (P.x || 1) ? `<button type="button" class="mkg-go" data-replay="1">เล่นอีกรอบ · หยอด ${P.x || 1} เหรียญ</button>` : '')}<button type="button" class="${practice || (P.again && P.coins && P.coins() >= (P.x || 1)) ? 'mkg-prac' : 'mkg-go'}" data-close="1">กลับตู้เกม</button></div>`;
+      const f = box.querySelector('[data-replay],[data-again],[data-close]'); f && f.focus();
     }
     function askQuit() {
       if (over) { close(); return; }
@@ -590,28 +597,35 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
       if (b.dataset.clr) { if (Object.keys(give).length) sfx('rm'); give = {}; stack = []; tray(); return; }
       if (b.dataset.ok) { submit(); return; }
       if (b.dataset.q) { askQuit(); return; }
-      if (b.dataset.resume) { b.closest('.mkg-cf').remove(); if (pauseAt) { const dt = now() - pauseAt; heldTotal += dt; if (held) { holdStart += dt; holdUntil += dt; } pauseAt = 0; } return; }
+      if (b.dataset.resume) { b.closest('.mkg-cf').remove(); if (pauseAt) { const dt = now() - pauseAt; heldTotal += dt; if (held) { holdStart += dt; holdUntil += dt; } pauseAt = 0; } { const k = q$('[data-ok]'); k && k.focus({ preventScroll: true }); } return; }
       if (b.dataset.endnow) { b.closest('.mkg-cf').remove(); finish(true); return; }
       if (b.dataset.retry && d._retry) { d._retry(); return; }
       if (b.dataset.again) { close(true); play(o, { practice: true }); return; }
+      if (b.dataset.replay) { close(); P.again && setTimeout(P.again, 50); return; }
       if (b.dataset.close) { close(); return; }
     });
     d.addEventListener('cancel', e => { e.preventDefault(); askQuit(); });
     d.addEventListener('keydown', e => {
       if (e.altKey || e.ctrlKey || e.metaKey || over || q$('.mkg-cf') || q$('.mkg-res')) return;
       const KEYS = { 1: 50, 2: 100, 3: 200, 4: 500, 5: 1000, 6: 2000, 7: 5000, 8: 10000, 9: 50000 };
-      if (KEYS[e.key]) { e.preventDefault(); const b = q$(`[data-nv="${KEYS[e.key]}"]`); addM(String(KEYS[e.key]), b); return; }
+      const dg = /^(Digit|Numpad)([1-9])$/.exec(e.code || '') , kk = dg ? dg[2] : e.key;   // แป้นไทยก็กด 1–9 ได้ (ใช้ตำแหน่งแป้น)
+      if (e.key === ' ' && e.target && e.target.closest && e.target.closest('[data-nv],[data-q]')) { e.preventDefault(); return; }   // Space ไม่กดเหรียญ/ปิดร้านซ้ำ
+      if (KEYS[kk]) { e.preventDefault(); const b = q$(`[data-nv="${KEYS[kk]}"]`); addM(String(KEYS[kk]), b); return; }
       if (e.key === 'Enter') { e.preventDefault(); submit(); return; }
       if (e.key === 'Backspace') { e.preventDefault(); if (stack.length) rmM(stack[stack.length - 1]); return; }
-      if (e.key === 'c' || e.key === 'C') { e.preventDefault(); if (Object.keys(give).length) sfx('rm'); give = {}; stack = []; tray(); }
+      if (e.code === 'KeyC' || e.key === 'c' || e.key === 'C') { e.preventDefault(); if (Object.keys(give).length) sfx('rm'); give = {}; stack = []; tray(); }
     });
     d.addEventListener('close', () => { if (closed) return; closed = true; timers.forEach(clearTimeout); if (!over && !practice) finish(true).then(() => d.remove()); else d.remove(); removeEventListener('popstate', onPop); });
     const onPop = () => { if (!ownHist || closed) return; pushed = false; if (over) close(); else { try { history.pushState({ mkx: 'game', mkg: 1 }, ''); pushed = true; } catch (e) {} askQuit(); } };
     if (ownHist) { if (history.state && history.state.mkg) pushed = true; else { try { history.pushState({ mkx: 'game', mkg: 1 }, ''); pushed = true; } catch (e) {} } addEventListener('popstate', onPop); }
+    // 📱 สลับแอป/โทรเข้าระหว่างเล่นจริง = จบรอบทันที (ไม่งั้นนาฬิกาเดินต่อจนหลังบ้านตัดเป็นโมฆะ เสียเหรียญฟรี)
+    const onVis = () => { if (document.hidden && !practice && t0 && !over && !closed) finish(true); };
+    document.addEventListener('visibilitychange', onVis);
+    d.addEventListener('close', () => document.removeEventListener('visibilitychange', onVis));
     shell(); tray();
     try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
     cust(true);
-    const begin = () => { t0 = now(); busy = false; custStart = 0; tick(); };
+    const begin = () => { t0 = now(); busy = false; { const dw = q$('.mkg-drawer'); dw && dw.classList.remove('busy'); } custStart = 0; tick(); };
     const api = () => ({ el: d, close: close, state: () => ({ i, ok, score, ans, held, busy, left: left(), need: qs[i] ? qs[i].y - qs[i].p : 0 }) });
     if (P.instant) { begin(); return api(); }
     const cd = document.createElement('div'); cd.className = 'mkg-321'; q$('.mkg-p').appendChild(cd);

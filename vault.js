@@ -93,6 +93,10 @@ function paintSpace() {
     : 'รหัสหลักยาวอย่างน้อย 12 ตัว รหัสหลักไม่ถูกส่งไปที่ไหน';
   $('#vUnlockTitle').textContent = SPACE_NAME[space] + ' ล็อกอยู่';   // SPACE_NAME มี 🔒 อยู่แล้ว
   $('#vSub').textContent = 'เข้ารหัสในเครื่องก่อนบันทึก';
+  if (window.MKScene) ['#vSetupTitle', '#vUnlockTitle'].forEach(id => {   // 🔐 ภาพตู้เซฟเหนือหัวข้อ (ใส่ครั้งเดียว)
+    const h = $(id); if (!h || h.previousElementSibling && h.previousElementSibling.classList.contains('v-art')) return;
+    h.insertAdjacentHTML('beforebegin', `<div class="v-art">${MKScene.svg('vault')}</div>`);
+  });
 }
 async function switchSpace(s) {
   if (s === space) return;
@@ -357,8 +361,9 @@ function render() {
   const box = $('#vList');
   box.innerHTML = '';
   $('#vSub').textContent = `${items.length} รายการ · เข้ารหัสในเครื่องก่อนบันทึก`;
-  if (!items.length) { box.innerHTML = '<p class="empty">ยังไม่มีรหัสผ่าน กด ＋ เพื่อเพิ่ม</p>'; return; }
-  if (!list.length) { box.innerHTML = '<p class="empty">ไม่พบรายการที่ค้นหา</p>'; return; }
+  const E = window.MKScene;
+  if (!items.length) { box.innerHTML = E ? E.empty('vault', 'ตู้ยังว่างอยู่', 'กด ＋ เพื่อเก็บรหัสผ่านแรก ทุกอย่างเข้ารหัสในเครื่องก่อนส่ง') : '<p class="empty">ยังไม่มีรหัสผ่าน กด ＋ เพื่อเพิ่ม</p>'; return; }
+  if (!list.length) { box.innerHTML = E ? E.empty('search', 'ไม่พบรายการที่ค้นหา', 'ลองพิมพ์ชื่อเว็บหรือชื่อผู้ใช้') : '<p class="empty">ไม่พบรายการที่ค้นหา</p>'; return; }
 
   let last = null, wrap = null;
   for (const it of list) {

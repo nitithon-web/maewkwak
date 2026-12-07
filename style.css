@@ -2561,3 +2561,7 @@ body.split .ow-seg { margin: 4px 16px 12px; }
 .tabbar a.tb-jod span.ico svg { transition: transform .2s ease; }
 body.jod .tabbar a.tb-jod span.ico svg { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { .tabbar a.tb-jod span.ico svg { transition: none; } }
+/* 🔐 ภาพตู้เซฟหน้าล็อก (mkscene.js) */
+.v-art{display:flex;justify-content:center;margin:-4px 0 4px}
+.v-art .mk-sc{width:150px;height:auto}
+@media (max-height:640px){.v-art{display:none}}

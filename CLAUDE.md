@@ -67,6 +67,8 @@
 
 - 47 / v180: กิจกรรม → แลกของทีละหลายชิ้น (≤20) · 👥 หน้าเพื่อน (`gachaFriends_`, op `fr` {fop add/accept/decline/del/code} เฉพาะเรื่องเพื่อน) · โปรไฟล์ op `profile` (nick ใช้ทุกที่ + รูปแทนตัว `GACHA_AV`) · ชื่อเรียกเพื่อนเห็นคนเดียว op `alias` (แถว gacha `d.al`, ใช้ใน `frList_`) · อันดับตู้เกมแยกร้าน (`g.wbs`, board.by) · OA: การ์ด `oaWelcomeFlex_`/`oaHelpUserFlex_`/`oaHelpOwnerFlex_`/`oaAddGroupFlex_`/`grpHelpFlex_` + การ์ดทักกลุ่ม · เมนูล่าง rm-all/rm-owner ภาพแมวใหม่ (ต้องรัน `richMenuSetup` หลังอัป)
 
+- 48 / v181: 🎮 ตู้เกม แก้นาฬิกาเดินตอนลูกค้าเดิน (ตัดยอดช่วงหยุดก่อนรีเซ็ต `custHeld`) · จอเล็กลิ้นชักไม่หลุดจอ (`.mkg-ctr` เลื่อนได้ + `dense`) · หมดเวลาตอนถามปิดร้าน = เอาหน้าถามออก · สลับแอปตอนเล่นจริง = จบรอบ · แป้นไทย 1–9 (`e.code`) · ปุ่ม "เล่นอีกรอบ" · เกณฑ์เหรียญ มินิมาร์ท 90/220/360 หม่าล่า 60/160/260 (tools_game_gen.js) · 🖼 `mkscene.js` ฉากหน้าว่าง `MKScene.empty(ฉาก, หัวข้อ, คำอธิบาย, ปุ่ม)` (money owe split friends vault search offline cards) + ตู้เซฟหน้าล็อก · แมวรอโหลด ตู้รหัส = magic · กิจกรรม = wave · #owe = friends
+
 ## 🔐 ความปลอดภัยหลังบ้าน (2 ธ.ค. 2569 · BACKEND_VER 34–35)
 - webhook LINE: Apps Script อ่าน header ลายเซ็นไม่ได้ → Webhook URL ใน LINE Console ต่อท้าย `?wh=<WEBHOOK_SECRET>` · `webhookOk_` ไม่ตรง = ทิ้งเงียบ (ปุ่ม Verify ของ LINE ขึ้น Success เสมอ ทดสอบจริงด้วยการพิมพ์ในแชท) · สร้างรหัส = รัน `makeWebhookSecret` · ยังไม่มีเจ้าของ (`LINE_USER_ID`) จะตั้งได้เฉพาะ webhook ที่ยืนยันแล้ว · **ตั้งค่าแล้ว 2 ธ.ค. 2569**
 - ตั้งค่ากลุ่ม = Script Property ละกลุ่ม `LG_<gid>` (เพดาน `GRP_PROP_MAX` 8800 ไบต์ เกิน = ลืมชื่อเก่าสุดใน seen) · `LINE_GROUPS` เดิมย้ายเองตอนอ่านครั้งแรก · `grpCfg_()` มี `__snap` ซ่อนไว้ `grpCfgSave_` เขียนเฉพาะกลุ่มที่เปลี่ยน + ลบกลุ่มที่หายจาก object

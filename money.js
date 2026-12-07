@@ -264,7 +264,14 @@ function renderList(mm, only) {
     } else res.textContent = '';
   }
   box.innerHTML = '';
-  if (!mm.length) { box.innerHTML = `<p class="empty">${only ? 'ไม่มีรายการวันนี้' : 'ยังไม่มีรายการเดือนนี้ พิมพ์ยอดกับชื่อในกล่องด้านบน แล้วกด จด'}</p>`; return; }
+  if (!mm.length) {
+    const E = window.MKScene;
+    if (only) box.innerHTML = '<p class="empty">ไม่มีรายการวันนี้</p>';
+    else if (mq) box.innerHTML = E ? E.empty('search', 'ไม่พบรายการที่ค้นหา', 'ลองพิมพ์ชื่อ หมวด หรือยอดเงินอื่นดู') : '<p class="empty">ไม่พบรายการที่ค้นหา</p>';
+    else box.innerHTML = E ? E.empty('money', 'ยังไม่มีรายการเดือนนี้', 'แตะปุ่ม ＋จด ตรงกลางแถบล่าง แล้วพิมพ์ เช่น ข้าว 60', '<a class="btn primary" href="#jod" data-jod="1">＋ จดรายการแรก</a>') : '<p class="empty">ยังไม่มีรายการเดือนนี้ แตะ ＋จด ตรงกลางแถบล่าง</p>';
+    const j = box.querySelector('[data-jod]'); if (j) j.onclick = e => { e.preventDefault(); typeof openJod === 'function' ? openJod() : (location.hash = 'jod'); };
+    return;
+  }
   const days = {};
   mm.forEach(x => { (days[x.date] = days[x.date] || []).push(x); });
   Object.keys(days).sort().reverse().forEach(d => {

@@ -778,7 +778,7 @@ if (window.JK_APP === 'money') (() => {
     const show = () => {
       el = document.createElement('div');   // โครงร่างวิ่ง (mk-skel) ใส่ตอนแมวหลบแล้วเท่านั้น (ตอนแมวบังเต็มจอ วิ่งไปก็เปลือง CPU)
       el.className = 'mk-load'; el.setAttribute('role', 'status');
-      if (window.MKCat) el.innerHTML = MKCat.html({ owe: 'calc', act: 'magic', vault: 'detective', admin: 'astro' }[cacheKey] || 'fish');   // 🐱 หาร = เครื่องคิดเลข · เงิน = ตกปลา (mkcat.js)
+      if (window.MKCat) el.innerHTML = MKCat.html((cacheKey === 'money' && location.hash === '#owe' ? 'friends' : { owe: 'calc', act: 'wave', vault: 'magic', admin: 'astro', me: 'friends' }[cacheKey] || 'fish'));   // 🐱 หาร = เครื่องคิดเลข · ค้างกัน = เพื่อน · ตู้รหัส = ร่ายมนต์เปิดตู้ · เงิน = ตกปลา
       else el.innerHTML = '<div class="ld a"><div class="cat"><img src="jod.png?v=2" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>' + SAY[0] + '</span></div></div>';
       const inner = el.querySelector('.mkc'); if (inner) inner.removeAttribute('role');   // ไม่ให้ประกาศซ้อน (กล่องนอกเป็น status แล้ว)
       document.body.appendChild(el);

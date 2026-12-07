@@ -1,15 +1,15 @@
-/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v180)
+/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v181)
  * เปิดจากเครื่องทันที (ไม่รอเน็ต) · ติดตั้งเวอร์ชันใหม่เบื้องหลัง: ดึงทุกไฟล์สด แล้วเช็กลายนิ้วมือ (SHA-1) ต้องตรงชุดทุกไฟล์ ไม่ตรง = ไม่ติดตั้ง (กันไฟล์เก่า/ใหม่ปนกัน)
  * ติดตั้งเสร็จแล้วรอ (หน้าแอปขึ้นแถบ "มีเวอร์ชันใหม่" → แตะ = ข้อความ skip) · hk.html/hk.js (แอปเล็กใน LINE) ใช้เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง
  * ไฟล์นี้สร้างด้วย build_sw.py (อย่าแก้ HASH เอง) */
-const VER = '180';
+const VER = '181';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
  "bgpat.css": "07587d6af1c5",
- "money.html": "9925ea354e19",
- "split.html": "9f2f4059aee5",
- "vault.html": "3f82a823124b",
- "hk.html": "4fde2302525a",
+ "money.html": "a41c5c5139ef",
+ "split.html": "4fa9d948d576",
+ "vault.html": "9bc8e1a8fef9",
+ "hk.html": "06a7770b021d",
  "hk.js": "c4461e5d756f",
  "jod.png": "71ef6400d87f",
  "jod-flex.png": "1910a4299331",
@@ -25,26 +25,27 @@ const HASH = {
  "jod-snail.png": "86deaff59ef6",
  "jod-sloth.png": "b3ee213a8729",
  "manifest.json": "9bd7b3b4ea31",
- "style.css": "f7c86f01407d",
- "hub.js": "f692f56f9270",
+ "style.css": "08600fb57012",
+ "hub.js": "ac696a2fdb7e",
  "mcore.js": "9ef72122eef3",
- "money.js": "b74657c17766",
- "owe.js": "4202fce8fb0b",
+ "money.js": "83ca855cd8f3",
+ "owe.js": "8dfaa76ae685",
  "scat.js": "46a8df2e7f54",
  "qrcode.js": "e84be42f244b",
- "vault.js": "5cb7c25b9de5",
- "admin.html": "2f34d61a9a53",
+ "vault.js": "7ced12d8b962",
+ "admin.html": "272e0bed206f",
  "admin.js": "be612313b1a0",
  "acct.js": "89b33d4d5dc7",
  "mkcat.js": "fa2d8874abd5",
- "mkcard.js": "cfe12421f1a1",
+ "mkcard.js": "89dbcab6e77d",
  "mkcast.js": "dfcc80bf7e79",
- "mkgame.js": "f00cfb42433e",
+ "mkgame.js": "1214e354c320",
  "eventbg.js": "5987ac186a37",
- "activity.html": "f2d88f76e34e",
+ "activity.html": "13c7e25b4261",
  "activity.js": "5fa0072e1bcf",
- "me.html": "c44aac39f325",
+ "me.html": "feb67051a0db",
  "me.js": "4b63e6dfab20",
+ "mkscene.js": "5bd0bc909d5c",
  "icon-192.png": "ff9b9b11a836",
  "icon-512.png": "9a24e3a2b937",
  "icon-180.png": "0992d0e67e43"
