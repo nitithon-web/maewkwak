@@ -197,6 +197,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
 .mkg-scene-w{position:relative;flex:1 1 auto;min-height:150px;overflow:hidden;border-top:3px solid #1c1f1c}
 .mkg-scene{position:absolute;inset:0;width:100%;height:100%}
 .mkg-board{position:absolute;top:8px;left:8px;z-index:2;display:grid;gap:2px;background:#2b2b30;color:#fff;border:3px solid #8a5a2b;border-radius:8px;padding:5px 9px;font-size:calc(12.5px * var(--fs,1));box-shadow:0 3px 0 rgba(0,0,0,.4);min-width:118px}
+.mkg-board2{min-width:0;overflow:hidden}.mkg-lob>*{min-width:0}.mkg-bchips{max-width:100%;display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.mkg-bchips::-webkit-scrollbar{display:none}.mkg-bchips button{flex:none;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid rgba(0,0,0,.14);background:#fff;color:#3a2a08;font:inherit;font-size:calc(13px * var(--fs,1));white-space:nowrap}.mkg-bchips button[aria-selected="true"]{background:#3a2a08;color:#fff;border-color:#3a2a08;font-weight:600}
 .mkg-board strong{color:#ffd54a;font-size:calc(12px * var(--fs,1))}.mkg-board span{display:flex;align-items:center;gap:5px}.mkg-board b{color:#ffd54a;margin-left:auto;padding-left:8px}
 .mkg-cw{position:absolute;left:0;right:0;bottom:-8px;display:flex;justify-content:center;pointer-events:none;z-index:1}
 .mkg-line{position:absolute;left:0;right:0;bottom:-8px;height:0;pointer-events:none;z-index:1}.mkg-qc{position:absolute;left:50%;bottom:0;width:min(52vw,210px);margin-left:calc(min(52vw,210px) / -2);transform-origin:50% 0;transition:transform .72s cubic-bezier(.45,.05,.4,1)}.mkg-qc svg{width:100%;height:auto;display:block}.mkg-qc.far{filter:brightness(.93) saturate(.92)}.mkg-qc .mkg-legA,.mkg-qc .mkg-legB,.mkg-qc .mkg-armA,.mkg-qc .mkg-armB{animation-play-state:paused}.mkg-qc:not(.walking) .mkg-legA,.mkg-qc:not(.walking) .mkg-legB,.mkg-qc:not(.walking) .mkg-armA,.mkg-qc:not(.walking) .mkg-armB{animation:none}.mkg-qc.walking .mkg-legA,.mkg-qc.walking .mkg-legB,.mkg-qc.walking .mkg-armA,.mkg-qc.walking .mkg-armB{animation-play-state:running;animation-duration:.36s}.mkg-qc.walking>svg{animation:mkgStep .18s ease-in-out infinite alternate}.mkg-cw{z-index:2}.mkg-cust{width:min(52vw,210px);transform-origin:50% 100%}.mkg-cust svg{width:100%;height:auto;display:block}
@@ -336,18 +337,23 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
           <div class="mkg-best"><span>สถิติของคุณ</span><b>${best ? `${fmt(best)} คะแนน · ทอนถูกสูงสุด ${bc} คน` : 'ยังไม่เคยเล่น'}</b></div>
         </div></div>`;
     };
-    let board = null, boardBusy = false;
+    let board = null, boardBusy = false, bShop = (() => { try { return localStorage.getItem('mkg:bShop') || ''; } catch (e) { return ''; } })();
     function boardList() {
       if (!board) return '<p class="mkg-muted">กำลังโหลด…</p>';
-      const L = (board.list || []).filter(x => x.me || x.sc > 0);
+      // 🏪 แยกร้าน: ร้านยากง่ายไม่เท่ากัน เทียบกันในร้านเดียวกัน · "รวม" = ดีสุดของแต่ละคนทุกร้าน
+      const shops = board.shops || [], pick = x => bShop ? ((x.by || {})[bShop] || [0, 0]) : [x.sc, x.ok];
+      const chips = shops.length ? `<div class="mkg-bchips" role="tablist" aria-label="อันดับแยกร้าน"><button type="button" role="tab" data-bs="" aria-selected="${!bShop}">🏆 รวม</button>${shops.map(S => `<button type="button" role="tab" data-bs="${esc(S.k)}" aria-selected="${bShop === S.k}">${SHOP_IC[S.k] || '🏪'} ${esc(S.name)}</button>`).join('')}</div>` : '';
+      const L = (board.list || []).map(x => { const [sc, ok] = pick(x); return Object.assign({}, x, { sc, ok }); }).filter(x => x.me || x.sc > 0).sort((a, b) => (b.sc - a.sc) || (b.ok - a.ok) || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+      if ((board.list || []).length > 1 && L.length <= 1 && !(L[0] && L[0].sc)) return chips + `<p class="mkg-muted">${bShop ? 'สัปดาห์นี้ยังไม่มีใครได้ทำงานร้านนี้' : 'สัปดาห์นี้ยังไม่มีใครเล่น'} · ร้านสุ่มทุกรอบ</p>`;
       if ((board.list || []).length <= 1) return `<p class="mkg-muted">ยังไม่มีเพื่อนในแมวกวัก · เพิ่มเพื่อนได้ที่หน้าค้างกัน → เพื่อน แล้วมาแข่งกันทอนเงิน</p>${board.list && board.list[0] && board.list[0].sc ? `<p class="mkg-muted">ของคุณสัปดาห์นี้ ${fmt(board.list[0].sc)} คะแนน</p>` : ''}`;
-      return `<ol class="mkg-rank">${L.slice(0, 10).map((x, j) => `<li class="${x.me ? 'me' : ''}"><i>${['🥇', '🥈', '🥉'][j] || j + 1}</i><span>${esc(x.name)}</span><b class="num">${x.sc ? fmt(x.sc) : '–'}</b><small>${x.ok ? `ทอนถูก ${x.ok}` : 'ยังไม่เล่น'}</small></li>`).join('')}</ol><p class="mkg-muted">นับคะแนนดีที่สุดของแต่ละคน · เริ่มใหม่ทุกวันจันทร์</p>`;
+      return chips + `<ol class="mkg-rank">${L.slice(0, 10).map((x, j) => `<li class="${x.me ? 'me' : ''}"><i>${['🥇', '🥈', '🥉'][j] || j + 1}</i><span>${esc(x.name)}</span><b class="num">${x.sc ? fmt(x.sc) : '–'}</b><small>${x.ok ? `ทอนถูก ${x.ok}` : 'ยังไม่เล่น'}</small></li>`).join('')}</ol><p class="mkg-muted">${bShop ? 'คะแนนดีสุดในร้านนี้' : 'คะแนนดีสุดของแต่ละคน (ทุกร้าน)'} · เริ่มใหม่ทุกวันจันทร์</p>`;
     }
     async function loadBoard() { if (boardBusy) return; boardBusy = true; try { const r = await o.api('gboard', {}); board = (r && r.board) || { list: [] }; } catch (e) { board = { list: [] }; } boardBusy = false; draw(); }
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       e.stopPropagation();
       if (b.dataset.x) { x = +b.dataset.x; draw(); return; }
+      if (b.dataset.bs != null) { bShop = b.dataset.bs; try { localStorage.setItem('mkg:bShop', bShop); } catch (e2) {} const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
       if (b.dataset.how) { intro(); return; }
       if (b.dataset.prac) { if (!introSeen()) intro(() => play(o, { practice: true })); else play(o, { practice: true }); return; }
       if (b.dataset.play) { if (!introSeen()) intro(start); else start(); }

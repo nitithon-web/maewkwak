@@ -850,17 +850,18 @@ function album(el, data) {
 
 /* ───────── ❓ ยืนยันก่อนแลกการ์ด Epic ขึ้นไป (ไม่ต้องถามอีกวันนี้ = LS mk:swapAsk) ───────── */
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-function askSwap(rootEl, summary) {
-  let skip = ''; try { skip = localStorage.getItem('mk:swapAsk') || ''; } catch (e) {}
+function askSwap(rootEl, summary, o) {
+  o = o || {}; const KEY = o.key || 'mk:swapAsk';
+  let skip = ''; try { skip = localStorage.getItem(KEY) || ''; } catch (e) {}
   if (skip === today()) return Promise.resolve(true);
   return new Promise(res => {
     const d = document.createElement('div'); d.className = 'mkx-dlg'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'mkxDlgT');
-    d.innerHTML = `<div class="mkx-dbd"></div><div class="mkx-dbox"><div class="mkx-dic" aria-hidden="true">🙀</div><h3 id="mkxDlgT">แน่ใจไหม? การ์ด Epic ขึ้นไปหายากนะ</h3><p>${summary}</p>
+    d.innerHTML = `<div class="mkx-dbd"></div><div class="mkx-dbox"><div class="mkx-dic" aria-hidden="true">${o.ic || '🙀'}</div><h3 id="mkxDlgT">${o.title || 'แน่ใจไหม? การ์ด Epic ขึ้นไปหายากนะ'}</h3><p>${summary}</p>
       <label class="mkx-chk"><input type="checkbox"> ไม่ต้องถามอีกวันนี้</label>
       <div class="mkx-drow"><button type="button" class="mk-btn ghost" data-a="0">ยกเลิก</button><button type="button" class="mk-btn ink" data-a="1">แลกเลย</button></div></div>`;
     (rootEl || document.body).appendChild(d);
     const prev = document.activeElement;
-    const done = ok => { if (ok && d.querySelector('input').checked) { try { localStorage.setItem('mk:swapAsk', today()); } catch (e) {} } d.remove(); try { prev && prev.focus && prev.focus({ preventScroll: true }); } catch (e) {} res(ok); };
+    const done = ok => { if (ok && d.querySelector('input').checked) { try { localStorage.setItem(KEY, today()); } catch (e) {} } d.remove(); try { prev && prev.focus && prev.focus({ preventScroll: true }); } catch (e) {} res(ok); };
     d.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) done(b.dataset.a === '1'); else if (e.target.classList.contains('mkx-dbd')) done(false); });
     d.addEventListener('keydown', e => { if (e.key === 'Escape') done(false); });
     setTimeout(() => d.querySelector('[data-a="0"]').focus(), 30);
@@ -889,7 +890,7 @@ const CATS = ['จ่ายไว', 'จ่ายบิล', 'ใจดี', '�
 const CAT_IC = { 'จ่ายไว': '⚡', 'จ่ายบิล': '🧾', 'ใจดี': '💝', 'สะสม': '📖', 'ดวง': '🍀', 'ขาประจำ': '📅', 'เพื่อน': '👥', 'ล้อเลียน': '🤪' };
 const TABS = [['gacha', 'กาชา', '🎰'], ['album', 'สมุดสะสม', '📖'], ['shop', 'ร้านแต้ม', '⭐'], ['ach', 'ภารกิจ', '🏅'], ['title', 'ฉายา', '🏷']];
 /* 🏠 โฮมกิจกรรม: หน้าย่อย [ชื่อ, ไอคอนวาด] · ไอคอน SVG ลายเส้นเดียวกับแมว (หมึก #1c1f1c) */
-const SUB = { gacha: 'กาชาปอง', album: 'สมุดสะสม', ach: 'ภารกิจ', cal: 'ปฏิทินเช็กอิน', shop: 'ร้านแลกแต้ม', title: 'ฉายา', game: 'ตู้เกม' };
+const SUB = { gacha: 'กาชาปอง', album: 'สมุดสะสม', ach: 'ภารกิจ', cal: 'ปฏิทินเช็กอิน', shop: 'ร้านแลกแต้ม', title: 'ฉายา', game: 'ตู้เกม', friends: 'เพื่อน' };
 const HI = {
   gacha: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="4" width="22" height="5" rx="2.5" fill="#ffc93d" stroke="${K}" stroke-width="2"/><circle cx="24" cy="20" r="12" fill="#e9f4ff" stroke="${K}" stroke-width="2.2"/><g stroke="${K}" stroke-width="1.3"><circle cx="19" cy="24" r="4" fill="#ff5d7a"/><circle cx="28" cy="25" r="4" fill="#4aa3ff"/><circle cx="24" cy="17" r="4" fill="#ffc93d"/></g><path d="M16 14a10 10 0 0 1 6-4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/><rect x="9" y="30" width="30" height="15" rx="3" fill="#e8443a" stroke="${K}" stroke-width="2.2"/><circle cx="18" cy="38" r="4" fill="#fff" stroke="${K}" stroke-width="1.8"/><path d="M14.5 38h7" stroke="${K}" stroke-width="2" stroke-linecap="round"/><rect x="26" y="34" width="9" height="8" rx="2" fill="#2a1d3a" stroke="${K}" stroke-width="1.6"/></svg>`,
   album: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 10c6-3 12-3 18 1v31c-6-4-12-4-18-1z" fill="#ffd9e6" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><path d="M42 10c-6-3-12-3-18 1v31c6-4 12-4 18-1z" fill="#fff4d6" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><rect x="28" y="15" width="10" height="13" rx="1.5" fill="#8a4dff" stroke="${K}" stroke-width="1.6"/><path d="M33 18l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L30 20.3l2-.3z" fill="#ffe066"/><g fill="#e8443a"><ellipse cx="15" cy="25" rx="3.6" ry="3"/><circle cx="11.2" cy="20.6" r="1.4"/><circle cx="13.8" cy="18.8" r="1.4"/><circle cx="16.8" cy="18.8" r="1.4"/><circle cx="19.2" cy="20.8" r="1.4"/></g></svg>`,
@@ -897,6 +898,7 @@ const HI = {
   cal: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="33" rx="5" fill="#fff" stroke="${K}" stroke-width="2.2"/><path d="M6 14a5 5 0 0 1 5-5h26a5 5 0 0 1 5 5v5H6z" fill="#3fbf7a" stroke="${K}" stroke-width="2.2"/><path d="M15 5v8M33 5v8" stroke="${K}" stroke-width="2.6" stroke-linecap="round"/><g fill="#d7dde3"><circle cx="13" cy="26" r="2"/><circle cx="20" cy="26" r="2"/><circle cx="13" cy="34" r="2"/></g><g transform="translate(30 31) rotate(-12)" fill="#e8443a"><circle r="8.5" fill="none" stroke="#e8443a" stroke-width="1.8"/><ellipse cy="2" rx="3.4" ry="2.9"/><circle cx="-3.8" cy="-2.2" r="1.3"/><circle cx="-1.3" cy="-4.2" r="1.3"/><circle cx="1.4" cy="-4.2" r="1.3"/><circle cx="3.9" cy="-2.2" r="1.3"/></g></svg>`,
   shop: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h32l-3 24H11z" fill="#ff8a3d" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><path d="M17 18v-4a7 7 0 0 1 14 0v4" fill="none" stroke="${K}" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="30" r="8" fill="#ffd447" stroke="${K}" stroke-width="2"/><path d="M24 25.5l1.4 2.8 3 .4-2.2 2.1.5 3-2.7-1.4-2.7 1.4.5-3-2.2-2.1 3-.4z" fill="#fff6c8" stroke="#a06c00" stroke-width=".9"/></svg>`,
   title: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 10h20l16 16-16 16L6 26z" transform="rotate(-8 24 26)" fill="#b57edc" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="13" cy="16" r="3" fill="#fff" stroke="${K}" stroke-width="1.8" transform="rotate(-8 24 26)"/><path d="M16 27h14M18 32h9" stroke="#fff" stroke-width="2.6" stroke-linecap="round" transform="rotate(-8 24 26)"/></svg>`,
+  friends: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="17" r="7" fill="#ffd9a8" stroke="${K}" stroke-width="2.2"/><circle cx="32" cy="19" r="6" fill="#bfe3ff" stroke="${K}" stroke-width="2.2"/><path d="M5 40c1-8 6-13 12-13s11 5 12 13z" fill="#ff9a6b" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 40c1-7 4-11 8-11s9 4 10 11z" fill="#4aa3ff" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
   game: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 15h20c6 0 9 6 10 14 1 7-3 10-6 8l-6-5H16l-6 5c-3 2-7-1-6-8 1-8 4-14 10-14z" fill="#9aa3ad" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 21v8M10 25h8" stroke="${K}" stroke-width="2.4" stroke-linecap="round"/><circle cx="32" cy="22" r="2.2" fill="#fff"/><circle cx="36" cy="27" r="2.2" fill="#fff"/></svg>`
 };
 const rwText = r => { if (!r) return ''; const a = []; if (+r.t) a.push(`🎟 ${r.t}`); if (+r.pt) a.push(`⭐ ${r.pt}`); const g = r.g; if (g) { if (typeof g === 'string') a.push(`${(INV[g] || [g, '🎁'])[1]} ${(INV[g] || [g])[0]}`); else Object.keys(g).forEach(k => { if (+g[k]) a.push(`${(INV[k] || [k, '🎁'])[1]} ${(INV[k] || [k])[0]}${+g[k] > 1 ? ' ×' + g[k] : ''}`); }); } return a.join(' · '); };
@@ -918,7 +920,7 @@ function activity(el, o) {
   /* 🎪 ป้ายงาน + พื้นหลังล็อกตามเทศกาล (eventbg.js) · event:false = ไม่ใช้ */
   let evb = null, pvT = 0;
   if (!ov && o.event !== false && window.MKEventBg) { const slot = document.createElement('div'); host.insertBefore(slot, root); evb = window.MKEventBg.mount(slot, o.event || {}); if (evb) evb.mini(SUB[o.tab]); }
-  let A = null, tab = SUB[o.tab] ? o.tab : 'home', busy = false, sel = {}, albumView = null, toastT = 0, calYM = '', pressed = false;
+  let A = null, tab = SUB[o.tab] ? o.tab : 'home', busy = false, sel = {}, bq = {}, FR = null, frOpen = -1, albumView = null, toastT = 0, calYM = '', pressed = false;
   let calOpen = false; try { calOpen = localStorage.getItem('mk:calOpen') === '1'; } catch (e) {}
   root.innerHTML = `<div class="mkx-load" role="status"><i class="mk-spin"></i> กำลังเปิดกิจกรรม…</div>`;
 
@@ -978,6 +980,7 @@ function activity(el, o) {
         ${card('shop', `มี ${pt} แต้ม${tkc ? ` · แลกได้ ${Math.floor(pt / tkc)} ตั๋ว` : ''}`)}
         ${card('title', A.title ? `ใช้อยู่: ${esc(A.title)}` : nT ? `มี ${nT} ฉายา · ยังไม่ได้ใช้` : 'ทำภารกิจเพื่อปลดล็อก')}
         ${(() => { const G = A.gc || {}, n = (+G.c || 0) + (+G.sc || 0); return card('game', n ? `มีเหรียญ <b>${n}</b> · แมวทอนเงิน` : 'แมวทอนเงิน · เหรียญหมด พรุ่งนี้มาใหม่', n ? `<em class="mkh-dot" aria-label="มีเหรียญตู้ ${n}">${n}</em>` : ''); })()}
+        ${card('friends', 'ดูการ์ด ฉายา และคะแนนของเพื่อน')}
       </nav>`;
   }
   function subHead() {
@@ -1067,6 +1070,7 @@ function activity(el, o) {
     else if (tab === 'shop') P.innerHTML = shopHtml();
     else if (tab === 'ach') P.innerHTML = achHtml();
     else if (tab === 'cal') P.innerHTML = calHtml();
+    else if (tab === 'friends') { P.innerHTML = friendsHtml(); if (!FR) loadFriends(); }
     else if (tab === 'game') {   // 🕹 ตู้เกม (mkgame.js โหลดตอนเข้าหน้านี้)
       P.innerHTML = `<div class="mkx-load" role="status"><i class="mk-spin"></i> กำลังเปิดตู้เกม…</div>`;
       loadGame().then(() => { if (tab !== 'game' || !P.isConnected) return; window.MKGame.lobby(P, { gc: A.gc || {}, api: (op, b) => api(op, b), done: r => setA(r) }); })
@@ -1089,6 +1093,22 @@ function activity(el, o) {
       + (hist.length ? sec('ได้ล่าสุด', `<div class="mkx-hist">${hist.map(id => `<button type="button" class="mkx-hc" data-zoom="${id}" aria-label="${esc(info(id).name)} ${info(id).tierEn}">${card(id, { size: 's' })}</button>`).join('')}</div>`) : '')
       + sec('อัตราการออก', `<table class="mkx-rate">${rates.map(r => { const T = TIERS[TI[r.k]] || TIERS[0]; return `<tr><td><span class="mka-dot c-${T.k}"></span>${esc(r.name || T.en)} <small>${esc(r.th || T.th)}</small></td><td class="num">${r.p}%</td></tr>`; }).join('')}</table><p class="mkx-note">การ์ดละท่ามี 5 ระดับ · ระดับสุ่มจากระบบหลังบ้านทุกครั้ง</p>`);
   }
+  /* 👥 เพื่อน: ดูฉายา การ์ดที่สะสม ตู้เกมสัปดาห์นี้ · เทียบกับเรา · แตะชื่อ = เปิดดูการ์ดเด่น */
+  async function loadFriends() { const r = await api('friends', {}); FR = (r && r.friends) || { me: null, list: [] }; if (tab === 'friends') { const y = window.scrollY; drawTab(); window.scrollTo(0, y); } }
+  function friendsHtml() {
+    if (!FR) return `<p class="mka-empty">กำลังโหลดเพื่อน…</p>`;
+    const L = FR.list || [], me = FR.me;
+    const tierRow = t => TIERS.slice().reverse().filter(T => (t || {})[T.k]).map(T => `<span class="mkf-t" style="--tc:${T.color}">${T.en} ${t[T.k]}</span>`).join('') || '<span class="mkf-t">ยังไม่มีการ์ด</span>';
+    const row = (f, i) => {
+      const open = frOpen === i, pct = f.total ? Math.round(f.have / f.total * 100) : 0;
+      return `<div class="mkf-r${f.me ? ' me' : ''}${open ? ' open' : ''}"><button type="button" class="mkf-h" data-fr="${i}" aria-expanded="${open}"><span class="mkf-av" aria-hidden="true">${esc((f.name || '?').trim().charAt(0))}</span><span class="mkf-n"><b>${esc(f.name)}</b>${f.title ? `<em>${esc(f.title)}</em>` : ''}<small>สะสม ${f.have}/${f.total} ใบ${f.gsc ? ` · 🕹 ${f.gsc}` : ''}</small></span><span class="mkf-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="mkf-cv" aria-hidden="true">${open ? '▴' : '▾'}</span></button>
+        ${open ? `<div class="mkf-d"><div class="mkf-tiers">${tierRow(f.tiers)}</div>${(f.top || []).length ? `<div class="mkf-top">${f.top.map(id => card(id, { size: 's', owned: true })).join('')}</div>` : ''}
+          <dl class="mkf-st"><div><dt>ตู้เกมสัปดาห์นี้</dt><dd>${f.gsc ? `${f.gsc} คะแนน · ทอนถูก ${f.gok}` : 'ยังไม่เล่น'}</dd></div><div><dt>สถิติตู้เกม</dt><dd>${f.gbest ? f.gbest + ' คะแนน' : '—'}</dd></div><div><dt>เช็กอินติดกัน</dt><dd>${f.dStreak || 0} วัน</dd></div>${me && !f.me ? `<div><dt>เทียบกับฉัน</dt><dd>${f.have === me.have ? 'สะสมเท่ากัน' : f.have > me.have ? `นำฉัน ${f.have - me.have} ใบ` : `ฉันนำ ${me.have - f.have} ใบ`}</dd></div>` : ''}</dl></div>` : ''}</div>`;
+    };
+    const all = (me ? [me] : []).concat(L.slice().sort((a, b) => b.have - a.have || a.name.localeCompare(b.name, 'th')));
+    return sec(`เพื่อนในแมวกวัก <span class="mkx-ptb">${L.length} คน</span>`, (L.length ? `<p class="mkx-note">เรียงตามการ์ดที่สะสม · แตะชื่อเพื่อดูการ์ดเด่นและสถิติ</p>` : `<p class="mkx-note">ยังไม่มีเพื่อน · เพิ่มเพื่อนได้ที่หน้า <b>ค้างกัน → 👥 เพื่อน</b> (ส่งลิงก์ชวน/QR) แล้วมาสะสมการ์ดแข่งกัน</p>`)
+      + `<div class="mkf-list">${all.map((f, i) => row(f, i)).join('')}</div>`) + `<p class="mkx-note" style="text-align:center"><button type="button" class="mk-btn sm" data-frr="1">↻ โหลดใหม่</button></p>`;
+  }
   function shopHtml() {
     const pt = +A.pt || 0;
     const nr = ALL.filter(id => /[nr]$/.test(id)), nrN = nr.reduce((s, id) => s + Math.max(0, cnt(id) - 1), 0), nrPt = nr.reduce((s, id) => s + Math.max(0, cnt(id) - 1) * ptOf(id.slice(-1)), 0);
@@ -1101,7 +1121,11 @@ function activity(el, o) {
       ${hi.length ? `<div class="mka-sel">${hi.map(id => { const I = info(id), s = sel[id] || 0, sp = cnt(id) - 1; return `<div class="mka-si" data-id="${id}"><button type="button" class="mka-sc2" data-zoom="${id}" aria-label="ดู ${esc(I.name)}">${card(id, { size: 's', count: cnt(id) })}</button><div class="mka-sd"><b>${esc(I.short)}</b><span class="c-${I.tier}">${I.tierEn} · ${ptOf(I.tier)} แต้ม/ใบ</span><small>มี ${cnt(id)} ใบ · แลกได้ ${sp}</small>
         <div class="mka-step"><button type="button" data-d="-1" aria-label="ลด ${esc(I.short)} ${I.tierEn}"${s ? '' : ' disabled'}>−</button><output aria-live="polite">${s}</output><button type="button" data-d="1" aria-label="เพิ่ม ${esc(I.short)} ${I.tierEn}"${s < sp ? '' : ' disabled'}>＋</button></div></div></div>`; }).join('')}</div>
         <div class="mka-sw2${selPt ? ' stk' : ''}"><span>${selPt ? `เลือกแล้ว <b>${selPt}</b> แต้ม` : 'ยังไม่ได้เลือก'}</span><button type="button" class="mk-btn ink mkx-pick"${selPt ? '' : ' disabled'}>แลกใบที่เลือก</button></div>` : `<p class="mka-empty">ยังไม่มีใบซ้ำระดับ Epic ขึ้นไป</p>`}`)
-      + sec(`ร้านแลกแต้ม <span class="mkx-ptb">⭐ ${pt} แต้ม</span>`, shop.length ? `<div class="mkx-shop">${shop.map(it => { const cost = +it.cost || 0, can = cost > 0 && pt >= cost; return `<div class="mkx-item"><span class="mkx-ic" aria-hidden="true">${SHOP_IC[it.id] || '🎁'}</span><div class="mkx-it"><b>${esc(it.name)}</b><small>${cost} แต้ม${can ? ` · แลกได้ ${Math.floor(pt / cost)} ชิ้น` : ` · ขาดอีก ${Math.max(0, cost - pt)} แต้ม`}</small></div><button type="button" class="mk-btn ink sm" data-buy="${esc(it.id)}"${can ? '' : ' disabled'}>แลก</button></div>`; }).join('')}</div>` : `<p class="mka-empty">ร้านยังไม่เปิด</p>`);
+      + sec(`ร้านแลกแต้ม <span class="mkx-ptb">⭐ ${pt} แต้ม</span>`, shop.length ? `<div class="mkx-shop">${shop.map(it => {
+        // 🛒 แลกทีละหลายชิ้น: − จำนวน + · ปุ่ม "สูงสุด" · ปุ่มแลกบอกแต้มที่ใช้จริง (หลังบ้านรับครั้งละไม่เกิน 20)
+        const cost = +it.cost || 0, max = cost > 0 ? Math.min(20, Math.floor(pt / cost)) : 0, can = max > 0;
+        const q = Math.max(1, Math.min(max || 1, bq[it.id] || 1));
+        return `<div class="mkx-item" data-bid="${esc(it.id)}"><span class="mkx-ic" aria-hidden="true">${SHOP_IC[it.id] || '🎁'}</span><div class="mkx-it"><b>${esc(it.name)}</b><small>${cost} แต้ม/ชิ้น${can ? ` · แลกได้สูงสุด ${max}` : ` · ขาดอีก ${Math.max(0, cost - pt)} แต้ม`}</small>${can ? `<div class="mkx-qty" role="group" aria-label="จำนวน ${esc(it.name)}"><button type="button" data-bq="-1" aria-label="ลด"${q > 1 ? '' : ' disabled'}>−</button><output aria-live="polite">${q}</output><button type="button" data-bq="1" aria-label="เพิ่ม"${q < max ? '' : ' disabled'}>+</button>${max > 2 ? `<button type="button" class="mkx-max" data-bq="max"${q < max ? '' : ' disabled'}>สูงสุด</button>` : ''}</div>` : ''}</div><button type="button" class="mk-btn ink sm" data-buy="${esc(it.id)}"${can ? '' : ' disabled'}>แลก${can && q > 1 ? ` ${q}` : ''}${can ? `<small>${cost * q} แต้ม</small>` : ''}</button></div>`; }).join('')}</div>` : `<p class="mka-empty">ร้านยังไม่เปิด</p>`);
   }
   function achHtml() {
     const ach = Array.isArray(A.ach) ? A.ach : [], can = ach.filter(a => a.can).length;
@@ -1179,7 +1203,21 @@ function activity(el, o) {
       return;
     }
     if (b.dataset.d) { const id = b.closest('.mka-si').dataset.id; sel[id] = Math.max(0, Math.min(cnt(id) - 1, (sel[id] || 0) + +b.dataset.d)); const y = window.scrollY; drawTab(); window.scrollTo(0, y); const nb = root.querySelector(`.mka-si[data-id="${id}"] [data-d="${b.dataset.d}"]`); (nb && !nb.disabled ? nb : root.querySelector(`.mka-si[data-id="${id}"] [data-d="${-b.dataset.d}"]`) || root.querySelector('.mkx-pick')).focus({ preventScroll: true }); return; }
-    if (b.dataset.buy) { const bf = A; const r = await api('buy', { item: b.dataset.buy, n: 1 }); if (r) { setA(r); draw(); ding(false); toast('🛍 ' + (gainText(bf, A) || 'แลกแล้ว')); } return; }
+    if (b.dataset.bq) {
+      const row = b.closest('[data-bid]'), id = row.dataset.bid, it = (A.shop || []).find(x => x.id === id) || {}, max = Math.min(20, Math.floor((+A.pt || 0) / (+it.cost || 1)));
+      bq[id] = b.dataset.bq === 'max' ? max : Math.max(1, Math.min(max, (bq[id] || 1) + +b.dataset.bq));
+      const y = window.scrollY; drawTab(); window.scrollTo(0, y);
+      const nb = root.querySelector(`[data-bid="${id}"] [data-bq="${b.dataset.bq}"]`); (nb && !nb.disabled ? nb : root.querySelector(`[data-buy="${id}"]`)).focus({ preventScroll: true });
+      return;
+    }
+    if (b.dataset.buy) {
+      const id = b.dataset.buy, it = (A.shop || []).find(x => x.id === id) || {}, n = Math.max(1, Math.min(20, bq[id] || 1));
+      if (n > 1 && !(await askSwap(root, `<b>${esc(it.name || 'ของ')} × ${n}</b> ใช้ ${(+it.cost || 0) * n} แต้ม (เหลือ ${(+A.pt || 0) - (+it.cost || 0) * n} แต้ม)`, { ic: '🛍', title: 'แลกทีเดียวหลายชิ้น?', key: 'mk:buyAsk' }))) return;
+      const bf = A; const r = await api('buy', { item: id, n }); if (r) { bq[id] = 1; setA(r); draw(); ding(false); toast('🛍 ' + (gainText(bf, A) || `แลกแล้ว ${n} ชิ้น`)); }
+      return;
+    }
+    if (b.dataset.frr) { FR = null; drawTab(); loadFriends(); return; }
+    if (b.dataset.fr != null) { frOpen = frOpen === +b.dataset.fr ? -1 : +b.dataset.fr; const y = window.scrollY; drawTab(); window.scrollTo(0, y); return; }
     if (b.dataset.claim != null) {
       const r = await api('claim', b.dataset.claim ? { id: b.dataset.claim } : {}); if (!r) return;
       setA(r); draw(); ding(true);
@@ -1606,6 +1644,16 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkx .mka-sw2{margin-top:10px;background:var(--x-card)}
 .mkx-ptb{margin-left:auto;font:700 13px Anuphan,sans-serif;padding:3px 10px;border-radius:999px;background:var(--x-bg)}
 .mkx-shop{display:flex;flex-direction:column}
+.mkx-qty{display:flex;align-items:center;gap:6px;margin-top:6px}.mkx-qty button{min-width:40px;min-height:40px;border-radius:10px;border:1px solid var(--x-line);background:var(--x-card,#fff);color:inherit;font:inherit;font-size:18px;font-weight:700}.mkx-qty button:disabled{opacity:.35}.mkx-qty output{min-width:28px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}.mkx-qty .mkx-max{font-size:calc(12.5px * var(--fs,1));font-weight:600;padding:0 10px}
+.mkx-item [data-buy]{display:grid;justify-items:center;line-height:1.15;min-width:76px;min-height:48px}.mkx-item [data-buy] small{font-size:calc(11px * var(--fs,1));opacity:.8;font-weight:500}
+.mkf-list{display:grid;gap:8px}.mkf-r{border:1px solid var(--x-line);border-radius:14px;background:var(--x-card,#fff);overflow:hidden}.mkf-r.me{border-color:color-mix(in srgb,#2fa86a 45%,var(--x-line))}
+.mkf-h{display:grid;grid-template-columns:40px minmax(0,1fr) 56px 16px;gap:10px;align-items:center;width:100%;min-height:60px;padding:10px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.mkf-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#ffe7c2;color:#8a4b00;font-weight:700}.mkf-r.me .mkf-av{background:#d8f2e2;color:#1d6b43}
+.mkf-n{display:grid;min-width:0}.mkf-n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkf-n em{font-style:normal;font-size:calc(11.5px * var(--fs,1));color:#a35bd6;font-weight:600}.mkf-n small{font-size:calc(12px * var(--fs,1));opacity:.7}
+.mkf-bar{height:6px;border-radius:9px;background:var(--x-line);overflow:hidden}.mkf-bar i{display:block;height:100%;background:#8a4dff;border-radius:9px}.mkf-cv{opacity:.6}
+.mkf-d{padding:0 12px 12px;display:grid;gap:10px}.mkf-tiers{display:flex;flex-wrap:wrap;gap:6px}.mkf-t{font-size:calc(11.5px * var(--fs,1));font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--tc,#999) 45%,transparent);color:var(--tc,inherit);background:color-mix(in srgb,var(--tc,#999) 10%,transparent)}
+.mkf-top{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}.mkf-st{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:0}.mkf-st div{display:grid}.mkf-st dt{font-size:calc(11.5px * var(--fs,1));opacity:.65}.mkf-st dd{margin:0;font-weight:600;font-size:calc(13px * var(--fs,1))}
+.c-friends{--hc:#2f8fe0}
 .mkx-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--x-line)}.mkx-item:first-child{border-top:0;padding-top:2px}
 .mkx-ic{font-size:26px;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--x-bg);flex:none}
 .mkx-it{flex:1;min-width:0;display:flex;flex-direction:column}.mkx-it b{font:700 15px Anuphan,sans-serif}.mkx-it small{font-size:12.5px;color:var(--x-mute)}

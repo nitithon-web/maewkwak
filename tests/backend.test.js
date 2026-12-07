@@ -151,6 +151,10 @@ ok(st17.album.gc.c===0 && st17.album.gc.sc===1 && st17.run.x===3,'×3 = ใช�
 const e17=ga('gend',{id:st17.run.id,ans:st17.run.qs.slice(0,10).map((q,i)=>({g:giveOf(q.y-q.p),t:(i+1)*260}))});
 { const md=run('gameMedalOf')(e17.result.score,st17.run.kind), fx=st17.run.shop.k==='fair'?2:1, ex=md?run('GAME_MEDAL_PT')[md]*3*fx:0; ok(e17.result.pt===ex && e17.album.pt===pt17+ex && ex>0,'×3 แต้มคูณ 3 ('+md+' = '+ex+' แต้ม)'); }
 { const bd=ga('gboard').board; ok(bd && bd.list[0].me && bd.list[0].sc>0 && bd.list[0].ok>=10 && !('uid' in bd.list[0]),'อันดับสัปดาห์: มีคะแนนดีสุดของฉัน ไม่ส่ง uid'); }
+{ const bd=ga('gboard').board, sk=st17.run.shop.k; ok(bd.shops.length>=5 && bd.list[0].by[sk] && bd.list[0].by[sk][0]>0,'อันดับแยกร้าน: คะแนนอยู่ในร้านที่ได้เล่น');
+  const fr=ga('friends').friends; ok(fr.me && fr.me.me && fr.me.have>=0 && Array.isArray(fr.list) && !('uid' in fr.me) && !('pt' in fr.me),'เพื่อน: ดูการ์ด/ตู้เกม ไม่ส่ง uid/แต้ม');
+  const g0=ga('album').album, cost=(g0.shop.find(x=>x.id==='ticket')||{}).cost; const r0=run('gachaRow_')('Ugame'); r0.d.pt=cost*3; run('lnkSave_')(r0); const t0=ga('album').album.t;
+  const b3=ga('buy',{item:'ticket',n:3}); ok(b3.bought.n===3 && b3.album.pt===0 && b3.album.t===t0+3,'แลกทีละหลายชิ้น: ตั๋ว 3 ใบ ใช้แต้ม 3 เท่า'); }
 let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม่พอ/.test(err17),'เหรียญไม่พอตัวคูณ = เล่นไม่ได้');
 // 18) 🗂 หมวด 2 ชั้น: กลุ่ม · งบรวมหมวดย่อย · ชื่อเดิม · รายการประจำยอดเปลี่ยน
 { const G=run('moneyCatGroup_');
