@@ -95,6 +95,12 @@ function gachaApi_(uid, op, body) {
   if (op === 'gstart' || op === 'gend') return gameApi_(uid, op, body);
   if (op === 'gboard') return { board: gameBoard_(uid) };
   if (op === 'friends') return { friends: gachaFriends_(uid) };
+  if (op === 'fr') {   // 👥 จัดการเพื่อนจากหน้ากิจกรรม (ชุดเดียวกับหน้าค้างกัน) · ไม่เปิดคำสั่งเรื่องเงินตรงนี้
+    const fop = String(body.fop || '');
+    if (['add', 'accept', 'decline', 'del', 'code'].indexOf(fop) < 0) throw new Error('ไม่มีคำสั่งนี้');
+    const r = frRoute_(fop, { uid: uid }, body);
+    return { friends: gachaFriends_(uid), msg: r.msg || '' };
+  }
   if (op === 'daily') {
     const r0 = gachaRow_(uid), ck = gachaCheckin_(r0);
     if (ck) lnkSave_(r0);
@@ -556,7 +562,12 @@ function gachaFriends_(uid) {
     return { name: me ? 'ฉัน' : String(f.name || 'เพื่อน').slice(0, 24), me: !!me, since: f.since || '', title: String(d.ttl || '').slice(0, 30),
       have: ids.length, total: GACHA_POSES * GACHA_TIERS.length, tiers: tiers, top: top, gsc: wb ? +wb.sc || 0 : 0, gok: wb ? +wb.ok || 0 : 0, gbest: (gc.best && +gc.best.chg) || 0, dStreak: ((d.s || {}).dCur) || 0 };
   };
-  return { me: one({ uid: uid }, true), list: frList_(uid, rows, users).slice(0, 80).map(f => one(f, false)) };
+  // 🤝 ส่วนเพิ่ม/รับเพื่อน: ลิงก์ชวนของฉัน · คำขอที่เข้ามา · คนที่เคยอยู่กลุ่มเดียวกัน (ส่งคำขอได้)
+  const sent = {}; rows.filter(r => r.kind === 'freq' && r.a === uid).forEach(r => { sent[r.b] = 1; });
+  const code = frCode_(uid, rows, false);
+  return { me: one({ uid: uid }, true), list: frList_(uid, rows, users).slice(0, 80).map(f => Object.assign(one(f, false), { uid: f.uid })),
+    url: frUrl_('f=' + code), reqIn: rows.filter(r => r.kind === 'freq' && r.b === uid).map(r => ({ uid: r.a, name: frName_(r.a, users) })),
+    suggest: frSuggest_(uid, rows, users).slice(0, 12).map(x => ({ uid: x.uid, name: x.name, sent: !!sent[x.uid] })) };
 }
 function gameWeek_() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
 function gameApi_(uid, op, body) {

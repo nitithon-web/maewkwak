@@ -941,6 +941,13 @@ function activity(el, o) {
   }
   const setA = r => { if (r && r.album) A = r.album; };
 
+  root.addEventListener('submit', async e => {
+    const f = e.target.closest('[data-frp]'); if (!f) return;
+    e.preventDefault();
+    const v = String(f.c.value || '').trim(), m = v.match(/[?&]f=([A-Za-z0-9_-]+)/), code = m ? m[1] : /^[A-Za-z0-9_-]{4,40}$/.test(v) ? v : '';
+    if (!code) { toast('ลิงก์ไม่ถูกต้อง · ใช้ลิงก์ชวนที่เพื่อนส่งมา', 'bad'); return; }
+    await frDo('add', { code }, '🤝 เป็นเพื่อนกันแล้ว');
+  });
   async function load() {
     const r = await api('album', {}, true);
     if (!r || !r.album) { root.innerHTML = `<div class="mkx-load">โหลดกิจกรรมไม่สำเร็จ<button type="button" class="mk-btn ink mkx-retry">ลองใหม่</button></div>`; return; }
@@ -1070,7 +1077,7 @@ function activity(el, o) {
     else if (tab === 'shop') P.innerHTML = shopHtml();
     else if (tab === 'ach') P.innerHTML = achHtml();
     else if (tab === 'cal') P.innerHTML = calHtml();
-    else if (tab === 'friends') { P.innerHTML = friendsHtml(); if (!FR) loadFriends(); }
+    else if (tab === 'friends') { P.innerHTML = friendsHtml(); frQr(); if (!FR) loadFriends(); }
     else if (tab === 'game') {   // 🕹 ตู้เกม (mkgame.js โหลดตอนเข้าหน้านี้)
       P.innerHTML = `<div class="mkx-load" role="status"><i class="mk-spin"></i> กำลังเปิดตู้เกม…</div>`;
       loadGame().then(() => { if (tab !== 'game' || !P.isConnected) return; window.MKGame.lobby(P, { gc: A.gc || {}, api: (op, b) => api(op, b), done: r => setA(r) }); })
@@ -1103,11 +1110,34 @@ function activity(el, o) {
       const open = frOpen === i, pct = f.total ? Math.round(f.have / f.total * 100) : 0;
       return `<div class="mkf-r${f.me ? ' me' : ''}${open ? ' open' : ''}"><button type="button" class="mkf-h" data-fr="${i}" aria-expanded="${open}"><span class="mkf-av" aria-hidden="true">${esc((f.name || '?').trim().charAt(0))}</span><span class="mkf-n"><b>${esc(f.name)}</b>${f.title ? `<em>${esc(f.title)}</em>` : ''}<small>สะสม ${f.have}/${f.total} ใบ${f.gsc ? ` · 🕹 ${f.gsc}` : ''}</small></span><span class="mkf-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="mkf-cv" aria-hidden="true">${open ? '▴' : '▾'}</span></button>
         ${open ? `<div class="mkf-d"><div class="mkf-tiers">${tierRow(f.tiers)}</div>${(f.top || []).length ? `<div class="mkf-top">${f.top.map(id => card(id, { size: 's', owned: true })).join('')}</div>` : ''}
+          ${!f.me && f.uid ? `<p class="mkf-del"><button type="button" class="mk-btn ghost sm" data-fra="del:${esc(f.uid)}" data-nm="${esc(f.name)}">ลบเพื่อน</button></p>` : ''}
           <dl class="mkf-st"><div><dt>ตู้เกมสัปดาห์นี้</dt><dd>${f.gsc ? `${f.gsc} คะแนน · ทอนถูก ${f.gok}` : 'ยังไม่เล่น'}</dd></div><div><dt>สถิติตู้เกม</dt><dd>${f.gbest ? f.gbest + ' คะแนน' : '—'}</dd></div><div><dt>เช็กอินติดกัน</dt><dd>${f.dStreak || 0} วัน</dd></div>${me && !f.me ? `<div><dt>เทียบกับฉัน</dt><dd>${f.have === me.have ? 'สะสมเท่ากัน' : f.have > me.have ? `นำฉัน ${f.have - me.have} ใบ` : `ฉันนำ ${me.have - f.have} ใบ`}</dd></div>` : ''}</dl></div>` : ''}</div>`;
     };
     const all = (me ? [me] : []).concat(L.slice().sort((a, b) => b.have - a.have || a.name.localeCompare(b.name, 'th')));
-    return sec(`เพื่อนในแมวกวัก <span class="mkx-ptb">${L.length} คน</span>`, (L.length ? `<p class="mkx-note">เรียงตามการ์ดที่สะสม · แตะชื่อเพื่อดูการ์ดเด่นและสถิติ</p>` : `<p class="mkx-note">ยังไม่มีเพื่อน · เพิ่มเพื่อนได้ที่หน้า <b>ค้างกัน → 👥 เพื่อน</b> (ส่งลิงก์ชวน/QR) แล้วมาสะสมการ์ดแข่งกัน</p>`)
-      + `<div class="mkf-list">${all.map((f, i) => row(f, i)).join('')}</div>`) + `<p class="mkx-note" style="text-align:center"><button type="button" class="mk-btn sm" data-frr="1">↻ โหลดใหม่</button></p>`;
+    const req = FR.reqIn || [], sug = FR.suggest || [];
+    // 🤝 คำขอที่เข้ามา (บนสุด ให้เห็นก่อน)
+    const reqHtml = req.length ? sec(`🤝 ขอเป็นเพื่อนกับคุณ <span class="mkx-ptb">${req.length}</span>`, `<div class="mkf-reqs">${req.map(x => `<div class="mkf-q"><span class="mkf-av" aria-hidden="true">${esc((x.name || '?').trim().charAt(0))}</span><b>${esc(x.name)}</b><button type="button" class="mk-btn ghost sm" data-fra="decline:${esc(x.uid)}">ไม่รับ</button><button type="button" class="mk-btn ink sm" data-fra="accept:${esc(x.uid)}">รับเป็นเพื่อน</button></div>`).join('')}</div>`) : '';
+    // ➕ เพิ่มเพื่อน: QR/ลิงก์ของฉัน · วางลิงก์ของเพื่อน · คนที่เคยอยู่กลุ่มเดียวกัน
+    const addHtml = sec('➕ เพิ่มเพื่อน', `<div class="mkf-add">
+        <div class="mkf-qr"><canvas id="mkfQr" width="1" height="1" aria-label="QR ชวนเป็นเพื่อน"></canvas><div><b>ให้เพื่อนสแกน หรือส่งลิงก์นี้</b><p class="mkx-note">เพื่อนกดลิงก์แล้วเป็นเพื่อนกันทันที</p><div class="mkf-btns"><button type="button" class="mk-btn ink sm" data-frs="share">📤 ส่งลิงก์</button><button type="button" class="mk-btn ghost sm" data-frs="copy">คัดลอก</button></div></div></div>
+        <form class="mkf-paste" data-frp="1"><label for="mkfCode">มีลิงก์ชวนของเพื่อน? วางตรงนี้</label><div><input id="mkfCode" name="c" inputmode="url" autocomplete="off" placeholder="https://… หรือรหัสชวน"><button type="submit" class="mk-btn ink sm">เพิ่ม</button></div></form>
+        ${sug.length ? `<h4>คนที่เคยอยู่กลุ่มเดียวกัน</h4><div class="mkf-reqs">${sug.map(x => `<div class="mkf-q"><span class="mkf-av" aria-hidden="true">${esc((x.name || '?').trim().charAt(0))}</span><b>${esc(x.name)}</b>${x.sent ? '<small>ส่งคำขอแล้ว · รอเขากดรับ</small>' : `<button type="button" class="mk-btn ghost sm" data-fra="add:${esc(x.uid)}">ขอเป็นเพื่อน</button>`}</div>`).join('')}</div>` : ''}
+        <p class="mkx-note"><button type="button" class="mkf-link" data-frs="renew">ขอลิงก์ชวนใหม่</button> (ลิงก์และ QR เดิมจะใช้ไม่ได้)</p></div>`);
+    return reqHtml + sec(`เพื่อนในแมวกวัก <span class="mkx-ptb">${L.length} คน</span>`, (L.length ? `<p class="mkx-note">เรียงตามการ์ดที่สะสม · แตะชื่อเพื่อดูการ์ดเด่นและสถิติ</p>` : `<p class="mkx-note">ยังไม่มีเพื่อน · ส่งลิงก์ด้านล่างให้เพื่อน แล้วมาสะสมการ์ดแข่งกัน</p>`)
+      + `<div class="mkf-list">${all.map((f, i) => row(f, i)).join('')}</div>`) + addHtml + `<p class="mkx-note" style="text-align:center"><button type="button" class="mk-btn sm" data-frr="1">↻ โหลดใหม่</button></p>`;
+  }
+  function frQr() {
+    const c = root.querySelector('#mkfQr');
+    if (!c || !FR || !FR.url || typeof qrcode !== 'function') { if (c) c.hidden = true; return; }
+    try { const q = qrcode(0, 'M'); q.addData(FR.url); q.make(); const n = q.getModuleCount(), cell = 4, pad = 2 * cell; c.width = c.height = n * cell + pad * 2; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#111'; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(pad + k * cell, pad + r * cell, cell, cell); } catch (e) { c.hidden = true; }
+  }
+  async function frDo(fop, body, okMsg) {
+    const r = await api('fr', Object.assign({ fop }, body || {}));
+    if (!r) return false;
+    if (r.friends) FR = r.friends;
+    const y = window.scrollY; drawTab(); window.scrollTo(0, y);
+    toast(r.msg || okMsg || 'เรียบร้อย');
+    return true;
   }
   function shopHtml() {
     const pt = +A.pt || 0;
@@ -1217,6 +1247,20 @@ function activity(el, o) {
       return;
     }
     if (b.dataset.frr) { FR = null; drawTab(); loadFriends(); return; }
+    if (b.dataset.fra) {
+      const [fop, id] = b.dataset.fra.split(':');
+      if (fop === 'del' && !(await askSwap(root, `${esc(b.dataset.nm || 'เพื่อนคนนี้')} จะหายจากรายชื่อเพื่อน · รายการยืม-คืนที่มีอยู่ยังอยู่ครบ`, { ic: '👋', title: 'ลบเพื่อน?', key: 'mk:frDelAsk' }))) return;
+      await frDo(fop, { uid: id }, { accept: '🤝 เป็นเพื่อนกันแล้ว', decline: 'ไม่รับคำขอแล้ว', add: 'ส่งคำขอแล้ว รอเขากดรับ', del: 'ลบเพื่อนแล้ว' }[fop]);
+      if (fop === 'del') frOpen = -1;
+      return;
+    }
+    if (b.dataset.frs) {
+      const url = FR && FR.url, text = 'มาเป็นเพื่อนกันในแมวกวัก สะสมการ์ดแมว แข่งตู้เกม และจดยืม-คืนกันได้ 🐱\n' + url;
+      if (b.dataset.frs === 'renew') { if (await askSwap(root, 'ลิงก์และ QR เดิมจะใช้ไม่ได้ เพื่อนที่ได้ลิงก์เก่าไปต้องขอใหม่', { ic: '🔄', title: 'ขอลิงก์ชวนใหม่?', key: 'mk:frRenewAsk' })) await frDo('code', {}); return; }
+      if (b.dataset.frs === 'share' && navigator.share) { try { await navigator.share({ text }); } catch (e) {} return; }
+      try { await navigator.clipboard.writeText(b.dataset.frs === 'share' ? text : url); toast('คัดลอกลิงก์ชวนแล้ว · ส่งให้เพื่อนได้เลย'); } catch (e) { toast('คัดลอกไม่ได้ · กดค้างที่ลิงก์เพื่อคัดลอก', 'bad'); }
+      return;
+    }
     if (b.dataset.fr != null) { frOpen = frOpen === +b.dataset.fr ? -1 : +b.dataset.fr; const y = window.scrollY; drawTab(); window.scrollTo(0, y); return; }
     if (b.dataset.claim != null) {
       const r = await api('claim', b.dataset.claim ? { id: b.dataset.claim } : {}); if (!r) return;
@@ -1654,6 +1698,10 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkf-d{padding:0 12px 12px;display:grid;gap:10px}.mkf-tiers{display:flex;flex-wrap:wrap;gap:6px}.mkf-t{font-size:calc(11.5px * var(--fs,1));font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--tc,#999) 45%,transparent);color:var(--tc,inherit);background:color-mix(in srgb,var(--tc,#999) 10%,transparent)}
 .mkf-top{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}.mkf-st{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:0}.mkf-st div{display:grid}.mkf-st dt{font-size:calc(11.5px * var(--fs,1));opacity:.65}.mkf-st dd{margin:0;font-weight:600;font-size:calc(13px * var(--fs,1))}
 .c-friends{--hc:#2f8fe0}
+.mkf-reqs{display:grid;gap:8px}.mkf-q{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:8px;align-items:center;min-height:48px}.mkf-q .mkf-av{width:36px;height:36px}.mkf-q b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkf-q small{grid-column:3/5;font-size:calc(12px * var(--fs,1));opacity:.7}
+.mkf-add{display:grid;gap:14px}.mkf-add h4{margin:4px 0 0}.mkf-qr{display:grid;grid-template-columns:124px minmax(0,1fr);gap:12px;align-items:center}.mkf-qr canvas{width:124px;height:124px;border-radius:10px;background:#fff;image-rendering:pixelated;border:1px solid var(--x-line)}.mkf-qr p{margin:2px 0 8px}
+.mkf-btns{display:flex;gap:8px;flex-wrap:wrap}.mkf-paste{display:grid;gap:6px}.mkf-paste label{font-size:calc(13px * var(--fs,1));font-weight:600}.mkf-paste div{display:flex;gap:8px}.mkf-paste input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--x-line);padding:0 12px;font:inherit;background:var(--x-card);color:inherit}
+.mkf-link{border:0;background:none;color:#2f8fe0;font:inherit;text-decoration:underline;padding:0;cursor:pointer}.mkf-del{margin:0;text-align:right}
 .mkx-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--x-line)}.mkx-item:first-child{border-top:0;padding-top:2px}
 .mkx-ic{font-size:26px;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--x-bg);flex:none}
 .mkx-it{flex:1;min-width:0;display:flex;flex-direction:column}.mkx-it b{font:700 15px Anuphan,sans-serif}.mkx-it small{font-size:12.5px;color:var(--x-mute)}
