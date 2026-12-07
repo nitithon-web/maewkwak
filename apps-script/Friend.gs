@@ -467,7 +467,7 @@ const OA_ID = '@912spdex';
 const oaT_ = (text, o) => Object.assign({ type: 'text', text: String(text), wrap: true, color: OA_C.ink, size: 'sm' }, o || {});
 const oaBtn_ = (label, action, primary) => ({ type: 'button', style: primary ? 'primary' : 'secondary', color: primary ? OA_C.ink : undefined, height: 'md', action: Object.assign({ label: label }, action) });
 /** การ์ดขั้นตอน 1 2 3 (เพิ่มเข้ากลุ่ม · ต้อนรับ) */
-const oaHero_ = k => k ? { type: 'image', url: HK_WEB + 'oa-' + k + '.png?v=1', size: 'full', aspectRatio: '1040:540', aspectMode: 'cover' } : undefined;   // ภาพหัวการ์ด (แมวลายเส้นเดิม)
+const oaHero_ = k => k ? { type: 'image', url: HK_WEB + 'oa-' + k + '.png?v=2', size: 'full', aspectRatio: '1040:540', aspectMode: 'cover' } : undefined;   // ภาพหัวการ์ด (แมวลายเส้นเดิม)
 function oaStepsFlex_(alt, title, sub, steps, note, buttons, hero) {
   return { type: 'flex', altText: alt, contents: { type: 'bubble', size: 'mega', hero: oaHero_(hero),
     body: { type: 'box', layout: 'vertical', spacing: 'md', paddingAll: '20px', contents: [
