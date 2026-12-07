@@ -942,6 +942,15 @@ function activity(el, o) {
   const setA = r => { if (r && r.album) A = r.album; };
 
   root.addEventListener('submit', async e => {
+    const pf = e.target.closest('[data-pff]'), al = e.target.closest('[data-alf]');
+    if (pf) {
+      e.preventDefault();
+      const d = pfDraft || { av: PF.av || '', avc: +PF.avc || 0 };
+      const r = await api('profile', { nick: pf.nick.value, av: d.av, avc: d.avc, full: true });
+      if (r) { PF = r.profile; if (r.friends) FR = r.friends; pfEdit = false; pfDraft = null; try { localStorage.setItem('m:nick', PF.nick || ''); } catch (x) {} const y = window.scrollY; drawTab(); window.scrollTo(0, y); toast('บันทึกโปรไฟล์แล้ว'); }
+      return;
+    }
+    if (al) { e.preventDefault(); await frDoOp('alias', { uid: al.dataset.alf, name: al.al.value }); return; }
     const f = e.target.closest('[data-frp]'); if (!f) return;
     e.preventDefault();
     const v = String(f.c.value || '').trim(), m = v.match(/[?&]f=([A-Za-z0-9_-]+)/), code = m ? m[1] : /^[A-Za-z0-9_-]{4,40}$/.test(v) ? v : '';
@@ -1101,15 +1110,30 @@ function activity(el, o) {
       + sec('อัตราการออก', `<table class="mkx-rate">${rates.map(r => { const T = TIERS[TI[r.k]] || TIERS[0]; return `<tr><td><span class="mka-dot c-${T.k}"></span>${esc(r.name || T.en)} <small>${esc(r.th || T.th)}</small></td><td class="num">${r.p}%</td></tr>`; }).join('')}</table><p class="mkx-note">การ์ดละท่ามี 5 ระดับ · ระดับสุ่มจากระบบหลังบ้านทุกครั้ง</p>`);
   }
   /* 👥 เพื่อน: ดูฉายา การ์ดที่สะสม ตู้เกมสัปดาห์นี้ · เทียบกับเรา · แตะชื่อ = เปิดดูการ์ดเด่น */
-  async function loadFriends() { const r = await api('friends', {}); FR = (r && r.friends) || { me: null, list: [] }; if (tab === 'friends') { const y = window.scrollY; drawTab(); window.scrollTo(0, y); } }
+  let PF = null, pfEdit = false, pfDraft = null;
+  async function loadFriends() { const [r, p] = await Promise.all([api('friends', {}), call('profile', {}).catch(() => null)]); FR = (r && r.friends) || { me: null, list: [] }; PF = (p && p.profile) || null; if (tab === 'friends') { const y = window.scrollY; drawTab(); window.scrollTo(0, y); } }
+  const AVC = ['#ffe7c2', '#d8f2e2', '#dbeafe', '#fde2e4', '#ede4ff', '#fff4b8', '#e2e8f0', '#ffd8c2'];
+  const avHtml = (f, cls) => `<span class="mkf-av${cls ? ' ' + cls : ''}" aria-hidden="true"${f.av ? ` style="background:${AVC[+f.avc || 0] || AVC[0]}"` : ''}>${f.av ? f.av : esc((f.name || '?').trim().charAt(0))}</span>`;
+  /* 🙋 โปรไฟล์: ชื่อที่เพื่อนเห็น + รูปแทนตัว (แก้ได้ที่นี่และในตั้งค่า) */
+  function profileHtml() {
+    if (!PF) return '';
+    const me = FR && FR.me || {}, shown = PF.nick || PF.name || 'ฉัน', d = pfDraft || { nick: PF.nick || '', av: PF.av || '', avc: +PF.avc || 0 };
+    if (!pfEdit) return sec('โปรไฟล์ของฉัน', `<div class="mkf-pf">${avHtml({ av: PF.av, avc: PF.avc, name: shown }, 'big')}<div><b>${esc(shown)}</b><small>ชื่อที่เพื่อนเห็นในแมวกวักและเว็บกลุ่ม${me.title ? ` · ฉายา ${esc(me.title)}` : ''}</small></div><button type="button" class="mk-btn ghost sm" data-pf="edit">แก้ไข</button></div>`);
+    return sec('แก้โปรไฟล์', `<form class="mkf-pfe" data-pff="1">
+      <div class="mkf-pf">${avHtml({ av: d.av, avc: d.avc, name: d.nick || PF.name || 'ฉัน' }, 'big')}<label>ชื่อที่เพื่อนเห็น <input name="nick" maxlength="20" value="${esc(d.nick)}" placeholder="${esc(PF.name || 'ชื่อ LINE')}"><small>เว้นว่าง = ใช้ชื่อ LINE · ไม่เกิน 20 ตัว</small></label></div>
+      <p class="mkf-lbl">รูปแทนตัว</p><div class="mkf-avs" role="radiogroup" aria-label="รูปแทนตัว"><button type="button" role="radio" aria-checked="${!d.av}" data-pfa="" class="mkf-av">${esc((d.nick || PF.name || '?').trim().charAt(0))}</button>${(PF.avs || []).map(a => `<button type="button" role="radio" aria-checked="${d.av === a}" data-pfa="${a}" class="mkf-av" style="background:${AVC[d.avc] || AVC[0]}">${a}</button>`).join('')}</div>
+      <p class="mkf-lbl">สีพื้น</p><div class="mkf-avc" role="radiogroup" aria-label="สีพื้นรูป">${AVC.map((c, i) => `<button type="button" role="radio" aria-checked="${d.avc === i}" data-pfc="${i}" style="background:${c}" aria-label="สี ${i + 1}"></button>`).join('')}</div>
+      <div class="mkf-btns" style="justify-content:flex-end"><button type="button" class="mk-btn ghost sm" data-pf="cancel">ยกเลิก</button><button type="submit" class="mk-btn ink sm">บันทึก</button></div></form>`);
+  }
   function friendsHtml() {
     if (!FR) return `<p class="mka-empty">กำลังโหลดเพื่อน…</p>`;
     const L = FR.list || [], me = FR.me;
     const tierRow = t => TIERS.slice().reverse().filter(T => (t || {})[T.k]).map(T => `<span class="mkf-t" style="--tc:${T.color}">${T.en} ${t[T.k]}</span>`).join('') || '<span class="mkf-t">ยังไม่มีการ์ด</span>';
     const row = (f, i) => {
       const open = frOpen === i, pct = f.total ? Math.round(f.have / f.total * 100) : 0;
-      return `<div class="mkf-r${f.me ? ' me' : ''}${open ? ' open' : ''}"><button type="button" class="mkf-h" data-fr="${i}" aria-expanded="${open}"><span class="mkf-av" aria-hidden="true">${esc((f.name || '?').trim().charAt(0))}</span><span class="mkf-n"><b>${esc(f.name)}</b>${f.title ? `<em>${esc(f.title)}</em>` : ''}<small>สะสม ${f.have}/${f.total} ใบ${f.gsc ? ` · 🕹 ${f.gsc}` : ''}</small></span><span class="mkf-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="mkf-cv" aria-hidden="true">${open ? '▴' : '▾'}</span></button>
+      return `<div class="mkf-r${f.me ? ' me' : ''}${open ? ' open' : ''}"><button type="button" class="mkf-h" data-fr="${i}" aria-expanded="${open}">${avHtml(f)}<span class="mkf-n"><b>${esc(f.name)}</b>${f.real ? `<small class="mkf-real">ชื่อที่เขาตั้ง: ${esc(f.real)}</small>` : ''}${f.title ? `<em>${esc(f.title)}</em>` : ''}<small>สะสม ${f.have}/${f.total} ใบ${f.gsc ? ` · 🕹 ${f.gsc}` : ''}</small></span><span class="mkf-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="mkf-cv" aria-hidden="true">${open ? '▴' : '▾'}</span></button>
         ${open ? `<div class="mkf-d"><div class="mkf-tiers">${tierRow(f.tiers)}</div>${(f.top || []).length ? `<div class="mkf-top">${f.top.map(id => card(id, { size: 's', owned: true })).join('')}</div>` : ''}
+          ${!f.me && f.uid ? `<form class="mkf-al" data-alf="${esc(f.uid)}"><label>ชื่อเรียก (เห็นคนเดียว) <input name="al" maxlength="20" value="${f.real ? esc(f.name) : ''}" placeholder="${esc(f.real || f.name)}"></label><button type="submit" class="mk-btn ghost sm">บันทึก</button></form>` : ''}
           ${!f.me && f.uid ? `<p class="mkf-del"><button type="button" class="mk-btn ghost sm" data-fra="del:${esc(f.uid)}" data-nm="${esc(f.name)}">ลบเพื่อน</button></p>` : ''}
           <dl class="mkf-st"><div><dt>ตู้เกมสัปดาห์นี้</dt><dd>${f.gsc ? `${f.gsc} คะแนน · ทอนถูก ${f.gok}` : 'ยังไม่เล่น'}</dd></div><div><dt>สถิติตู้เกม</dt><dd>${f.gbest ? f.gbest + ' คะแนน' : '—'}</dd></div><div><dt>เช็กอินติดกัน</dt><dd>${f.dStreak || 0} วัน</dd></div>${me && !f.me ? `<div><dt>เทียบกับฉัน</dt><dd>${f.have === me.have ? 'สะสมเท่ากัน' : f.have > me.have ? `นำฉัน ${f.have - me.have} ใบ` : `ฉันนำ ${me.have - f.have} ใบ`}</dd></div>` : ''}</dl></div>` : ''}</div>`;
     };
@@ -1123,13 +1147,21 @@ function activity(el, o) {
         <form class="mkf-paste" data-frp="1"><label for="mkfCode">มีลิงก์ชวนของเพื่อน? วางตรงนี้</label><div><input id="mkfCode" name="c" inputmode="url" autocomplete="off" placeholder="https://… หรือรหัสชวน"><button type="submit" class="mk-btn ink sm">เพิ่ม</button></div></form>
         ${sug.length ? `<h4>คนที่เคยอยู่กลุ่มเดียวกัน</h4><div class="mkf-reqs">${sug.map(x => `<div class="mkf-q"><span class="mkf-av" aria-hidden="true">${esc((x.name || '?').trim().charAt(0))}</span><b>${esc(x.name)}</b>${x.sent ? '<small>ส่งคำขอแล้ว · รอเขากดรับ</small>' : `<button type="button" class="mk-btn ghost sm" data-fra="add:${esc(x.uid)}">ขอเป็นเพื่อน</button>`}</div>`).join('')}</div>` : ''}
         <p class="mkx-note"><button type="button" class="mkf-link" data-frs="renew">ขอลิงก์ชวนใหม่</button> (ลิงก์และ QR เดิมจะใช้ไม่ได้)</p></div>`);
-    return reqHtml + sec(`เพื่อนในแมวกวัก <span class="mkx-ptb">${L.length} คน</span>`, (L.length ? `<p class="mkx-note">เรียงตามการ์ดที่สะสม · แตะชื่อเพื่อดูการ์ดเด่นและสถิติ</p>` : `<p class="mkx-note">ยังไม่มีเพื่อน · ส่งลิงก์ด้านล่างให้เพื่อน แล้วมาสะสมการ์ดแข่งกัน</p>`)
+    return profileHtml() + reqHtml + sec(`เพื่อนในแมวกวัก <span class="mkx-ptb">${L.length} คน</span>`, (L.length ? `<p class="mkx-note">เรียงตามการ์ดที่สะสม · แตะชื่อเพื่อดูการ์ดเด่นและสถิติ</p>` : `<p class="mkx-note">ยังไม่มีเพื่อน · ส่งลิงก์ด้านล่างให้เพื่อน แล้วมาสะสมการ์ดแข่งกัน</p>`)
       + `<div class="mkf-list">${all.map((f, i) => row(f, i)).join('')}</div>`) + addHtml + `<p class="mkx-note" style="text-align:center"><button type="button" class="mk-btn sm" data-frr="1">↻ โหลดใหม่</button></p>`;
   }
   function frQr() {
     const c = root.querySelector('#mkfQr');
     if (!c || !FR || !FR.url || typeof qrcode !== 'function') { if (c) c.hidden = true; return; }
     try { const q = qrcode(0, 'M'); q.addData(FR.url); q.make(); const n = q.getModuleCount(), cell = 4, pad = 2 * cell; c.width = c.height = n * cell + pad * 2; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#111'; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(pad + k * cell, pad + r * cell, cell, cell); } catch (e) { c.hidden = true; }
+  }
+  async function frDoOp(op, body) {
+    const r = await api(op, body || {});
+    if (!r) return false;
+    if (r.friends) FR = r.friends;
+    const y = window.scrollY; drawTab(); window.scrollTo(0, y);
+    toast(r.msg || 'เรียบร้อย');
+    return true;
   }
   async function frDo(fop, body, okMsg) {
     const r = await api('fr', Object.assign({ fop }, body || {}));
@@ -1245,6 +1277,13 @@ function activity(el, o) {
       if (n > 1 && !(await askSwap(root, `<b>${esc(it.name || 'ของ')} × ${n}</b> ใช้ ${(+it.cost || 0) * n} แต้ม (เหลือ ${(+A.pt || 0) - (+it.cost || 0) * n} แต้ม)`, { ic: '🛍', title: 'แลกทีเดียวหลายชิ้น?', key: 'mk:buyAsk' }))) return;
       const bf = A; const r = await api('buy', { item: id, n }); if (r) { bq[id] = 1; setA(r); draw(); ding(false); toast('🛍 ' + (gainText(bf, A) || `แลกแล้ว ${n} ชิ้น`)); }
       return;
+    }
+    if (b.dataset.pf) { pfEdit = b.dataset.pf === 'edit'; pfDraft = null; const y = window.scrollY; drawTab(); window.scrollTo(0, y); return; }
+    if (b.dataset.pfa != null || b.dataset.pfc != null) {
+      const f = root.querySelector('[data-pff]'); pfDraft = pfDraft || { nick: PF.nick || '', av: PF.av || '', avc: +PF.avc || 0 };
+      if (f) pfDraft.nick = f.nick.value;
+      if (b.dataset.pfa != null) pfDraft.av = b.dataset.pfa; else pfDraft.avc = +b.dataset.pfc;
+      const y = window.scrollY; drawTab(); window.scrollTo(0, y); return;
     }
     if (b.dataset.frr) { FR = null; drawTab(); loadFriends(); return; }
     if (b.dataset.fra) {
@@ -1701,6 +1740,11 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkf-reqs{display:grid;gap:8px}.mkf-q{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:8px;align-items:center;min-height:48px}.mkf-q .mkf-av{width:36px;height:36px}.mkf-q b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkf-q small{grid-column:3/5;font-size:calc(12px * var(--fs,1));opacity:.7}
 .mkf-add{display:grid;gap:14px}.mkf-add h4{margin:4px 0 0}.mkf-qr{display:grid;grid-template-columns:124px minmax(0,1fr);gap:12px;align-items:center}.mkf-qr canvas{width:124px;height:124px;border-radius:10px;background:#fff;image-rendering:pixelated;border:1px solid var(--x-line)}.mkf-qr p{margin:2px 0 8px}
 .mkf-btns{display:flex;gap:8px;flex-wrap:wrap}.mkf-paste{display:grid;gap:6px}.mkf-paste label{font-size:calc(13px * var(--fs,1));font-weight:600}.mkf-paste div{display:flex;gap:8px}.mkf-paste input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--x-line);padding:0 12px;font:inherit;background:var(--x-card);color:inherit}
+.mkf-pf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}.mkf-pf>div{display:grid;min-width:0}.mkf-pf small{font-size:calc(12px * var(--fs,1));opacity:.7}.mkf-av.big{width:56px;height:56px;font-size:28px}
+.mkf-pfe{display:grid;gap:10px}.mkf-pfe .mkf-pf{grid-template-columns:auto minmax(0,1fr)}.mkf-pfe label{display:grid;gap:4px;font-weight:600;font-size:calc(13px * var(--fs,1))}.mkf-pfe input,.mkf-al input{min-height:44px;border-radius:10px;border:1px solid var(--x-line);padding:0 12px;font:inherit;background:var(--x-card);color:inherit}
+.mkf-lbl{margin:2px 0 0;font-weight:600;font-size:calc(13px * var(--fs,1))}.mkf-avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.mkf-avs .mkf-av{width:44px;height:44px;border:2px solid transparent;font-size:22px;cursor:pointer}.mkf-avs [aria-checked=true]{border-color:#2f8fe0;box-shadow:0 0 0 2px #fff inset}
+.mkf-avc{display:flex;gap:8px;flex-wrap:wrap}.mkf-avc button{width:36px;height:36px;border-radius:50%;border:2px solid rgba(0,0,0,.12);cursor:pointer}.mkf-avc [aria-checked=true]{border-color:#2f8fe0;box-shadow:0 0 0 3px color-mix(in srgb,#2f8fe0 30%,transparent)}
+.mkf-av{font-size:20px}.mkf-real{font-size:calc(11px * var(--fs,1));opacity:.6}.mkf-al{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.mkf-al label{display:grid;gap:4px;font-size:calc(12.5px * var(--fs,1));font-weight:600}
 .mkf-link{border:0;background:none;color:#2f8fe0;font:inherit;text-decoration:underline;padding:0;cursor:pointer}.mkf-del{margin:0;text-align:right}
 .mkx-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--x-line)}.mkx-item:first-child{border-top:0;padding-top:2px}
 .mkx-ic{font-size:26px;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--x-bg);flex:none}

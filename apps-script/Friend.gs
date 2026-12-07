@@ -104,9 +104,11 @@ function frTag_(x, users, oa) {
 
 /* ---------- เพื่อน ---------- */
 function frList_(uid, rows, users) {
+  // 🏷 ชื่อเรียกที่เราตั้งเอง (เห็นคนเดียว · เก็บในแถว gacha ของเรา d.al) มาก่อนชื่อที่เพื่อนตั้ง
+  const me = rows.find(r => r.kind === 'gacha' && r.a === uid), al = (me && me.d && me.d.al) || {};
   return rows.filter(r => r.kind === 'fr' && (r.a === uid || r.b === uid)).map(r => {
-    const o = r.a === uid ? r.b : r.a;
-    return { uid: o, name: frName_(o, users), since: r.d.since || '' };
+    const o = r.a === uid ? r.b : r.a, real = frName_(o, users);
+    return { uid: o, name: al[o] || real, real: al[o] ? real : '', since: r.d.since || '' };
   }).sort((x, y) => x.name.localeCompare(y.name, 'th'));
 }
 /** คนที่เคยอยู่กลุ่มเดียวกัน (กลุ่มที่เปิดหาร) แต่ยังไม่ใช่เพื่อน */

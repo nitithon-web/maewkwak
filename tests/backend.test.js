@@ -153,6 +153,10 @@ const e17=ga('gend',{id:st17.run.id,ans:st17.run.qs.slice(0,10).map((q,i)=>({g:g
 { const bd=ga('gboard').board; ok(bd && bd.list[0].me && bd.list[0].sc>0 && bd.list[0].ok>=10 && !('uid' in bd.list[0]),'อันดับสัปดาห์: มีคะแนนดีสุดของฉัน ไม่ส่ง uid'); }
 { const bd=ga('gboard').board, sk=st17.run.shop.k; ok(bd.shops.length>=5 && bd.list[0].by[sk] && bd.list[0].by[sk][0]>0,'อันดับแยกร้าน: คะแนนอยู่ในร้านที่ได้เล่น');
   const fr=ga('friends').friends; ok(fr.me && fr.me.me && fr.me.have>=0 && Array.isArray(fr.list) && !('uid' in fr.me) && !('pt' in fr.me) && typeof fr.url==='string' && fr.url && Array.isArray(fr.reqIn),'เพื่อน: ดูการ์ด/ตู้เกม + ลิงก์ชวน/คำขอ ไม่ส่งแต้ม');
+  run("var __U={}; hkUserSave_=(u,p)=>{__U[u]=Object.assign({uid:u,name:'',nick:''},__U[u]||{},p);}; hkUser_=u=>__U[u]||{uid:u,name:'',nick:''};");
+  const pf=ga('profile',{nick:'แมว<ส้ม>  ซ่า',av:'🐯',avc:3}).profile; ok(pf.nick==='แมวส้ม ซ่า' && pf.av==='🐯' && pf.avc===3 && ga('profile').profile.nick==='แมวส้ม ซ่า','โปรไฟล์: ตั้งชื่อที่เพื่อนเห็น + รูปแทนตัว (กรองอักษรพิเศษ)');
+  ok(ga('profile',{av:'💣'}).profile.av==='','รูปแทนตัวต้องอยู่ในชุดที่ให้เลือก');
+  let ea=''; try{ ga('alias',{uid:'Unobody',name:'x'}); }catch(e){ ea=e.message; } ok(/เฉพาะเพื่อน/.test(ea),'ชื่อเรียกตั้งได้เฉพาะเพื่อน');
   let ef=''; try{ ga('fr',{fop:'new'}); }catch(e){ ef=e.message; } ok(/ไม่มีคำสั่ง/.test(ef),'หน้ากิจกรรมจัดการเพื่อนได้ แต่จดเงินกับเพื่อนไม่ได้');
   const g0=ga('album').album, cost=(g0.shop.find(x=>x.id==='ticket')||{}).cost; const r0=run('gachaRow_')('Ugame'); r0.d.pt=cost*3; run('lnkSave_')(r0); const t0=ga('album').album.t;
   const b3=ga('buy',{item:'ticket',n:3}); ok(b3.bought.n===3 && b3.album.pt===0 && b3.album.t===t0+3,'แลกทีละหลายชิ้น: ตั๋ว 3 ใบ ใช้แต้ม 3 เท่า'); }

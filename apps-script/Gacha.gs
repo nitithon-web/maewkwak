@@ -16,6 +16,8 @@ const GACHA_POSES = 10;
 const GACHA_PITY_E = 10;    // ครบ 10 ครั้งไม่ได้ Epic ขึ้นไป → ครั้งที่ 10 ได้แน่
 const GACHA_PITY_L = 80;    // ครบ 80 ครั้งไม่ได้ Legend ขึ้นไป → ครั้งที่ 80 ได้แน่
 const GACHA_PT = { n: 1, r: 2, e: 4, l: 10, m: 30 };   // เจ้าของปรับ 2 ธ.ค.: ตั๋ว 3 แต้ม · Rare มากกว่า Normal · คืนเฉลี่ยตอนสะสมครบแล้ว ~2 แต้ม/ครั้ง ≈ 66% ของตั๋ว (ตอนยังสะสมไม่ครบได้น้อยกว่านี้มาก เพราะใบใหม่ไม่ได้แต้ม)   // แลกการ์ดซ้ำ 1 ใบ = แต้มตามระดับ
+const GACHA_AV = ['🐱', '😺', '😸', '😻', '😼', '🐈', '🐈‍⬛', '🦁', '🐯', '🐼', '🐰', '🦊', '🐶', '🐹', '🐻', '🐨'];   // รูปแทนตัวในหน้าเพื่อน
+const GACHA_AVC = ['#ffe7c2', '#d8f2e2', '#dbeafe', '#fde2e4', '#ede4ff', '#fff4b8', '#e2e8f0', '#ffd8c2'];
 const GACHA_SHOP = [   // 🛒 ร้านแลกแต้ม · g = ใบการันตี (สุ่ม 1 ครั้งได้ระดับนั้นขึ้นไปแน่นอน)
   { id: 'ticket', name: 'ตั๋วสุ่ม 1 ใบ', cost: 3 },
   { id: 'g_e', name: 'ใบการันตี Epic ขึ้นไป', cost: 20, g: 'e' },
@@ -95,6 +97,24 @@ function gachaApi_(uid, op, body) {
   if (op === 'gstart' || op === 'gend') return gameApi_(uid, op, body);
   if (op === 'gboard') return { board: gameBoard_(uid) };
   if (op === 'friends') return { friends: gachaFriends_(uid) };
+  if (op === 'profile') {   // 🙋 โปรไฟล์: ชื่อที่เพื่อนเห็น (nick ใช้ทั้งแอปและเว็บกลุ่ม) + รูปแทนตัว · ไม่ส่งอะไร = แค่อ่าน
+    const r = gachaRow_(uid), u = hkUser_(uid);
+    if (body.nick !== undefined) {
+      const nk = String(body.nick || '').replace(/[<>"'`\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+      hkUserSave_(uid, { nick: nk });
+    }
+    if (body.av !== undefined) { r.d.av = GACHA_AV.indexOf(String(body.av)) > -1 ? String(body.av) : ''; r.d.avc = Math.max(0, Math.min(GACHA_AVC.length - 1, Math.floor(Number(body.avc) || 0))); lnkSave_(r); }
+    const u2 = body.nick !== undefined ? hkUser_(uid) : u;
+    return { profile: { nick: u2.nick || '', name: u2.name || '', shown: frName_(uid), av: r.d.av || '', avc: +r.d.avc || 0, avs: GACHA_AV, avcs: GACHA_AVC }, friends: body.full ? gachaFriends_(uid) : undefined };
+  }
+  if (op === 'alias') {   // 🏷 ชื่อเรียกเพื่อน (เราเห็นคนเดียว · ว่าง = ใช้ชื่อที่เพื่อนตั้ง)
+    const o = String(body.uid || ''), rows = lnkRows_();
+    if (!frList_(uid, rows, hkUsers_()).some(f => f.uid === o)) throw new Error('ตั้งชื่อเรียกได้เฉพาะเพื่อน');
+    const r = gachaRow_(uid), nm = String(body.name || '').replace(/[<>"'`\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    r.d.al = Object.assign({}, r.d.al); if (nm) r.d.al[o] = nm; else delete r.d.al[o];
+    lnkSave_(r);
+    return { friends: gachaFriends_(uid), msg: nm ? 'ตั้งชื่อเรียกแล้ว (เห็นคนเดียว)' : 'ใช้ชื่อที่เพื่อนตั้งแล้ว' };
+  }
   if (op === 'fr') {   // 👥 จัดการเพื่อนจากหน้ากิจกรรม (ชุดเดียวกับหน้าค้างกัน) · ไม่เปิดคำสั่งเรื่องเงินตรงนี้
     const fop = String(body.fop || '');
     if (['add', 'accept', 'decline', 'del', 'code'].indexOf(fop) < 0) throw new Error('ไม่มีคำสั่งนี้');
@@ -559,7 +579,7 @@ function gachaFriends_(uid) {
     ids.forEach(k => { const t = k.slice(-1); tiers[t] = (tiers[t] || 0) + 1; });
     const top = ids.slice().sort((a, b) => (rank[b.slice(-1)] || 0) - (rank[a.slice(-1)] || 0) || a.localeCompare(b)).slice(0, 6);
     const wb = gc.wb && gc.wb.w === wk ? gc.wb : null;
-    return { name: me ? 'ฉัน' : String(f.name || 'เพื่อน').slice(0, 24), me: !!me, since: f.since || '', title: String(d.ttl || '').slice(0, 30),
+    return { name: me ? 'ฉัน' : String(f.name || 'เพื่อน').slice(0, 24), real: f.real || '', me: !!me, since: f.since || '', title: String(d.ttl || '').slice(0, 30), av: d.av || '', avc: +d.avc || 0,
       have: ids.length, total: GACHA_POSES * GACHA_TIERS.length, tiers: tiers, top: top, gsc: wb ? +wb.sc || 0 : 0, gok: wb ? +wb.ok || 0 : 0, gbest: (gc.best && +gc.best.chg) || 0, dStreak: ((d.s || {}).dCur) || 0 };
   };
   // 🤝 ส่วนเพิ่ม/รับเพื่อน: ลิงก์ชวนของฉัน · คำขอที่เข้ามา · คนที่เคยอยู่กลุ่มเดียวกัน (ส่งคำขอได้)
