@@ -169,6 +169,13 @@ function moneySave_(t) {
   const cur = row ? moneyAt_(row) : null;   // ⚡ อ่านเฉพาะแถวนั้น (เดิมอ่านทั้งแท็บ)
   const now = stamp_();
   const m = cur || { id: t.id || Utilities.getUuid().replace(/-/g, ''), type: 'out', amount: '0', created: now, file: null };
+  if (!cur) {   // ↩️ กดยกเลิกการลบ = แถวเดิมกลับมาพร้อมสลิปและเวลาสร้างเดิม (ลบแล้วสลิปอยู่ในถังขยะไดรฟ์ ดึงคืน)
+    if (/^\d{4}-\d{2}-\d{2}/.test(String(t.created || ''))) m.created = String(t.created).slice(0, 30);
+    const fs = (Array.isArray(t.file) ? t.file : t.file ? [t.file] : []).filter(f => f && /^[\w-]{10,}$/.test(String(f.id || ''))).slice(0, 5);
+    const ok = fs.filter(f => { try { const d = DriveApp.getFileById(f.id); if (d.isTrashed()) d.setTrashed(false); return true; } catch (e) { return false; } })
+      .map(f => ({ id: String(f.id), url: String(f.url || '').slice(0, 300), thumb: String(f.thumb || '').slice(0, 300), mime: String(f.mime || '').slice(0, 60) }));
+    if (ok.length) m.file = Array.isArray(t.file) ? ok : ok[0];
+  }
   ['date', 'cat', 'note', 'pay'].forEach(k => { if (t[k] !== undefined) m[k] = String(t[k]).trim().slice(0, 300); });
   if (t.type !== undefined) m.type = t.type === 'in' ? 'in' : 'out';
   if (t.amount !== undefined) {
@@ -322,8 +329,25 @@ function moneyCfg_() {
   c.recur.forEach(r => { if (!r.auto && r.nag === undefined) r.nag = r.last || ''; });   // v46: เตือนแล้ว (nag) แยกจากจดแล้ว (last)
   return c;
 }
+/** 🛡 รวมตั้งค่าที่ส่งมาทั้งชุดกับของเดิม (ใช้ทั้งหลังบ้านและ acct.js — แก้ให้เหมือนกัน)
+ *  รายการประจำ: last/nag เอาเดือนที่ใหม่กว่า · เป้าออม: มี _b (ยอดตอนโหลด) = บวกเฉพาะส่วนต่าง กันสองเครื่องเก็บเงินทับกัน */
+function moneyCfgKeep_(oldR, newR) {
+  const o = {}; (oldR || []).forEach(r => { o[r.id] = r; });
+  (newR || []).forEach(r => { const p = o[r.id]; if (!p) return; if (String(p.last || '') > r.last) r.last = String(p.last); if (String(p.nag || '') > r.nag) r.nag = String(p.nag); });
+}
+function moneyGoalsMerge_(oldG, inG, outG) {
+  const o = {}; (oldG || []).forEach(g => { o[g.id] = g; });
+  outG.forEach((g, i) => {
+    const src = inG.find(x => String(x.id) === g.id), p = o[g.id];
+    if (!p || !src || src._b === undefined || src._b === null) return;
+    g.saved = Math.max(0, Math.round(((Number(p.saved) || 0) + (Number(src.saved) || 0) - (Number(src._b) || 0)) * 100) / 100);
+    const bl = Math.max(0, Number(src._bl) || 0);
+    g.log = (p.log || []).concat(g.log.slice(Math.min(bl, g.log.length))).slice(-60);
+  });
+}
 function moneyCfgSet_(p) {
   const c = moneyCfg_();
+  const old = JSON.parse(JSON.stringify({ recur: c.recur || [], goals: c.goals || [] }));
   if (p.budgets) {
     const b = {};
     Object.keys(p.budgets).forEach(k => { const v = Number(String(p.budgets[k]).replace(/[,\s]/g, '')); if (k && v > 0) b[String(k).slice(0, 40)] = Math.round(v); });
@@ -336,6 +360,7 @@ function moneyCfgSet_(p) {
       amount: Math.max(0, Number(String(r.amount).replace(/[,\s]/g, '')) || 0), day: Math.min(31, Math.max(1, Number(r.day) || 1)),
       type: r.type === 'in' ? 'in' : 'out', vary: !!r.vary, auto: !!r.auto && !r.vary, last: String(r.last || ''), nag: String(r.nag || ''),
     })).filter(r => r.note && (r.amount || r.vary));   // vary = ยอดเปลี่ยนทุกเดือน (ค่าไฟ ค่าน้ำ) จดให้เองไม่ได้ เตือนอย่างเดียว
+    moneyCfgKeep_(old.recur, c.recur);   // 🛡 เครื่องที่เปิดค้างไว้นานส่ง last/nag เก่ามา = ไม่ย้อน (กันจดรายการประจำซ้ำทับของที่แก้ไว้)
   }
   // 🐷 เป้าออมเงิน [{id, name, target, saved, by:'yyyy-mm', log:[{d, a}]}]
   if (p.goals) {
@@ -344,6 +369,7 @@ function moneyCfgSet_(p) {
       target: Math.max(0, Number(g.target) || 0), saved: Math.max(0, Number(g.saved) || 0), by: /^\d{4}-\d{2}$/.test(String(g.by || '')) ? String(g.by) : '',
       log: (Array.isArray(g.log) ? g.log : []).slice(-60).map(x => ({ d: String(x.d || '').slice(0, 10), a: Number(x.a) || 0 })),
     })).filter(g => g.name && g.target);
+    moneyGoalsMerge_(old.goals, p.goals, c.goals);
   }
   // 💳 พร้อมเพย์ของเจ้าของ (เบอร์ 10 หลัก / เลข 13 หลัก / e-wallet 15 หลัก) ใช้ทำ QR ในข้อความทวง
   if (p.pp !== undefined) {
@@ -368,6 +394,7 @@ function moneyDaily_() {
   const done = [], remind = [];
   due.forEach(r => {
     if (!r.auto) { r.nag = month; changed = true; if (!moneyRecPaid_(r, mon)) remind.push(r); return; }
+    if (r.auto && moneyRecPaid_(r, mon)) { r.last = month; changed = true; return; }   // จดเองไปแล้ว (จ่ายก่อนกำหนด) = ไม่จดซ้ำ
     if (r.auto) { moneySave_({ id: 'rc' + String(r.id || r.note).replace(/\W/g, '').slice(0, 24) + month.replace('-', ''), date: today, type: r.type, amount: r.amount, cat: r.cat, note: '🔁 ' + r.note }); done.push(r); }   // ไอดีตายตัวต่อเดือน: รันซ้ำ = ทับรายการเดิม ไม่จดซ้ำ
     r.last = month; changed = true;
   });

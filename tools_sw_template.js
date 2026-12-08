@@ -54,12 +54,14 @@ function timed(req, ms) {
     let done = false;
     const use = r => { if (!done && r) { done = true; resolve(r); } };
     const t = setTimeout(() => caches.match(keyOf(req)).then(use), ms);
-    net.then(r => { clearTimeout(t); use(r); }).catch(() => { clearTimeout(t); caches.match(keyOf(req)).then(r => use(r || Response.error())); });
+    net.then(r => { if (!r.ok) return caches.match(keyOf(req)).then(h => { clearTimeout(t); use(h || r); }); clearTimeout(t); use(r); })   // GitHub ตอบ 404/503 = ใช้ของในเครื่องแทน.catch(() => { clearTimeout(t); caches.match(keyOf(req)).then(r => use(r || Response.error())); });
   });
 }
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.searchParams.has('sw') || url.searchParams.has('fix')) return;
-  if (NET_FIRST.test(url.pathname)) { e.respondWith(timed(e.request, 3000)); return; }
+  // hk.html ดึงเน็ตก่อน → ไฟล์ที่ hk.html เรียก (mkcat qrcode mkcard eventbg ...) ต้องเน็ตก่อนด้วย ไม่งั้น hk.js ใหม่ทำงานกับ mkcat เก่า
+  let fromHk = false; try { fromHk = /\/hk\.html$/.test(new URL(e.request.referrer || 'about:blank').pathname); } catch (er) {}
+  if (NET_FIRST.test(url.pathname) || fromHk) { e.respondWith(timed(e.request, 3000)); return; }
   e.respondWith(caches.open(CACHE).then(c => c.match(keyOf(e.request))).then(hit => hit || fetch(e.request)));
 });

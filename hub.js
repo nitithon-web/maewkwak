@@ -1,6 +1,8 @@
 /* แมวกวัก — ตัวช่วยรวมทุกหน้า (โหลดก่อนสคริปต์อื่นของหน้า)
  * ป้ายสถานะซิงก์ · กล่องรอส่ง · ตั้งค่า (สี/ตัวอักษร/พื้นหลัง) · ไอคอนเส้น · ปุ่มไมค์ · หน้าว่าง · ปุ่มลัด · หน้าต่างเชื่อมเครื่อง */
 /* 🐱 แมวกวัก: หลังบ้าน = Apps Script แมวกวัก (บัญชีเจ้าของ) · ลิงก์ส่วนตัว/กล่องรอส่งเก็บชื่อ m:… */
+/* 🛡 กันเว็บอื่นฝังหน้าแอปใน iframe หลอกให้กด (GitHub Pages ตั้ง frame-ancestors ไม่ได้) */
+try { if (window.top !== window.self) { document.documentElement.style.display = 'none'; window.top.location = window.self.location.href; } } catch (e) { document.documentElement.style.display = 'none'; }
 window.JK_MONEY_API = 'https://script.google.com/macros/s/AKfycbwzD8Bffxcrd4Md_RgM-XcxiBWssGCvqV3zasNlXL-UR1Ulet2XySmBAz5MV6iERtJA/exec';
 window.JK_APP = 'money';
 if (window.JK_APP === 'money') {
@@ -88,7 +90,7 @@ window.flyCoin = function (fromEl) {
     let key = ''; try { key = (JSON.parse(localStorage.getItem('cfg') || '{}') || {}).key || ''; } catch (e) {}
     if (!key || !navigator.onLine) return;
     const v = (document.querySelector('script[src*="hub.js"]') || {}).src || '';
-    F(window.JK_MONEY_API, { method: 'POST', body: JSON.stringify({ action: 'client_err', key, msg, src: String(src || '').slice(0, 200), page: location.pathname.split('/').pop(), cv: (v.match(/v=(\d+)/) || [])[1] || '', ua: navigator.userAgent.slice(0, 120) }), redirect: 'follow' }).catch(() => {});
+    F(window.JK_MONEY_API, { method: 'POST', body: JSON.stringify({ action: 'client_err', ...(/^u-/.test(key) ? { sess: key.slice(2) } : { key }), msg, src: String(src || '').slice(0, 200), page: location.pathname.split('/').pop(), cv: (v.match(/v=(\d+)/) || [])[1] || '', ua: navigator.userAgent.slice(0, 120) }), redirect: 'follow' }).catch(() => {});
   };
   window.addEventListener('error', e => { if (e && e.message) send(e.message, (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno); });
   window.addEventListener('unhandledrejection', e => { const r = e && e.reason; send('promise: ' + (r && r.message || r), r && r.stack && String(r.stack).split('\n')[1]); });
@@ -511,6 +513,8 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (lastOk) { const d = new Date(lastOk); txt = '✓ ซิงก์แล้ว ' + (ymd(d) === ymd(new Date()) ? d.toTimeString().slice(0, 5) : d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })); }
     else { cls = 'idle'; txt = '• ยังไม่ได้ซิงก์'; }
     pill.className = 'sync-pill ' + cls; pill.textContent = txt;
+    let k0 = ''; try { k0 = (JSON.parse(localStorage.getItem('cfg') || '{}') || {}).key || ''; } catch (e) {}
+    pill.hidden = !k0;   // ยังไม่ได้เข้าสู่ระบบ = ไม่ขึ้น "✓ ซิงก์แล้ว" หลอกตา
   }
   const realFetch = window.fetch.bind(window);
   /* 📴 กล่องรอส่ง: เน็ตหลุดตอนบันทึก → เก็บคำขอไว้ในเครื่อง (LS hubOutbox) แล้วตอบแอปว่า "บันทึกแล้ว" ทันที

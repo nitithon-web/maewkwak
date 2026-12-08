@@ -734,9 +734,14 @@ function dueDebts() {
   } catch (e) {}
   return out.sort((a, b) => a.due.localeCompare(b.due)).slice(0, 6);
 }
+/* 🐷 ยอดเป้าออมตอนโหลดจากหลังบ้าน → ส่ง _b/_bl ไปด้วย หลังบ้านบวกเฉพาะส่วนต่าง (สองเครื่องเก็บเงินพร้อมกันไม่ทับกัน) */
+let goalBase = {};
+function goalSnap(gs) { goalBase = {}; (gs || []).forEach(g => { goalBase[g.id] = { s: Number(g.saved) || 0, l: (g.log || []).length }; }); }
 async function saveGoals() {
   LS.set('moneyCfg', mcfg); render();
-  try { const r = await api('money_cfg_set', { goals: mcfg.goals || [] }); mcfg.goals = r.goals || mcfg.goals; LS.set('moneyCfg', mcfg); }
+  const send = (mcfg.goals || []).map(g => { const b = goalBase[g.id]; return b ? { ...g, _b: b.s, _bl: b.l } : g; });
+  goalSnap(mcfg.goals);   // ส่งแล้วถือว่าฐานใหม่ = ค่าที่ส่ง (กดซ้ำระหว่างรอ/ออฟไลน์ไม่บวกซ้ำ)
+  try { const r = await api('money_cfg_set', { goals: send }); if (r && r.goals) { mcfg.goals = r.goals; goalSnap(r.goals); } LS.set('moneyCfg', mcfg); render(); }
   catch (e) { showStatus('บันทึกเป้าออมไม่สำเร็จ: ' + e.message); }
 }
 let goalI = -1;
@@ -762,7 +767,7 @@ $('#goalForm').addEventListener('submit', () => {
 
 /* ---------- 🎯 งบรายหมวด / 🔁 รายการประจำ (เก็บที่หลังบ้าน MONEY_CFG) ---------- */
 let mcfg = LS.get('moneyCfg', { budgets: {}, recur: [] });
-async function syncCfg() { try { const r = await api('money_cfg'); mcfg = { budgets: r.budgets || {}, recur: r.recur || [], goals: r.goals || [] }; LS.set('moneyCfg', mcfg); LS.set('ppId', r.pp || ''); render(); nagReady.cfg = true; setTimeout(recNag, 600); } catch (e) {} }
+async function syncCfg() { try { const r = await api('money_cfg'); mcfg = { budgets: r.budgets || {}, recur: r.recur || [], goals: r.goals || [] }; goalSnap(mcfg.goals); LS.set('moneyCfg', mcfg); LS.set('ppId', r.pp || ''); render(); nagReady.cfg = true; setTimeout(recNag, 600); } catch (e) {} }
 /* งบตั้งที่กลุ่ม = รวมทุกหมวดย่อยในกลุ่ม · ตั้งที่หมวดย่อย = เฉพาะหมวดนั้น (ตรงกับ moneyBudUsed_ หลังบ้าน) */
 function budUse(mm) {
   const keys = mcfg.budgets || {}, by = {};
@@ -1180,7 +1185,8 @@ async function exportOwe() {
   if (!list.length) { toast('ยังไม่มีรายการค้างกัน'); return; }
   const rows = [['วันที่', 'คน', 'ใครค้าง', 'เรื่อง', 'ยอด (บาท)', 'จ่ายแล้ว', 'เหลือ', 'สถานะ', 'นัดคืน']];
   list.forEach(d => {
-    const paid = (d.payments || []).reduce((s, p) => s + S(p.amount), 0), left = d.status === 'forgiven' || d.status === 'void' ? 0 : Math.max(0, S(d.amount) - paid);
+    const st = v => Math.round(S(v) * 100), paidS = (d.payments || []).reduce((s, p) => s + st(p.amount), 0);   // คิดเป็นสตางค์
+    const paid = paidS / 100, left = d.status === 'forgiven' || d.status === 'void' ? 0 : Math.max(0, st(d.amount) - paidS) / 100;
     rows.push([d.date || d.created || '', d.person || '', d.dir === 'they' ? 'เขาค้างเรา' : 'เราค้างเขา', d.title || '', S(d.amount), paid, left,
       d.status === 'forgiven' ? 'ไม่ทวงแล้ว' : d.status === 'void' ? 'บิลถูกลบ' : left ? 'ค้างอยู่' : 'จบแล้ว', d.due || '']);
   });

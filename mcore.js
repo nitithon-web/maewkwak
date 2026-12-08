@@ -114,9 +114,10 @@ let view = LS.get('moneyView', 'list');
 /* ---------- ช่วยเหลือ ---------- */
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const today = () => ymd(new Date());
+// 🕐 วันที่ตามเวลาไทยเสมอ (หลังบ้านใช้ Asia/Bangkok · ไปต่างประเทศแล้วจดตอนใกล้เที่ยงคืนจะไม่ลงคนละวัน/เดือน)
+const today = () => { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }); } catch (e) { return ymd(new Date()); } };
 const baht = n => { const v = Number(n || 0); return '฿' + v.toLocaleString('th-TH', Number.isInteger(v) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
-const sum = list => list.reduce((s, x) => s + Number(x.amount || 0), 0);
+const sum = list => Math.round(list.reduce((s, x) => s + Math.round(Number(x.amount || 0) * 100), 0)) / 100;   // รวมเป็นสตางค์ กันทศนิยมเพี้ยน (0.1+0.2)
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replace(/[-.]/g, '');
 const monthName = m => new Date(m + '-01T00:00:00').toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
 const monthShort = m => new Date(m + '-01T00:00:00').toLocaleDateString('th-TH', { month: 'short' });
@@ -155,6 +156,12 @@ async function apiCall(body, opt = {}) {
 }
 async function api(action, payload = {}, opt) { return apiCall({ action, key: cfg.key, ...payload }, opt); }
 function showStatus(msg, ok) {
+  // 🈳 error ภาษาโปรแกรม (Cannot read properties… / Failed to fetch) ไม่ขึ้นให้ผู้ใช้เห็นดิบๆ → ข้อความไทย + ส่งรายงาน
+  if (!ok && msg && /(Cannot read|undefined|null|is not a function|is not defined|TypeError|SyntaxError|Unexpected token|Failed to fetch|NetworkError|Load failed)/i.test(String(msg))) {
+    try { window.hubReportErr && window.hubReportErr(String(msg)); } catch (e) {}
+    const head = String(msg).split(':')[0];
+    msg = (/[\u0E00-\u0E7F]/.test(head) && head !== String(msg) ? head + ': ' : '') + (/fetch|network|load failed/i.test(String(msg)) ? 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง' : 'ระบบขัดข้อง ลองใหม่อีกครั้ง');
+  }
   // 🩹 มีแผ่น/หน้าต่างเปิดอยู่ = ข้อความเตือนขึ้นในแผ่นนั้น (เดิมไปขึ้นที่ #status หลังแผ่น มองไม่เห็น แล้วค้างอยู่หลังปิด)
   const dlg = !ok && msg ? [...document.querySelectorAll('dialog[open]')].pop() : null;
   const jod = !ok && msg && !dlg && document.body.classList.contains('jod') ? document.querySelector('.mo-comp') : null;

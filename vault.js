@@ -84,7 +84,7 @@ const SPACE_NAME = { work: '🔒 ตู้รหัส', personal: '🔒 ตู�
 function paintSpace() {
   document.querySelectorAll('#vSpace button').forEach(b => b.classList.toggle('on', b.dataset.s === space));
   document.body.classList.toggle('vault-personal', space === 'personal');
-  $('#vTitle').textContent = 'รหัสส่วนตัว';
+  $('#vTitle').textContent = 'ตู้รหัส';
   $('#vSetupTitle').textContent = 'ตั้งรหัสหลัก · ' + SPACE_NAME[space];
   const minLen = space === 'personal' ? 8 : 12;
   ['p1', 'p2'].forEach(n => { $('#vSetup').elements[n].minLength = minLen; $('#vSetup').elements[n].placeholder = `อย่างน้อย ${minLen} ตัว`; });

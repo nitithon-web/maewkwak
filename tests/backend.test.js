@@ -5,7 +5,7 @@ const ctx={console, Math, JSON, Date, Object, Array, String, Number, RegExp, Err
  PropertiesService:{getScriptProperties:()=>({getProperty:k=>store[k]??null,setProperty:(k,v)=>store[k]=v,deleteProperty:k=>delete store[k],getProperties:()=>({...store})})},
  CacheService:{getScriptCache:()=>({get:k=>cache[k]??null,getAll:()=>({}),put:(k,v)=>cache[k]=v,putAll:()=>{},remove:k=>delete cache[k]})},
  Utilities:{getUuid:()=>Math.random().toString(16).slice(2)+Math.random().toString(16).slice(2),formatDate:()=>'2026-12-03',newBlob:s=>({getBytes:()=>Buffer.from(s)})},
- LockService:{getScriptLock:()=>({hasLock:()=>false,tryLock:()=>true,releaseLock(){}})}, SpreadsheetApp:{}, DriveApp:{}, UrlFetchApp:{}, ContentService:{}, ScriptApp:{}, Session:{}, Logger:{log(){}}};
+ LockService:{getScriptLock:()=>({hasLock:()=>false,tryLock:()=>true,releaseLock(){}}),getUserLock:()=>({tryLock:()=>true,releaseLock(){}})}, SpreadsheetApp:{}, DriveApp:{}, UrlFetchApp:{}, ContentService:{}, ScriptApp:{}, Session:{}, Logger:{log(){}}};
 vm.createContext(ctx); vm.runInContext(src, ctx);
 const L=[],O=[],M=[],P=[],B={};
 Object.assign(ctx,{__L:L,__O:O,__M:M,__P:P,__B:B});
@@ -175,3 +175,16 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   const c18=run('moneyCfgSet_')({recur:[{note:'ค่าไฟ',cat:'ค่าไฟ',vary:true,auto:true,day:10},{note:'ค่าเน็ต',amount:599,day:5,auto:true},{note:'ไม่มียอด',day:3}]});
   ok(c18.recur.length===2 && c18.recur[0].vary && !c18.recur[0].auto && c18.recur[1].auto,'ยอดเปลี่ยน = ไม่ต้องมียอด และจดให้เองไม่ได้');
 }
+// 19) 🛡 ตั้งค่าส่งมาทั้งชุดจากเครื่องเก่า: last/nag ไม่ย้อน · เป้าออมบวกเฉพาะส่วนต่าง (สองเครื่องเก็บพร้อมกัน)
+{ const set=run('moneyCfgSet_');
+  const a=set({recur:[{id:'r1',note:'ค่าเน็ต',amount:599,day:5,auto:true,last:'2026-12',nag:'2026-12'}],goals:[{id:'g1',name:'ทริป',target:10000,saved:1000,log:[{d:'2026-12-01',a:1000}]}]});
+  const b=set({recur:[{id:'r1',note:'ค่าเน็ต',amount:650,day:5,auto:true,last:'2026-11',nag:''}]});
+  ok(b.recur[0].last==='2026-12' && b.recur[0].nag==='2026-12' && b.recur[0].amount===650,'แก้รายการประจำจากเครื่องที่เปิดค้าง = last/nag ไม่ย้อน (ไม่จดซ้ำ)');
+  set({goals:[{id:'g1',name:'ทริป',target:10000,saved:1500,_b:1000,_bl:1,log:[{d:'2026-12-01',a:1000},{d:'2026-12-08',a:500}]}]});   // เครื่อง A +500
+  const c=set({goals:[{id:'g1',name:'ทริป',target:10000,saved:1300,_b:1000,_bl:1,log:[{d:'2026-12-01',a:1000},{d:'2026-12-08',a:300}]}]});   // เครื่อง B +300 (ฐานเก่า)
+  ok(c.goals[0].saved===1800 && c.goals[0].log.length===3,'เป้าออม: สองเครื่องเก็บพร้อมกัน = รวม 1,800 ไม่ทับกัน');
+  const d=set({goals:[{id:'g1',name:'ทริปใหม่',target:12000,saved:500}]});
+  ok(d.goals[0].saved===500 && d.goals[0].target===12000,'เป้าออมไม่มีฐาน (_b) = ใช้ค่าที่ส่งมา');
+}
+// 20) 🔢 ตัวนับโควตา: เกินเพดาน = false ไม่นับเพิ่ม
+{ const T=run('aiTake_'); const k='t20:'+Math.random(); let n=0; for(let i=0;i<5;i++) if(T(k,3)) n++; ok(n===3,'ตัวนับโควตา AI หยุดที่เพดาน'); }

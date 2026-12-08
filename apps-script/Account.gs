@@ -32,6 +32,7 @@ function sessUser_(tok) {
   if (hit) { const m = JSON.parse(hit); if (adminOff_(m.uid)) throw new Error('บัญชีนี้ถูกระงับการใช้งาน ติดต่อผู้ดูแล'); if (!cache.get('sk:' + m.uid.slice(-16))) return m; }
   const r = lnkRows_().find(x => x.kind === 'sess' && x.d.h === h);
   if (!r) throw new Error('กรุณาเข้าสู่ระบบใหม่');
+  if (/^\d{4}-\d{2}-\d{2}/.test(String(r.d.at || '')) && String(r.d.at).slice(0, 10) < addDays_(todayStr_(), -90)) throw new Error('เข้าสู่ระบบนานเกิน 90 วันแล้ว กรุณาเข้าสู่ระบบใหม่');   // 🔐 session มีอายุ
   if (adminOff_(r.a)) throw new Error('บัญชีนี้ถูกระงับการใช้งาน ติดต่อผู้ดูแล');
   const u = hkUser_(r.a), me = { uid: r.a, name: u.nick || u.name || '' };
   cache.put('sess:' + h, JSON.stringify(me), 21600);
@@ -45,15 +46,26 @@ function sessKill_(uid) {
   CacheService.getScriptCache().put('sk:' + uid.slice(-16), '1', 21600);
   return rows.length;
 }
+/** 🔢 นับโควตาแบบกันยิงพร้อมกัน: อ่าน-เพิ่ม-เขียนในล็อกเล็กของตัวนับ (แยกจากล็อกรวม · เดิมยิง 30 คำขอพร้อมกันอ่านได้ 0 ทุกอัน)
+ *  เกินเพดาน = false (ไม่นับเพิ่ม) */
+function aiTake_(ck, lim) {
+  const l = LockService.getUserLock();
+  if (!l.tryLock(5000)) throw new Error('ระบบกำลังยุ่ง ลองใหม่อีกครั้งนะ');
+  try { const c = CacheService.getScriptCache(), n = Number(c.get(ck) || 0); if (n >= lim) return false; c.put(ck, String(n + 1), 86400); return true; }
+  finally { l.releaseLock(); }
+}
 /** โควตา AI ต่อคนต่อวัน (ใช้ตัวนับเดียวกับเว็บ) */
 function aiQuota_(uid) {
-  const cache = CacheService.getScriptCache(), ck = 'hkr:' + uid.slice(-16) + todayStr_();
-  const n = Number(cache.get(ck) || 0), lim = adminAiDay_(uid);
+  const ck = 'hkr:' + uid.slice(-16) + todayStr_(), lim = adminAiDay_(uid);
   if (!lim) throw new Error('ตอนนี้ปิดอ่านด้วย AI ไว้ ใส่ยอดเองได้เลย');
-  if (n >= lim) throw new Error('วันนี้ใช้ AI ครบ ' + lim + ' ครั้งแล้ว ใส่เองได้เลย');
   aiReserveOk_();
-  cache.put(ck, String(n + 1), 86400);
+  if (!aiTake_(ck, lim)) throw new Error('วันนี้ใช้ AI ครบ ' + lim + ' ครั้งแล้ว ใส่เองได้เลย');
   adminAiCount_(uid);
+}
+/** 🛡 ไฟล์ที่ส่งให้ AI: รูป/PDF ไม่เกิน 8MB (เหมือน app_snap) */
+function aiFileOk_(body) {
+  if (!/^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/.test(String(body.mime || 'image/jpeg'))) throw new Error('รองรับเฉพาะรูปและ PDF');
+  if (String(body.data || '').length > 8 * 1024 * 1024 * 4 / 3 + 8) throw new Error('ไฟล์ใหญ่เกิน 8MB');
 }
 /** 🛡 กันโควตา AI ของโปรเจกต์ไว้ให้เจ้าของ (AI_RESERVE ครั้ง/วัน ค่าเริ่ม 100) · ผู้ใช้อื่นใช้ได้ถึง AI_RPD − AI_RESERVE */
 function aiReserveOk_() {
@@ -104,9 +116,10 @@ function appApi_(body) {
   adminSeen_(me.uid);
   switch (a) {
     case 'app_me':    return { me: me };
+    case 'client_err': return aiTake_('ce:' + me.uid.slice(-16) + todayStr_(), 20) ? clientErr_(body, 'u:' + me.uid.slice(-6)) : {};   // 🐞 error ในเครื่องผู้ใช้ (เดิมเห็นแค่ของเจ้าของ) ≤20/คน/วัน
     case 'app_bills': return { bills: appBills_(me) };
     case 'app_snap':  return appSnap_(me, body);                          // AI นอกล็อก
-    case 'ai_read':   aiQuota_(me.uid); return { ocr: aiRead_(Utilities.newBlob(Utilities.base64Decode(String(body.data || '')), String(body.mime || 'image/jpeg'), 'r'), { cats: [], multi: 3 }) || {}, file: null, ai: true };
+    case 'ai_read':   aiFileOk_(body); aiQuota_(me.uid); return { ocr: aiRead_(Utilities.newBlob(Utilities.base64Decode(String(body.data || '')), String(body.mime || 'image/jpeg'), 'r'), { cats: [], multi: 3 }) || {}, file: null, ai: true };
     case 'ai_voice':  aiQuota_(me.uid); return aiVoice_(body);
     case 'money_gpools': return { pools: grpOwnerPools_(me.uid) };     // 🏦 กองกลางในกลุ่มที่ผู้ใช้อยู่
     case 'app_gacha': return grpLocked_(null, () => gachaApi_(me.uid, String(body.op || ''), body));   // 🎰 การ์ดแมวสะสม

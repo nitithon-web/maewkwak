@@ -438,13 +438,23 @@ async function forgive(d) {
   const left = leftS(d);
   const q = d.dir === 'they'
     ? `ไม่ทวง ${d.person} แล้ว?\nยอดที่เหลือ ${bahtS(left)} จะจดเป็นรายจ่ายของเรา (หมวด อื่นๆ)`
-    : `${d.person} ยกยอด ${bahtS(left)} ให้เราแล้ว?`;
-  if (!(await askOk(q))) return;
+    : `${d.person} ยกยอด ${bahtS(left)} ให้เราแล้ว?\nยอดนี้จะจดเป็นรายรับ (หมวด ได้รับให้)`;
+  if (!(await askOk(q + '\n\nกดแล้วยังกด ↩ ยกเลิก ได้ทันที', { ok: d.dir === 'they' ? 'ไม่ทวงแล้ว' : 'เขายกให้แล้ว', cancel: 'ยังก่อน', danger: true }))) return;
+  const was = { status: d.status, moneyId: d.moneyId || '', forgiven: d.forgiven };
   if (d.dir === 'they') d.moneyId = await moneyPut(d.moneyId, { date: today(), amount: fromS(left), cat: 'อื่นๆ', note: `ยกให้ ${d.person}${d.title ? ': ' + d.title : ''}` });
+  else if (left) d.moneyId = await moneyPut(d.moneyId, { type: 'in', date: today(), amount: fromS(left), cat: 'ได้รับให้', note: `${d.person} ยกให้${d.title ? ': ' + d.title : ''}` });   // 🧧 เงินที่ยืมมาแล้วไม่ต้องคืน = รายรับ
   d.status = 'forgiven';
   d.forgiven = fromS(left);
   await saveDocs([d]);
   paintPerson();
+  // ↩️ กดพลาด = ยกเลิกได้: ค้างกลับเหมือนเดิม + ลบรายจ่าย/รายรับที่เพิ่งจด
+  toast((d.dir === 'they' ? 'ไม่ทวง ' : 'รับยกให้จาก ') + d.person + ' ' + bahtS(left) + ' แล้ว', async () => {
+    if (d.moneyId && d.moneyId !== was.moneyId) moneyDel(d.moneyId);
+    d.status = was.status || 'open'; d.moneyId = was.moneyId; if (was.forgiven === undefined) delete d.forgiven; else d.forgiven = was.forgiven;
+    await saveDocs([d]);
+    if ($('#pDlg') && $('#pDlg').open) paintPerson();
+    toast('↩ ยกเลิกแล้ว ' + d.person + ' ยังค้าง ' + bahtS(leftS(d)));
+  });
 }
 
 /* ---------- 🍜 หารกัน ---------- */
@@ -896,7 +906,14 @@ async function saveSplit(quiet) {
   const r = calcSplit();
   if (!r.total) { uiAlert('ยังไม่มียอดเงินครับ'); return; }
   const old = debts().filter(d => d.splitId === sp.id);
+  // 🛡 คนที่คืนเงินมาแล้ว: เอาออกจากบิล หรือลดยอดให้ต่ำกว่าที่คืนแล้ว = ยอดหาย (ไม่มีใครรู้ว่าต้องคืนส่วนเกิน) → ไม่ให้บันทึก (เช็กก่อนแก้ข้อมูลจริง)
+  const nextS = {}; r.transfers.filter(t => t.from === ME || t.to === ME).forEach(t => { nextS[(t.from === ME ? t.to : t.from) + '|' + (t.from === ME ? 'me' : 'they')] = t.amountS; });
+  const lost = old.filter(d => paidS(d) > 0 && d.status !== 'void' && !(paidS(d) <= (nextS[d.person + '|' + d.dir] || 0)));
   // รายการค้างที่เกี่ยวกับเรา (เก็บประวัติการคืนเดิมถ้าคนเดิม ทิศเดิม)
+  if (lost.length) {
+    uiAlert(lost.map(d => `${d.person} ${d.dir === 'they' ? 'คืนเงินเรามาแล้ว' : 'ได้รับเงินจากเราแล้ว'} ${bahtS(paidS(d))}`).join('\n') + '\n\nแก้บิลให้ยอดของคนนี้ไม่ต่ำกว่าที่คืนแล้ว หรือยกเลิกการคืนเงินในหน้าค้างกันก่อน');
+    return;
+  }
   const newDebts = r.transfers.filter(t => t.from === ME || t.to === ME).map(t => {
     const person = t.from === ME ? t.to : t.from, dir = t.from === ME ? 'me' : 'they';
     const prev = old.find(d => d.person === person && d.dir === dir);
@@ -913,6 +930,8 @@ async function saveSplit(quiet) {
   if (mine) sp.moneyId = await moneyPut(sp.moneyId, { date: sp.date, amount: fromS(mine), cat: (typeof scatMoney === 'function' && scatMoney(sp)) || guessCat('out', sp.title) || 'อาหาร', note: `${sp.title} (หาร ${sp.people.length} คน · ส่วนของฉัน)` });
   else if (sp.moneyId) { moneyDel(sp.moneyId); sp.moneyId = ''; }
   $('#sDlg').close();
+  old.filter(d => gone.includes(d.id) && d.moneyId).forEach(d => moneyDel(d.moneyId));   // รายจ่าย/รายรับจาก "ไม่ทวงแล้ว" ของรายการที่หายไปจากบิล
+  newDebts.forEach(d => { if (d.status === 'forgiven' && d.moneyId) { const left = Math.max(0, toS(d.amount) - paidS(d)); d.forgiven = fromS(left); if (left) moneyPut(d.moneyId, { ...(d.dir === 'me' ? { type: 'in', cat: 'ได้รับให้' } : { cat: 'อื่นๆ' }), date: today(), amount: fromS(left), note: d.dir === 'me' ? `${d.person} ยกให้: ${sp.title}` : `ยกให้ ${d.person}: ${sp.title}` }); else { moneyDel(d.moneyId); d.moneyId = ''; } } });   // แก้บิลหลัง "ไม่ทวงแล้ว" = ปรับยอดตาม
   if (gone.length) await delDocs(gone);
   await saveDocs([sp, ...newDebts]);
   if (quiet) return mine;
@@ -923,8 +942,10 @@ async function saveSplit(quiet) {
 }
 if ($('#sDlg')) $('#sDel').onclick = async () => {
   if (!sp || !(await askOk(`ลบบิล "${sp.title}" และยอดค้างที่มาจากบิลนี้ทั้งหมด?`))) return;
-  const ids = [sp.id, ...debts().filter(d => d.splitId === sp.id).map(d => d.id)];
+  const rel = debts().filter(d => d.splitId === sp.id);
+  const ids = [sp.id, ...rel.map(d => d.id)];
   moneyDel(sp.moneyId);
+  rel.forEach(d => { if (d.moneyId) moneyDel(d.moneyId); });   // รายจ่ายจาก "ไม่ทวงแล้ว" ไม่ค้างเป็นรายการกำพร้า
   $('#sDlg').close();
   if ($('#pDlg').open) $('#pDlg').close();
   await delDocs(ids);

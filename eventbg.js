@@ -405,6 +405,7 @@ html.evb-page[data-evb-dark] .mka{--a-line:rgba(255,255,255,.12)}
 .evb-knob{transform-box:fill-box;transform-origin:50% 50%;animation:evbKnob 7s ease-in-out infinite}
 @keyframes evbKnob{0%,78%{transform:rotate(0)}92%,100%{transform:rotate(360deg)}}
 .evb-fall{animation:evbFall 12s linear infinite}
+.evb-rest .evb-sky *,.evb-rest .evb-arts *{animation-play-state:paused!important}
 @keyframes evbFall{from{transform:translate(0,var(--a))}to{transform:translate(var(--dx),var(--b))}}
 .evb-fly{animation:evbFly 18s linear infinite}
 @keyframes evbFly{from{transform:translate(var(--a),0)}50%{transform:translate(calc((var(--a) + var(--b)) / 2),-14px)}to{transform:translate(var(--b),0)}}
@@ -443,6 +444,8 @@ function mount(el, o) {
   if (o.bleedTop) root.style.marginTop = -o.bleedTop + 'px';   // ชิดหัวหน้า (กล่องแม่มีระยะบน)
   root.innerHTML = `<div class="evb-sky" aria-hidden="true"></div><section class="evb-ban" aria-label=""><div class="evb-arts"></div><div class="evb-cat mkc p-wave" data-calm="1" data-fit="1" data-pose="" aria-hidden="true"></div><div class="evb-txt"><span class="evb-chip"><b aria-hidden="true"></b><span class="evb-lb"></span></span><p class="evb-k"></p><h2 class="evb-t"></h2><span class="evb-c"></span></div></section>`;
   el.appendChild(root);
+  // 🔋 ฉากวิ่ง 8 วิแล้วหยุดนิ่ง (เดิมอนิเมชันวนไม่จบ ~80 ตัว ใช้ CPU ~30% ตอนเปิดทิ้งไว้) · แตะแบนเนอร์ = วิ่งต่ออีกรอบ
+  { let tm = 0; const run = () => { root.classList.remove('evb-rest'); clearTimeout(tm); tm = setTimeout(() => root.classList.add('evb-rest'), 8000); }; run(); root.addEventListener('pointerdown', run, { passive: true }); }
   const html = document.documentElement, ban = root.querySelector('.evb-ban'), arts = root.querySelector('.evb-arts'), catEl = root.querySelector('.evb-cat'), txt = root.querySelector('.evb-txt');
   html.classList.add('evb-page');
   if (o.header) o.header.classList.add('evb-hd');

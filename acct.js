@@ -331,13 +331,24 @@ function moneyNorm(t, cur) {
   return m;
 }
 function cfgGet() { const c = DB.Cfg.cfg || {}; return { budgets: c.budgets || {}, recur: c.recur || [], pp: c.pp || '', goals: c.goals || [] }; }
+/* 🛡 เหมือน moneyCfgKeep_/moneyGoalsMerge_ ใน Money.gs (แก้ให้เหมือนกัน) */
+function cfgKeep(oldR, newR) { const o = {}; (oldR || []).forEach(r => { o[r.id] = r; }); (newR || []).forEach(r => { const q = o[r.id]; if (!q) return; if (String(q.last || '') > r.last) r.last = String(q.last); if (String(q.nag || '') > r.nag) r.nag = String(q.nag); }); }
+function goalsMerge(oldG, inG, outG) {
+  const o = {}; (oldG || []).forEach(x => { o[x.id] = x; });
+  outG.forEach(x => { const src = inG.find(y => String(y.id) === x.id), q = o[x.id]; if (!q || !src || src._b === undefined || src._b === null) return;
+    x.saved = Math.max(0, Math.round(((Number(q.saved) || 0) + (Number(src.saved) || 0) - (Number(src._b) || 0)) * 100) / 100);
+    x.log = (q.log || []).concat(x.log.slice(Math.min(Math.max(0, Number(src._bl) || 0), x.log.length))).slice(-60); });
+}
 function cfgSet(p) {
   const c = cfgGet();
+  const old = JSON.parse(JSON.stringify({ recur: c.recur || [], goals: c.goals || [] }));
   if (p.budgets) { const b = {}; Object.keys(p.budgets).forEach(k => { const v = Number(String(p.budgets[k]).replace(/[,\s]/g, '')); if (k && v > 0) b[String(k).slice(0, 40)] = Math.round(v); }); c.budgets = b; }
   if (p.recur) c.recur = p.recur.slice(0, 50).map(r => ({ id: String(r.id || rid().slice(0, 12)), note: String(r.note || '').trim().slice(0, 80), cat: String(r.cat || '').slice(0, 40),
     amount: Math.max(0, Number(String(r.amount).replace(/[,\s]/g, '')) || 0), day: Math.min(31, Math.max(1, Number(r.day) || 1)), type: r.type === 'in' ? 'in' : 'out', vary: !!r.vary, auto: !!r.auto && !r.vary, last: String(r.last || ''), nag: String(r.nag || '') })).filter(r => r.note && (r.amount || r.vary));
   if (p.goals) c.goals = p.goals.slice(0, 20).map(x => ({ id: String(x.id || rid().slice(0, 12)), name: String(x.name || '').trim().slice(0, 60), target: Math.max(0, Number(x.target) || 0), saved: Math.max(0, Number(x.saved) || 0),
     by: /^\d{4}-\d{2}$/.test(String(x.by || '')) ? String(x.by) : '', log: (Array.isArray(x.log) ? x.log : []).slice(-60).map(y => ({ d: String(y.d || '').slice(0, 10), a: Number(y.a) || 0 })) })).filter(x => x.name && x.target);
+  if (p.goals) goalsMerge(old.goals, p.goals, c.goals);
+  if (p.recur) cfgKeep(old.recur, c.recur);
   if (p.pp !== undefined) { const d = String(p.pp || '').replace(/\D/g, ''); if (d && !/^(0\d{9}|\d{13}|\d{15})$/.test(d)) throw new Error('พร้อมเพย์ต้องเป็นเบอร์ 10 หลัก หรือเลข 13/15 หลัก'); c.pp = d; }
   put('Cfg', 'cfg', c);
   return c;

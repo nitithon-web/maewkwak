@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 48;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 49;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า
@@ -404,17 +404,24 @@ function vaultSaveMany_(list, space) {
     if (!it || !/^[A-Za-z0-9]{8,64}$/.test(String(it.id || '')) || !it.iv || !it.ct || String(it.ct).length > 40000) throw new Error('ข้อมูลไม่ถูกต้อง');
     return [String(it.id), String(it.iv), String(it.ct), now];
   });
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  memoReset_();
+  const lock = LockService.getScriptLock(), mine = !lock.hasLock();   // doPost ถือล็อกอยู่แล้ว = ไม่ขอซ้อน/ไม่ปล่อยก่อนเวลา
+  if (mine && !lock.tryLock(20000)) throw new Error('ระบบกำลังยุ่ง ลองใหม่อีกครั้ง');
+  if (mine) memoReset_();
   try {
     const sh = vaultSheet_(space), last = sh.getLastRow();
     // ไอดีเดิม = เขียนทับแถวเดิม (นำเข้าซ้ำไม่เกิดแถวซ้ำ) · ใหม่ = ต่อท้าย
     const ids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getDisplayValues().map(r => r[0]) : [];
     const fresh = [];
-    rows.forEach(r => { const i = ids.indexOf(r[0]); if (i > -1) sh.getRange(i + 2, 1, 1, VAULT_HEADERS.length).setNumberFormat('@').setValues([r]); else fresh.push(r); });
+    const upd = [];
+    rows.forEach(r => { const i = ids.indexOf(r[0]); if (i > -1) upd.push([i, r]); else fresh.push(r); });
+    if (upd.length) {   // ⚡ เขียนทับทั้งช่วงครั้งเดียว (เดิมทีละแถว 500 ครั้ง)
+      const lo = Math.min(...upd.map(x => x[0])), hi = Math.max(...upd.map(x => x[0]));
+      const rg = sh.getRange(lo + 2, 1, hi - lo + 1, VAULT_HEADERS.length), cur = rg.getDisplayValues();
+      upd.forEach(([i, r]) => { cur[i - lo] = r; });
+      rg.setNumberFormat('@').setValues(cur);
+    }
     if (fresh.length) sh.getRange(sh.getLastRow() + 1, 1, fresh.length, VAULT_HEADERS.length).setNumberFormat('@').setValues(fresh);
-  } finally { lock.releaseLock(); }
+  } finally { if (mine) lock.releaseLock(); }
   return rows.length;
 }
 
@@ -465,6 +472,8 @@ function line_(path, payload) {
   if (res.getResponseCode() !== 200) console.error('LINE ' + path + ': ' + res.getContentText());
 }
 
+/** 📨 โควตาข้อความ LINE เดือนนี้เกิน 80% = งด push ประเภทสนุก (การ์ดรางวัล สรุปปี) เก็บไว้ให้ทวง/แจ้งเตือนสำคัญ */
+function pushFunOk_() { return !(Number(props.getProperty('QUOTA_PCT')) >= 0.8); }
 /** push = นับโควตา */
 function push_(text) {
   const to = props.getProperty('LINE_USER_ID');
@@ -507,9 +516,9 @@ function json_(obj) {
 /* วันอาทิตย์ตั้งแต่ 02:00 ทำสำเนาทั้งไฟล์ไว้ที่ "แมวกวัก - สำรองข้อมูล" (ข้างไฟล์ชีต) เก็บ 8 สัปดาห์ล่าสุด ตู้รหัสในชีตเป็นข้อมูลเข้ารหัสอยู่แล้ว */
 function weeklyBackup_(force) {
   const now = new Date();
-  const dow = Number(Utilities.formatDate(now, TZ, 'u')), hr = Number(Utilities.formatDate(now, TZ, 'H'));
+  const hr = Number(Utilities.formatDate(now, TZ, 'H'));
   const ymd = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
-  if (!force && (dow !== 7 || hr < 2 || props.getProperty('BACKUP_SENT') === ymd)) return '';
+  if (!force && (hr < 2 || props.getProperty('BACKUP_SENT') === ymd)) return '';   // 💾 ทุกคืนหลังตี 2 (เดิมสัปดาห์ละครั้ง = เสียข้อมูลได้ถึง 7 วัน)
   const id = props.getProperty('SHEET_ID') || SpreadsheetApp.getActiveSpreadsheet().getId();
   const src = DriveApp.getFileById(id);
   const NAME = 'แมวกวัก - สำรองข้อมูล';
@@ -527,7 +536,7 @@ function weeklyBackup_(force) {
   // เก็บ 8 ฉบับล่าสุด (เฉพาะสำเนาที่ระบบสร้าง ชื่อขึ้นต้นตามไฟล์ต้นฉบับ + "(สำรอง ")
   const old = [], files = folder.getFiles(), pre = src.getName() + ' (สำรอง ';
   while (files.hasNext()) { const f = files.next(); if (f.getName().indexOf(pre) === 0) old.push(f); }
-  old.sort((a, b) => b.getDateCreated() - a.getDateCreated()).slice(8).forEach(f => f.setTrashed(true));
+  old.sort((a, b) => b.getDateCreated() - a.getDateCreated()).slice(14).forEach(f => f.setTrashed(true));   // เก็บ 14 วันล่าสุด (แท็บ Props ในแต่ละฉบับ = ประวัติค่าตั้งย้อนหลัง)
   props.setProperty('BACKUP_SENT', ymd);
   return copy.getId();
 }
@@ -590,6 +599,7 @@ function quotaWatch_() {
   try {
     const q = quota_();
     if (q && q.limit) {
+      props.setProperty('QUOTA_PCT', String(Math.round(q.used / q.limit * 1000) / 1000));   // ให้ pushFunOk_ ใช้ตัดของสนุกตอนโควตาใกล้เต็ม
       const pct = q.used / q.limit, lv = pct >= 0.95 ? 95 : pct >= 0.8 ? 80 : 0, key = ym + ':' + lv;
       if (lv && props.getProperty('QUOTA_WARN_LINE') !== key && !(lv === 80 && props.getProperty('QUOTA_WARN_LINE') === ym + ':95')) {
         props.setProperty('QUOTA_WARN_LINE', key);
