@@ -195,3 +195,18 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   ok(!pv(Object.assign({},b21,{ref:'R21AAAA03',bank:''}),10000,'2026-12-02','h21c',P,{names:['ต้นกล้า มีสุข'],label:'ต้น'}).ok,'อ่านธนาคารไม่ได้ = รอยืนยัน');
   ok(!pv(Object.assign({},b21,{ref:'R21AAAA04',payee:'สม'}),10000,'2026-12-02','h21d',P,null).ok,'ชื่อผู้รับสั้น/กำกวม = รอยืนยัน');
 }
+// 22) 🤝 จ่ายเผื่อเพื่อนในกลุ่ม: สร้างบิลตั้งไว้ + กดจ่ายเผื่อตอนจ่าย + ยกเลิกแล้วคืนเจ้าของ
+{ const r22=run('hkCreate_')(me,grp,{title:'ชาบู22',totalS:30000,mode:'equal',payerShareS:10000,members:[{uid:'Ujo',amtS:10000},{uid:'Uam',amtS:10000,byUid:'Ujo'}],rid:'rid22xxxxxxx'});
+  let b22=run('grpBill_')(r22.bill.id);
+  ok(run('grpMine_')(b22,'Ujo','').length===2 && run('grpMine_')(b22,'Uam','').length===0,'ตั้งให้จอจ่ายแทนแอม = ยอดไปรวมที่จอ แอมไม่ถูกทวง');
+  const r22b=run('hkCreate_')(me,grp,{title:'ชาบู22b',totalS:30000,mode:'equal',payerShareS:10000,members:[{uid:'Ujo',amtS:10000},{uid:'Uam',amtS:10000}],rid:'rid22yyyyyyy'});
+  let b=run('grpBill_')(r22b.bill.id); const jo={uid:'Ujo',disp:'จอ'};
+  const v=run('hkView_')(b,jo); ok(v.cover.length===1 && v.cover[0].amtS===10000,'หน้าจ่ายของจอเห็นแอมให้จ่ายเผื่อได้');
+  const am=b.members.find(m=>m.uid==='Uam');
+  const p=run('hkPaid_')(jo,b,{via:'cash',for:[am.k]}); run('grpSave_')(b);
+  ok(b.members.filter(m=>m.st==='told').length===2 && /จ่ายเผื่อ แอม/.test(p.text),'จอจ่ายเผื่อแอม = แจ้งจ่ายทั้งสองแถว ข้อความบอกจ่ายเผื่อ');
+  run('hkPaid_')(jo,b,{undo:true});
+  ok(b.members.find(m=>m.uid==='Uam').st==='wait' && !b.members.find(m=>m.uid==='Uam').by,'ยกเลิกแจ้งจ่าย = แถวแอมกลับเป็นของแอม');
+  let e=''; try{ run('hkCreate_')(me,grp,{title:'ซ้อน',totalS:40000,mode:'equal',payerShareS:10000,members:[{uid:'Ujo',amtS:10000,byUid:'Uam'},{uid:'Uam',amtS:10000,byUid:'Uaaa1'},{uid:'Uaaa1',amtS:10000}],rid:'rid22zzzzzzz'}); }catch(x){ e=x.message; }
+  ok(/มีคนจ่ายแทนอยู่แล้ว/.test(e),'จ่ายแทนซ้อนสองชั้น = ไม่ให้สร้าง');
+}

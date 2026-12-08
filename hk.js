@@ -765,9 +765,13 @@ function refresh() {
   // คนที่จ่ายแทนคนนอกกลุ่ม: บอกยอดที่ต้องโอนรวม
   cs.people.forEach((p, i) => {
     if (p.me || p.out || !p.on) return;
-    const prox = cs.people.filter(o => o.out && o.on && o.byUid === p.uid);
+    const prox = cs.people.filter(o => o.on && o !== p && o.byUid && o.byUid === p.uid);   // 🤝 คนที่ p จ่ายแทน (นอกกลุ่ม + เพื่อนในกลุ่ม)
     const el = $(`[data-sub="${i}"]`);
-    if (el) el.textContent = prox.length ? 'โอนรวม ' + baht((r.amt[p.key] || 0) + prox.reduce((s, o) => s + (r.amt[o.key] || 0), 0)) + ' (รวมของ' + prox.map(o => o.name).join(', ') + ')' : '';
+    if (!el) return;
+    const own = p.byUid ? `<button type="button" class="lnk" data-by="${i}" style="padding:0;font-size:12px">${esc(byName(p.byUid))} จ่ายแทน (เปลี่ยน)</button>`
+      : `<button type="button" class="lnk" data-by="${i}" style="padding:0;font-size:12px">ให้คนอื่นจ่ายแทน</button>`;
+    el.innerHTML = (prox.length ? 'โอนรวม ' + baht((r.amt[p.key] || 0) + prox.reduce((s, o) => s + (r.amt[o.key] || 0), 0)) + ' (รวมของ ' + esc(prox.map(o => o.name).join(', ')) + ') · ' : '') + own;
+    const bb = el.querySelector('[data-by]'); if (bb) bb.onclick = () => pickBy(p);
   });
   const others = cs.people.filter(p => !p.me && p.byUid !== 'me' && (cs.parts ? (all.amt[p.key] || 0) > 0 : p.on));
   const fl = $('#fl'), fr = $('#fr');
@@ -800,9 +804,9 @@ function dlg(html, bind) {
   }
   bind && bind(d);
 }
-function byOptions(sel) {
-  const mem = cs.people.filter(p => !p.me && !p.out);
-  return `<option value="">ไม่มี (ฉันตามเก็บเอง)</option><option value="me" ${sel === 'me' ? 'selected' : ''}>ฉันจ่ายแทน</option>` + mem.map(p => `<option value="${esc(p.uid)}" ${sel === p.uid ? 'selected' : ''}>${esc(p.name)} จ่ายแทน</option>`).join('');
+function byOptions(sel, who) {
+  const mem = cs.people.filter(p => !p.me && !p.out && p !== who && !p.byUid);   // คนที่มีคนจ่ายแทนอยู่แล้ว จ่ายแทนคนอื่นต่อไม่ได้ (กันซ้อน)
+  return `<option value="">${who && !who.out ? 'จ่ายเอง' : 'ไม่มี (ฉันตามเก็บเอง)'}</option><option value="me" ${sel === 'me' ? 'selected' : ''}>ฉันจ่ายแทน</option>` + mem.map(p => `<option value="${esc(p.uid)}" ${sel === p.uid ? 'selected' : ''}>${esc(p.name)} จ่ายแทน</option>`).join('');
 }
 function addOutsider() {
   dlg(`<h1 style="font-size:18px">เพิ่มคนนอกกลุ่ม</h1>
@@ -823,10 +827,12 @@ function addOutsider() {
 }
 function pickBy(p) {
   dlg(`<h1 style="font-size:18px">ใครจ่ายแทน ${esc(p.name)}</h1>
-    <label class="field"><span class="lbl">เลือก</span><select id="oBy">${byOptions(p.byUid)}</select></label>
-    <div class="row2"><button class="btn" type="button" id="oDel">เอาออกจากบิล</button><button class="btn ink" type="button" id="oOk">ตกลง</button></div>`, d => {
-    $('#oOk').onclick = () => { p.byUid = $('#oBy').value; d.close(); drawCreate(); };
-    $('#oDel').onclick = () => { cs.people.splice(cs.people.indexOf(p), 1); d.close(); drawCreate(); };
+    <label class="field"><span class="lbl">เลือก</span><select id="oBy">${byOptions(p.byUid, p)}</select></label>
+    <div class="lbl">ยอดของ ${esc(p.name)} จะไปรวมกับคนที่จ่ายแทน ตอนทวงจะทวงคนนั้นแทน</div>
+    <div class="row2">${p.out ? '<button class="btn" type="button" id="oDel">เอาออกจากบิล</button>' : '<button class="btn" type="button" id="oX">ยกเลิก</button>'}<button class="btn ink" type="button" id="oOk">ตกลง</button></div>`, d => {
+    $('#oOk').onclick = () => { p.byUid = $('#oBy').value; if (p.byUid) cs.people.forEach(o => { if (o !== p && o.byUid && o.byUid === p.uid) o.byUid = p.byUid; }); d.close(); drawCreate(); };
+    const del = $('#oDel'); if (del) del.onclick = () => { cs.people.splice(cs.people.indexOf(p), 1); d.close(); drawCreate(); };
+    const x = $('#oX'); if (x) x.onclick = () => d.close();
   });
 }
 
@@ -896,7 +902,7 @@ async function submitCreate() {
     const big = cs.parts.map((pt, i) => [pt, all.list[i].T]).sort((x, y) => y[1] - x[1])[0][0];
     const payload = { fx: cs.fx ? { code: cs.fx.code, rate: cs.fx.rate, origS: cs.parts.reduce((a, pt) => a + toS(pt.total), 0) } : null, repeatDay: cs.repeat ? cs.repeatDay || Math.min(28, new Date().getDate()) : 0, hideOthers: !!cs.hideOthers, b: cs.edit || '', pool: cs.pool || '', title: (cs.billTitle.trim() || autoTitle()), totalS: all.T, mode: 'custom', unit: '', selfUnits: false, cat: big.cat || '', rcpt: cs.rcpt, keepRcpt: cs.hadRcpt && !cs.rcpt,
       payerIn: (all.amt.me || 0) > 0, payerShareS: all.amt.me || 0, payerUnits: 0, payerItems: [], items: [],
-      members: cs.people.filter(p => !p.me && (all.amt[p.key] || 0) > 0).map(p => ({ uid: p.uid, name: p.name, byUid: p.out ? p.byUid : '', amtS: all.amt[p.key], units: 0, items: [] })),
+      members: cs.people.filter(p => !p.me && (all.amt[p.key] || 0) > 0).map(p => ({ uid: p.uid, name: p.name, byUid: p.byUid || '', amtS: all.amt[p.key], units: 0, items: [] })),
       parts: cs.parts.map((pt, i) => {
         const sh = {}, u = {};
         Object.keys(all.list[i].amt).forEach(k => { if (all.list[i].amt[k]) sh[k] = all.list[i].amt[k]; });
@@ -911,7 +917,7 @@ async function submitCreate() {
     fx: cs.fx ? { code: cs.fx.code, rate: cs.fx.rate, origS: toS(cs.total) } : null,
     rateS: cs.calc ? toS(cs.rate) : 0, qty: cs.calc ? calcQty() : 0, calcUnit: cs.unit, hideOthers: !!cs.hideOthers, repeatDay: cs.repeat ? cs.repeatDay || Math.min(28, new Date().getDate()) : 0,
     b: cs.edit || '', pool: cs.pool || '', title: cs.title.trim(), totalS: r.T, mode: cs.mode, unit: cs.mode === 'share' ? 'ส่วน' : cs.unit, selfUnits: cs.mode === 'hours' && cs.selfUnits, cat: cs.cat, rcpt: cs.rcpt, keepRcpt: cs.hadRcpt && !cs.rcpt, payerIn: me.on, payerShareS: me.on ? r.amt.me || 0 : 0, payerUnits: cs.mode === 'share' ? me.share || 1 : me.units, payerItems: itemsFor('me'),
-    members: cs.people.filter(p => p.on && !p.me).map(p => ({ uid: p.uid, name: p.name, byUid: p.out ? p.byUid : '', amtS: r.amt[p.key] || 0, units: cs.mode === 'hours' ? p.units : cs.mode === 'share' ? p.share || 1 : 0, items: itemsFor(p.key) })),
+    members: cs.people.filter(p => p.on && !p.me).map(p => ({ uid: p.uid, name: p.name, byUid: p.byUid || '', amtS: r.amt[p.key] || 0, units: cs.mode === 'hours' ? p.units : cs.mode === 'share' ? p.share || 1 : 0, items: itemsFor(p.key) })),
     items: cs.mode === 'items' ? cs.items.map(it => ({ name: it.name || 'เมนู', priceS: toS(it.price), who: it.who })) : [],
   };
   return sendCreate(payload, btn);
@@ -1299,12 +1305,21 @@ function qrCanvas(text, label, sub) {
 }
 let payCanvas = null;
 function drawPay() {
-  const b = view.bill, due = b.dueS, pay = b.pay || {};
+  const b = view.bill, pay = b.pay || {};
+  // 🤝 จ่ายเผื่อเพื่อนในบิล: เลือกแล้วยอด/QR รวมของเพื่อน (ส่ง for ไปกับ hk_paid)
+  if (view.covBill !== b.id) { view.covBill = b.id; view.cov = []; }
+  const covAll = (b.cover || []), covOn = covAll.filter(c => view.cov.indexOf(c.k) > -1);
+  view.cov = covOn.map(c => c.k);
+  const due = b.dueS + covOn.reduce((t, c) => t + c.amtS, 0);
   $('#ttl').textContent = b.title;
   $('#foot').classList.add('hide');
   const st = due ? 'wait' : b.mine.every(m => m.st === 'ok') ? 'ok' : 'told';
   const own = b.canUnits && st === 'wait' ? b.mine.find(m => !m.byMe) : null;
   if (own && view.uDraft == null) view.uDraft = own.units || 1;
+  const brkCov = covOn.map(c => `<div><span>${esc(c.name)} <span class="lbl">จ่ายเผื่อ</span></span><span class="num">${baht(c.amtS)}</span></div>`).join('');
+  const covBox = b.dueS && covAll.length ? `<div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+      <div class="lbl">🤝 จ่ายเผื่อเพื่อนด้วยไหม · แตะชื่อ ยอดจะรวมให้ เพื่อนไม่ถูกทวง</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">${covAll.map(c => `<button type="button" class="btn sm ${view.cov.indexOf(c.k) > -1 ? 'ink' : ''}" data-cov="${esc(c.k)}" aria-pressed="${view.cov.indexOf(c.k) > -1}">${view.cov.indexOf(c.k) > -1 ? '✓ ' : '+ '}${esc(c.name)} ${baht(c.amtS)}</button>`).join('')}</div></div>` : '';
   const brk = b.mine.map(m => {
     const what = m.byMe ? `${esc(m.name)} <span class="lbl">ฉันจ่ายแทน</span>` : 'ของฉัน';
     if (m === own) return `<div style="align-items:center"><span>${what}</span><span class="step"><button type="button" id="uDec" aria-label="ลดชั่วโมง">−</button><span class="num">${view.uDraft} ${esc(b.unit)}</span><button type="button" id="uInc" aria-label="เพิ่มชั่วโมง">+</button></span><span class="num">${baht(m.amtS)}</span></div>`;
@@ -1333,12 +1348,13 @@ function drawPay() {
   $('#app').innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="lbl">${esc([b.title, b.group].filter(Boolean).join(' · '))}${b.full ? '' : ' · เห็นเฉพาะยอดของคุณ'}</div><span class="pill soft">คนที่ต้องจ่าย</span></div>
     ${madBanner(b, st)}
+    ${st === 'wait' ? covBox : ''}
     <div class="sec qrbox">
       ${st !== 'wait' ? '<img src="jod-cheer.png?v=3" alt="" style="width:88px;height:88px;image-rendering:auto">' : ''}
       ${st === 'wait' ? `<div class="tabs" role="group" aria-label="ช่องทางจ่าย" style="align-self:stretch;margin-bottom:10px"><button type="button" class="tab" data-m="transfer" aria-pressed="${!cash}">โอน / สแกน QR</button><button type="button" class="tab" data-m="cash" aria-pressed="${cash}">เงินสด</button></div>` : ''}
       <div class="lbl">${st === 'wait' ? 'ต้องจ่ายให้ ' + esc(b.payer) : st === 'told' ? (b.mine.some(m => m.via === 'cash') ? 'แจ้งจ่ายเงินสดแล้ว' : 'แจ้งจ่ายแล้ว') + ' รอ ' + esc(b.payer) + ' ยืนยัน' : esc(b.payer) + ' ได้รับเงินแล้ว'}</div>
       <div class="due">${baht(st === 'wait' ? due : b.sumS)}</div>
-      <div class="brk">${brk}</div>
+      <div class="brk">${brk}${st === 'wait' ? brkCov : ''}</div>
       ${uNote}
       ${qr ? `<div style="margin-top:10px">${qr}</div>` : ''}
       ${qrNote ? `<div class="lbl" style="text-align:center">${qrNote}</div>` : ''}
@@ -1354,6 +1370,7 @@ function drawPay() {
     ${fullView(b)}
     ${b.rcpt ? '<button type="button" class="lnk" id="seeRc" style="align-self:flex-start;padding:0">🧾 ดูรูปใบเสร็จ</button>' : ''}
     ${others && !b.full ? `<div class="sec list"><div class="sec-h">คนอื่นในบิล</div>${others}</div>` : ''}`;
+  document.querySelectorAll('#app [data-cov]').forEach(x => x.onclick = () => { const k = x.dataset.cov, i = view.cov.indexOf(k); if (i > -1) view.cov.splice(i, 1); else view.cov.push(k); drawPay(); });
   const dfb = $('#defer'); if (dfb) dfb.onclick = () => askDefer(b);
   const ub = $('#unpaid'); if (ub) ub.onclick = async () => {   // ↩️ กดฉันจ่ายแล้วผิด
     if (!(await askOk('ยกเลิกการแจ้งจ่าย ' + b.title + '? ' + b.payer.name + ' จะเห็นว่ายังไม่ได้จ่าย'))) return;
@@ -1415,7 +1432,8 @@ async function markPaid(b2) {
   const btn = b2 && b2.nodeType ? b2 : $('#paid'); busy(btn, true);
   try {
     const cash = view.method === 'cash';
-    const d = await call('hk_paid', { b: view.bill.id, slip: cash ? '' : slipData || '', via: cash ? 'cash' : 'transfer', inChat: inChat() });
+    const d = await call('hk_paid', { b: view.bill.id, slip: cash ? '' : slipData || '', via: cash ? 'cash' : 'transfer', inChat: inChat(), for: (view.covBill === view.bill.id && view.cov) || [] });
+    view.cov = [];
     slipData = '';
     if (window.MKCat) MKCat.ding(!!d.auto);
     view.bill = d.bill;

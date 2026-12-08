@@ -1232,6 +1232,7 @@ function hkView_(b, me) {
     });
     if (b.hideOthers) delete v.totalS;   // คนจ่ายก่อนเลือกซ่อน = ไม่บอกยอดรวม (คำนวณยอดเพื่อนได้)
     else v.full = hkFull_(b, mine);      // 🔎 ดูเพิ่มเติม: ที่มาของยอด + ทุกคนในบิล (เฉพาะคนในบิล)
+    v.cover = b.hideOthers ? [] : b.members.filter(m => mine.indexOf(m) < 0 && m.st === 'wait' && !m.by && m.uid !== me.uid && m.amtS > 0).map(m => ({ k: m.k, name: m.name, amtS: m.amtS }));   // 🤝 จ่ายเผื่อได้
     Object.assign(v, { mine: mine.map(row), dueS: grpSum_(mine.filter(m => m.st === 'wait')), sumS: grpSum_(mine), others: Object.keys(others).map(n => ({ name: n, st: others[n] })), pay: hkPayInfo_(b.payer.uid) });
   }
   return v;
@@ -1386,7 +1387,7 @@ function hkCreate_(me, grp, p, old) {
     if (keys[k]) return null;
     keys[k] = 1;
     let by = null;
-    if (!uid && x.byUid) {
+    if (x.byUid && String(x.byUid) !== uid) {   // 🤝 จ่ายแทน: คนนอกกลุ่ม หรือเพื่อนในกลุ่ม (เอิร์ธจ่ายให้อ๊อก) · ยอดไปรวมกับคนที่จ่ายแทน ทวงคนนั้น
       const bu = String(x.byUid);
       if (bu === me.uid || bu === 'me') by = { uid: me.uid, name: me.disp };
       else if (seen[bu]) by = { uid: bu, name: seen[bu] };
@@ -1401,6 +1402,7 @@ function hkCreate_(me, grp, p, old) {
     return { k: k, uid: uid, name: name, out: !uid, by: by, amtS: amtS, units: Number(x.units) || 0, items: (x.items || []).map(String).slice(0, 30), st: st, at: keep ? prev.at || '' : '', slip: keep ? prev.slip || '' : '' };
   }).filter(m => m && m.amtS > 0);
   if (!members.length) throw new Error('เลือกคนที่ต้องจ่ายอย่างน้อย 1 คน');
+  members.forEach(m => { if (!m.by || m.by.uid === me.uid) return; const t = members.find(x => x.uid === m.by.uid); if (t && t.by) throw new Error(m.by.name + ' มีคนจ่ายแทนอยู่แล้ว เลือกให้ ' + t.by.name + ' จ่ายแทน ' + m.name + ' แทน'); });   // 🤝 กันจ่ายแทนซ้อนสองชั้น
   if (old) { const gone = old.members.filter(m => m.st !== 'wait' && !members.some(x => x.k === m.k) && !(m.by && m.by.uid === me.uid)); if (gone.length) throw new Error(gone.map(m => m.by ? m.by.name : m.name).join(', ') + ' แจ้งจ่ายแล้ว เอาออกจากบิลไม่ได้ · ยกเลิกสถานะในหน้าติดตามก่อน'); }
   if (old && old.owe && old.owe.debts) {   // 🛡 เจ้าของจดรับคืนเองในแอปแล้ว (แถวยังเป็น wait) = เอาออก/ลดยอดต่ำกว่าที่คืนไม่ได้ (เดิมยอดที่คืนเกินหายเงียบ)
     const all = oweAll_(), bad = [];
@@ -1967,10 +1969,20 @@ function hkPaid_(me, b, p) {
     if (!told.length) throw new Error('ยกเลิกไม่ได้ ' + b.payer.name + ' ยืนยันได้เงินแล้ว หรือยังไม่ได้แจ้งจ่าย');
     told.forEach(m => { delete m.via; delete m.slip; delete m.slipHash; delete m.slipRef; delete m.auto; });
     grpSetSt_(b, told, 'wait');
+    told.forEach(m => { if (m.byPay) { delete m.by; delete m.byPay; } });   // จ่ายเผื่อที่กดตอนแจ้งจ่าย = คืนให้เจ้าของแถว
     return { bill: hkView_(b, me), text: me.disp + ' ยกเลิกการแจ้งจ่าย ' + b.title };
+  }
+  // 🤝 จ่ายเผื่อเพื่อนในบิล (คนละ 100 โอน 200 รวมของอ๊อก): แถวที่ยังไม่จ่ายและยังไม่มีใครจ่ายแทน → ย้ายมาเป็นของเรา (byPay = ยกเลิกแจ้งจ่ายแล้วคืนเจ้าของ)
+  const cover = Array.isArray(p.for) ? p.for.map(String).slice(0, 30) : [];
+  if (cover.length) {
+    if (b.hideOthers) throw new Error(b.payer.name + ' ซ่อนยอดของคนอื่นไว้ จ่ายเผื่อในเว็บไม่ได้ ให้ ' + b.payer.name + ' ตั้ง "ใครจ่ายแทน" ในบิลแทน');
+    const add = b.members.filter(m => cover.indexOf(m.k) > -1 && m.st === 'wait' && !m.by && m.uid !== me.uid);
+    if (add.length !== cover.length) throw new Error('บางคนแจ้งจ่ายแล้ว หรือมีคนจ่ายแทนอยู่แล้ว ลองโหลดใหม่');
+    add.forEach(m => { m.by = { uid: me.uid, name: me.disp }; m.byPay = 1; });
   }
   const mine = grpMine_(b, me.uid, '').filter(m => m.st !== 'ok');
   if (!mine.length) return { bill: hkView_(b, me), already: true };
+  const coverNames = mine.filter(m => m.byPay && m.by && m.by.uid === me.uid).map(m => m.name);
   const cash = p.via === 'cash';
   let slip = '', v = null;
   if (p.__bytes && !cash) {
@@ -1982,8 +1994,8 @@ function hkPaid_(me, b, p) {
   grpSetSt_(b, mine, v && v.ok ? 'ok' : 'told');   // 🔍 ผ่านการตรวจละเอียด = ติ๊กให้ (คนจ่ายก่อนกด ✓ ได้รับแล้ว เพื่อยกเลิกได้) · ไม่ผ่าน = รอยืนยัน
   const ticket = (b._tk || []).indexOf(me.uid) >= 0 ? 1 : 0;   // 🎰 ได้ตั๋วจากบิลนี้ (grpSetSt_ → gachaPayEvent_)
   return { bill: hkView_(b, me), auto: !!(v && v.ok), why: v && !v.ok ? v.why : '', ticket: ticket,
-    text: me.disp + (v && v.ok ? ' จ่ายแล้ว ✅ (แมวกวักตรวจสลิปละเอียดแล้ว) ' : cash ? ' จ่ายเงินสดแล้ว ✅ ' : ' จ่ายแล้ว ✅ ') + b.title + ' → ' + b.payer.name,
-    msg: grpCatMsg_('cheer', '✅ ' + me.disp + (cash ? ' จ่ายเงินสดแล้ว' : ' จ่ายแล้ว') + (v && v.ok ? ' · แมวกวักตรวจสลิปแล้ว' : ''), b.title + ' → ' + b.payer.name + (v && v.ok ? '' : ' · รอ ' + b.payer.name + ' ยืนยัน')) };
+    text: me.disp + (v && v.ok ? ' จ่ายแล้ว ✅ (แมวกวักตรวจสลิปละเอียดแล้ว) ' : cash ? ' จ่ายเงินสดแล้ว ✅ ' : ' จ่ายแล้ว ✅ ') + b.title + ' → ' + b.payer.name + (coverNames.length ? ' (จ่ายเผื่อ ' + coverNames.join(', ') + ' ' + grpB_(grpSum_(mine)) + ')' : ''),
+    msg: grpCatMsg_('cheer', '✅ ' + me.disp + (cash ? ' จ่ายเงินสดแล้ว' : ' จ่ายแล้ว') + (v && v.ok ? ' · แมวกวักตรวจสลิปแล้ว' : ''), b.title + ' → ' + b.payer.name + (coverNames.length ? '\n🤝 จ่ายเผื่อ ' + coverNames.join(', ') + ' รวม ' + grpB_(grpSum_(mine)) : '') + (v && v.ok ? '' : ' · รอ ' + b.payer.name + ' ยืนยัน')) };
 }
 
 /** 🙏 ขอเลื่อนจ่าย: ไม่ถูกทวงและไม่นับว่าช้าจนถึงวันที่ขอ (พรุ่งนี้ ถึง 14 วันข้างหน้า) · ประกาศในกลุ่มจากบัญชีคนขอ (msg) */
