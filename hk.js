@@ -1227,6 +1227,7 @@ function drawTrack() {
   </div>`;
   $('#app').innerHTML = `
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div><h1>${esc(b.title)} ${baht(b.totalS)}</h1><div class="sub">${esc([b.group, thDate(b.date)].filter(Boolean).join(' · '))} · คุณจ่ายก่อน</div></div><span class="pill ink">คนจ่ายก่อน</span></div>
+    ${b.needAcct ? `<div class="sec" style="padding:12px 14px;display:flex;gap:10px;align-items:center;background:color-mix(in srgb,#f7c948 14%,var(--card))"><span style="flex:1">🔍 ใส่ชื่อบัญชีธนาคารที่รับเงิน แมวกวักจะตรวจสลิปแล้วติ๊กว่าจ่ายแล้วให้เอง</span><button type="button" class="btn sm ink" id="needAcct">ใส่ชื่อบัญชี</button></div>` : ''}
     ${partsView(b)}
     ${b.rcpt ? '<button type="button" class="lnk" id="seeRc" style="align-self:flex-start;padding:0">🧾 ดูรูปใบเสร็จ</button>' : ''}
     ${view.unsent ? `<div class="err">ยังไม่ได้ส่งการ์ดบิลเข้ากลุ่ม <button type="button" class="lnk" id="resend" style="padding:0">ส่งเข้ากลุ่ม</button></div>` : ''}
@@ -1506,6 +1507,7 @@ function gachaBoot() {
   });
 }
 
+document.addEventListener('click', e => { if (e.target && e.target.id === 'needAcct') openMe(); });
 /* ===================== ชื่อ + ช่องทางรับเงิน ===================== */
 function openMe() {
   if (!home) { toast('รอโหลดข้อมูลก่อนนะ'); return; }
@@ -1521,7 +1523,7 @@ function openMe() {
     <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">2. บัญชีธนาคาร <span class="lbl" style="font-weight:400">(มีพร้อมกับ QR ได้)</span></div>
     <div role="group" aria-label="เลือกธนาคาร" id="mBanks" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${BANKS.map(b => `<button type="button" class="chip" data-bank="${b[0]}" aria-pressed="${pick === b[0]}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:12px;text-align:center">${bankBadge(b[0], 30)}<span style="font-size:11px;line-height:1.2">${esc(b[1])}</span></button>`).join('')}</div>
     <label class="field"><span class="lbl">เลขบัญชี</span><input id="mAcct" class="num" type="text" inputmode="numeric" placeholder="xxx-x-xxxxx-x" value="${esc(m.bank ? fmtAcct(m.bank.acct) : '')}"></label>
-    <label class="field"><span class="lbl">ชื่อบัญชี (ให้เพื่อนเช็กก่อนโอน)</span><input id="mHolder" type="text" maxlength="60" placeholder="เช่น นาย ก. ใจดี" value="${esc(m.bank ? m.bank.holder : '')}"></label>
+    <label class="field"><span class="lbl">ชื่อบัญชีที่รับเงิน (ให้เพื่อนเช็กก่อนโอน + แมวกวักใช้ตรวจสลิป)</span><input id="mHolder" type="text" maxlength="60" placeholder="เช่น นาย ก. ใจดี" value="${esc(m.holder || (m.bank ? m.bank.holder : ''))}"></label>
     ${m.bank ? '<button class="lnk" type="button" id="mNoBank" style="align-self:flex-start">ลบบัญชีธนาคาร</button>' : ''}
     <div class="row2"><button class="btn" type="button" id="mX">ปิด</button><button class="btn ink" type="button" id="mOk">บันทึก</button></div>`, d => {
     $('#mX').onclick = () => d.close();
@@ -1547,7 +1549,7 @@ function openMe() {
       if (acct && (!m.bank || acct !== m.bank.acct || pick !== m.bank.code || holder !== m.bank.holder)) {
         if (!pick) { toast('เลือกธนาคารก่อนครับ'); return; }
         Object.assign(p, { acct: acct, bank: pick, acctName: holder });
-      }
+      } else if (!acct && holder !== (m.holder || '')) p.holder = holder;   // ใช้พร้อมเพย์/QR อย่างเดียวก็ใส่ชื่อบัญชีได้
       if (!Object.keys(p).length) return d.close();
       try { const res = await call('hk_me_set', p); home.me = res.me; d.close(); toast(res.me.claimed || 'บันทึกแล้ว'); await loadHome(); draw(); }
       catch (e) { toast(e.message); }

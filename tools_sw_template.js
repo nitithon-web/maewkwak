@@ -59,6 +59,18 @@ function timed(req, ms) {
 }
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
+  // 📥 แชร์รูปสลิปจากแอปอื่น (manifest share_target): เก็บไฟล์ไว้ในแคช mk-share แล้วพาไปหน้าเงิน (#share อ่านต่อ)
+  if (e.request.method === 'POST' && url.origin === location.origin && url.searchParams.has('share')) {
+    e.respondWith((async () => {
+      try {
+        const fd = await e.request.formData(), c = await caches.open('mk-share');
+        const fs = fd.getAll('file').filter(f => f && f.size).slice(0, 10);
+        for (let i = 0; i < fs.length; i++) await c.put(new URL('mk-share/' + Date.now() + '-' + i, self.registration.scope).href, new Response(fs[i], { headers: { 'Content-Type': fs[i].type || 'image/jpeg', 'X-Name': encodeURIComponent(fs[i].name || 'slip.jpg') } }));
+      } catch (er) {}
+      return Response.redirect(new URL('money.html#share', self.registration.scope).href, 303);
+    })());
+    return;
+  }
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.searchParams.has('sw') || url.searchParams.has('fix')) return;
   // hk.html ดึงเน็ตก่อน → ไฟล์ที่ hk.html เรียก (mkcat qrcode mkcard eventbg ...) ต้องเน็ตก่อนด้วย ไม่งั้น hk.js ใหม่ทำงานกับ mkcat เก่า
   let fromHk = false; try { fromHk = /\/hk\.html$/.test(new URL(e.request.referrer || 'about:blank').pathname); } catch (er) {}

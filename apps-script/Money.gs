@@ -177,7 +177,7 @@ function moneySave_(t) {
     if (ok.length) m.file = Array.isArray(t.file) ? ok : ok[0];
   }
   ['date', 'cat', 'note', 'pay'].forEach(k => { if (t[k] !== undefined) m[k] = String(t[k]).trim().slice(0, 300); });
-  if (t.type !== undefined) m.type = t.type === 'in' ? 'in' : 'out';
+  if (t.type !== undefined) m.type = t.type === 'in' ? 'in' : t.type === 'tr' ? 'tr' : 'out';   // tr = โอนระหว่างกระเป๋า (pay = ต้นทาง · cat = ปลายทาง) ไม่นับรายรับ/รายจ่าย
   if (t.amount !== undefined) {
     const a = Number(String(t.amount).replace(/[,\s]/g, ''));
     if (!(a >= 0)) throw new Error('จำนวนเงินไม่ถูกต้อง');
@@ -333,7 +333,8 @@ function moneyCfg_() {
  *  รายการประจำ: last/nag เอาเดือนที่ใหม่กว่า · เป้าออม: มี _b (ยอดตอนโหลด) = บวกเฉพาะส่วนต่าง กันสองเครื่องเก็บเงินทับกัน */
 function moneyCfgKeep_(oldR, newR) {
   const o = {}; (oldR || []).forEach(r => { o[r.id] = r; });
-  (newR || []).forEach(r => { const p = o[r.id]; if (!p) return; if (String(p.last || '') > r.last) r.last = String(p.last); if (String(p.nag || '') > r.nag) r.nag = String(p.nag); });
+  const later = (a, b) => !!a && (String(a).charAt(0) === 'w') === (String(b || '').charAt(0) === 'w') && String(a).length === String(b || a).length && String(a) > String(b || '');   // เทียบเฉพาะรอบชนิดเดียวกัน (เปลี่ยนความถี่ = ใช้ค่าใหม่)
+  (newR || []).forEach(r => { const p = o[r.id]; if (!p || (p.freq || 'm') !== (r.freq || 'm')) return; if (later(p.last, r.last)) r.last = String(p.last); if (later(p.nag, r.nag)) r.nag = String(p.nag); });
 }
 function moneyGoalsMerge_(oldG, inG, outG) {
   const o = {}; (oldG || []).forEach(g => { o[g.id] = g; });
@@ -344,6 +345,11 @@ function moneyGoalsMerge_(oldG, inG, outG) {
     const bl = Math.max(0, Number(src._bl) || 0);
     g.log = (p.log || []).concat(g.log.slice(Math.min(bl, g.log.length))).slice(-60);
   });
+}
+function moneyWalletsNorm_(ws) {
+  return (Array.isArray(ws) ? ws : []).slice(0, 12).map(w => ({ id: String(w.id || Utilities.getUuid().replace(/-/g, '').slice(0, 10)), name: String(w.name || '').trim().slice(0, 30),
+    kind: ['cash', 'bank', 'card', 'ewallet'].indexOf(w.kind) > -1 ? w.kind : 'cash', open: Math.round((Number(w.open) || 0) * 100) / 100,
+    cut: Math.min(31, Math.max(0, Number(w.cut) || 0)), due: Math.min(31, Math.max(0, Number(w.due) || 0)), off: !!w.off })).filter(w => w.name);
 }
 function moneyCfgSet_(p) {
   const c = moneyCfg_();
@@ -359,6 +365,7 @@ function moneyCfgSet_(p) {
       note: String(r.note || '').trim().slice(0, 80), cat: String(r.cat || '').slice(0, 40),
       amount: Math.max(0, Number(String(r.amount).replace(/[,\s]/g, '')) || 0), day: Math.min(31, Math.max(1, Number(r.day) || 1)),
       type: r.type === 'in' ? 'in' : 'out', vary: !!r.vary, auto: !!r.auto && !r.vary, last: String(r.last || ''), nag: String(r.nag || ''),
+      freq: ['w', 'y'].indexOf(r.freq) > -1 ? r.freq : 'm', wd: Math.min(6, Math.max(0, Number(r.wd) || 0)), mon: Math.min(12, Math.max(1, Number(r.mon) || 1)), until: /^\d{4}-\d{2}-\d{2}$/.test(String(r.until || '')) ? String(r.until) : '',
     })).filter(r => r.note && (r.amount || r.vary));   // vary = ยอดเปลี่ยนทุกเดือน (ค่าไฟ ค่าน้ำ) จดให้เองไม่ได้ เตือนอย่างเดียว
     moneyCfgKeep_(old.recur, c.recur);   // 🛡 เครื่องที่เปิดค้างไว้นานส่ง last/nag เก่ามา = ไม่ย้อน (กันจดรายการประจำซ้ำทับของที่แก้ไว้)
   }
@@ -371,6 +378,9 @@ function moneyCfgSet_(p) {
     })).filter(g => g.name && g.target);
     moneyGoalsMerge_(old.goals, p.goals, c.goals);
   }
+  // 👛 กระเป๋าเงิน [{id, name, kind cash|bank|card|ewallet, open ยอดยกมา, cut วันตัดรอบบัตร, due วันครบกำหนดจ่าย, off ซ่อน}] · wdef = กระเป๋าตั้งต้นตอนจด
+  if (p.wallets) c.wallets = moneyWalletsNorm_(p.wallets);
+  if (p.wdef !== undefined) c.wdef = String(p.wdef || '').slice(0, 30);
   // 💳 พร้อมเพย์ของเจ้าของ (เบอร์ 10 หลัก / เลข 13 หลัก / e-wallet 15 หลัก) ใช้ทำ QR ในข้อความทวง
   if (p.pp !== undefined) {
     const d = String(p.pp || '').replace(/\D/g, '');
@@ -378,7 +388,20 @@ function moneyCfgSet_(p) {
     c.pp = d;
   }
   props.setProperty('MONEY_CFG', JSON.stringify(c));
-  return { budgets: c.budgets, recur: c.recur, pp: c.pp || '', goals: c.goals || [] };
+  return { budgets: c.budgets, recur: c.recur, pp: c.pp || '', goals: c.goals || [], wallets: c.wallets || [], wdef: c.wdef || '' };
+}
+/** 🗓 รอบรายการประจำ (เหมือน recPer/recDueDay ใน money.js): m เดือน · w สัปดาห์ (จันทร์–อาทิตย์, wd 0=อาทิตย์) · y ปี */
+function moneyRecPer_(r, ds) {
+  const f = r.freq || 'm';
+  if (f === 'w') { const d = new Date(ds + 'T12:00:00'), k = (d.getDay() + 6) % 7, from = addDays_(ds, -k); return { from: from, to: addDays_(from, 6), key: 'w' + from }; }
+  if (f === 'y') return { from: ds.slice(0, 4) + '-01-01', to: ds.slice(0, 4) + '-12-31', key: ds.slice(0, 4) };
+  return { from: ds.slice(0, 7) + '-01', to: ds.slice(0, 7) + '-31', key: ds.slice(0, 7) };
+}
+function moneyRecDue_(r, ds) {
+  const f = r.freq || 'm';
+  if (f === 'w') return addDays_(moneyRecPer_(r, ds).from, (Number(r.wd || 0) + 6) % 7);
+  const y = Number(ds.slice(0, 4)), mo = f === 'y' ? Math.min(12, Math.max(1, Number(r.mon) || 1)) : Number(ds.slice(5, 7));
+  return y + '-' + pad_(mo) + '-' + pad_(Math.min(Number(r.day) || 1, new Date(y, mo, 0).getDate()));
 }
 /** ทุกเช้า: รายการประจำที่ถึงวัน (auto = จดให้เลย) + เตือนงบใกล้เต็ม + วันที่ 1 สรุปเดือนก่อน → ข้อความรวมไว้ในสรุปตอนเช้า */
 function moneyDaily_() {
@@ -390,13 +413,16 @@ function moneyDaily_() {
   // 🔁 รายการประจำ
   // วันนี้ถึง/เลยวันกำหนดแล้วยังไม่ได้จดเดือนนี้ = ทำ (เดิมต้องตรงวันพอดี ถ้าเช้านั้นระบบไม่รัน = ข้ามทั้งเดือน · ไอดีตายตัวกันจดซ้ำ)
   const mon = moneyMonth_(month).list;
-  const due = c.recur.filter(r => (r.auto ? r.last : r.nag) !== month && dd >= Math.min(r.day, lastDay));
+  // รอบ (เดือน/สัปดาห์/ปี) ที่ยังไม่ทำ และถึงวันกำหนดของรอบนี้แล้ว · เลยวันสิ้นสุด (until) = ข้าม
+  const due = c.recur.filter(r => { const per = moneyRecPer_(r, today); return (!r.until || today <= r.until) && (r.auto ? r.last : r.nag) !== per.key && today >= moneyRecDue_(r, today); });
   const done = [], remind = [];
+  const yearList = due.some(r => r.freq === 'y') ? moneyAll_().filter(x => String(x.date).slice(0, 4) === today.slice(0, 4)) : null;
   due.forEach(r => {
-    if (!r.auto) { r.nag = month; changed = true; if (!moneyRecPaid_(r, mon)) remind.push(r); return; }
-    if (r.auto && moneyRecPaid_(r, mon)) { r.last = month; changed = true; return; }   // จดเองไปแล้ว (จ่ายก่อนกำหนด) = ไม่จดซ้ำ
-    if (r.auto) { moneySave_({ id: 'rc' + String(r.id || r.note).replace(/\W/g, '').slice(0, 24) + month.replace('-', ''), date: today, type: r.type, amount: r.amount, cat: r.cat, note: '🔁 ' + r.note }); done.push(r); }   // ไอดีตายตัวต่อเดือน: รันซ้ำ = ทับรายการเดิม ไม่จดซ้ำ
-    r.last = month; changed = true;
+    const per = moneyRecPer_(r, today), inPer = (r.freq || 'm') === 'm' ? mon : (r.freq === 'y' ? yearList : mon.concat(per.from.slice(0, 7) < month ? moneyMonth_(per.from.slice(0, 7)).list : [])).filter(x => x.date >= per.from && x.date <= per.to);
+    if (!r.auto) { r.nag = per.key; changed = true; if (!moneyRecPaid_(r, inPer)) remind.push(r); return; }
+    if (r.auto && moneyRecPaid_(r, inPer)) { r.last = per.key; changed = true; return; }   // จดเองไปแล้ว (จ่ายก่อนกำหนด) = ไม่จดซ้ำ
+    if (r.auto) { moneySave_({ id: 'rc' + String(r.id || r.note).replace(/\W/g, '').slice(0, 24) + per.key.replace(/\W/g, ''), date: today, type: r.type, amount: r.amount, cat: r.cat, note: '🔁 ' + r.note }); done.push(r); }   // ไอดีตายตัวต่อรอบ: รันซ้ำ = ทับรายการเดิม ไม่จดซ้ำ
+    r.last = per.key; changed = true;
   });
   if (done.length) out.push('🔁 จดรายการประจำให้แล้ว\n' + done.map(r => '• ' + r.note + ' ' + fmtBaht_(r.amount)).join('\n'));
   if (remind.length) out.push('🔔 ถึงวันจ่ายรายการประจำ\n' + remind.map(r => '• ' + r.note + ' ' + (r.vary ? '(ยอดเปลี่ยนทุกเดือน' + (r.amount ? ' ประมาณ ' + fmtBaht_(r.amount) : '') + ')' : fmtBaht_(r.amount))).join('\n') + '\n(จ่ายแล้วจดในแอปหรือพิมพ์ "จ่าย ' + remind[0].amount + ' ' + remind[0].note + '")');

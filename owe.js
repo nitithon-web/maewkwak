@@ -930,6 +930,7 @@ async function saveSplit(quiet) {
   if (mine) sp.moneyId = await moneyPut(sp.moneyId, { date: sp.date, amount: fromS(mine), cat: (typeof scatMoney === 'function' && scatMoney(sp)) || guessCat('out', sp.title) || 'อาหาร', note: `${sp.title} (หาร ${sp.people.length} คน · ส่วนของฉัน)` });
   else if (sp.moneyId) { moneyDel(sp.moneyId); sp.moneyId = ''; }
   $('#sDlg').close();
+  if (sp.fromMoney) { if (sp.fromMoney !== sp.moneyId) moneyDel(sp.fromMoney); delete sp.fromMoney; }   // รายจ่ายเต็มยอดเดิม → แทนด้วยส่วนของเรา (ไม่นับซ้ำ)
   old.filter(d => gone.includes(d.id) && d.moneyId).forEach(d => moneyDel(d.moneyId));   // รายจ่าย/รายรับจาก "ไม่ทวงแล้ว" ของรายการที่หายไปจากบิล
   newDebts.forEach(d => { if (d.status === 'forgiven' && d.moneyId) { const left = Math.max(0, toS(d.amount) - paidS(d)); d.forgiven = fromS(left); if (left) moneyPut(d.moneyId, { ...(d.dir === 'me' ? { type: 'in', cat: 'ได้รับให้' } : { cat: 'อื่นๆ' }), date: today(), amount: fromS(left), note: d.dir === 'me' ? `${d.person} ยกให้: ${sp.title}` : `ยกให้ ${d.person}: ${sp.title}` }); else { moneyDel(d.moneyId); d.moneyId = ''; } } });   // แก้บิลหลัง "ไม่ทวงแล้ว" = ปรับยอดตาม
   if (gone.length) await delDocs(gone);
@@ -1233,8 +1234,36 @@ if ($('#dDlg')) {
   $('#spSnap').onclick = () => { openSplit(); setTimeout(() => readReceiptFor(sp.bills[0]), 60); };
   // เปิดจากลิงก์ split.html#<id>
   const h = location.hash.slice(1);
-  if (h) setTimeout(() => { if (splits().some(x => x.id === h)) openDetail(h); }, 300);
+  if (/^new\?/.test(h)) setTimeout(async () => {   // 🍜 "หารรายการนี้" จากหน้าเงิน: ใส่ชื่อ ยอด วันที่ให้ · บันทึกแล้วรายจ่ายเดิมถูกแทนด้วยส่วนของเรา
+    const q = new URLSearchParams(h.slice(4)); history.replaceState(null, '', location.pathname);
+    await openSplit();
+    const f = $('#sForm').elements;
+    sp.title = q.get('t') || ''; f.title.value = sp.title;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('d') || '')) { sp.date = q.get('d'); f.date.value = sp.date; }
+    if (sp.bills[0]) sp.bills[0].total = q.get('a') || '';
+    sp.fromMoney = q.get('mid') || '';
+    paintSplit();
+    setTimeout(() => { const n = $('#sNewP'); n && n.focus(); }, 80);
+    toast('เลือกคนที่หารด้วย แล้วกดบันทึก · รายจ่ายเดิมจะเหลือแค่ส่วนของคุณ');
+  }, 300);
+  else if (h) setTimeout(() => { if (splits().some(x => x.id === h)) openDetail(h); }, 300);
 }
+
+/* 📅 แผ่นรับคืน: ปุ่ม วันนี้ / เมื่อวาน ข้างช่องวันที่ (ช่องวันที่ของเครื่องถูกตัดบนจอเล็ก) */
+(() => {
+  const pd = $('#pDate'); if (!pd || pd.dataset.chips) return; pd.dataset.chips = '1';
+  const row = document.createElement('div'); row.className = 'when-chips p-dchips'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'เลือกวันที่รับคืน');
+  row.innerHTML = '<button type="button" data-dd="0">วันนี้</button><button type="button" data-dd="1">เมื่อวาน</button><button type="button" data-dd="x">เลือกวัน…</button>';
+  (pd.closest('.row') || pd.parentNode).after(row);
+  const mark = () => { const y = new Date(today() + 'T12:00:00'); y.setDate(y.getDate() - 1); row.querySelectorAll('[data-dd]').forEach(b => b.classList.toggle('on', b.dataset.dd === '0' ? pd.value === today() : b.dataset.dd === '1' ? pd.value === ymd(y) : !!pd.value && pd.value !== today() && pd.value !== ymd(y))); };
+  row.onclick = e => {
+    const b = e.target.closest('[data-dd]'); if (!b) return;
+    if (b.dataset.dd === 'x') { try { pd.showPicker(); } catch (er) { pd.focus(); } return; }
+    const d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() - Number(b.dataset.dd)); pd.value = ymd(d); mark();
+  };
+  pd.addEventListener('change', mark); pd.addEventListener('focus', mark);
+  new MutationObserver(mark).observe(pd.closest('dialog') || document.body, { attributes: true, attributeFilter: ['open'] });
+})();
 
 // เริ่มทำงานหลังประกาศทุกฟังก์ชัน/ค่าคงที่แล้ว (เดิมเรียกกลางไฟล์ ทำให้ split.html พังทั้งหน้า: splitDebt ยังไม่ถูกประกาศ)
 rerender();

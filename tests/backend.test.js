@@ -4,7 +4,7 @@ const store={LINE_USER_ID:'Uowner'}, cache={};
 const ctx={console, Math, JSON, Date, Object, Array, String, Number, RegExp, Error, Set, Map, Buffer,
  PropertiesService:{getScriptProperties:()=>({getProperty:k=>store[k]??null,setProperty:(k,v)=>store[k]=v,deleteProperty:k=>delete store[k],getProperties:()=>({...store})})},
  CacheService:{getScriptCache:()=>({get:k=>cache[k]??null,getAll:()=>({}),put:(k,v)=>cache[k]=v,putAll:()=>{},remove:k=>delete cache[k]})},
- Utilities:{getUuid:()=>Math.random().toString(16).slice(2)+Math.random().toString(16).slice(2),formatDate:()=>'2026-12-03',newBlob:s=>({getBytes:()=>Buffer.from(s)})},
+ Utilities:{getUuid:()=>Math.random().toString(16).slice(2)+Math.random().toString(16).slice(2),formatDate:(d,tz,f)=>tz==='UTC'&&f==='yyyy-MM-dd'?d.toISOString().slice(0,10):'2026-12-03',newBlob:s=>({getBytes:()=>Buffer.from(s)})},
  LockService:{getScriptLock:()=>({hasLock:()=>false,tryLock:()=>true,releaseLock(){}}),getUserLock:()=>({tryLock:()=>true,releaseLock(){}})}, SpreadsheetApp:{}, DriveApp:{}, UrlFetchApp:{}, ContentService:{}, ScriptApp:{}, Session:{}, Logger:{log(){}}};
 vm.createContext(ctx); vm.runInContext(src, ctx);
 const L=[],O=[],M=[],P=[],B={};
@@ -209,4 +209,26 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   ok(b.members.find(m=>m.uid==='Uam').st==='wait' && !b.members.find(m=>m.uid==='Uam').by,'ยกเลิกแจ้งจ่าย = แถวแอมกลับเป็นของแอม');
   let e=''; try{ run('hkCreate_')(me,grp,{title:'ซ้อน',totalS:40000,mode:'equal',payerShareS:10000,members:[{uid:'Ujo',amtS:10000,byUid:'Uam'},{uid:'Uam',amtS:10000,byUid:'Uaaa1'},{uid:'Uaaa1',amtS:10000}],rid:'rid22zzzzzzz'}); }catch(x){ e=x.message; }
   ok(/มีคนจ่ายแทนอยู่แล้ว/.test(e),'จ่ายแทนซ้อนสองชั้น = ไม่ให้สร้าง');
+}
+// 23) 🗓 รายการประจำรายสัปดาห์/รายปี
+{ const P=run('moneyRecPer_'), D=run('moneyRecDue_');
+  const w={freq:'w',wd:5}; // ศุกร์
+  ok(P(w,'2026-12-09').from==='2026-12-07' && P(w,'2026-12-09').to==='2026-12-13' && D(w,'2026-12-09')==='2026-12-11','รายสัปดาห์: รอบจันทร์–อาทิตย์ · ครบกำหนดวันศุกร์');
+  ok(D({freq:'w',wd:0},'2026-12-09')==='2026-12-13','รายสัปดาห์วันอาทิตย์ = ท้ายรอบ');
+  ok(P({freq:'y'},'2026-12-09').key==='2026' && D({freq:'y',mon:2,day:31},'2026-03-01')==='2026-02-28','รายปี: 31 ก.พ. = วันสุดท้ายของเดือน');
+  ok(D({day:31},'2026-11-05')==='2026-11-30' && P({},'2026-11-05').key==='2026-11','รายเดือนเหมือนเดิม');
+  const set=run('moneyCfgSet_'); const c=set({recur:[{id:'rw',note:'ค่าแม่บ้าน',amount:500,freq:'w',wd:6,until:'2027-03-31'}]});
+  ok(c.recur[0].freq==='w' && c.recur[0].wd===6 && c.recur[0].until==='2027-03-31','บันทึกความถี่และวันสิ้นสุด');
+}
+// 24) 🗄 ย้ายบิลเก่าไปแท็บเก็บ: เฉพาะบิลจ่ายครบ/ยกเลิกที่เก่าเกิน 60 วัน (กองกลาง/บิลเปิด/บิลใหม่ไม่ย้าย)
+{ run(`var __AR=[], __DEL=[]; grpRaw_=()=>[
+  ['b1','G1','t',JSON.stringify({status:'done',date:'2026-08-01'}),'2026-08-02T10:00:00'],
+  ['b2','G1','t',JSON.stringify({status:'open',date:'2026-08-01'}),'2026-08-02T10:00:00'],
+  ['b3','G1','t',JSON.stringify({status:'done',date:'2026-11-20'}),'2026-11-21T10:00:00'],
+  ['p1','G1','t',JSON.stringify({kind:'pool',status:'done',date:'2026-01-01'}),'2026-01-02T10:00:00'],
+  ['b4','G1','t',JSON.stringify({status:'void',date:'2026-07-01'}),'2026-11-30T10:00:00'],
+  ['b5','G1','t',JSON.stringify({status:'void',date:'2026-07-01'}),'2026-07-02T10:00:00']];
+  grpSheet_=()=>({deleteRow:n=>__DEL.push(n)}); grpArcSheet_=()=>({getLastRow:()=>1,getRange:()=>({setNumberFormat(){return this},setValues:v=>{__AR.push(...v)}})});`);
+  const n=run('grpArchive_')(true);
+  ok(n===2 && run('__AR').map(r=>r[0]).join()==='b1,b5' && run('__DEL').join()==='7,2','ย้ายเฉพาะบิลจบแล้วเก่าเกิน 60 วัน (ลบจากล่างขึ้นบน)');
 }

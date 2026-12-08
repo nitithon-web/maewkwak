@@ -2,6 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>หารบิล · แมวกวัก</title>
   <meta name="theme-color" content="#eff2ee" media="(prefers-color-scheme: light)">
@@ -12,8 +13,8 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="style.css?v=184">
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet" media="print" data-font="1"><noscript><link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="style.css?v=185">
 </head>
 <body class="money split">
   <header class="top">
@@ -23,7 +24,7 @@
       <p class="sub">หารกับเพื่อน · ติ๊กใครโอนแล้ว · แนบสลิป</p>
     </div>
   </header>
-  <nav class="ow-seg" aria-label="ค้างกัน หรือ หารบิล"><a href="money.html#owe">🤝 ค้างกัน</a><a href="split.html" aria-current="page">🍜 หารบิล</a></nav>
+  <nav class="ow-seg" aria-label="ค้างกัน หรือ หารบิล"><a href="money.html#owe"><span data-ico="users" aria-hidden="true">🤝</span> ค้างกัน</a><a href="split.html" aria-current="page"><span data-ico="split" aria-hidden="true">🍜</span> หารบิล</a></nav>
   <div id="status" class="status" hidden></div>
 
   <section id="vSplit">
@@ -46,14 +47,10 @@
   <!-- 🍜 หารกัน -->
   <dialog id="sDlg" class="wide">
     <form id="sForm" method="dialog" autocomplete="off">
-      <h2 tabindex="-1" autofocus>หารกัน</h2>
+      <h2 tabindex="-1" autofocus>หารบิล</h2>
       <div class="row">
         <label>ชื่อ (ร้าน / ทริป) <input name="title" required placeholder="เช่น หมูกระทะ"></label>
         <label>วันที่ <input name="date" type="date" required></label>
-      </div>
-      <div class="field">
-        <span class="lbl">หมวด</span>
-        <div id="sCat" class="when-chips s-cat" aria-label="หมวดของบิล"></div>
       </div>
       <div class="field">
         <span class="lbl">ใครบ้าง (แตะเพิ่ม/ลบ)</span>
@@ -62,9 +59,13 @@
         <div class="s-addp"><input id="sNewP" placeholder="หรือพิมพ์ชื่อใหม่ แล้วกด ＋" autocomplete="off"><button type="button" id="sAddP" class="mini">＋</button></div>
         <small class="hint">แตะชื่อของคุณ (✏️) เพื่อตั้งชื่อที่ใช้แทน "ฉัน"</small>
       </div>
-      <div id="sPool"></div>
       <div id="sBills"></div>
       <button type="button" id="sAddBill" class="ghost s-addbill">＋ เพิ่มบิล (คนอื่นจ่าย / ทริปหลายบิล)</button>
+      <div class="field">
+        <span class="lbl">หมวด</span>
+        <div id="sCat" class="when-chips s-cat" aria-label="หมวดของบิล"></div>
+      </div>
+      <div id="sPool"></div>
       <div id="sSum" class="s-sum"></div>
       <button type="button" id="sTplUp" class="link-btn s-tplbtn" hidden></button>
       <button type="button" id="sTpl" class="link-btn s-tplbtn">💾 เก็บเป็นชุด ใช้ซ้ำครั้งหน้า / หารทุกเดือน</button>
@@ -163,13 +164,13 @@
     <a href="me.html"><span aria-hidden="true">🙋</span>ฉัน</a>
   </nav>
 
-  <script src="mkcat.js?v=184"></script>
-  <script src="hub.js?v=184"></script>
-  <script src="acct.js?v=184"></script>
-  <script src="mkscene.js?v=184"></script>
-  <script src="mcore.js?v=184"></script>
-  <script src="qrcode.js?v=184"></script>
-  <script src="owe.js?v=184"></script>
-  <script src="scat.js?v=184"></script>
+  <script src="mkcat.js?v=185" defer></script>
+  <script src="hub.js?v=185" defer></script>
+  <script src="acct.js?v=185" defer></script>
+  <script src="mkscene.js?v=185" defer></script>
+  <script src="mcore.js?v=185" defer></script>
+  <script src="qrcode.js?v=185" defer></script>
+  <script src="owe.js?v=185" defer></script>
+  <script src="scat.js?v=185" defer></script>
 </body>
 </html>

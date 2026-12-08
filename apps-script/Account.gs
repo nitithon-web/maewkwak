@@ -39,6 +39,23 @@ function sessUser_(tok) {
   return me;
 }
 
+/** 🗑 ลบบัญชีของฉัน (สิทธิ์ลบข้อมูลตาม PDPA): ข้อมูลในระบบแมวกวักที่เป็นของคนนี้คนเดียว
+ *  ลบ: ชื่อเล่น/พร้อมเพย์/บัญชีรับเงิน/QR (HkUsers + ไฟล์ QR) · การ์ดสะสม/เหรียญ (gacha) · รหัสชวน · เพื่อนและคำขอ · ทุก session
+ *  ไม่ลบ: บิลในกลุ่มและรายการยืม-คืนที่มีคนอื่นอยู่ด้วย (เป็นบันทึกของอีกฝ่าย) · ข้อมูลเงินในไดรฟ์ของผู้ใช้เอง (ผู้ใช้ลบเองในไดรฟ์) */
+function appDelete_(me, body) {
+  if (String(body.confirm || '') !== 'ลบบัญชี') throw new Error('พิมพ์ "ลบบัญชี" เพื่อยืนยัน');
+  const uid = me.uid;
+  if (uid === props.getProperty('LINE_USER_ID')) throw new Error('บัญชีเจ้าของลบจากแอปไม่ได้');
+  const u = hkUsers_()[uid];
+  if (u && u.qrFile) { try { DriveApp.getFileById(u.qrFile).setTrashed(true); } catch (e) {} }
+  if (u && u._row) hkuSheet_().deleteRow(u._row);
+  const sh = lnkSheet_(), mine = ['sess', 'gacha', 'code', 'fr', 'freq'];
+  const rows = lnkRows_().filter(r => mine.indexOf(r.kind) > -1 && (r.a === uid || r.b === uid)).map(r => r._row).sort((a, b) => b - a);
+  rows.forEach(n => sh.deleteRow(n)); LNK_MEMO = null;
+  const c = CacheService.getScriptCache(); c.put('sk:' + uid.slice(-16), '1', 21600); c.remove('gn:' + uid);
+  try { clientErr_({ page: 'app_delete', msg: 'ลบบัญชีตามคำขอ', src: '' }, 'u:' + uid.slice(-6)); } catch (e) {}   // จดว่ามีการลบ (ไม่เก็บข้อมูลส่วนตัว)
+  return { deleted: rows.length + (u ? 1 : 0) };
+}
 /** ออกจากระบบทุกเครื่องของคนนี้ (หน้าผู้ดูแล) · ลบแถว sess + ป้าย sk: กันแคชเก่า 6 ชม. */
 function sessKill_(uid) {
   const sh = lnkSheet_(), rows = lnkRows_().filter(r => r.kind === 'sess' && r.a === uid).map(r => r._row).sort((a, b) => b - a);
@@ -116,6 +133,7 @@ function appApi_(body) {
   adminSeen_(me.uid);
   switch (a) {
     case 'app_me':    return { me: me };
+    case 'app_delete': return grpLocked_(null, () => appDelete_(me, body));   // 🗑 ลบบัญชีและข้อมูลของฉัน (PDPA)
     case 'client_err': return aiTake_('ce:' + me.uid.slice(-16) + todayStr_(), 20) ? clientErr_(body, 'u:' + me.uid.slice(-6)) : {};   // 🐞 error ในเครื่องผู้ใช้ (เดิมเห็นแค่ของเจ้าของ) ≤20/คน/วัน
     case 'app_bills': return { bills: appBills_(me) };
     case 'app_snap':  return appSnap_(me, body);                          // AI นอกล็อก

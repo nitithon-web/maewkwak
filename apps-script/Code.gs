@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 51;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 52;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า
@@ -69,7 +69,7 @@ function doGet() {
 /** ⚡ เปิดชีตครั้งเดียวต่อคำขอ (เดิมเปิดใหม่ 8–9 ครั้งต่อคำขอ) */
 let SS_MEMO = null;
 /** ล้างค่าที่จำไว้ (เรียกหลังได้ล็อก) */
-function memoReset_() { GRP_MEMO = null; LNK_MEMO = null; }
+function memoReset_() { GRP_MEMO = null; LNK_MEMO = null; GRP_ARC_MEMO = null; }
 function ss_() { if (!SS_MEMO) { const id = props.getProperty('SHEET_ID'); SS_MEMO = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet(); } return SS_MEMO; }
 
 function webhookOk_(e) {
@@ -169,7 +169,7 @@ function doPost(e) {
         return json_({ ok: true, items: moneyAll_(), ver: ver, bv: BACKEND_VER });
       }
       case 'owe_list':     return json_({ ok: true, docs: oweAll_() });
-      case 'money_cfg':    { const c = moneyCfg_(); return json_({ ok: true, budgets: c.budgets, recur: c.recur, pp: c.pp || '', goals: c.goals || [] }); }
+      case 'money_cfg':    { const c = moneyCfg_(); return json_({ ok: true, budgets: c.budgets, recur: c.recur, pp: c.pp || '', goals: c.goals || [], wallets: c.wallets || [], wdef: c.wdef || '' }); }
       case 'vault_list':   return json_({ ok: true, ...vaultList_(body.space) });
       case 'client_err':   return json_({ ok: true, ...clientErr_(body, 'owner') });
       case 'money_snap': adminAiCount_(props.getProperty('LINE_USER_ID') || 'owner'); body.__pre = preRead_(body, () => moneyFolder_(), moneyCatList_(body.type === 'in' ? 'in' : 'out')); break;
@@ -199,7 +199,7 @@ function doPost(e) {
       case 'money_gpools': return json_({ ok: true, pools: grpOwnerPools_() });   // 🏦 กองกลางในกลุ่ม LINE ที่เจ้าของอยู่ (ดูจากแอป)
       case 'backup_now':   return json_({ ok: true, id: weeklyBackup_(true) });
       case 'backup_check': return json_(Object.assign({ ok: true }, { check: backupCheck_() }));
-      case 'money_cfg':    { const c = moneyCfg_(); return json_({ ok: true, budgets: c.budgets, recur: c.recur, pp: c.pp || '', goals: c.goals || [] }); }
+      case 'money_cfg':    { const c = moneyCfg_(); return json_({ ok: true, budgets: c.budgets, recur: c.recur, pp: c.pp || '', goals: c.goals || [], wallets: c.wallets || [], wdef: c.wdef || '' }); }
       case 'status':       return json_({ ok: true, ...statusInfo_() });
       case 'hk_setup': {   // 👥 ตั้งค่าแอปหารกันในไลน์: ไอดีแอปเล็ก + Channel ID ของ LINE Login (ไม่ใช่ความลับ)
         if (body.liffId != null) { if (body.liffId && !/^\d{6,14}-[A-Za-z0-9]{4,16}$/.test(String(body.liffId))) throw new Error('LIFF ID ไม่ถูกต้อง'); props.setProperty('LIFF_ID', String(body.liffId)); }
@@ -329,6 +329,7 @@ function checkReminders() {
     try { grpYearly_(); } catch (e) { console.warn('grpYearly: ' + e); }      // 🎊 สรุปปีของกลุ่ม คืน 31 ธ.ค.
     try { grpDaily_(); } catch (e) { console.warn('grpDaily: ' + e); }        // 👥 ทวงคนที่ยังไม่จ่ายในกลุ่ม 09:00 (วันที่ 1 3 5 7 แล้วทุก 7 วัน)
     try { weeklyBackup_(); } catch (e) { console.warn('backup: ' + e); }
+    try { grpArchive_(); } catch (e) { console.warn('grpArchive: ' + e); }   // 🗄 บิลกลุ่มเก่าเกิน 60 วัน → แท็บ GroupArc (วันละครั้ง)
     try { const d = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); if (props.getProperty('PROPS_BK') !== d) { propsBackup_(); props.setProperty('PROPS_BK', d); } } catch (e) { console.warn('propsBackup: ' + e); }   // 💾 ค่าตั้งวันละครั้ง     // 💾 สำรองชีตทุกวันอาทิตย์
     try { splitMonthly_(); } catch (e) { console.warn('splitMonthly: ' + e); }  // 🗓 ชุดที่หารทุกเดือน
     try { grpRecurring_(); } catch (e) { console.warn('grpRec: ' + e); }      // 🔁 บิลประจำเดือนในกลุ่ม LINE

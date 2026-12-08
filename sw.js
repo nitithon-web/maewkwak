@@ -1,16 +1,16 @@
-/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v184)
+/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v185)
  * เปิดจากเครื่องทันที (ไม่รอเน็ต) · ติดตั้งเวอร์ชันใหม่เบื้องหลัง: ดึงทุกไฟล์สด แล้วเช็กลายนิ้วมือ (SHA-1) ต้องตรงชุดทุกไฟล์ ไม่ตรง = ไม่ติดตั้ง (กันไฟล์เก่า/ใหม่ปนกัน)
  * ติดตั้งเสร็จแล้วรอ (หน้าแอปขึ้นแถบ "มีเวอร์ชันใหม่" → แตะ = ข้อความ skip) · hk.html/hk.js (แอปเล็กใน LINE) ใช้เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง
  * ไฟล์นี้สร้างด้วย build_sw.py (อย่าแก้ HASH เอง) */
-const VER = '184';
+const VER = '185';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
  "bgpat.css": "07587d6af1c5",
- "money.html": "90a32eaf50fa",
- "split.html": "b6206d8d4536",
- "vault.html": "7603103c1a83",
- "hk.html": "5d64235d8c3b",
- "hk.js": "0b039445110d",
+ "money.html": "aad77c3d6dd5",
+ "split.html": "0d544c57085a",
+ "vault.html": "4eb69de8f781",
+ "hk.html": "1e3907117134",
+ "hk.js": "3d1c81789039",
  "jod.png": "71ef6400d87f",
  "jod-flex.png": "1910a4299331",
  "jod-cheer.png": "fca26bd56cc5",
@@ -24,28 +24,29 @@ const HASH = {
  "jod-turtle.png": "39b74050bb7b",
  "jod-snail.png": "86deaff59ef6",
  "jod-sloth.png": "b3ee213a8729",
- "manifest.json": "9bd7b3b4ea31",
- "style.css": "474aa1e5c0a9",
- "hub.js": "b34d00b8dcf7",
+ "manifest.json": "9972460c302f",
+ "style.css": "e733a272807d",
+ "hub.js": "b1db1939897b",
  "mcore.js": "aa73c9da74d3",
- "money.js": "1cc0211ef11b",
- "owe.js": "b509900de638",
+ "money.js": "c1b756bcc20d",
+ "owe.js": "d2bdeb47751a",
  "scat.js": "46a8df2e7f54",
  "qrcode.js": "e84be42f244b",
  "vault.js": "252c48c22962",
- "admin.html": "5ba5766a5421",
+ "admin.html": "25a82d4bef8d",
  "admin.js": "be612313b1a0",
- "acct.js": "acc560937d38",
+ "acct.js": "e56b8a151039",
  "mkcat.js": "fa2d8874abd5",
  "mkcard.js": "89dbcab6e77d",
  "mkcast.js": "dfcc80bf7e79",
  "mkgame.js": "1214e354c320",
  "eventbg.js": "173a56d4ccc8",
- "activity.html": "77f83650ddee",
+ "activity.html": "527038dad298",
  "activity.js": "5fa0072e1bcf",
- "me.html": "ce5f3a5f255f",
+ "me.html": "418d5158bea6",
  "me.js": "4b63e6dfab20",
  "mkscene.js": "5bd0bc909d5c",
+ "mextra.js": "bc438925d2af",
  "icon-192.png": "ff9b9b11a836",
  "icon-512.png": "9a24e3a2b937",
  "icon-180.png": "0992d0e67e43"
@@ -104,6 +105,18 @@ function timed(req, ms) {
 }
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
+  // 📥 แชร์รูปสลิปจากแอปอื่น (manifest share_target): เก็บไฟล์ไว้ในแคช mk-share แล้วพาไปหน้าเงิน (#share อ่านต่อ)
+  if (e.request.method === 'POST' && url.origin === location.origin && url.searchParams.has('share')) {
+    e.respondWith((async () => {
+      try {
+        const fd = await e.request.formData(), c = await caches.open('mk-share');
+        const fs = fd.getAll('file').filter(f => f && f.size).slice(0, 10);
+        for (let i = 0; i < fs.length; i++) await c.put(new URL('mk-share/' + Date.now() + '-' + i, self.registration.scope).href, new Response(fs[i], { headers: { 'Content-Type': fs[i].type || 'image/jpeg', 'X-Name': encodeURIComponent(fs[i].name || 'slip.jpg') } }));
+      } catch (er) {}
+      return Response.redirect(new URL('money.html#share', self.registration.scope).href, 303);
+    })());
+    return;
+  }
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.searchParams.has('sw') || url.searchParams.has('fix')) return;
   // hk.html ดึงเน็ตก่อน → ไฟล์ที่ hk.html เรียก (mkcat qrcode mkcard eventbg ...) ต้องเน็ตก่อนด้วย ไม่งั้น hk.js ใหม่ทำงานกับ mkcat เก่า
   let fromHk = false; try { fromHk = /\/hk\.html$/.test(new URL(e.request.referrer || 'about:blank').pathname); } catch (er) {}

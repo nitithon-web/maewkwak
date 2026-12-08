@@ -57,7 +57,7 @@ window.acctHtml = () => {
   if (ROLE === 'none') return `<h3>บัญชี</h3><div class="ac-box"><b>ยังไม่ได้เข้าสู่ระบบ</b><div class="ac-btns"><a class="ui-mini" href="${loginUrl()}">เข้าสู่ระบบด้วย LINE</a></div></div>`;
   return `<h3>บัญชี</h3>${nickBox()}<div class="ac-box"><b>${esc(u.name || 'ผู้ใช้แมวกวัก')}</b><small>เข้าสู่ระบบด้วย LINE</small>
     <div class="ac-drv ${dv ? 'on' : ''}">${dv ? `📁 เชื่อมไดรฟ์แล้ว${dv.email ? ' · ' + esc(dv.email) : ''}${dirty ? ` · รอบันทึก ${dirty} รายการ` : ''}` : '📁 ยังไม่ได้เชื่อมไดรฟ์ · ต้องเชื่อมก่อนถึงจะจดได้'}</div>
-    <div class="ac-btns"><button type="button" class="ui-mini" data-acct="drive">${dv ? 'เชื่อมไดรฟ์อีกครั้ง' : 'เชื่อมไดรฟ์'}</button>${dv ? `<a class="ui-mini" href="https://docs.google.com/spreadsheets/d/${esc(dv.id)}" target="_blank" rel="noopener">เปิดชีตข้อมูล</a>` : ''}<button type="button" class="ui-mini" data-acct="logout">ออกจากระบบ</button></div></div>`;
+    <div class="ac-btns"><button type="button" class="ui-mini" data-acct="drive">${dv ? 'เชื่อมไดรฟ์อีกครั้ง' : 'เชื่อมไดรฟ์'}</button>${dv ? `<a class="ui-mini" href="https://docs.google.com/spreadsheets/d/${esc(dv.id)}" target="_blank" rel="noopener">เปิดชีตข้อมูล</a>` : ''}<button type="button" class="ui-mini" data-acct="logout">ออกจากระบบ</button><button type="button" class="ui-mini ac-del" data-acct="delete">ลบบัญชี</button></div></div>`;
 };
 const CLEAR = ['money', 'owe', 'moneyCfg', 'ppId', 'ppChecked', 'frData', 'gpools', 'moneyView', 'moneyVer', 'moneyVerAt'];
 window.acctAct = async (k, dlg) => {
@@ -66,6 +66,25 @@ window.acctAct = async (k, dlg) => {
     const i = document.getElementById('acNick');
     try { const r = await api('money_gacha', { op: 'profile', nick: i ? i.value : '' }); localStorage.setItem('m:nick', (r.profile && r.profile.nick) || ''); if (i) i.value = (r.profile && r.profile.nick) || ''; showStatus('บันทึกชื่อแล้ว · เพื่อนจะเห็นเป็น ' + ((r.profile && r.profile.shown) || ''), true); setTimeout(() => showStatus(''), 2500); }
     catch (e) { showStatus('บันทึกชื่อไม่สำเร็จ: ' + e.message); }
+    return;
+  }
+  if (k === 'delete') {   // 🗑 ลบบัญชีและข้อมูลของฉัน (PDPA)
+    if (ROLE !== 'user') { uiAlert('บัญชีเจ้าของลบจากแอปไม่ได้'); return; }
+    if (!(await askOk('ลบบัญชีแมวกวักของคุณ?\n\nจะลบ: ชื่อเล่น พร้อมเพย์/บัญชีรับเงิน การ์ดสะสม เพื่อน และข้อมูลในเครื่องนี้\nไม่ลบ: บิลในกลุ่มและรายการยืม-คืนที่มีคนอื่นอยู่ด้วย (เป็นบันทึกของเพื่อน)\n\nข้อมูลเงินในไดรฟ์ของคุณเลือกลบได้ในขั้นถัดไป', { ok: 'ต่อไป', danger: true }))) return;
+    const t = await askText('พิมพ์คำว่า ลบบัญชี เพื่อยืนยัน', '');
+    if (String(t || '').trim() !== 'ลบบัญชี') { if (t != null) showStatus('ยังไม่ได้ลบ (พิมพ์ไม่ตรง)'); return; }
+    try { await remote({ action: 'app_delete', confirm: 'ลบบัญชี' }); }
+    catch (e) { showStatus('ลบบัญชีไม่สำเร็จ: ' + e.message); return; }
+    const dv = L.get('drive', null);
+    if (dv && tok && (await askOk('ลบไฟล์ "แมวกวัก - ข้อมูลของฉัน" ในไดรฟ์ของคุณด้วยไหม?\n(ย้ายไปถังขยะของไดรฟ์ กู้คืนได้ 30 วัน)', { ok: 'ลบไฟล์', cancel: 'เก็บไว้', danger: true }))) {
+      try { await g('https://www.googleapis.com/drive/v3/files/' + dv.id, { method: 'PATCH', body: JSON.stringify({ trashed: true }) }); } catch (e) { showStatus('ลบไฟล์ในไดรฟ์ไม่สำเร็จ ลบเองได้ในไดรฟ์'); }
+    }
+    ['cfg', 'user', 'drive', 'gtok', 'dcache', 'dirty', 'slipdir', 'nudged', 'intro'].forEach(L.del);
+    CLEAR.forEach(x => { try { localStorage.removeItem(x); } catch (e) {} });
+    Object.keys(localStorage).filter(x => /^(vault|hub|hk:|m:|trash|qWal|wkSeen)/.test(x)).forEach(x => localStorage.removeItem(x));
+    try { sessionStorage.clear(); } catch (e) {}
+    await uiAlert('ลบบัญชีแล้ว ขอบคุณที่ใช้แมวกวัก 🐱');
+    location.href = 'money.html';
     return;
   }
   if (k !== 'logout') return;
@@ -270,9 +289,10 @@ function banner() {
   if (!document.body) return document.addEventListener('DOMContentLoaded', banner, { once: true });
   if (!el) { el = document.createElement('div'); el.id = 'acBar'; el.className = 'ac-bar'; el.setAttribute('role', 'status'); document.body.prepend(el); }
   el.innerHTML = need === 'none'
-    ? `<span>📁 อีกขั้นเดียว: เชื่อมไดรฟ์เพื่อเริ่มจด ข้อมูลเก็บในไดรฟ์ของคุณเอง</span><button type="button">เชื่อมไดรฟ์</button>`
+    ? (dirty ? `<span>⚠ ยังไม่ได้สำรอง ${dirty} รายการ · อยู่ในเครื่องนี้เท่านั้น ลบ LINE/เปลี่ยนเครื่องแล้วหาย</span><button type="button">สำรองลงไดรฟ์</button>`
+      : `<span>📝 จดได้เลย · เชื่อมไดรฟ์ไว้สำรองข้อมูล (เก็บในไดรฟ์ของคุณเอง)</span><button type="button">เชื่อมไดรฟ์</button>`)
     : `<span>🔄 แตะที่ไหนก็ได้เพื่อเชื่อมไดรฟ์ต่อ${dirty ? ` · รอส่ง ${dirty} รายการ` : ''}</span><button type="button">เชื่อมต่อ</button>`;
-  el.classList.toggle('soft', need === 'expired');
+  el.classList.toggle('soft', need === 'expired' || (need === 'none' && !dirty));
   el.querySelector('button').onclick = driveConnect;
 }
 
@@ -293,7 +313,7 @@ function intro() {
     const last = i === INTRO.length;
     d.innerHTML = last
       ? `<div class="ai-in"><img src="jod.png?v=2" alt="" width="132" height="132"><h2>เก็บข้อมูลไว้ที่ไหน?</h2><p>ข้อมูลเงินของคุณเก็บในไดรฟ์ Google ของคุณเอง แมวกวักเห็นเฉพาะไฟล์ที่สร้างให้ ไม่เห็นไฟล์อื่น</p>
-        <button type="button" class="ai-go" data-k="drive">เชื่อมไดรฟ์ แล้วเริ่มจด</button><button type="button" class="ai-skip" data-k="later">ไว้ทีหลัง</button>
+        <button type="button" class="ai-go" data-k="drive">เชื่อมไดรฟ์ แล้วเริ่มจด</button><button type="button" class="ai-skip" data-k="later">จดในเครื่องก่อน ค่อยเชื่อมทีหลัง</button>
         <div class="ai-dots">${INTRO.concat([0]).map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div></div>`
       : `<div class="ai-in"><img src="${INTRO[i][0]}" alt="" width="132" height="132"><h2>${i === 0 && u.name ? 'สวัสดี ' + esc(u.name) + ' · ' : ''}${INTRO[i][1]}</h2><p>${INTRO[i][2]}</p>
         <button type="button" class="ai-go" data-k="next">ถัดไป</button><button type="button" class="ai-skip" data-k="end">ข้าม</button>
@@ -317,37 +337,52 @@ window.acctIntro = () => { L.del('intro'); intro(); };
 
 /* ===================== คำสั่งของหน้า → ข้อมูลในไดรฟ์ ===================== */
 const NOT_OWNER = 'ใช้ได้เฉพาะเจ้าของระบบ';
-const canWrite = () => { if (!L.get('drive', null)) throw new Error('ยังไม่ได้เชื่อมไดรฟ์ แตะ "เชื่อมไดรฟ์" ด้านบนก่อนนะ'); };
-function put(t, id, v) { DB[t][id] = v; saveDB(); markDirty(t, id); sync(); }
-function del(t, id) { delete DB[t][id]; saveDB(); markDirty(t, id); sync(); }
+// 📝 จดในเครื่องได้เลยแม้ยังไม่เชื่อมไดรฟ์ (8 ธ.ค. 2569 · เดิมจดไม่ได้) · เชื่อมทีหลัง = ของที่จดไว้ส่งขึ้นไดรฟ์ทั้งหมด (dirty)
+const canWrite = () => {};
+function put(t, id, v) { DB[t][id] = v; saveDB(); markDirty(t, id); sync(); localNudge(); }
+function del(t, id) { delete DB[t][id]; saveDB(); markDirty(t, id); sync(); localNudge(); }
+/* ยังไม่เชื่อมไดรฟ์: อัปเดตแถบ "ยังไม่ได้สำรอง N รายการ" · ครบ 5 รายการชวนเชื่อมหนึ่งครั้ง */
+function localNudge() {
+  if (L.get('drive', null)) return;
+  try { banner(); } catch (e) {}
+  const n = L.get('dirty', []).length;
+  if (n >= 5 && !L.get('nudged', false) && typeof askOk === 'function') {
+    L.set('nudged', true);
+    setTimeout(async () => { if (await askOk(`จดไปแล้ว ${n} รายการ เก็บไว้ในเครื่องนี้เท่านั้น\nถ้าลบ LINE หรือเปลี่ยนเครื่อง ข้อมูลจะหาย\n\nเชื่อมไดรฟ์ Google ของคุณเพื่อสำรองไหม?`, { ok: 'เชื่อมไดรฟ์', cancel: 'ไว้ทีหลัง' })) driveConnect(); }, 800);
+  }
+}
 const list = t => Object.values(DB[t]);
 function moneyNorm(t, cur) {
   const now = stamp(), m = cur ? Object.assign({}, cur) : { id: t.id || rid(), type: 'out', amount: '0', created: now, file: null };
   ['date', 'cat', 'note', 'pay'].forEach(k => { if (t[k] !== undefined) m[k] = String(t[k]).trim().slice(0, 300); });
-  if (t.type !== undefined) m.type = t.type === 'in' ? 'in' : 'out';
+  if (t.type !== undefined) m.type = t.type === 'in' ? 'in' : t.type === 'tr' ? 'tr' : 'out';
   if (t.amount !== undefined) { const a = Number(String(t.amount).replace(/[,\s]/g, '')); if (!(a >= 0)) throw new Error('จำนวนเงินไม่ถูกต้อง'); m.amount = String(Math.round(a * 100) / 100); }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(m.date || ''))) m.date = today();
   m.updated = now;
   return m;
 }
-function cfgGet() { const c = DB.Cfg.cfg || {}; return { budgets: c.budgets || {}, recur: c.recur || [], pp: c.pp || '', goals: c.goals || [] }; }
+function cfgGet() { const c = DB.Cfg.cfg || {}; return { budgets: c.budgets || {}, recur: c.recur || [], pp: c.pp || '', goals: c.goals || [], wallets: c.wallets || [], wdef: c.wdef || '' }; }
 /* 🛡 เหมือน moneyCfgKeep_/moneyGoalsMerge_ ใน Money.gs (แก้ให้เหมือนกัน) */
-function cfgKeep(oldR, newR) { const o = {}; (oldR || []).forEach(r => { o[r.id] = r; }); (newR || []).forEach(r => { const q = o[r.id]; if (!q) return; if (String(q.last || '') > r.last) r.last = String(q.last); if (String(q.nag || '') > r.nag) r.nag = String(q.nag); }); }
+function cfgKeep(oldR, newR) { const o = {}; (oldR || []).forEach(r => { o[r.id] = r; }); const later = (a, b) => !!a && (String(a).charAt(0) === 'w') === (String(b || '').charAt(0) === 'w') && String(a).length === String(b || a).length && String(a) > String(b || ''); (newR || []).forEach(r => { const q = o[r.id]; if (!q || (q.freq || 'm') !== (r.freq || 'm')) return; if (later(q.last, r.last)) r.last = String(q.last); if (later(q.nag, r.nag)) r.nag = String(q.nag); }); }
 function goalsMerge(oldG, inG, outG) {
   const o = {}; (oldG || []).forEach(x => { o[x.id] = x; });
   outG.forEach(x => { const src = inG.find(y => String(y.id) === x.id), q = o[x.id]; if (!q || !src || src._b === undefined || src._b === null) return;
     x.saved = Math.max(0, Math.round(((Number(q.saved) || 0) + (Number(src.saved) || 0) - (Number(src._b) || 0)) * 100) / 100);
     x.log = (q.log || []).concat(x.log.slice(Math.min(Math.max(0, Number(src._bl) || 0), x.log.length))).slice(-60); });
 }
+/* 👛 กระเป๋าเงิน (เหมือน moneyWalletsNorm_ ใน Money.gs) */
+function walletsNorm(ws) { return (Array.isArray(ws) ? ws : []).slice(0, 12).map(w => ({ id: String(w.id || rid().slice(0, 10)), name: String(w.name || '').trim().slice(0, 30), kind: ['cash', 'bank', 'card', 'ewallet'].indexOf(w.kind) > -1 ? w.kind : 'cash', open: Math.round((Number(w.open) || 0) * 100) / 100, cut: Math.min(31, Math.max(0, Number(w.cut) || 0)), due: Math.min(31, Math.max(0, Number(w.due) || 0)), off: !!w.off })).filter(w => w.name); }
 function cfgSet(p) {
   const c = cfgGet();
   const old = JSON.parse(JSON.stringify({ recur: c.recur || [], goals: c.goals || [] }));
   if (p.budgets) { const b = {}; Object.keys(p.budgets).forEach(k => { const v = Number(String(p.budgets[k]).replace(/[,\s]/g, '')); if (k && v > 0) b[String(k).slice(0, 40)] = Math.round(v); }); c.budgets = b; }
   if (p.recur) c.recur = p.recur.slice(0, 50).map(r => ({ id: String(r.id || rid().slice(0, 12)), note: String(r.note || '').trim().slice(0, 80), cat: String(r.cat || '').slice(0, 40),
-    amount: Math.max(0, Number(String(r.amount).replace(/[,\s]/g, '')) || 0), day: Math.min(31, Math.max(1, Number(r.day) || 1)), type: r.type === 'in' ? 'in' : 'out', vary: !!r.vary, auto: !!r.auto && !r.vary, last: String(r.last || ''), nag: String(r.nag || '') })).filter(r => r.note && (r.amount || r.vary));
+    amount: Math.max(0, Number(String(r.amount).replace(/[,\s]/g, '')) || 0), day: Math.min(31, Math.max(1, Number(r.day) || 1)), type: r.type === 'in' ? 'in' : 'out', vary: !!r.vary, auto: !!r.auto && !r.vary, last: String(r.last || ''), nag: String(r.nag || ''), freq: ['w', 'y'].indexOf(r.freq) > -1 ? r.freq : 'm', wd: Math.min(6, Math.max(0, Number(r.wd) || 0)), mon: Math.min(12, Math.max(1, Number(r.mon) || 1)), until: /^\d{4}-\d{2}-\d{2}$/.test(String(r.until || '')) ? String(r.until) : '' })).filter(r => r.note && (r.amount || r.vary));
   if (p.goals) c.goals = p.goals.slice(0, 20).map(x => ({ id: String(x.id || rid().slice(0, 12)), name: String(x.name || '').trim().slice(0, 60), target: Math.max(0, Number(x.target) || 0), saved: Math.max(0, Number(x.saved) || 0),
     by: /^\d{4}-\d{2}$/.test(String(x.by || '')) ? String(x.by) : '', log: (Array.isArray(x.log) ? x.log : []).slice(-60).map(y => ({ d: String(y.d || '').slice(0, 10), a: Number(y.a) || 0 })) })).filter(x => x.name && x.target);
   if (p.goals) goalsMerge(old.goals, p.goals, c.goals);
+  if (p.wallets) c.wallets = walletsNorm(p.wallets);
+  if (p.wdef !== undefined) c.wdef = String(p.wdef || '').slice(0, 30);
   if (p.recur) cfgKeep(old.recur, c.recur);
   if (p.pp !== undefined) { const d = String(p.pp || '').replace(/\D/g, ''); if (d && !/^(0\d{9}|\d{13}|\d{15})$/.test(d)) throw new Error('พร้อมเพย์ต้องเป็นเบอร์ 10 หลัก หรือเลข 13/15 หลัก'); c.pp = d; }
   put('Cfg', 'cfg', c);

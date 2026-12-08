@@ -2586,3 +2586,72 @@ button.mini, a.ui-mini, #mLabel { min-height: 44px; min-width: 44px; }
 /* หน้าเงิน: ตัวเลขคงเหลือเล็กลงนิด รายการขึ้นในจอแรกมากขึ้น · แท็บรายการ/ปฏิทินติดบนตอนเลื่อน */
 .mo-hero .mo-bal { font-size: calc(clamp(30px, 9vw, 38px) * var(--fs, 1)); }
 @media (max-width: 699px) { body.money > #vTabs.mo-tabs { position: sticky; top: calc(4px + env(safe-area-inset-top)); z-index: 5; box-shadow: 0 4px 12px -6px rgba(0,0,0,.18); } }
+/* หารบิลในแอป: ยอด/วิธีหารขึ้นก่อน ปุ่มอ่านใบเสร็จไปท้ายบิล (grid order) */
+.s-bill > .s-rcpt { order: 10; }
+.s-bill > .s-bh { order: -1; }
+.mo-item.sw:not(.drag) > * { transform: translateX(calc(-1 * var(--swx, 140px))); }
+.mo-act { right: calc(-1 * var(--swx, 140px)); width: var(--swx, 140px); }
+.mo-act .s { background: #b45309; }
+/* ＋จด: เลขรอส่ง / ออฟไลน์ */
+.tabbar a.tb-jod { position: relative; }
+.tabbar a.tb-jod:not([data-q=""])[data-q]::after { content: attr(data-q); position: absolute; top: -6px; left: calc(50% + 12px); min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #d97706; color: #fff; font: 700 11px/20px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px var(--card, #fff); z-index: 2; }
+.tabbar a.tb-jod.off span { filter: grayscale(.7); }
+.p-dchips { margin-top: -4px; }
+#pDate { min-width: 0; width: 100%; box-sizing: border-box; font-size: calc(14px * var(--fs, 1)); }
+/* ไอคอนเส้นชุดเดียวกับแถบล่าง (แทนอีโมจิในปุ่มนำทาง) */
+.ow-seg [data-ico] svg, .ow-new [data-ico] svg { width: 18px; height: 18px; vertical-align: -4px; }
+.me-list .ic[data-ico] svg { width: 22px; height: 22px; }
+.rec-until { display: inline-flex; align-items: center; gap: 4px; font-size: calc(12.5px * var(--fs, 1)); color: var(--muted); }
+.rec-until input { width: 132px; font-size: calc(13px * var(--fs, 1)); }
+
+/* ===== v185 · กระเป๋าเงิน ถังขยะ รายงานปี สรุปสัปดาห์ (mextra.js) ===== */
+.mx-tools { display: flex; gap: 8px; margin: 0 0 12px; }
+.mx-tools .ghost { flex: 1; min-height: 44px; }
+.mx-wrow, .mx-trr { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.mx-wrow:first-of-type { border-top: 0; }
+.mx-wic { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--sunken, var(--line)); font-size: 18px; }
+.mx-wn { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mx-wn small { color: var(--muted); font-size: calc(12.5px * var(--fs, 1)); line-height: 1.45; }
+.mx-wn em { font-style: normal; font-size: 11px; color: var(--accent); border: 1px solid currentColor; border-radius: 6px; padding: 0 4px; margin-left: 4px; }
+.mx-wb { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mx-wb.neg, .mx-due { color: var(--out, #dc2626); }
+.mx-wact { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 8px; }
+.mx-wact .ghost { min-height: 44px; }
+.mx-qwal { margin-top: 8px; }
+.mx-wed { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin: 0 0 8px; display: grid; gap: 8px; }
+.mx-wl1, .mx-wl2, .mx-wl3 { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mx-wl1 input { flex: 1; min-width: 120px; }
+.mx-wl2 label { display: flex; align-items: center; gap: 6px; font-size: calc(13px * var(--fs, 1)); }
+.mx-wl2 input { width: 92px; }
+.mx-wl3 { justify-content: space-between; font-size: calc(13px * var(--fs, 1)); }
+.mx-rs { min-height: 40px; flex: none; }
+.mx-trs { max-height: 55dvh; overflow-y: auto; }
+.mo-amt.tr { color: var(--muted); }
+.mx-yh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mx-yh h2 { margin: 0; }
+.mx-ysum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 6px; }
+.mx-ysum > div { background: var(--sunken, var(--line)); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mx-ysum span { font-size: 12px; color: var(--muted); }
+.mx-ysum b { font-size: calc(15px * var(--fs, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mx-ysum b.in { color: var(--in, #15803d); } .mx-ysum b.out { color: var(--out, #dc2626); }
+.mx-ysum small, .mx-ycat small, .mx-wk small { font-size: 11.5px; }
+small.up { color: var(--out, #dc2626); } small.down { color: var(--in, #15803d); }
+.mx-ybars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; height: 130px; align-items: end; margin: 10px 0 4px; }
+.mx-yb { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 1px; padding-bottom: 16px; }
+.mx-yb span { width: 40%; border-radius: 3px 3px 0 0; min-height: 1px; }
+.mx-yb .i, .mx-ylg .i { background: var(--in, #15803d); } .mx-yb .o, .mx-ylg .o { background: var(--out, #dc2626); }
+.mx-yb em { position: absolute; bottom: 0; font-style: normal; font-size: 10px; color: var(--muted); }
+.mx-ylg { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+.mx-ylg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.mx-yt { margin: 14px 0 6px; font-size: calc(15px * var(--fs, 1)); }
+.mx-ycat { display: grid; grid-template-columns: minmax(0, 1.4fr) 1fr auto auto; gap: 8px; align-items: center; padding: 5px 0; font-size: calc(13.5px * var(--fs, 1)); }
+.mx-ycat > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mx-ybar { height: 8px; background: var(--sunken, var(--line)); border-radius: 4px; overflow: hidden; }
+.mx-ybar i { display: block; height: 100%; background: var(--out, #dc2626); border-radius: 4px; }
+.mx-wk { margin: 4px 0; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.mx-wk b { font-size: calc(22px * var(--fs, 1)); }
+.mx-wk span { color: var(--muted); font-size: 13px; }
+.mx-wkban { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; margin: 0 0 10px; font-size: calc(13.5px * var(--fs, 1)); }
+.mx-wkban .link-btn { min-height: 44px; flex: none; }
+.ac-del { color: var(--out, #dc2626) !important; }
+.rec-until { white-space: nowrap; flex-wrap: nowrap; }

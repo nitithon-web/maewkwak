@@ -1,6 +1,8 @@
 /* แมวกวัก — ตัวช่วยรวมทุกหน้า (โหลดก่อนสคริปต์อื่นของหน้า)
  * ป้ายสถานะซิงก์ · กล่องรอส่ง · ตั้งค่า (สี/ตัวอักษร/พื้นหลัง) · ไอคอนเส้น · ปุ่มไมค์ · หน้าว่าง · ปุ่มลัด · หน้าต่างเชื่อมเครื่อง */
 /* 🐱 แมวกวัก: หลังบ้าน = Apps Script แมวกวัก (บัญชีเจ้าของ) · ลิงก์ส่วนตัว/กล่องรอส่งเก็บชื่อ m:… */
+/* 🔤 ฟอนต์ Google โหลดแบบไม่บล็อก (เดิม onload ในแท็ก · CSP ไม่ให้มีโค้ดในแท็ก) */
+document.querySelectorAll('link[data-font]').forEach(l => { const on = () => { l.media = 'all'; }; if (l.sheet) on(); else l.addEventListener('load', on, { once: true }); });
 /* 🛡 กันเว็บอื่นฝังหน้าแอปใน iframe หลอกให้กด (GitHub Pages ตั้ง frame-ancestors ไม่ได้) */
 try { if (window.top !== window.self) { document.documentElement.style.display = 'none'; window.top.location = window.self.location.href; } } catch (e) { document.documentElement.style.display = 'none'; }
 window.JK_MONEY_API = 'https://script.google.com/macros/s/AKfycbwzD8Bffxcrd4Md_RgM-XcxiBWssGCvqV3zasNlXL-UR1Ulet2XySmBAz5MV6iERtJA/exec';
@@ -166,6 +168,10 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ---------- 🎨 ไอคอนเส้นชุดเดียวทั้งแอป (แทนอีโมจิในแถบล่าง/ปุ่มหัวหน้า) ---------- */
   const sv = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICO = window.ICO = {
+    book: sv('<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H18v14H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H18v-3"/><path d="M9 8h5"/>'),
+    tag: sv('<path d="M3.8 12.2V5a1.2 1.2 0 0 1 1.2-1.2h7.2l8 8a1.4 1.4 0 0 1 0 2l-6.2 6.2a1.4 1.4 0 0 1-2 0z"/><circle cx="8.3" cy="8.3" r="1.4"/>'),
+    lend: sv('<path d="M4 12h12"/><path d="M12 7.5 16.5 12 12 16.5"/><path d="M20 5v14"/>'),
+    borrow: sv('<path d="M20 12H8"/><path d="M12 7.5 7.5 12 12 16.5"/><path d="M4 5v14"/>'),
     money: sv('<path d="M5 7.5h13.5A1.5 1.5 0 0 1 20 9v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18V6.5A1.5 1.5 0 0 1 5.5 5H16"/><path d="M20 11.5h-3.5a1.8 1.8 0 0 0 0 3.6H20"/>'),
     vault: sv('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/><path d="M12 14.4v2.2"/>'),
     users: sv('<circle cx="9" cy="8.5" r="3.1"/><path d="M3.6 19a5.4 5.4 0 0 1 10.8 0"/><path d="M15.3 5.7a3.1 3.1 0 0 1 0 5.7"/><path d="M17.3 13.9A5.4 5.4 0 0 1 20.4 19"/>'),
@@ -515,6 +521,8 @@ document.addEventListener('DOMContentLoaded', () => {
     pill.className = 'sync-pill ' + cls; pill.textContent = txt;
     let k0 = ''; try { k0 = (JSON.parse(localStorage.getItem('cfg') || '{}') || {}).key || ''; } catch (e) {}
     pill.hidden = !k0;   // ยังไม่ได้เข้าสู่ระบบ = ไม่ขึ้น "✓ ซิงก์แล้ว" หลอกตา
+    // ＋จด: ตัวเลขรายการที่ยังรอส่ง + จุดเทาตอนออฟไลน์ (เห็นชัดกว่าป้ายเล็กด้านบน)
+    document.querySelectorAll('.tabbar a.tb-jod').forEach(f => { f.dataset.q = nq ? String(nq > 99 ? '99+' : nq) : ''; f.classList.toggle('off', !navigator.onLine); f.setAttribute('aria-label', 'จด' + (nq ? ` (รอส่ง ${nq} รายการ)` : '') + (!navigator.onLine ? ' · ออฟไลน์' : '')); });
   }
   const realFetch = window.fetch.bind(window);
   /* 📴 กล่องรอส่ง: เน็ตหลุดตอนบันทึก → เก็บคำขอไว้ในเครื่อง (LS hubOutbox) แล้วตอบแอปว่า "บันทึกแล้ว" ทันที

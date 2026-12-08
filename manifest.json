@@ -63,5 +63,23 @@
       ]
     }
   ],
-  "id": "./"
+  "id": "./",
+  "share_target": {
+    "action": "./money.html?share=1",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "files": [
+        {
+          "name": "file",
+          "accept": [
+            "image/*",
+            "application/pdf"
+          ]
+        }
+      ]
+    }
+  }
 }

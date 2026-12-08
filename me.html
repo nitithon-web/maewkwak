@@ -2,6 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>ฉัน · แมวกวัก</title>
   <meta name="theme-color" content="#eff2ee" media="(prefers-color-scheme: light)">
@@ -12,8 +13,8 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="style.css?v=184">
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet" media="print" data-font="1"><noscript><link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="style.css?v=185">
 </head>
 <body class="me">
   <header class="top">
@@ -28,13 +29,13 @@
   <main id="meBox" class="me-main" aria-live="polite">
     <section class="s-card me-pf" id="mePf"><span class="me-av" aria-hidden="true">🐱</span><div><b id="meName">…</b><small id="meSub">กำลังโหลด</small></div><a class="ui-mini" href="activity.html#friends">แก้โปรไฟล์</a></section>
     <nav class="me-list" aria-label="เมนูของฉัน">
-      <a href="activity.html#friends"><span class="ic" aria-hidden="true">👥</span><span><b>เพื่อน</b><small id="meFr">เพิ่ม/รับเพื่อน · ดูการ์ดและคะแนนของเพื่อน</small></span><em aria-hidden="true">›</em></a>
+      <a href="activity.html#friends"><span class="ic" data-ico="users" aria-hidden="true">👥</span><span><b>เพื่อน</b><small id="meFr">เพิ่ม/รับเพื่อน · ดูการ์ดและคะแนนของเพื่อน</small></span><em aria-hidden="true">›</em></a>
       <a href="vault.html"><span class="ic" data-ico="vault" aria-hidden="true">🔐</span><span><b>ตู้รหัส</b><small>รหัสส่วนตัว เข้ารหัสในเครื่องก่อนบันทึก</small></span><em aria-hidden="true">›</em></a>
-      <a href="activity.html#album"><span class="ic" aria-hidden="true">📖</span><span><b>สมุดการ์ดของฉัน</b><small id="meAlb">การ์ดแมวที่สะสม</small></span><em aria-hidden="true">›</em></a>
-      <a href="activity.html#title"><span class="ic" aria-hidden="true">🏷</span><span><b>ฉายา</b><small id="meTtl">ติดฉายาข้างชื่อ</small></span><em aria-hidden="true">›</em></a>
-      <a href="split.html"><span class="ic" aria-hidden="true">🍜</span><span><b>หารบิล</b><small>หารกับเพื่อน ติ๊กใครโอนแล้ว</small></span><em aria-hidden="true">›</em></a>
+      <a href="activity.html#album"><span class="ic" data-ico="book" aria-hidden="true">📖</span><span><b>สมุดการ์ดของฉัน</b><small id="meAlb">การ์ดแมวที่สะสม</small></span><em aria-hidden="true">›</em></a>
+      <a href="activity.html#title"><span class="ic" data-ico="tag" aria-hidden="true">🏷</span><span><b>ฉายา</b><small id="meTtl">ติดฉายาข้างชื่อ</small></span><em aria-hidden="true">›</em></a>
+      <a href="split.html"><span class="ic" data-ico="split" aria-hidden="true">🍜</span><span><b>หารบิล</b><small>หารกับเพื่อน ติ๊กใครโอนแล้ว</small></span><em aria-hidden="true">›</em></a>
     </nav>
-    <p class="hint me-hint">ตั้งค่าแอป ธีม และบัญชี อยู่ที่ปุ่ม ⚙ มุมขวาบน</p>
+    <p class="hint me-hint">ตั้งค่าแอป ธีม และบัญชี (ออกจากระบบ / ลบบัญชี) อยู่ที่ปุ่ม ⚙ มุมขวาบน<br><a href="terms.html">ข้อตกลงการใช้งาน</a> · <a href="privacy.html">นโยบายความเป็นส่วนตัว</a></p>
   </main>
 
   <nav class="tabbar" aria-label="ส่วนของแอป">
@@ -45,10 +46,10 @@
     <a href="me.html" aria-current="page"><span aria-hidden="true">🙋</span>ฉัน</a>
   </nav>
 
-  <script src="mkcat.js?v=184"></script>
-  <script src="hub.js?v=184"></script>
-  <script src="acct.js?v=184"></script>
-  <script src="mcore.js?v=184"></script>
-  <script src="me.js?v=184"></script>
+  <script src="mkcat.js?v=185" defer></script>
+  <script src="hub.js?v=185" defer></script>
+  <script src="acct.js?v=185" defer></script>
+  <script src="mcore.js?v=185" defer></script>
+  <script src="me.js?v=185" defer></script>
 </body>
 </html>
