@@ -261,6 +261,9 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   ok(run('__GS').length===1 && run('__GS')[0][1].bugfix===1 && run('__FB')[0][16],'แก้แล้ว = นับภารกิจแจ้งปัญหาที่แก้แล้ว ครั้งเดียว');
   ok(/รับรางวัล/.test(JSON.stringify(run('__PUSH')[before])),'การ์ดแก้แล้วมีปุ่มรับรางวัล');
   const ideaRow=run('__FB').find(x=>x[5]==='idea'); set({id:ideaRow[0],status:'skip'}); ok(run('__GS').length===1,'ไม่ทำ = ไม่ได้รางวัล');
+  const pn=run('__PUSH').length; set({id:ideaRow[0],status:'doing',tell:true}); set({id:ideaRow[0],status:'doing',tell:true});
+  ok(run('__PUSH').length===pn+1 && /เข้าชิงรางวัลเหมียวเบล/.test(run('__PUSH')[pn].altText||run('__PUSH')[pn].messages[0].altText),'อนุมัติไอเดีย = การ์ดเข้าชิงเหมียวเบล ส่งครั้งเดียว');
+  ok(!/เข้าชิง/.test(run('__PUSH')[1].messages[0].altText),'ตอนส่งไอเดีย = ขอบคุณอย่างเดียว ยังไม่เข้าชิง');
   set({id:ideaRow[0],status:'done'}); ok(run('__GS')[1][1].meowbel===1,'ทำตามไอเดีย = ภารกิจรางวัลเหมียวเบล');
   const mine=run('fbMine_')('Ujo1234567890').mine; ok(mine.length===5 && mine.find(x=>x.id===id).status==='done' && mine.find(x=>x.id===id).note==='แก้ใน v186' && !mine.some(x=>x.text==='เจ้าของลอง'),'เรื่องที่ฉันแจ้ง: เห็นเฉพาะของตัวเอง พร้อมสถานะ/สิ่งที่แก้');
   const L=run('fbList_')(); ok(L[0].text==='เจ้าของลอง' && L[0].canTell===false && L.find(x=>x.id===id).told,'รายการในหน้าผู้ดูแล: ใหม่สุดก่อน เจ้าของแจ้งกลับไม่ได้');

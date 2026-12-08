@@ -125,8 +125,8 @@ function adminSet_(b) {
  * ติดไปเอง: เวอร์ชัน หน้า เครื่อง error ล่าสุด 3 อัน รหัสบิล (ไม่ส่งรายการเงิน)
  * ผู้แจ้งได้การ์ดขอบคุณทาง LINE ทันที · เจ้าของได้สรุปวันละครั้งตอน 20:00 (ไม่มีเรื่อง = ไม่ส่ง) · แก้แล้วกดในหน้าผู้ดูแล = การ์ดแจ้งกลับผู้แจ้ง */
 const FB_SHEET = 'Feedback';
-const FB_HEAD = ['id', 'at', 'src', 'uid', 'name', 'kind', 'text', 'page', 'cv', 'ua', 'ctx', 'img', 'status', 'note', 'doneAt', 'told', 'rw'];
-const FB_ST = { new: 'ใหม่', doing: 'กำลังแก้', done: 'แก้แล้ว', skip: 'ไม่ทำ' };
+const FB_HEAD = ['id', 'at', 'src', 'uid', 'name', 'kind', 'text', 'page', 'cv', 'ua', 'ctx', 'img', 'status', 'note', 'doneAt', 'told', 'rw', 'nom'];
+const FB_ST = { new: 'ใหม่', doing: 'จะแก้ / อนุมัติแล้ว', done: 'แก้แล้ว', skip: 'ไม่ทำ' };
 function fbSheet_() {
   const ss = ss_();
   let sh = ss.getSheetByName(FB_SHEET);
@@ -162,7 +162,7 @@ function fbSave_(b, who) {
     img = hkFolder_('แจ้งปัญหา').createFile(Utilities.newBlob(by, mime, id + (mime === 'image/png' ? '.png' : '.jpg'))).getId();
   }
   const ctx = JSON.stringify({ errs: (Array.isArray(b.errs) ? b.errs : []).slice(0, 3).map(x => String(x).slice(0, 200)), bill: String(b.bill || '').slice(0, 40), grp: who.grp || '' }).slice(0, 1500);
-  fbSheet_().appendRow([id, stamp_(), who.src, who.uid || '', fbCut_(who.name, 60), kind, fbCut_(text, 1000), fbCut_(b.page, 60), fbCut_(b.cv, 12), fbCut_(b.ua, 200), ctx, img, 'new', '', '', '', '']);
+  fbSheet_().appendRow([id, stamp_(), who.src, who.uid || '', fbCut_(who.name, 60), kind, fbCut_(text, 1000), fbCut_(b.page, 60), fbCut_(b.cv, 12), fbCut_(b.ua, 200), ctx, img, 'new', '', '', '', '', '']);
   const owner = props.getProperty('LINE_USER_ID');
   let thanked = false;
   if (who.uid && who.uid !== owner && pushFunOk_()) {   // 💌 การ์ดขอบคุณ (โควตาใกล้เต็ม = ขึ้นแค่ในหน้าเว็บ/แอป)
@@ -171,12 +171,12 @@ function fbSave_(b, who) {
   return { id: id, kind: kind, thanked: thanked };
 }
 /** 💌 การ์ดตอบกลับผู้แจ้ง 4 แบบ (ภาพหัวการ์ดไม่ซ้ำกัน · fbart.js สร้าง fb-*.png)
- * ack+bug = นักสืบแมวตามรอยเต่าทอง · done+bug = จับเต่าทองใส่โหลแล้ว · ack+idea = เข้าชิงรางวัลเหมียวเบล (เหรียญคลุมผ้า) · done+idea = ได้รับรางวัลเหมียวเบล (ใบประกาศ) */
+ * ภาพเดียวกับฉากในแอป (fbart.js · แอปขยับได้ LINE ภาพนิ่ง): ack+bug = ตำรวจเหมียวรับแจ้งความ · done+bug = เต่าทองเข้าคุก · ack+idea = ตู้ไปรษณีย์รับใบสมัคร · nom = กระดานผู้เข้าชิง · done+idea = เหรียญเหมียวเบล */
 function fbFlex_(step, kind, text, id, note, name, reward) {
-  const bug = kind !== 'idea', done = step === 'done';
+  const bug = kind !== 'idea', done = step === 'done', nom = step === 'nom' && !bug;
   const quote = (s => s.length > 120 ? s.slice(0, 118) + '…' : s)(String(text || '').replace(/\s+/g, ' ').trim());
   const T = (t, o) => Object.assign({ type: 'text', text: String(t), wrap: true, size: 'sm', color: OA_C.ink }, o || {});
-  const hero = f => ({ type: 'image', url: HK_WEB + f + '.png?v=2', size: 'full', aspectRatio: '1040:540', aspectMode: 'cover' });
+  const hero = f => ({ type: 'image', url: HK_WEB + f + '.png?v=4', size: 'full', aspectRatio: '1040:540', aspectMode: 'cover' });
   const btn = (c, label) => ({ type: 'box', layout: 'vertical', paddingAll: '12px', paddingTop: '0px', contents: [{ type: 'button', style: 'primary', color: c, height: 'md', action: { type: 'uri', label: label || 'เปิดแมวกวัก', uri: frUrl_('') } }] });
   /* ติดตามสถานะ 2 ขั้นในการ์ด (เจ้าของตัดสิน: ไม่มี "กำลังแก้" ในการ์ด LINE · ในแอป/เว็บ เรื่องที่ฉันแจ้ง ยังมีครบ 3) */
   const track = n => ({ type: 'box', layout: 'horizontal', alignItems: 'center', spacing: 'xs', margin: 'md', contents: ['ได้รับเรื่อง', 'แก้เสร็จ'].map((l, i) => ({ type: 'box', layout: 'vertical', flex: 1, spacing: 'xs', alignItems: 'center', contents: [
@@ -192,16 +192,15 @@ function fbFlex_(step, kind, text, id, note, name, reward) {
     alt = 'ขอบคุณที่แจ้งปัญหานะ · แมวกวักได้รับเรื่องแล้ว จะรีบแก้ให้';
     body = [hero('fb-bug'), { type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', contents: [
       T('ขอบคุณที่แจ้งปัญหานะ', { weight: 'bold', size: 'lg' }),
-      T('แมวกวักออกตามจับเต่าทองตัวนี้แล้ว จะรีบตรวจสอบและแก้ไขให้เร็วที่สุด แก้เสร็จเมื่อไรจะบอกในแชทนี้ พร้อมรางวัลตั๋วสุ่มการ์ดแมว 🎁', { size: 'xs', color: OA_C.mute }),
-      track(1),
+      T('ตำรวจเหมียวรับแจ้งความแล้ว 🚓 จะออกตามจับเต่าทองตัวนี้ให้ จับได้ (แก้เสร็จ) เมื่อไรจะบอกในแชทนี้ พร้อมรางวัลตั๋วสุ่มการ์ดแมว 🎁', { size: 'xs', color: OA_C.mute }),
       { type: 'box', layout: 'horizontal', margin: 'md', spacing: 'md', contents: [
         { type: 'box', layout: 'vertical', width: '4px', backgroundColor: '#d6453d', cornerRadius: '2px', contents: [] },
-        { type: 'box', layout: 'vertical', flex: 1, spacing: 'xs', contents: [T('🐞 เรื่องที่แจ้ง · ' + id, { size: 'xxs', color: '#b3352c', weight: 'bold' }), T(quote, { size: 'xs', maxLines: 4 })] }] }] }];
+        { type: 'box', layout: 'vertical', flex: 1, spacing: 'xs', contents: [T('📋 ใบแจ้งความ · ' + id, { size: 'xxs', color: '#b3352c', weight: 'bold' }), T(quote, { size: 'xs', maxLines: 4 })] }] }] }];
     foot = btn('#1c1f1c');
   } else if (bug) {
     alt = 'แก้ไขเรียบร้อยแล้ว ✅ ปัญหาที่คุณแจ้งไว้แก้เสร็จแล้ว';
     body = [hero('fb-bug-done'), { type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', backgroundColor: '#f4fbf5', contents: [
-      T('จับได้แล้ว! แก้ไขเรียบร้อย ✅', { weight: 'bold', size: 'lg', color: '#1f5c33' }),
+      T('จับเต่าทองเข้าคุกแล้ว! แก้ไขเรียบร้อย ✅', { weight: 'bold', size: 'lg', color: '#1f5c33' }),
       T('ปัญหาที่คุณแจ้งไว้แก้เสร็จแล้ว ลองเปิดแมวกวักอีกครั้งได้เลย ขอบคุณที่ช่วยให้แมวกวักดีขึ้นนะ', { size: 'xs', color: '#3f5d47' }),
       track(2),
       { type: 'box', layout: 'vertical', margin: 'md', paddingAll: '10px', cornerRadius: '10px', backgroundColor: '#ffffff', borderWidth: '1px', borderColor: '#cfe6d4', spacing: 'xs', contents: [
@@ -211,18 +210,26 @@ function fbFlex_(step, kind, text, id, note, name, reward) {
     foot = reward ? { type: 'box', layout: 'vertical', paddingAll: '12px', paddingTop: '0px', spacing: 'sm', contents: [
       { type: 'button', style: 'primary', color: '#2f8a4a', height: 'md', action: { type: 'uri', label: '🎁 รับรางวัล', uri: actUrl } },
       { type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: 'ลองเปิดแมวกวัก', uri: frUrl_('') } }] } : btn('#2f8a4a', 'ลองเปิดแมวกวัก');
-  } else if (!done) {
-    alt = 'ขอบคุณสำหรับคำแนะนำนะ · ไอเดียของคุณเข้าชิงรางวัลเหมียวเบลแล้ว';
+  } else if (nom) {
+    alt = '📜 ไอเดียของคุณผ่านการอนุมัติ เข้าชิงรางวัลเหมียวเบลแล้ว';
     const step2 = (l, on, c) => ({ type: 'box', layout: 'horizontal', spacing: 'sm', alignItems: 'center', flex: 1, contents: [
       { type: 'box', layout: 'vertical', width: '14px', height: '14px', cornerRadius: '7px', backgroundColor: on ? c : '#ffffff', borderWidth: '2px', borderColor: on ? c : '#c9bfdc', contents: [] },
       T(l, { size: 'xxs', color: on ? OA_C.ink : '#9a91ab', weight: on ? 'bold' : 'regular', flex: 1 })] });
-    body = [hero('fb-idea'), { type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', contents: [
-      T('ขอบคุณสำหรับคำแนะนำนะ', { weight: 'bold', size: 'lg' }),
-      T('ไอเดียของคุณได้รับการเสนอชื่อเข้าชิง "รางวัลเหมียวเบล" แล้ว คณะกรรมการแมวกวักจะนำไปพิจารณา ถ้าได้ทำจริงจะประกาศผลและมอบรางวัล (ตั๋วสุ่มการ์ดแมว + ฉายา) ให้ในแชทนี้ 🏅', { size: 'xs', color: OA_C.mute }),
+    body = [hero('fb-idea-nom'), { type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', contents: [
+      T('ไอเดียของคุณได้เข้าชิงรางวัลเหมียวเบล 📜', { weight: 'bold', size: 'lg' }),
+      T('คณะกรรมการแมวกวักอนุมัติแล้ว ไอเดียนี้จะถูกนำไปปรับปรุงแมวกวัก ทำเสร็จเมื่อไรจะประกาศผลและมอบรางวัลเหมียวเบล (ตั๋วสุ่มการ์ดแมว + ฉายา) ให้ในแชทนี้ 🏅', { size: 'xs', color: OA_C.mute }),
       { type: 'box', layout: 'horizontal', margin: 'md', spacing: 'md', contents: [step2('📜 เข้าชิงแล้ว', true, '#8e5bd1'), step2('🏅 ได้รับรางวัล', false, '#e0a63a')] },
       { type: 'box', layout: 'vertical', margin: 'md', paddingAll: '12px', cornerRadius: '10px', backgroundColor: '#f3eefb', spacing: 'xs', contents: [
         T('ผลงานที่เข้าชิง · ' + id, { size: 'xxs', color: '#6e3fb3', weight: 'bold' }), T('“' + quote + '”', { size: 'sm', maxLines: 4, color: '#2e2540' })] }] }];
     foot = btn('#1c1f1c');
+  } else if (!done) {
+    alt = 'ขอบคุณสำหรับคำแนะนำนะ · แมวกวักได้รับไอเดียแล้ว';
+    body = [hero('fb-idea'), { type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', backgroundColor: '#f6fbff', contents: [
+      T('ขอบคุณสำหรับคำแนะนำนะ 💌', { weight: 'bold', size: 'lg' }),
+      T('รับใบสมัครไอเดียของคุณแล้ว 📮 แมวกวักจะอ่านทุกไอเดียอย่างตั้งใจ ถ้าได้รับอนุมัติ ไอเดียจะได้เข้าชิงรางวัลเหมียวเบล และจะบอกในแชทนี้', { size: 'xs', color: OA_C.mute }),
+      { type: 'box', layout: 'vertical', margin: 'md', paddingAll: '12px', cornerRadius: '10px', backgroundColor: '#e3f0fa', spacing: 'xs', contents: [
+        T('📮 ใบสมัครไอเดีย · ' + id, { size: 'xxs', color: '#2b6cb0', weight: 'bold' }), T('“' + quote + '”', { size: 'sm', maxLines: 4, color: '#1d3a57' })] }] }];
+    foot = { type: 'box', layout: 'vertical', paddingAll: '12px', paddingTop: '0px', backgroundColor: '#f6fbff', contents: [{ type: 'button', style: 'primary', color: '#1c1f1c', height: 'md', action: { type: 'uri', label: 'เปิดแมวกวัก', uri: frUrl_('') } }] };
   } else {
     alt = '🏅 ยินดีด้วย! คุณได้รับรางวัลเหมียวเบล ไอเดียของคุณได้ใช้จริงแล้ว';
     const d = String(todayStr_()).split('-'), when = Number(d[2]) + ' ' + TH_MON[Number(d[1]) - 1] + ' ' + (Number(d[0]) + 543);
@@ -243,7 +250,7 @@ function fbFlex_(step, kind, text, id, note, name, reward) {
   }
   return { type: 'flex', altText: alt, contents: { type: 'bubble', size: 'mega',
     body: { type: 'box', layout: 'vertical', paddingAll: '0px', contents: body }, footer: foot,
-    styles: done ? { footer: { backgroundColor: bug ? '#f4fbf5' : '#fff4d9' } } : undefined } };
+    styles: done ? { footer: { backgroundColor: bug ? '#f4fbf5' : '#fff4d9' } } : !bug && !nom ? { footer: { backgroundColor: '#f6fbff' } } : undefined } };
 }
 /** 🗓 สรุปให้เจ้าของวันละครั้ง 20:00 (เรื่องที่เข้ามาตั้งแต่สรุปครั้งก่อน · ไม่มี = ไม่ส่ง) · เรียกใน checkReminders */
 function fbDigest_(force) {
@@ -275,6 +282,13 @@ function fbSet_(p) {
     sh.getRange(r.row, col('rw')).setValue(stamp_());
     rewarded = true;
   }
+  let nomTold = false;
+  if (p.tell && st === 'doing' && r.kind === 'idea' && !r.nom && /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID')) {   // 📜 อนุมัติไอเดีย = การ์ดเข้าชิงเหมียวเบล (ครั้งเดียว)
+    LINE_SENDER = null;
+    line_('push', { to: r.uid, messages: [fbFlex_('nom', r.kind, r.text, r.id, '', r.name)] });
+    sh.getRange(r.row, col('nom')).setValue(stamp_());
+    nomTold = true;
+  }
   let told = false;
   if (p.tell && st === 'done' && !r.told && /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID')) {
     LINE_SENDER = null;
@@ -282,15 +296,15 @@ function fbSet_(p) {
     sh.getRange(r.row, col('told')).setValue(stamp_());
     told = true;
   }
-  return { told: told, rewarded: rewarded };
+  return { told: told || nomTold, rewarded: rewarded };
 }
 /** 📋 เรื่องที่ฉันแจ้ง (ผู้แจ้งเห็นสถานะสดในแผ่นแจ้งปัญหา · ไม่ใช้โควตา LINE) */
 function fbMine_(uid) {
   if (!uid) return { mine: [] };
   return { mine: fbRows_().filter(r => r.uid === uid).reverse().slice(0, 20).map(r => ({ id: r.id, at: r.at, kind: r.kind, text: r.text.slice(0, 160), status: r.status || 'new',
-    note: r.status === 'done' ? String(r.note || '').slice(0, 200) : '', rw: !!r.rw })) };
+    note: r.status === 'done' ? String(r.note || '').slice(0, 200) : '', rw: !!r.rw, nom: !!r.nom })) };
 }
 function fbList_() {
   return fbRows_().reverse().slice(0, 80).map(r => ({ id: r.id, at: r.at, src: r.src, name: r.name, kind: r.kind, text: r.text, page: r.page, cv: r.cv, ua: r.ua, errs: r.ctx.errs || [], bill: r.ctx.bill || '',
-    img: r.img ? 'https://drive.google.com/file/d/' + r.img + '/view' : '', status: r.status || 'new', note: r.note, doneAt: r.doneAt, told: !!r.told, rw: !!r.rw, canTell: /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID') }));
+    img: r.img ? 'https://drive.google.com/file/d/' + r.img + '/view' : '', status: r.status || 'new', note: r.note, doneAt: r.doneAt, told: !!r.told, rw: !!r.rw, nom: !!r.nom, canTell: /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID') }));
 }

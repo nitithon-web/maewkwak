@@ -33,7 +33,8 @@
 .mkfb-mine{all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 12px;margin:-4px 0 12px;border-radius:12px;background:#f4f2ec;font:600 14px Anuphan,system-ui,sans-serif}
 .mkfb-mine span{margin-left:auto;color:#5f645e;font-weight:500}
 .mkfb-back{all:unset;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;padding:0 8px 0 0;font:600 14px Anuphan,system-ui,sans-serif;color:#5f645e}
-.mkfb-li{border:1.5px solid #e3e0d8;border-radius:14px;padding:12px;margin:0 0 10px;background:#fff}
+.mkfb-li{border:1.5px solid #e3e0d8;border-radius:14px;padding:12px;margin:0 0 10px;background:#fff;overflow:hidden}
+.mkfb-sc{margin:-12px -12px 10px}
 .mkfb-li .t{margin:6px 0 8px;font-size:14px;white-space:pre-wrap;word-break:break-word}
 .mkfb-li .m{display:flex;align-items:center;gap:8px;font-size:12px;color:#5f645e}
 .mkfb-st{display:inline-block;font:600 12.5px Anuphan,system-ui,sans-serif;padding:3px 10px;border-radius:99px}
@@ -137,25 +138,27 @@
     const done = r => {
       const bug = st.kind === 'bug';
       d.innerHTML = `<div class="mkfb-in mkfb-ok" role="status">
-        <div class="art" aria-hidden="true">${window.FBART ? FBART.html(bug ? 'bugSent' : 'ideaSent') : ''}</div>
+        <div class="art" aria-hidden="true">${window.FBART ? FBART.html(bug ? 'bugReport' : 'ideaSent') : ''}</div>
         <h3>${bug ? 'ขอบคุณที่แจ้งปัญหานะ' : 'ขอบคุณสำหรับคำแนะนำนะ'}</h3>
-        <p>${bug ? 'แมวกวักได้รับเรื่องแล้ว จะรีบตรวจสอบและแก้ไขให้เร็วที่สุด' : 'ไอเดียของคุณถูกส่งเข้าชิง "รางวัลเหมียวเบล" แล้ว 🏅 คณะกรรมการแมวกวักจะนำไปพิจารณา'}</p>
-        <p>${r && r.thanked ? (bug ? 'แก้เสร็จเมื่อไรจะบอกในแชท LINE แมวกวัก พร้อมรางวัลตั๋วสุ่มการ์ดแมว 🎁' : 'ถ้าได้ทำจริงจะประกาศผลพร้อมรางวัลในแชท LINE แมวกวัก') : (bug ? 'เรื่องนี้ถึงทีมแล้ว' : 'ไอเดียนี้ถึงทีมแล้ว')}</p>
+        <p>${bug ? 'ตำรวจเหมียวรับแจ้งความแล้ว 🚓 จะออกตามจับเต่าทองตัวนี้ให้' : 'แมวกวักได้รับใบสมัครไอเดียของคุณแล้ว 📮 จะอ่านทุกไอเดียอย่างตั้งใจ'}</p>
+        <p>${r && r.thanked ? (bug ? 'ถ้าแก้เสร็จจะบอกในแชท LINE แมวกวัก พร้อมรางวัลตั๋วสุ่มการ์ดแมว 🎁' : 'ถ้าได้รับอนุมัติ ไอเดียจะได้เข้าชิงรางวัลเหมียวเบล 🏅 จะบอกในแชท LINE แมวกวัก') : (bug ? 'เรื่องนี้ถึงทีมแล้ว' : 'ไอเดียนี้ถึงทีมแล้ว')}</p>
         <div class="ref">เลขเรื่อง ${E(r && r.id || '-')}</div>
         ${o.mine ? '<button type="button" class="mkfb-mine" data-mine>📋 ดูสถานะเรื่องที่ฉันแจ้ง</button>' : ''}
         <button type="button" class="mkfb-go" data-x>ปิด</button></div>`;
       d.querySelector('[data-x]').focus();
     };
-    const ST = { bug: { new: 'ได้รับเรื่องแล้ว', doing: 'กำลังแก้', done: 'แก้แล้ว ✓', skip: 'ยังไม่ได้แก้ตอนนี้' }, idea: { new: '📜 เข้าชิงเหมียวเบล', doing: '🛠 กำลังทำ', done: '🏅 ได้รางวัลเหมียวเบล', skip: 'เก็บไว้พิจารณาภายหลัง' } };
+    const ST = { bug: { new: '📋 รับแจ้งความแล้ว', doing: '🚓 กำลังตามจับ', done: '🔒 จับเข้าคุกแล้ว · แก้แล้ว', skip: 'ยังไม่ได้แก้ตอนนี้' }, idea: { new: '📮 รับใบสมัครแล้ว', doing: '📜 เข้าชิงเหมียวเบล', done: '🏅 ได้รางวัลเหมียวเบล', skip: 'เก็บไว้พิจารณาภายหลัง' } };
     const thd = a => { try { return new Date(String(a).slice(0, 10) + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
     async function mine() {
       d.innerHTML = `<div class="mkfb-in"><div class="mkfb-hd"><button type="button" class="mkfb-back" data-new>‹ แจ้งเรื่องใหม่</button><h2 id="mkfbT" style="text-align:center">เรื่องที่ฉันแจ้ง</h2><button type="button" class="mkfb-x" data-x aria-label="ปิด">✕</button></div><div class="mkfb-list" aria-live="polite"><p class="mkfb-empty">กำลังโหลด…</p></div></div>`;
       const box = d.querySelector('.mkfb-list');
       try {
-        const L = ((await o.mine()) || {}).mine || [];
+        const [res] = await Promise.all([o.mine(), art()]);
+        const L = (res || {}).mine || [];
         box.innerHTML = L.length ? L.map(x => {
           const k = x.kind === 'idea' ? 'idea' : 'bug', st = ST[k][x.status] ? x.status : 'new', n = { new: 1, doing: 2, done: 3, skip: 1 }[st];
-          return `<div class="mkfb-li"><div class="m"><span class="mkfb-st ${k} ${st}">${ST[k][st]}</span>${st !== 'skip' ? `<span class="mkfb-dots ${k}" aria-label="ขั้น ${n} จาก 3">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}${i <= n && n < 3 ? ' p' : ''}"></i>`).join('')}</span>` : ''}</div>
+          const sc = st === 'skip' || !window.FBART ? '' : FBART.html({ bug: { new: 'bugReport', doing: 'bugChase', done: 'bugDone' }, idea: { new: 'ideaSent', doing: 'ideaNom', done: 'ideaDone' } }[k][st]);
+          return `<div class="mkfb-li">${sc ? `<div class="mkfb-sc" aria-hidden="true">${sc}</div>` : ''}<div class="m"><span class="mkfb-st ${k} ${st}">${ST[k][st]}</span>${st !== 'skip' ? `<span class="mkfb-dots ${k}" aria-label="ขั้น ${n} จาก 3">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}${i <= n && n < 3 ? ' p' : ''}"></i>`).join('')}</span>` : ''}</div>
             <p class="t">${k === 'idea' ? '💡' : '🐞'} ${E(x.text)}</p>
             ${x.note ? `<div class="mkfb-note2">${k === 'idea' ? '✨ สิ่งที่ทำแล้ว' : '🛠 สิ่งที่แก้'}: ${E(x.note)}</div>` : ''}
             ${x.rw ? `<div class="mkfb-note2" style="background:#fff4d6;color:#6b4b00">🎁 ได้รางวัลแล้ว รับตั๋วสุ่มการ์ดแมวได้ที่หน้ากิจกรรม → ภารกิจ</div>` : ''}

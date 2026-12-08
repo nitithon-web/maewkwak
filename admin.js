@@ -55,17 +55,28 @@ async function userSet(uid, patch, el) {
   catch (e) { uiAlert(e.message); el && (el.disabled = false); }
 }
 /** 💬 แจ้งปัญหา / เสนอแนะ (แท็บ Feedback) */
-const FB_ST = { new: 'ใหม่', doing: 'กำลังแก้', done: 'แก้แล้ว', skip: 'ไม่ทำ' }, FB_SRC = { app: 'แอป', web: 'เว็บหาร', owner: 'คุณ' };
+const FB_ST = { new: 'ใหม่', doing: 'จะแก้', done: 'แก้แล้ว', skip: 'ไม่แก้' }, FB_STI = { new: 'ใหม่', doing: 'อนุมัติ · เข้าชิง', done: 'ได้รางวัลแล้ว', skip: 'ไม่ทำ' }, FB_SRC = { app: 'แอป', web: 'เว็บหาร', owner: 'คุณ' };
+/** ปุ่มตามขั้น: ปัญหา = จะแก้/ไม่แก้ → แก้แล้ว (+การ์ด) · ไอเดีย = อนุมัติ (+การ์ดเข้าชิง)/ไม่ทำ → ทำแล้ว (+การ์ดเหมียวเบล) */
+function fbBtns(x) {
+  const b = (fs, t, tell, pri) => `<button type="button" class="mini${pri ? ' pri' : ''}" data-fs="${fs}"${tell ? ' data-tell="1"' : ''}>${t}</button>`;
+  const idea = x.kind === 'idea', T = x.canTell;
+  if (x.status === 'new' || x.status === 'skip') return idea
+    ? (T ? b('doing', '✅ อนุมัติ · ส่งการ์ดเข้าชิง', 1, 1) : '') + b('doing', T ? 'อนุมัติ · ไม่ส่งการ์ด' : 'อนุมัติ') + (x.status === 'new' ? b('skip', 'ไม่ทำ') : '')
+    : b('doing', '🛠 จะแก้', 0, 1) + (x.status === 'new' ? b('skip', 'ไม่แก้') : '');
+  if (x.status === 'doing') return (T ? b('done', idea ? '🏅 ทำแล้ว · มอบรางวัลเหมียวเบล' : '✅ แก้แล้ว · ส่งการ์ดบอกเขา', 1, 1) : '') + b('done', T ? (idea ? 'ทำแล้ว · ไม่ส่งการ์ด' : 'แก้แล้ว · ไม่ส่งการ์ด') : (idea ? 'ทำแล้ว' : 'แก้แล้ว')) + b('skip', idea ? 'ไม่ทำแล้ว' : 'ไม่แก้แล้ว');
+  if (x.status === 'done' && T && !x.told) return b('done', idea ? '🏅 ส่งการ์ดเหมียวเบลตอนนี้' : '✅ ส่งการ์ดบอกเขาตอนนี้', 1, 1);
+  return '';
+}
 function fbSec() {
   const L = (D && D.feedback) || [], open = L.filter(x => x.status === 'new' || x.status === 'doing');
-  const item = x => `<details class="ad-u fb-i" data-fb="${esc(x.id)}"${x.status === 'new' ? ' open' : ''}><summary><span class="ad-un">${x.kind === 'idea' ? '💡' : '🐞'} ${esc(x.name || 'ไม่มีชื่อ')} <em class="fb-st fb-${esc(x.status)}">${FB_ST[x.status] || esc(x.status)}</em></span><small>${thd(x.at)}</small></summary>
+  const item = x => `<details class="ad-u fb-i" data-fb="${esc(x.id)}"${x.status === 'new' ? ' open' : ''}><summary><span class="ad-un">${x.kind === 'idea' ? '💡' : '🐞'} ${esc(x.name || 'ไม่มีชื่อ')} <em class="fb-st fb-${esc(x.status)}">${(x.kind === 'idea' ? FB_STI : FB_ST)[x.status] || esc(x.status)}</em></span><small>${thd(x.at)}</small></summary>
     <p style="white-space:pre-wrap;margin:6px 0">${esc(x.text)}</p>
     <p class="st-mute">${esc(x.id)} · ${FB_SRC[x.src] || esc(x.src)} · ${esc(x.page || '-')} · ${esc(x.cv || '-')} · ${esc(x.ua || '')}${x.bill ? ' · บิล ' + esc(x.bill) : ''}</p>
     ${x.errs && x.errs.length ? `<p class="st-mute">ข้อผิดพลาดล่าสุด: ${x.errs.map(esc).join(' | ')}</p>` : ''}
     ${x.img ? `<p><a href="${esc(x.img)}" target="_blank" rel="noopener">📎 ดูภาพที่แนบ</a></p>` : ''}
     <label class="ad-f">บันทึกของคุณ <input data-fb-note value="${esc(x.note || '')}" maxlength="500" placeholder="เช่น แก้ใน v186"></label>
-    <div class="ad-btns">${x.status !== 'doing' && x.status !== 'done' ? '<button type="button" class="mini" data-fs="doing">กำลังแก้</button>' : ''}${x.status !== 'done' ? '<button type="button" class="mini" data-fs="done">แก้แล้ว · ไม่ส่งการ์ด</button>' : ''}${x.canTell && !x.told ? '<button type="button" class="mini pri" data-fs="done" data-tell="1">แก้แล้ว + ส่งการ์ดบอกเขา</button>' : ''}${x.status !== 'skip' && x.status !== 'done' ? '<button type="button" class="mini" data-fs="skip">ไม่ทำ</button>' : ''}<button type="button" class="mini" data-fs="">บันทึกโน้ต</button></div>
-    ${x.told || x.rw ? `<p class="st-mute">${x.rw ? '🎁 ให้รางวัลภารกิจแล้ว' : ''}${x.told && x.rw ? ' · ' : ''}${x.told ? '✓ ส่งการ์ดแจ้งเขาแล้ว' : ''}</p>` : ''}
+    <div class="ad-btns">${fbBtns(x)}<button type="button" class="mini" data-fs="">บันทึกโน้ต</button></div>
+    ${x.told || x.rw || x.nom ? `<p class="st-mute">${[x.nom ? '📜 ส่งการ์ดเข้าชิงแล้ว' : '', x.rw ? '🎁 ให้รางวัลภารกิจแล้ว' : '', x.told ? '✓ ส่งการ์ดแก้แล้ว/รางวัลแล้ว' : ''].filter(Boolean).join(' · ')}</p>` : ''}
   </details>`;
   return `<section class="ad-sec" id="fb"><h2>💬 แจ้งปัญหา / เสนอแนะ</h2>
     <p class="st-mute">${open.length ? 'รอดู ' + open.length + ' เรื่อง' : 'ไม่มีเรื่องค้าง'} · สรุปส่งทาง LINE วันละครั้งตอน 20:00 (วันไหนไม่มีเรื่องจะไม่ส่ง) · กด "แก้แล้ว" = คนแจ้งได้รางวัลภารกิจ (ตั๋วสุ่ม/ฉายา) อัตโนมัติ เรื่องละครั้ง · ไม่ทำ = ไม่ได้</p>
@@ -158,11 +169,11 @@ function draw() {
   });
   document.querySelectorAll('.fb-i [data-fs]').forEach(b => b.onclick = async () => {
     const box = b.closest('.fb-i'), id = box.dataset.fb, tell = !!b.dataset.tell;
-    if (tell && !(await askOk('ส่งการ์ด "แก้ไขเรียบร้อยแล้ว" ให้คนแจ้งทาง LINE? (ใช้โควตา 1 ข้อความ)'))) return;
+    if (tell && !(await askOk('ส่งการ์ดให้คนแจ้งทาง LINE? (ใช้โควตา 1 ข้อความ)'))) return;
     b.disabled = true;
     try {
       D = await api('money_admin_set', { fb: Object.assign({ id, note: box.querySelector('[data-fb-note]').value, tell }, b.dataset.fs ? { status: b.dataset.fs } : {}) });
-      draw(); if (D.fbTold) uiAlert('ส่งการ์ดบอกเขาแล้ว');
+      draw(); if (D.fbTold) uiAlert('ส่งการ์ดให้เขาแล้ว');
       const n = document.querySelector(`.fb-i[data-fb="${id}"]`); if (n) n.open = true;
     } catch (e) { uiAlert(e.message); b.disabled = false; }
   });
