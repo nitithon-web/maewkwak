@@ -178,9 +178,9 @@ function fbFlex_(step, kind, text, id, note, name, reward) {
   const T = (t, o) => Object.assign({ type: 'text', text: String(t), wrap: true, size: 'sm', color: OA_C.ink }, o || {});
   const hero = f => ({ type: 'image', url: HK_WEB + f + '.png?v=2', size: 'full', aspectRatio: '1040:540', aspectMode: 'cover' });
   const btn = (c, label) => ({ type: 'box', layout: 'vertical', paddingAll: '12px', paddingTop: '0px', contents: [{ type: 'button', style: 'primary', color: c, height: 'md', action: { type: 'uri', label: label || 'เปิดแมวกวัก', uri: frUrl_('') } }] });
-  /* ติดตามสถานะ 3 ขั้น (เฉพาะเรื่องปัญหา) */
-  const track = n => ({ type: 'box', layout: 'horizontal', alignItems: 'center', spacing: 'xs', margin: 'md', contents: ['ได้รับเรื่อง', 'กำลังแก้', 'แก้เสร็จ'].map((l, i) => ({ type: 'box', layout: 'vertical', flex: 1, spacing: 'xs', alignItems: 'center', contents: [
-      { type: 'box', layout: 'vertical', width: '100%', height: '6px', cornerRadius: '3px', backgroundColor: i < n ? (n === 3 ? '#2f8a4a' : '#d6453d') : '#e7e3dc', contents: [] },
+  /* ติดตามสถานะ 2 ขั้นในการ์ด (เจ้าของตัดสิน: ไม่มี "กำลังแก้" ในการ์ด LINE · ในแอป/เว็บ เรื่องที่ฉันแจ้ง ยังมีครบ 3) */
+  const track = n => ({ type: 'box', layout: 'horizontal', alignItems: 'center', spacing: 'xs', margin: 'md', contents: ['ได้รับเรื่อง', 'แก้เสร็จ'].map((l, i) => ({ type: 'box', layout: 'vertical', flex: 1, spacing: 'xs', alignItems: 'center', contents: [
+      { type: 'box', layout: 'vertical', width: '100%', height: '6px', cornerRadius: '3px', backgroundColor: i < n ? (n === 2 ? '#2f8a4a' : '#d6453d') : '#e7e3dc', contents: [] },
       T(l, { size: 'xxs', color: i < n ? OA_C.ink : '#a19d95', align: 'center', weight: i === n - 1 ? 'bold' : 'regular' })] })) });
   let alt, body, foot;
   /* 🎁 กล่องรางวัล (การ์ดแก้แล้ว/ได้รางวัล) → ปุ่มรับที่หน้ากิจกรรม */
@@ -203,7 +203,7 @@ function fbFlex_(step, kind, text, id, note, name, reward) {
     body = [hero('fb-bug-done'), { type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', backgroundColor: '#f4fbf5', contents: [
       T('จับได้แล้ว! แก้ไขเรียบร้อย ✅', { weight: 'bold', size: 'lg', color: '#1f5c33' }),
       T('ปัญหาที่คุณแจ้งไว้แก้เสร็จแล้ว ลองเปิดแมวกวักอีกครั้งได้เลย ขอบคุณที่ช่วยให้แมวกวักดีขึ้นนะ', { size: 'xs', color: '#3f5d47' }),
-      track(3),
+      track(2),
       { type: 'box', layout: 'vertical', margin: 'md', paddingAll: '10px', cornerRadius: '10px', backgroundColor: '#ffffff', borderWidth: '1px', borderColor: '#cfe6d4', spacing: 'xs', contents: [
         T('เรื่องที่แจ้ง · ' + id, { size: 'xxs', color: '#2f8a4a', weight: 'bold' }), T(quote, { size: 'xs', maxLines: 3, color: OA_C.mute }),
         ...(note ? [{ type: 'separator', margin: 'sm', color: '#e3efe6' }, T('🛠 สิ่งที่แก้: ' + String(note).slice(0, 200), { size: 'xs', margin: 'sm' })] : [])] },
