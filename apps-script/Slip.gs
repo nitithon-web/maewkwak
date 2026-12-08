@@ -118,7 +118,12 @@ function billPendPrompt_(fid, waiting) {
   const text = (got ? '🧾 ดูเหมือน' + (KIND_NAME[kind] || 'ใบเสร็จ') + (ocr.via === 'ai' ? ' (AI อ่าน)' : '') + '\nอ่านได้: ' + got : '📷 ได้รับรูปแล้ว (ไม่เจอวันที่/ยอดเงิน)') +
     '\n\nรูปนี้คืออะไร? แตะเลือก 💸 จ่าย / 💰 รับ' + (kind === 'slip' ? ' / 💵 คืนจาก…' : '') +
     (waiting > 1 ? '\n\n📥 มีรูปรอจัด ' + waiting + ' รูป จัดทีละรูป รูปถัดไปจะขึ้นเอง' : '');
-  const msg = { type: 'text', text: text.slice(0, 4900) };
+  // #10 เครื่องสแกนเลเซอร์ (อ่านได้ / อ่านไม่ออก) · ปุ่มเลือกเป็น quickReply เหมือนเดิม
+  const msg = oaCard_({ theme: 'night', hero: got ? '10' : '10-1', alt: text.slice(0, 380), kicker: got ? (ocr.via === 'ai' ? 'AI อ่านให้แล้ว' : 'อ่านได้') : 'อ่านไม่ออก',
+    title: got ? 'ดูเหมือน' + (KIND_NAME[kind] || 'ใบเสร็จ') + (amt ? ' ' + fmtBaht_(amt) : '') : 'ได้รับรูปแล้ว แต่ไม่เจอวันที่/ยอดเงิน',
+    sub: 'รูปนี้คืออะไร? แตะเลือกด้านล่าง 💸 จ่าย / 💰 รับ' + (kind === 'slip' ? ' / 💵 คืนจาก…' : ''),
+    body: [].concat((r => r.length ? [{ t: 'rows', r: r }] : got ? [{ t: 'note', x: cut_(got, 120) }] : [])([ocr.date ? ['วันที่', fmt_(ocr.date, '')] : null, amt ? ['ยอด', fmtBaht_(amt)] : null, vendor ? ['ร้าน/ผู้รับ', cut_(vendor, 30)] : null, ocr.memo ? ['📝', cut_(ocr.memo, 30)] : null].filter(Boolean)),
+      waiting > 1 ? [{ t: 'note', x: '📥 มีรูปรอจัด ' + waiting + ' รูป จัดทีละรูป รูปถัดไปจะขึ้นเอง' }] : []) });
   msg.quickReply = { items: items.slice(0, 13) };
   return msg;
 }

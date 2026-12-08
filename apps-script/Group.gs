@@ -274,12 +274,10 @@ function grpMention_(parts) {
 
 /* ===================== การ์ด ===================== */
 /** 📖 คำสั่งในกลุ่ม (การ์ดแบบ Flaggy · ข้อความเดิม GRP_HELP ยังใช้เป็น altText) */
-function grpHelpFlex_() {
-  return Object.assign(oaHelpFlex_('คำสั่งแมวกวักในกลุ่ม', 'คำสั่งแมวกวัก', 'พิมพ์ในกลุ่มนี้ · หรือกดปุ่มในการ์ด', [
-    ['🍜 หารบิล', [['หาร · แมวกวัก', 'การ์ดสร้างบิล / ยอดของฉัน'], ['หาร 1200 ชาบู @เอ @บี', 'หารเร็วแบบพิมพ์ (+ชื่อ = คนนอกกลุ่ม)'], ['ลบบิล', 'ยกเลิกบิลล่าสุดที่เราสร้าง']]],
-    ['💰 ตามเงิน', [['ค้าง', 'ใครยังไม่จ่าย'], ['ทวง', 'ทวงตอนนี้เลย (ปกติทวงเองตอน 09:00)'], ['จ่ายแล้ว', 'แจ้งว่าเราโอนแล้ว · ส่งรูปสลิปได้']]],
-    ['📊 สรุป', [['สรุปกลุ่ม', 'เดือนนี้ใช้ไปกับอะไร ใครออกก่อนเท่าไร'], ['กองกลาง', 'ยอดกองกลางของทริปที่เปิดอยู่'], ['สรุปปี', 'ปีนี้หารอะไรไปบ้าง ใครแมวทองคำ']]],
-    ['⚙️ ตั้งค่าตัวเอง', [['ชื่อ เอ็ม', 'ตั้งชื่อที่เพื่อนเห็น'], ['พร้อมเพย์ 08xxxxxxxx', 'เบอร์รับเงินของเรา']]]], null, 'help'), { sender: HK_SENDER });
+function grpHelpFlex_() {   // #22 โต๊ะพูลลูกคำสั่ง
+  return Object.assign(oaCard_({ theme: 'night', hero: '22', alt: 'คำสั่งแมวกวักในกลุ่ม', kicker: 'แทงลูกไหนดี', title: 'คำสั่งเรียงพร้อม แทงลูกไหนก็ลง', sub: 'พิมพ์ในกลุ่มนี้ได้เลย หรือกดปุ่มในการ์ด',
+    body: [{ t: 'rows', r: [['หาร · แมวกวัก', 'สร้างบิล / ยอดฉัน'], ['หาร 1200 ชาบู @เอ @บี', 'หารเร็วแบบพิมพ์'], ['ค้าง', 'ใครยังไม่จ่าย'], ['ทวง', 'ทวงตอนนี้เลย'], ['จ่ายแล้ว', 'แจ้งโอน · ส่งสลิปได้'], ['สรุปกลุ่ม · กองกลาง · สรุปปี', 'ดูสรุป'], ['ชื่อ เอ็ม · พร้อมเพย์ 08…', 'ตั้งค่าตัวเอง'], ['ลบบิล', 'ยกเลิกบิลล่าสุดของเรา']] }],
+    btns: [] }), { sender: HK_SENDER });
 }
 const HK_INK = '#1c1f1c', HK_MUTE = '#5f645e';
 /** 🐱 แมวตอบตามเหตุการณ์ (การ์ดเล็ก): mood '' cheer flex angry sleep gold */
@@ -291,26 +289,25 @@ function grpCatMsg_(mood, title, sub) {
         { type: 'text', text: cut_(title, 80), weight: 'bold', size: 'sm', color: HK_INK, wrap: true },
         ...(sub ? [{ type: 'text', text: cut_(sub, 300), size: 'xs', color: HK_MUTE, wrap: true }] : [])] }] } } };
 }
+/** ✅ แจ้งจ่ายแล้ว / ตรวจสลิปผ่าน (#29 ตู้เกมหยอดเหรียญ) */
+function grpPaidMsg_(title, sub) {
+  const ok = /ตรวจสลิป/.test(title);
+  return oaCard_({ theme: 'pop', hero: ok ? '29-1' : '29', alt: title + (sub ? ' · ' + sub : ''), kicker: ok ? 'แจ็กพอต ✓' : 'หยอดแล้ว', title: title, sub: sub || '' });
+}
 /** มาสคอตแมวกวักกล้ามใหญ่: wave = ปกติ, flex = ตอนทวง, cheer = จ่ายครบ */
 function hkMascot_(size, mood) { return { type: 'image', url: HK_WEB + (mood ? 'jod-' + mood : 'jod') + '.png?v=3', size: size || '40px', aspectRatio: '1:1', flex: 0 }; }
 
-/** การ์ดเรียกใช้ (ตอบเมื่อพิมพ์ หาร / แท็กบอท) */
+/** การ์ดเรียกใช้ (ตอบเมื่อพิมพ์ หาร / แท็กบอท) · #23 สัญญาณไฟแมวบนฟ้า */
 function hkSummonFlex_(gid, mood) {
   const tok = grpEnsureTok_(gid);
-  return { type: 'flex', altText: 'หารกันในกลุ่มนี้ แตะเพื่อเปิด',
-    contents: { type: 'bubble', size: 'kilo',
-      body: { type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', contents: [hkMascot_('48px', mood),
-        { type: 'box', layout: 'vertical', contents: [
-          { type: 'text', text: 'หารกันในกลุ่มนี้', weight: 'bold', size: 'md', color: HK_INK },
-          { type: 'text', text: 'แตะเพื่อเปิด ไม่ต้องพิมพ์คำสั่ง', size: 'xs', color: HK_MUTE, wrap: true }] }] },
-      footer: { type: 'box', layout: 'vertical', spacing: 'sm', contents: [
-        { type: 'button', style: 'primary', color: HK_INK, height: 'sm', action: { type: 'uri', label: 'สร้างบิลใหม่ (ฉันจ่ายก่อน)', uri: hkUrl_(tok, '', 'v=new') } },
-        { type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: 'ยอดของฉัน', uri: hkUrl_(tok) } },
-        { type: 'button', style: 'link', height: 'sm', action: { type: 'postback', label: '✋ ฉันอยู่ในกลุ่มนี้ (ให้ชื่อขึ้นตอนหาร)', data: 'gjoin', displayText: '✋ ขอเข้าร่วมหาร' } }] } } };
+  return oaCard_({ theme: 'night', hero: '23', alt: 'หารกันในกลุ่มนี้ แตะเพื่อเปิด', kicker: 'มีคนเรียกแมว', title: 'ได้รับสัญญาณแล้ว แมวกวักมา!', sub: 'แตะเพื่อเปิด ไม่ต้องพิมพ์คำสั่ง',
+    btns: [{ label: 'สร้างบิลใหม่ (ฉันจ่ายก่อน)', action: { type: 'uri', uri: hkUrl_(tok, '', 'v=new') } }, { label: 'ยอดของฉัน', action: { type: 'uri', uri: hkUrl_(tok) } },
+      { label: '✋ ฉันอยู่ในกลุ่มนี้', action: { type: 'postback', data: 'gjoin', displayText: '✋ ขอเข้าร่วมหาร' } }] });
 }
 
 /** การ์ดบิล: ชื่อ + สถานะ ไม่โชว์ยอดของใคร */
 function hkCardFlex_(b, label) {
+  const rec = /บิลประจำ/.test(label || ''), quick = label === 'หารเร็ว';   // #25 นาฬิกากุ๊กกู · #26 แตงโมผ่าแบ่ง (หารเร็วแบบพิมพ์)
   const tok = grpEnsureTok_(b.gid) || '';
   const resp = {};
   b.members.forEach(m => {
@@ -327,23 +324,38 @@ function hkCardFlex_(b, label) {
       { type: 'text', text: r.name + (r.extra.length ? ' + ' + r.extra.join(', ') : ''), size: 'sm', color: HK_INK, flex: 5, wrap: true },
       { type: 'text', text: s[0], size: 'xs', color: s[1], align: 'end', flex: 3 }] };
   });
-  return { type: 'flex', altText: (label || 'บิล') + ': ' + cut_(b.title, 40) + ' · ' + b.payer.name + ' จ่ายก่อน',
-    contents: { type: 'bubble', size: 'kilo',
-      body: { type: 'box', layout: 'vertical', spacing: 'sm', contents: [
-        { type: 'box', layout: 'horizontal', alignItems: 'center', contents: [
-          { type: 'text', text: label || 'บิล', size: 'xs', color: '#3a3f39', flex: 1 }, hkMascot_('34px', b.members.every(m => m.st !== 'wait') ? 'cheer' : grpAge_(b) >= 5 ? 'angry' : grpAge_(b) >= 3 ? 'flex' : '')] },
-        { type: 'text', text: b.title || 'หารกัน', weight: 'bold', size: 'lg', wrap: true, color: HK_INK },
-        ...(b.parts ? [{ type: 'text', text: cut_(b.parts.map(pt => pt.name).join(' + '), 120), size: 'xs', color: HK_INK, wrap: true }] : []),
-        ...(b.fx ? [{ type: 'text', text: '💱 ' + b.fx.code + ' ' + (b.fx.origS / 100).toLocaleString('en-US') + ' · 1 ' + b.fx.code + ' = ' + b.fx.rate + ' บาท', size: 'xs', color: HK_MUTE, wrap: true }] : []),
-        { type: 'text', text: b.payer.name + ' จ่ายก่อน · ' + (b.hideOthers ? 'ยอดของแต่ละคนดูได้เฉพาะตัวเอง' : 'แตะดูยอดของฉันและรายละเอียดทั้งบิล'), size: 'xs', color: HK_MUTE, wrap: true },
-        { type: 'separator', margin: 'md' },
-        { type: 'box', layout: 'vertical', spacing: 'xs', margin: 'md', contents: rows.length ? rows : [{ type: 'text', text: 'ไม่มีใครต้องจ่าย', size: 'sm', color: HK_MUTE }] }] },
-      footer: { type: 'box', layout: 'vertical', contents: [
-        { type: 'button', style: 'primary', color: HK_INK, height: 'sm', action: { type: 'uri', label: 'ดูยอดของฉัน และจ่าย', uri: hkUrl_(tok, b.id) } }] } } };
+  // #24 โพยแปะโต๊ะ · ไม่โชว์ยอดของใคร (ยอดรวมโชว์เฉพาะบิลที่ไม่ได้ซ่อนยอด)
+  const ppl = Object.keys(resp).slice(0, 12).map(k => { const r = resp[k], st = r.st; return [r.name + (r.extra.length ? ' + ' + r.extra.join(', ') : ''), st.every(x => x === 'ok') ? 'ได้รับแล้ว ✓' : st.every(x => x !== 'wait') ? 'จ่ายแล้ว' : 'ยังไม่จ่าย', st.every(x => x !== 'wait') ? 'in' : 'warn']; });
+  const more = Object.keys(resp).length - ppl.length;
+  const extra = [b.parts ? cut_(b.parts.map(pt => pt.name).join(' + '), 120) : '', b.fx ? '💱 ' + b.fx.code + ' ' + (b.fx.origS / 100).toLocaleString('en-US') + ' · 1 ' + b.fx.code + ' = ' + b.fx.rate + ' บาท' : ''].filter(Boolean).join('\n');
+  return oaCard_({ theme: rec ? 'shop' : quick ? 'peach' : 'paper', hero: rec ? '25' : quick ? '26' : '24', alt: (label || 'บิล') + ': ' + cut_(b.title, 40) + ' · ' + b.payer.name + ' จ่ายก่อน', kicker: rec ? 'กุ๊กกู! ถึงรอบ' : quick ? 'แบ่งเสร็จใน 1 วิ' : label || 'บิล',
+    title: (b.title || 'หารกัน') + (b.hideOthers ? '' : ' ' + grpB_(b.totalS)), sub: b.payer.name + ' จ่ายก่อน · ' + Object.keys(resp).length + ' คน · ' + (b.hideOthers ? 'ยอดของแต่ละคนดูได้เฉพาะตัวเอง' : 'แตะดูยอดของฉัน'),
+    body: [...(extra ? [{ t: 'note', x: extra }] : []), ppl.length ? { t: 'people', r: ppl } : { t: 'note', x: 'ไม่มีใครต้องจ่าย' }, ...(more > 0 ? [{ t: 'note', x: 'และอีก ' + more + ' คน' }] : [])],
+    btns: [{ label: 'ดูยอดและสแกนจ่าย', action: { type: 'uri', uri: hkUrl_(tok, b.id) } }, { label: '✅ ฉันจ่ายแล้ว', action: { type: 'postback', data: 'gpaid', displayText: '✅ ฉันจ่ายแล้ว' } }] });
 }
 
 /* ===================== webhook ในกลุ่ม ===================== */
 const HK_SENDER = { name: 'แมวกวัก', iconUrl: HK_WEB + 'jod.png?v=3' };
+/** #20 ทักกลุ่มใหม่ (ทุกคนยกมือ ✋) */
+function grpJoinFlex_() {
+  return oaCard_({ theme: 'peach', hero: '20', alt: 'สวัสดีทุกคน แมวกวักมาแล้ว ช่วยหารบิลในกลุ่มนี้', kicker: 'สวัสดีทุกคน', title: 'สวัสดีทุกคน แมวกวักมาแล้ว 🐱', sub: 'ช่วยหารบิลในกลุ่มนี้ ไม่ต้องโหลดแอป',
+    body: [{ t: 'list', r: ['ใครก็ได้พิมพ์ "เปิดหาร"', 'ทุกคนแตะ "✋ ฉันอยู่ในกลุ่มนี้" 1 ครั้ง', 'พิมพ์ "หาร" แล้วสร้างบิล', 'ใครยังไม่จ่าย แมวทวงให้เอง'] }],
+    btns: [{ label: '✋ ฉันอยู่ในกลุ่มนี้', action: { type: 'postback', data: 'gjoin', displayText: '✋ ขอเข้าร่วมหาร' } }, { label: 'วิธีใช้', action: { type: 'message', text: 'วิธีใช้' } }] });
+}
+/** #21 เปิดหาร (0) / ปิดหาร (1) / ยังไม่เปิด (2) · มือถือแชทกลุ่ม */
+function grpOnFlex_(gid, st, admin) {
+  const join = { label: '✋ ฉันอยู่ในกลุ่มนี้', action: { type: 'postback', data: 'gjoin', displayText: '✋ ขอเข้าร่วมหาร' } };
+  if (st === 1) return oaCard_({ theme: 'night', hero: '21-1', alt: 'ปิดหารในกลุ่มนี้แล้ว', kicker: 'ปิดหารแล้ว', title: 'ปิดหารในกลุ่มนี้แล้ว 💤', sub: 'บิลเดิมยังเก็บไว้ครบ อยากกลับมาใช้ พิมพ์ "เปิดหาร" ได้ทุกเมื่อ',
+    btns: [{ label: 'เปิดหารอีกครั้ง', action: { type: 'message', text: 'เปิดหาร' } }] });
+  if (st === 2) return oaCard_({ theme: 'shop', hero: '21-2', alt: 'แมวกวักยังไม่ได้เปิดในกลุ่มนี้', kicker: 'ยังไม่ได้เปิดหาร', title: 'แมวกวักยังไม่ได้เปิดในกลุ่มนี้', sub: 'ใครก็ได้พิมพ์ "เปิดหาร" คนแรกที่เปิดเป็นแอดมินกลุ่ม',
+    btns: [{ label: 'เปิดหาร', action: { type: 'message', text: 'เปิดหาร' } }] });
+  const tok = grpEnsureTok_(gid);
+  return oaCard_({ theme: 'mint', hero: '21', alt: 'เปิดหารในกลุ่มนี้แล้ว', kicker: 'เปิดหารแล้ว', title: '✅ เปิดหารในกลุ่มนี้แล้ว',
+    sub: (admin ? admin + 'เป็นแอดมินกลุ่ม · ' : '') + 'ทุกคนแตะ "✋ ฉันอยู่ในกลุ่มนี้" ชื่อจะขึ้นตอนหาร · ส่งรูปสลิปในกลุ่มได้ แมวตรวจแล้วติ๊กให้เอง',
+    body: [{ t: 'chips', r: ['หาร', 'ค้าง', 'ทวง', 'สรุปกลุ่ม'].map(t => ({ label: t, action: { type: 'message', text: t } })) }],
+    btns: [join, { label: 'สร้างบิลใหม่', action: { type: 'uri', uri: hkUrl_(tok, '', 'v=new') } }] });
+}
+
 /** 🔓 แอดมินกลุ่ม = คนที่พิมพ์ เปิดหาร คนแรก (หรือเจ้าของบอท) */
 function grpAdmin_(g, uid, owner) { return !!uid && (uid === owner || (g && g.admin === uid)); }
 function grpHandle_(ev) {
@@ -353,13 +365,8 @@ function grpHandle_(ev) {
   const owner = props.getProperty('LINE_USER_ID');
   const cfg = grpCfg_(), g = cfg[gid];
 
-  if (ev.type === 'join') {   // 👋 การ์ดทักกลุ่มใหม่ (แบบขั้นตอน)
-    line_('reply', { replyToken: ev.replyToken, messages: [Object.assign(oaStepsFlex_('สวัสดีครับ แมวกวักช่วยหารบิลในกลุ่มนี้ได้', 'สวัสดีทุกคน 🐱', 'แมวกวักช่วยหารบิลในกลุ่มนี้ ไม่ต้องโหลดแอป', [
-      'ใครก็ได้พิมพ์ "เปิดหาร" เพื่อเริ่มใช้ในกลุ่มนี้',
-      'ทุกคนแตะ "✋ ฉันอยู่ในกลุ่มนี้" 1 ครั้ง ชื่อจะขึ้นให้เลือกตอนหาร',
-      'พิมพ์ "หาร" แล้วกด สร้างบิลใหม่ เลือกคนที่ต้องจ่าย',
-      'ทุกคนกด "ยอดของฉัน" ดูว่าต้องโอนใคร จ่ายผ่าน QR แนบสลิปได้',
-      'ใครยังไม่จ่าย แมวกวักทวงให้เองตามรอบ'], 'พิมพ์ "วิธีใช้" ดูคำสั่งทั้งหมด', null, 'group'), { sender: HK_SENDER })] });
+  if (ev.type === 'join') {   // 👋 #20 ทุกคนยกมือ ✋ ฉันอยู่ในกลุ่มนี้
+    line_('reply', { replyToken: ev.replyToken, messages: [grpJoinFlex_()] });
     return;
   }
   if (ev.type === 'leave') { if (g) { delete cfg[gid]; grpCfgSave_(cfg); } return; }
@@ -385,7 +392,15 @@ function grpHandle_(ev) {
     const name = (g.seen || {})[uid] || grpName_(src, uid);
     return grpLocked_(ev.replyToken, () => {
       const out = grpPaidText_(ev, gid, uid, name, []);
-      grpReplyMsgs_(ev.replyToken, /^✅/.test(out) ? grpCatMsg_('cheer', '✅ ' + name + ' แจ้งจ่ายแล้ว', out.replace(/^✅ [^\n]*?แจ้งจ่ายแล้ว\s*/, '').trim()) : grpText_(out));
+      grpReplyMsgs_(ev.replyToken, /^✅/.test(out) ? grpPaidMsg_('✅ ' + name + ' แจ้งจ่ายแล้ว', out.replace(/^✅ [^\n]*?แจ้งจ่ายแล้ว\s*/, '').trim()) : grpText_(out));
+    });
+  }
+  if (ev.type === 'postback' && /^gov\|/.test(String(ev.postback && ev.postback.data))) {   // 🪙 เงินที่โอนเกิน: คนโอนเกินเลือก ขอคืน / เก็บไว้ / ไม่ต้องคืน
+    const q = String(ev.postback.data).split('|');
+    return grpLocked_(ev.replyToken, () => {
+      const b = grpBill_(q[1]);
+      if (!b || b.gid !== gid) return reply_(ev.replyToken, 'ไม่พบบิลนี้แล้ว');
+      try { grpReplyMsgs_(ev.replyToken, [grpOverCard_(b, q[2], grpOverSet_(b, uid, q[2], q[3]))]); } catch (e) { reply_(ev.replyToken, '🐱 ' + e.message); }
     });
   }
   if (ev.type === 'postback') {   // ปุ่มจากการ์ดรุ่นแรก
@@ -408,10 +423,10 @@ function grpHandle_(ev) {
     const all = grpMemberNames_(gid, src.type, cfg[gid].seen);   // ได้เฉพาะบัญชี OA ที่ผ่านการรับรอง
     if (all) Object.assign(cfg[gid].seen, all);
     grpCfgSave_(cfg);
-    return grpReplyMsgs_(ev.replyToken, [grpText_('✅ เปิดหารกันในกลุ่มนี้แล้ว\nทุกคนแตะ "✋ ฉันอยู่ในกลุ่มนี้" ในการ์ดสักครั้ง ชื่อจะขึ้นให้เลือกตอนหาร\nส่งรูปสลิปในกลุ่มได้เลย แมวกวักตรวจแล้วติ๊กจ่ายให้เอง\nบอทไม่เก็บข้อความแชท'), hkSummonFlex_(gid)]);
+    return grpReplyMsgs_(ev.replyToken, [grpOnFlex_(gid, 0, cfg[gid].admin === uid ? grpName_(src, uid) : '')]);
   }
   if (!g || !g.on) {   // กลุ่มที่ยังไม่เปิด: คุยกันทั่วไป = เงียบ · มีคนเรียกบอท = บอกวิธีเปิด
-    if (calling) reply_(ev.replyToken, '🐱 แมวกวักยังไม่ได้เปิดในกลุ่มนี้\nใครก็ได้พิมพ์ เปิดหาร ในกลุ่มนี้ก่อนนะครับ');
+    if (calling) grpReplyMsgs_(ev.replyToken, [grpOnFlex_(gid, 2)]);
     return;
   }
 
@@ -430,10 +445,10 @@ function grpHandle_(ev) {
   if (/^ปิดหาร$/.test(text)) {
     if (!grpAdmin_(g, uid, owner)) return reply_(ev.replyToken, 'เฉพาะคนที่เปิดหารในกลุ่มนี้ปิดได้ครับ');
     g.on = false; grpCfgSave_(cfg);
-    return reply_(ev.replyToken, 'ปิดหารกันในกลุ่มนี้แล้ว บิลเดิมยังเก็บไว้ เปิดใหม่พิมพ์ เปิดหาร');
+    return grpReplyMsgs_(ev.replyToken, [grpOnFlex_(gid, 1)]);
   }
   if (/^(วิธีใช้|ช่วย|help|คำสั่ง)$/i.test(text)) return grpReplyMsgs_(ev.replyToken, [grpHelpFlex_(), hkSummonFlex_(gid)]);
-  if (/^(สรุปกลุ่ม|สรุปเดือน)$/.test(text)) return reply_(ev.replyToken, grpMonthText_(gid, Utilities.formatDate(new Date(), TZ, 'yyyy-MM')));
+  if (/^(สรุปกลุ่ม|สรุปเดือน)$/.test(text)) return grpReplyMsgs_(ev.replyToken, [grpMonthFlex_(gid, Utilities.formatDate(new Date(), TZ, 'yyyy-MM'))]);
   if (/^(กองกลาง|กอง)$/.test(text)) {   // 🏦 สรุปกองกลางที่เปิดอยู่ในกลุ่มนี้
     const rows = grpRows_(true), pls = poolList_(gid, rows).filter(x => x.status === 'open');
     return grpReplyMsgs_(ev.replyToken, pls.length ? pls.slice(0, 5).map(x => poolFlex_(x, null, '', rows)) : [grpText_('ยังไม่มีกองกลางที่เปิดอยู่ในกลุ่มนี้\nสร้างได้ในหน้าหารกัน: พิมพ์ แมวกวัก แล้วกด ยอดของฉัน → + สร้างกองกลาง')]);
@@ -454,7 +469,7 @@ function grpHandle_(ev) {
     if (/^หาร\s/.test(text)) out = grpSplit_(ev, gid, g2, uid, name, names);
     else if (/^(ค้าง|ใครค้าง|ใครยังไม่จ่าย|ยังไม่จ่าย)$/.test(text)) out = grpOpenText_(gid);
     else if (/^(ทวง|#ทวง|ทวงหน่อย)/.test(text)) out = grpNag_(gid, text.replace(/^#?ทวง(หน่อย)?\s*/, ''));
-    else if (/^(จ่ายแล้ว|โอนแล้ว)/.test(text)) { out = grpPaidText_(ev, gid, uid, name, ment); if (/^✅/.test(out)) out = [grpCatMsg_('cheer', out.split('\n')[0], out.split('\n').slice(1).join('\n'))]; }
+    else if (/^(จ่ายแล้ว|โอนแล้ว)/.test(text)) { out = grpPaidText_(ev, gid, uid, name, ment); if (/^✅/.test(out)) out = [grpPaidMsg_(out.split('\n')[0], out.split('\n').slice(1).join('\n'))]; }
     else if (/^ทำเนียบ/.test(text)) {
       if (!grpAdmin_(g2, uid, owner)) out = 'เฉพาะคนที่เปิดหารในกลุ่มนี้ตั้งได้ครับ';
       else { g2.hall = !/ปิด/.test(text); out = g2.hall ? '🏆 เปิดทำเนียบแมวกวักแล้ว (แมวทองคำ + 😴 แมวหลับ ในการ์ดจ่ายครบ)\nปิด: ทำเนียบ ปิด' : 'ปิดทำเนียบแล้ว การ์ดจ่ายครบจะเหลือแค่ใบประกาศรอบนั้น'; }
@@ -556,7 +571,7 @@ function grpSplit_(ev, gid, g, uid, name, names) {
   };
   try { b.owe = grpOweCreate_(b); } catch (e) { console.warn('grpOwe: ' + e); }
   grpSave_(b);
-  return hkCardFlex_(b, 'บิลใหม่');
+  return hkCardFlex_(b, 'หารเร็ว');
 }
 function grpReplyHelpSplit_(gid) {
   return [grpText_('แท็กคนที่หารด้วยครับ เช่น\nหาร 1200 ชาบู @เอ @บี\nหรือกดปุ่มด้านล่าง เลือกคนจากรายชื่อได้เลย'), hkSummonFlex_(gid)];
@@ -594,6 +609,7 @@ function grpSetSt_(b, list, st) {
     if (close && !m.owePay) { try { grpOwePay_(b, m); } catch (e) { console.warn('grpOwePay: ' + e); } }
     else if (!close && m.owePay) { try { grpOweUnpay_(b, m); } catch (e) { console.warn('grpOweUnpay: ' + e); } }   // ↩️ ยกเลิก = เปิดค้างกันกลับ
     if (st === 'wait') delete m.paidAt;
+    if (st === 'wait' && b.over && b.over[grpResp_(m)] && b.over[grpResp_(m)].st === 'ask') delete b.over[grpResp_(m)];   // ยกเลิก ✓ = ไม่มีเงินเกินให้เลือกแล้ว
   });
   if (st !== 'wait') { try { b._tk = gachaPayEvent_(b, list.filter(m => m.paidAt)); } catch (e) { console.warn('gacha: ' + e); } }   // 🎰 ตั๋ว + สถิติภารกิจ
   b.status = b.members.every(x => x.st === 'ok') ? 'done' : 'open';
@@ -666,55 +682,17 @@ function grpFast_(hall) { return hall.filter(p => p.n >= 2 && p.avg < 216e5).sor
 /** 😴 แมวหลับประจำกลุ่ม: เฉลี่ยช้าสุด (อยู่ในบิลอย่างน้อย 3 บิล และเฉลี่ยเกิน 12 ชม.) · กลุ่มปิดทำเนียบได้ */
 function grpSleepy_(hall) { return hall.filter(p => p.n >= 3 && p.avg >= 432e5).sort((x, y) => y.avg - x.avg)[0] || null; }
 /** 🏆 การ์ดรางวัลจ่ายครบ (แบบ ข ใบประกาศแมวทอง · เจ้าของเลือก): ใบประกาศให้ที่ 1 + รายชื่อที่เหลือพร้อมยศ + ทำเนียบกลุ่ม + 😴 แมวหลับ · ไม่โชว์ยอดเงิน */
-function grpPodiumFlex_(b, rank, hall, gname, showHall) {
-  const TTL = ['แมวทองคำ', 'แมวเงิน', 'แมวทองแดง'], MED = ['🥇', '🥈', '🥉'], GOLD = '#e0a63a', BROWN = '#8a6a2a', MUTE = '#6b665a';
-  const tok = grpEnsureTok_(b.gid) || '', badge = {};
+function grpPodiumFlex_(b, rank, hall, gname, showHall) {   // #32 บิลติ๊กครบทุกแถว + เหรียญอันดับ
+  const TTL = ['แมวทองคำ', 'แมวเงิน', 'แมวทองแดง'], MED = ['🥇', '🥈', '🥉'], tok = grpEnsureTok_(b.gid) || '', badge = {};
   hall.forEach(p => { badge[p.k] = p.badge; });
   const win = rank[0], last = rank.length > 2 ? rank.length - 1 : -1;
-  const tagged = (x, i) => (i < 3 ? MED[i] : '🐾 ' + (i + 1) + '.') + ' ' + x.name + (i < 3 ? ' · ' + TTL[i] : '') + (i === last && showHall ? ' · 🏁 รั้งท้าย' : '') + (showHall && badge[x.k] ? '  ' + badge[x.k] : '');
-  const list = rank.slice(3, 10).map((x, j) => ({ type: 'box', layout: 'horizontal', spacing: 'sm', alignItems: 'center', contents: [
-    { type: 'text', text: tagged(x, j + 3), size: 'xs', color: HK_INK, flex: 7, wrap: true },
-    { type: 'text', text: grpDur_(x.ms), size: 'xxs', color: MUTE, align: 'end', flex: 3 }] }));
-  /* 🏆 แท่นรางวัล: เงิน | ทอง (สูงสุด) | ทองแดง */
-  const STEP = [{ img: 'jod-gold.png', sz: '96px', h: '70px', c1: '#f7d76a', c2: '#d9a531', fg: '#5a3d00' },
-    { img: 'jod-silver.png', sz: '68px', h: '48px', c1: '#eef2f6', c2: '#b8c2cc', fg: '#3c4650' },
-    { img: 'jod-bronze.png', sz: '62px', h: '34px', c1: '#f1b98a', c2: '#c0773f', fg: '#4a2a10' }];
-  const col = i => { const x = rank[i], S = STEP[i]; return { type: 'box', layout: 'vertical', alignItems: 'center', justifyContent: 'flex-end', flex: i === 0 ? 5 : 4, spacing: 'xs', contents: [
-    { type: 'image', url: HK_WEB + S.img + GRP_IMG_V, size: S.sz, aspectRatio: '1:1' },
-    { type: 'text', text: x.name, size: i === 0 ? 'sm' : 'xs', weight: 'bold', color: HK_INK, align: 'center', wrap: true, maxLines: 2 },
-    { type: 'text', text: grpDur_(x.ms), size: 'xxs', color: MUTE, align: 'center' },
-    { type: 'box', layout: 'vertical', height: S.h, width: '100%', cornerRadius: '6px', justifyContent: 'center', background: { type: 'linearGradient', angle: '0deg', startColor: S.c2, endColor: S.c1 }, contents: [
-      { type: 'text', text: MED[i] + ' ' + (i + 1), size: i === 0 ? 'lg' : 'md', weight: 'bold', color: S.fg, align: 'center' },
-      { type: 'text', text: TTL[i], size: 'xxs', color: S.fg, align: 'center' }] }] }; };
-  const podium = { type: 'box', layout: 'horizontal', alignItems: 'flex-end', spacing: 'sm', margin: 'md', contents: (rank.length >= 3 ? [1, 0, 2] : rank.length === 2 ? [1, 0] : [0]).map(col) };
-  const top = hall.filter(p => p.first > 0).slice(0, 3), sleepy = grpSleepy_(hall), fast = grpFast_(hall);
-  const spot = (p, title, bg, fg, img) => ({ type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', margin: 'md', paddingAll: '8px', cornerRadius: '10px', backgroundColor: bg, contents: [
-    { type: 'image', url: HK_WEB + img, size: '48px', aspectRatio: '1:1', flex: 0 },
-    { type: 'box', layout: 'vertical', contents: [
-      { type: 'text', text: title, size: 'xs', weight: 'bold', color: fg },
-      { type: 'text', text: p.name + ' · จ่ายเฉลี่ย ' + grpDur_(p.avg) + ' (' + p.n + ' บิล)', size: 'xxs', color: fg, wrap: true }] }] });
-  const hallBox = showHall && (top.length || sleepy || fast) ? [{ type: 'separator', color: '#f1e6c9', margin: 'md' }, { type: 'box', layout: 'vertical', spacing: 'xs', margin: 'md', contents: [
-    { type: 'text', text: '🏆 ทำเนียบแมวกวัก' + (gname ? ' · ' + cut_(gname, 18) : 'ของกลุ่ม'), size: 'xs', weight: 'bold', color: BROWN },
-    ...top.map((p, i) => ({ type: 'box', layout: 'horizontal', contents: [
-      { type: 'text', text: (i === 0 ? '👑' : MED[i]) + ' ' + p.name + (p.badge ? '  ' + p.badge : ''), size: 'xs', color: HK_INK, flex: 6, wrap: true },
-      { type: 'text', text: 'แมวทองคำ ' + p.first + ' ครั้ง', size: 'xxs', color: MUTE, align: 'end', flex: 4 }] })),
-    ...(fast ? [spot(fast, fast.tier.e + ' ' + fast.tier.name + 'ประจำกลุ่ม', '#fff4d6', '#7a5a12', fast.tier.img || 'jod-flash.png' + GRP_IMG_V)] : []),
-    ...(sleepy ? [spot(sleepy, (sleepy.tier ? sleepy.tier.e + ' ' + sleepy.tier.name : '😴 แมวหลับ') + 'ประจำกลุ่ม', '#eaf2fb', '#2b4f7a', (sleepy.tier && sleepy.tier.img) || 'jod-sleep.png' + GRP_IMG_V)] : [])] }] : [];
-  return { type: 'flex', altText: '🎉 ' + cut_(b.title, 40) + ' จ่ายครบแล้ว · 🥇 แมวทองคำ: ' + win.name,
-    contents: { type: 'bubble', size: 'kilo',
-      body: { type: 'box', layout: 'vertical', spacing: 'sm', backgroundColor: '#fffaf0', contents: [
-        { type: 'box', layout: 'vertical', paddingAll: '12px', cornerRadius: '14px', borderWidth: '2px', borderColor: GOLD, background: { type: 'linearGradient', angle: '180deg', startColor: '#fff3d0', endColor: '#fffdf6' }, contents: [
-          { type: 'text', text: '🏆 ใบประกาศเกียรติคุณ', weight: 'bold', size: 'md', color: BROWN, align: 'center' },
-          { type: 'text', text: '🎉 ' + cut_(b.title, 30) + ' จ่ายครบแล้ว', size: 'xxs', color: MUTE, align: 'center', wrap: true },
-          podium,
-          { type: 'text', text: '👑 ' + win.name + ' จ่ายไวสุดรอบนี้' + (badge[win.k] ? ' · ' + badge[win.k] : ''), size: 'xxs', color: BROWN, align: 'center', wrap: true, margin: 'md' }] },
-        ...(list.length ? [{ type: 'box', layout: 'vertical', spacing: 'xs', margin: 'md', contents: list }] : []),
-        ...hallBox] },
-      footer: { type: 'box', layout: 'vertical', backgroundColor: '#fffaf0', contents: [
-        { type: 'button', style: 'primary', color: HK_INK, height: 'sm', action: { type: 'uri', label: 'ดูสรุปกลุ่ม', uri: hkUrl_(tok) } }] } } };
+  const rows = rank.slice(0, 10).map((x, i) => [(i < 3 ? MED[i] : '🐾') + ' ' + x.name + (i === last && showHall ? ' · 🏁 รั้งท้าย' : '') + (showHall && badge[x.k] ? ' ' + badge[x.k] : ''), grpDur_(x.ms), i < 3 ? 'ink' : 'mute']);
+  return oaCard_({ theme: 'pop', hero: '32', alt: '🎉 ' + b.title + ' จ่ายครบแล้ว' + (win ? ' · 🥇 ' + win.name : ''), kicker: 'จ่ายครบแล้ว!', title: '🎉 ' + cut_(b.title, 40) + ' จ่ายครบแล้ว!',
+    sub: win ? '🥇 ' + TTL[0] + ': ' + win.name + ' จ่ายภายใน ' + grpDur_(win.ms) : 'ทุกคนจ่ายครบ ขอบคุณทุกคน',
+    body: rows.length ? [{ t: 'rows', r: rows }].concat(rank.length > 10 ? [{ t: 'note', x: 'และอีก ' + (rank.length - 10) + ' คน' }] : []) : [],
+    btns: [{ label: 'ดูสรุปกลุ่ม', action: { type: 'message', text: 'สรุปกลุ่ม' } }, { label: 'เปิดบิลนี้', action: { type: 'uri', uri: hkUrl_(tok, b.id) } }] });
 }
-// 🏆 ประหยัดโควตา: กดจากเว็บที่เปิดในกลุ่ม (inChat) = ส่งการ์ดโพเดียมคืนให้เว็บส่งเองด้วย liff.sendMessages (ไม่นับโควตา) · ส่งไม่ได้ เว็บเรียก hk_podium ให้ push แทน
-let PODIUM_DEFER = false, PODIUM_OUT = null;
+
 function grpPodiumPush_(b, force) {
   const cfg = grpCfg_()[b.gid];
   if (!cfg || !cfg.on || cfg.podium === false) return;
@@ -742,7 +720,7 @@ function grpPaidBtn_(ev, gid, uid, name, id) {
   if (!mine.length) return reply_(ev.replyToken, name + ' ไม่มียอดค้างในบิล ' + b.title + ' แล้วครับ');
   mine.forEach(m => { if (!m.uid && !m.by) { m.uid = uid; m.k = uid; } });
   grpSetSt_(b, mine, 'told');
-  grpReplyMsgs_(ev.replyToken, grpCatMsg_('cheer', '✅ ' + name + ' จ่ายแล้ว', b.title + ' → ' + b.payer.name + '\n' + grpLeftNames_(b)));
+  grpReplyMsgs_(ev.replyToken, grpPaidMsg_('✅ ' + name + ' จ่ายแล้ว', b.title + ' → ' + b.payer.name + '\n' + grpLeftNames_(b)));
 }
 
 /** "จ่ายแล้ว" = ของตัวเอง · "จ่ายแล้ว @เอ" = คนจ่ายก่อนยืนยันว่าได้เงินแล้ว */
@@ -767,13 +745,13 @@ function grpPaidText_(ev, gid, uid, name, ment) {
   return '✅ ' + name + ' แจ้งจ่ายแล้ว ' + list.length + ' บิล (' + list.map(b => b.title).join(', ') + ')\nคนจ่ายก่อนกดยืนยันได้เงินในแอป';
 }
 
-function grpOpenText_(gid) {
+function grpOpenText_(gid) {   // #27 บอร์ดเที่ยวบินสนามบิน
   const open = grpBills_(gid).filter(b => b.members.some(m => m.st === 'wait'));
   if (!open.length) return '🎉 ไม่มีใครค้างในกลุ่มนี้แล้ว';
-  const out = ['🧾 บิลที่ยังมีคนไม่จ่าย'];
-  open.slice(-10).forEach(b => out.push('• ' + b.title + ' (' + b.payer.name + ' จ่ายก่อน) ' + grpLeftNames_(b).replace(/^ยังไม่จ่าย: /, 'รอ: ')));
-  out.push('', 'ยอดของแต่ละคน แตะ "ยอดของฉัน" ดูได้เฉพาะตัวเอง');
-  return [grpText_(out.join('\n')), hkSummonFlex_(gid)];
+  const tok = grpEnsureTok_(gid);
+  return [oaCard_({ theme: 'night', hero: '27', alt: 'บิลที่ยังมีคนไม่จ่าย ' + open.length + ' บิล', kicker: 'ตารางขาออก', title: 'ยังมีคนไม่จ่าย ' + open.length + ' บิล', sub: 'ยอดของแต่ละคน แตะ "ยอดของฉัน" ดูได้เฉพาะตัวเอง',
+    body: [{ t: 'rows', r: open.slice(-8).map(b => [b.title + ' → ' + b.payer.name, grpLeftNames_(b).replace(/^ยังไม่จ่าย: /, 'รอ ').slice(0, 40), 'warn']) }],
+    btns: [{ label: 'ยอดของฉัน', action: { type: 'uri', uri: hkUrl_(tok) } }, { label: '📣 ทวงเลย', action: { type: 'message', text: 'ทวง' } }] })];
 }
 
 function grpNag_(gid, q) {
@@ -802,17 +780,10 @@ const GRP_NAG = [null,
   { mood: 'flex', head: '😾 ผ่านมา 3 วันแล้วนะ', sub: 'แมวเริ่มเบ่งกล้ามแล้ว จ่ายหน่อยนะ', color: '#8a4b1f' },
   { mood: 'angry', head: '💢 แมวกวักโกรธแล้ว!', sub: 'ค้างนานแล้ว จ่ายด่วนเลย คนจ่ายก่อนรออยู่', color: '#b3261e' }];
 /** การ์ดทวงตามระดับ: แมวตัวใหญ่ + หัวข้อ + ปุ่มเปิดยอดของฉัน */
-function grpNagFlex_(gid, lv) {
+function grpNagFlex_(gid, lv) {   // #28 กรรมการเป่านกหวีด (1 วัน นกหวีด · 3 วัน ใบเหลือง · 5 วัน+ ใบแดง)
   const L = GRP_NAG[lv] || GRP_NAG[1], tok = grpEnsureTok_(gid);
-  return { type: 'flex', altText: L.head + ' ' + L.sub,
-    contents: { type: 'bubble', size: 'kilo',
-      body: { type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', contents: [hkMascot_('72px', L.mood),
-        { type: 'box', layout: 'vertical', spacing: 'xs', contents: [
-          { type: 'text', text: L.head, weight: 'bold', size: 'md', color: L.color, wrap: true },
-          { type: 'text', text: L.sub, size: 'xs', color: HK_MUTE, wrap: true }] }] },
-      footer: { type: 'box', layout: 'vertical', spacing: 'sm', contents: [
-        { type: 'button', style: 'primary', color: lv === 3 ? '#b3261e' : HK_INK, height: 'sm', action: { type: 'uri', label: 'ดูยอดและสแกนจ่าย', uri: hkUrl_(tok) } },
-        { type: 'button', style: 'secondary', height: 'sm', action: { type: 'postback', label: '✅ ฉันจ่ายแล้ว', data: 'gpaid', displayText: '✅ ฉันจ่ายแล้ว' } }] } } };
+  return oaCard_({ theme: 'mint', hero: lv >= 3 ? '28-2' : lv === 2 ? '28-1' : '28', alt: L.head + ' ' + L.sub, kicker: ['', 'ปรี๊ด! เตือนเบาๆ', 'ใบเหลือง!', 'ใบแดง!!'][lv] || 'ปรี๊ด!', title: L.head, sub: L.sub,
+    btns: [{ label: 'ดูยอดและสแกนจ่าย', action: { type: 'uri', uri: hkUrl_(tok) } }, { label: '✅ ฉันจ่ายแล้ว', action: { type: 'postback', data: 'gpaid', displayText: '✅ ฉันจ่ายแล้ว' } }] });
 }
 /** ทวงอัตโนมัติของกลุ่มวันนี้: เฉพาะคนที่มีบิลถึงรอบ · แท็กชื่อ + บอกค้างกี่วัน · ระดับ = สูงสุดของวันนั้น */
 function grpAutoNag_(gid) {
@@ -842,10 +813,18 @@ function grpVoid_(gid, uid, isOwner) {
   if (!open.length) return 'ไม่มีบิลที่เราลบได้ (ลบได้เฉพาะบิลที่เราเป็นคนจ่ายก่อน)';
   const b = open.sort((x, y) => String(y.created).localeCompare(String(x.created)))[0];
   hkVoidBill_(b);
-  return '🗑 ลบบิล ' + b.title + ' แล้ว' + (b.members.some(m => m.st !== 'wait') ? '\n⚠️ มีคนแจ้งโอนไปแล้ว คืนเงินกันเองนะครับ' : '');
+  return [grpVoidFlex_(b)];
+}
+/** #37 ลบบิล (รายการบิลในมือถือ ปัดลบ) */
+function grpVoidFlex_(b) {
+  const paid = b.members.some(m => m.st !== 'wait'), tok = grpEnsureTok_(b.gid);
+  return oaCard_({ theme: 'night', hero: '37', alt: '🗑 ลบบิล ' + b.title + ' แล้ว', kicker: 'ลบบิลแล้ว', title: '🗑 ลบบิล "' + cut_(b.title, 40) + '" แล้ว',
+    sub: 'ยอดค้างของทุกคนในบิลนี้หายไปด้วย · คนที่จ่ายไปแล้ว รายการยังเก็บไว้ในแอปของเขา', body: paid ? [{ t: 'note', x: '⚠️ มีคนแจ้งโอนไปแล้ว คืนเงินกันเองนะครับ' }] : [],
+    btns: [{ label: 'ดูบิลที่เหลือ', action: { type: 'uri', uri: hkUrl_(tok) } }] });
 }
 function hkVoidBill_(b) {
   b.status = 'void';
+  try { grpCreditBack_(b); } catch (e) { console.warn('creditBack: ' + e); }
   try { grpOweVoid_(b); } catch (e) { console.warn('grpOweVoid: ' + e); }
   grpSave_(b);
 }
@@ -930,8 +909,16 @@ function hkClaimOne_(me, grp, p) {
   // 🔐 รับชื่อคนอื่น = ส่งคำขอให้คนจ่ายก่อนยืนยันก่อน (เดิมรับได้ทันที)
   m.claimReq = { uid: me.uid, name: me.disp || '', at: stamp_() };
   grpSave_(b);
-  try { const pu = b.payer.uid; if (pu && pu !== props.getProperty('LINE_USER_ID')) frNotify_(pu, (me.disp || 'เพื่อน') + ' บอกว่าแถว "' + m.name + '" ในบิล ' + b.title + ' คือเขา · เปิดหน้าติดตามบิลเพื่อยืนยัน'); else push_('✋ ' + (me.disp || 'เพื่อน') + ' บอกว่าแถว "' + m.name + '" ในบิล ' + b.title + ' คือเขา · เปิดหน้าติดตามบิลเพื่อยืนยัน'); } catch (e) {}
+  try { const pu = b.payer.uid; if (pu && pu !== props.getProperty('LINE_USER_ID')) frNotifyCard_(pu, hkClaimCard_(b, m, me.disp || 'เพื่อน', false)); else push_('✋ ' + (me.disp || 'เพื่อน') + ' บอกว่าแถว "' + m.name + '" ในบิล ' + b.title + ' คือเขา · เปิดหน้าติดตามบิลเพื่อยืนยัน'); } catch (e) {}
   return { claimed: '📨 ส่งคำขอให้ ' + b.payer.name + ' ยืนยันแล้ว ยืนยันแล้วยอดจะขึ้นเป็นของคุณ', home: hkHome_(me, grp) };
+}
+/** ✋ "นี่คือฉัน" (#6 สปอตไลต์ยกมือ): ok=false แจ้งคนจ่ายก่อน · ok=true แจ้งคนขอว่ายอดเป็นของเขาแล้ว */
+function hkClaimCard_(b, m, who, ok) {
+  const url = hkUrl_(grpEnsureTok_(b.gid) || '', b.id);
+  return ok ? oaCard_({ theme: 'night', hero: '6-1', alt: 'ยอด ' + grpB_(m.amtS) + ' ในบิล ' + b.title + ' เป็นของคุณแล้ว', kicker: 'ใช่แล้ว!', title: '👌 ยอด ' + grpB_(m.amtS) + ' ในบิล ' + b.title + ' เป็นของคุณแล้ว', sub: b.payer.name + ' ยืนยันแล้ว จ่ายได้เลยในหน้ายอดของฉัน',
+      body: [{ t: 'big', l: 'ต้องจ่าย ' + b.payer.name, v: grpB_(m.amtS), tone: 'out' }], btns: [{ label: 'ดูยอดและสแกนจ่าย', action: { type: 'uri', uri: url } }] })
+    : oaCard_({ theme: 'night', hero: '6', alt: who + ' บอกว่าแถว ' + m.name + ' คือเขา', kicker: 'ใครคือ ' + m.name + '?', title: who + ' บอกว่าแถว "' + m.name + '" ในบิล ' + b.title + ' คือเขา', sub: 'คุณเป็นคนจ่ายก่อน ยืนยันในหน้าติดตามบิล ยอดจะย้ายไปอยู่กับ ' + who,
+      body: [{ t: 'kv', r: [['ชื่อในบิล', m.name], ['บัญชี LINE', who], ['ยอด', grpB_(m.amtS)]] }], btns: [{ label: 'เปิดหน้าติดตามบิล', action: { type: 'uri', uri: url } }] });
 }
 /** คนจ่ายก่อนยืนยัน/ไม่ยืนยัน คำขอ "นี่คือฉัน" */
 function hkClaimOk_(me, b, p) {
@@ -942,7 +929,7 @@ function hkClaimOk_(me, b, p) {
   if (p.ok) {
     if (!hkCanBind_(b, m, req.uid)) { grpSave_(b); throw new Error('แถวนี้มีเจ้าของแล้ว หรือคนนี้อยู่ในบิลแล้ว'); }
     const was = m.name; hkBind_(b, m, req.uid); m.name = req.name || was;
-    try { frNotify_(req.uid, '👌 ยอด ' + grpB_(m.amtS) + ' ในบิล ' + b.title + ' เป็นของคุณแล้ว'); } catch (e) {}
+    try { frNotifyCard_(req.uid, hkClaimCard_(b, m, was, true)); } catch (e) {}
   }
   grpSave_(b);
   return { bill: hkView_(b, me) };
@@ -1099,7 +1086,7 @@ function grpOweVoid_(b, edit) {
   if (b.owe.split) del.push(b.owe.split);
   if (del.length) oweDelete_(del);
   // เราค้างเขาแล้วจ่ายไปแล้ว แต่เขาลบบิล = เงินออกไปจริง → เก็บรายจ่ายไว้ (เดิมรายจ่ายหายจากบัญชี)
-  if (b.owe.mine && keep.length) { try { push_('🧾 บิล ' + b.title + ' ถูกลบในกลุ่ม แต่คุณจ่ายไปแล้ว · รายจ่ายยังเก็บไว้ในแอป ถ้าได้เงินคืนจดรับคืนได้'); } catch (e) {} }
+  if (b.owe.mine && keep.length) { try { pushCard_(oaCard_({ theme: 'peach', hero: '19', alt: 'บิล ' + b.title + ' ถูกลบในกลุ่ม แต่คุณจ่ายไปแล้ว', kicker: 'บิลถูกลบในกลุ่ม', title: '🧾 บิล  + cut_(b.title, 40) +  ถูกลบ แต่คุณจ่ายไปแล้ว', sub: 'รายจ่ายยังเก็บไว้ในแอป ถ้าได้เงินคืน จดรับคืนได้เลย', btns: [{ label: 'เปิดค้างกันในแอป', action: { type: 'uri', uri: HK_WEB + 'money.html#owe' } }] })); } catch (e) {} }   // #19 ขวดข้อความลอยน้ำ
   else [].concat(b.owe.money || []).forEach(id => { try { moneyDelete_(id); } catch (e) {} });
   b.owe = null;
 }
@@ -1216,6 +1203,7 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_edit':   return hkCreate_(me, grp, body, hkGet_(body.b, grp));
       case 'hk_paid':   return hkPaid_(me, hkGet_(body.b, grp), body);
       case 'hk_ok':     return hkOk_(me, hkGet_(body.b, grp), body);
+      case 'hk_over':   { const b = hkGet_(body.b, grp), u0 = String(body.k || '').replace(/^r:/, ''), u = !u0 || u0 === 'me' ? me.uid : u0; const r = grpOverSet_(b, me.uid, u, String(body.op || '')); return { bill: hkView_(grpBill_(b.id), me), text: grpOverText_(b, u, r), msg: grpOverCard_(b, u, r) }; }
       case 'hk_podium': { const b = hkGet_(body.b, grp); if (b.status === 'done' && b.podium && !b.podiumPush && (b.payer.uid === me.uid || grpMine_(b, me.uid, '').length)) { b.podiumPush = stamp_(); grpSave_(b); grpPodiumPush_(b, true); } return {}; }
       case 'hk_units':  return hkUnits_(me, hkGet_(body.b, grp), body);
       case 'hk_pool_new': return poolNew_(me, grp, body);
@@ -1271,6 +1259,8 @@ function hkView_(b, me) {
     mineS: mine.reduce((a, m) => a + ((pt.sh || {})[m.k] || 0), 0), units: mine.reduce((a, m) => a + ((pt.u || {})[m.k] || 0), 0) })).filter(pt => pt.mineS > 0);
   if (isPayer) {
     Object.assign(v, { payerIn: b.payerIn !== false, payerShareS: b.payer.shareS || 0, payerUnits: b.payer.units || 0, payerItems: b.payer.items || [], rows: b.members.map(row), items: b.items || [] });
+    v.part = {}; Object.keys(b.part || {}).forEach(u => { if (b.part[u].s) v.part['r:' + u] = b.part[u].s; });
+    v.over = Object.keys(b.over || {}).map(u => Object.assign({ k: 'r:' + u }, b.over[u], b.over[u].st === 'refund' && b.over[u].rst !== 'ok' ? { pay: hkPayInfo_(u) } : {}));
     { const pu = hkUser_(b.payer.uid); v.needAcct = !pu.acctName && b.members.some(m => m.st !== 'ok'); }   // 🔍 ยังไม่ใส่ชื่อบัญชี = สลิปติ๊กเองไม่ได้ → ชวนใส่
   } else {
     const others = {};
@@ -1281,7 +1271,9 @@ function hkView_(b, me) {
     if (b.hideOthers) delete v.totalS;   // คนจ่ายก่อนเลือกซ่อน = ไม่บอกยอดรวม (คำนวณยอดเพื่อนได้)
     else v.full = hkFull_(b, mine);      // 🔎 ดูเพิ่มเติม: ที่มาของยอด + ทุกคนในบิล (เฉพาะคนในบิล)
     v.cover = b.hideOthers ? [] : b.members.filter(m => mine.indexOf(m) < 0 && m.st === 'wait' && !m.by && m.uid !== me.uid && m.amtS > 0).map(m => ({ k: m.k, name: m.name, amtS: m.amtS }));   // 🤝 จ่ายเผื่อได้
-    Object.assign(v, { mine: mine.map(row), dueS: grpSum_(mine.filter(m => m.st === 'wait')), sumS: grpSum_(mine), others: Object.keys(others).map(n => ({ name: n, st: others[n] })), pay: hkPayInfo_(b.payer.uid) });
+    const pl = ((b.part || {})[me.uid] || {}).l || [];
+    v.partS = grpPartS_(b, me.uid); v.creditS = pl.filter(e => e.c).reduce((t, e) => t + e.a, 0); v.over = (b.over || {})[me.uid] ? Object.assign({}, b.over[me.uid], { creditS: grpCreditOf_(b.gid, b.payer.uid, me.uid) }) : null;   // 💸 จ่ายมาแล้วบางส่วน · 🐷 หักจากเงินเกินครั้งก่อน · 🪙 โอนเกิน
+    Object.assign(v, { mine: mine.map(row), dueS: grpDueS_(b, me.uid), sumS: grpSum_(mine), others: Object.keys(others).map(n => ({ name: n, st: others[n] })), pay: hkPayInfo_(b.payer.uid) });
   }
   return v;
 }
@@ -1312,17 +1304,25 @@ function hkHome_(me, grp) {
       const by = {};   // นับเป็นคน (คนนอกกลุ่มที่มีคนจ่ายแทน รวมกับคนนั้น)
       b.members.forEach(m => { const k = grpResp_(m) || m.k; if (k === me.uid) return; const x = by[k] = by[k] || []; x.push(m.st); });
       const ps = Object.values(by), stOf = a => a.every(s => s === 'ok') ? 'ok' : a.some(s => s === 'wait') ? 'wait' : 'told';
-      get.push({ id: b.id, title: b.title, group: gname, date: b.date, leftS: grpSum_(left), waitN: ps.filter(a => stOf(a) === 'wait').length, toldN: ps.filter(a => stOf(a) === 'told').length, okN: ps.filter(a => stOf(a) === 'ok').length, n: ps.length, here: !!(grp && grp.gid === b.gid) });
+      get.push({ id: b.id, title: b.title, group: gname, date: b.date, leftS: Math.max(0, grpSum_(left) - Object.keys(b.part || {}).reduce((t, u) => t + (b.members.some(m => m.st === 'wait' && grpResp_(m) === u) ? b.part[u].s || 0 : 0), 0)), waitN: ps.filter(a => stOf(a) === 'wait').length, toldN: ps.filter(a => stOf(a) === 'told').length, okN: ps.filter(a => stOf(a) === 'ok').length, n: ps.length, here: !!(grp && grp.gid === b.gid) });
     } else {
       const mine = grpMine_(b, me.uid, '');
       if (!mine.length) return;
       const due = mine.filter(m => m.st === 'wait');
       if (!due.length && old) return;
-      owe.push({ id: b.id, title: b.title, group: gname, date: b.date, payer: b.payer.name, dueS: grpSum_(due), sumS: grpSum_(mine), st: due.length ? 'wait' : mine.every(m => m.st === 'ok') ? 'ok' : 'told', here: !!(grp && grp.gid === b.gid) });
+      owe.push({ id: b.id, title: b.title, group: gname, date: b.date, payer: b.payer.name, dueS: grpDueS_(b, me.uid), partS: grpPartS_(b, me.uid), sumS: grpSum_(mine), st: due.length ? 'wait' : mine.every(m => m.st === 'ok') ? 'ok' : 'told', here: !!(grp && grp.gid === b.gid) });
     }
   });
   const by = (x, y) => String(y.date).localeCompare(String(x.date)) || 0;
-  const res = { me: hkMeView_(me), owe: owe.sort(by), get: get.sort(by) };
+  // 🪙 เงินโอนเกินที่ยังไม่จบ (รอเลือก / รอคืน / เก็บไว้หักบิลหน้า) · ฝั่งคนโอนเกิน และฝั่งคนได้เงิน
+  const over = [];
+  rows.filter(b => b.over && b.status !== 'void').forEach(b => Object.keys(b.over).forEach(u => {
+    const o = b.over[u], live = o.st === 'ask' || (o.st === 'refund' && o.rst !== 'ok') || (o.st === 'keep' && grpCreditOf_(b.gid, b.payer.uid, u) > 0);
+    if (!live) return;
+    if (u === me.uid) over.push({ id: b.id, title: b.title, mine: true, with: b.payer.name, s: o.st === 'refund' ? o.rs : o.s, st: o.st, rst: o.rst || '', creditS: o.st === 'keep' ? grpCreditOf_(b.gid, b.payer.uid, u) : 0 });
+    else if (b.payer.uid === me.uid) over.push({ id: b.id, title: b.title, mine: false, with: o.name || 'เพื่อน', s: o.st === 'refund' ? o.rs : o.s, st: o.st, rst: o.rst || '', creditS: o.st === 'keep' ? grpCreditOf_(b.gid, b.payer.uid, u) : 0 });
+  }));
+  const res = { me: hkMeView_(me), owe: owe.sort(by), get: get.sort(by), over: over };
   try { res.fr = frBrief_(me.uid); } catch (e) { console.warn('frBrief: ' + e); }
   if (grp) {
     const seen = grp.g.seen || {};
@@ -1500,6 +1500,7 @@ function hkCreate_(me, grp, p, old) {
     if (old && b.owe && b.owe.debts) { grpOweCarry_(b); b.members.forEach(m => { delete m.owePay; const close = b.owe.mine ? m.st !== 'wait' : m.st === 'ok'; if (close) grpOwePay_(b, m); }); }
   } catch (e) { b.oweErr = String(e && e.message || e).slice(0, 200); console.error('grpOwe: ' + (e.stack || e)); try { clientErr_({ page: 'Group.gs', msg: 'grpOwe ' + b.oweErr, src: b.id }, 'server'); } catch (x) {} }
   grpSave_(b);
+  if (!old && !pool) { try { grpCreditApply_(b); } catch (e) { console.warn('credit: ' + e); } }   // 🐷 เงินที่โอนเกินบิลก่อน หักให้เลย
   if (ridK) { try { CacheService.getScriptCache().put(ridK, b.id, 21600); } catch (e) {} }
   if (pool) {
     return { pool: poolView_(pool, me), msg: poolFlex_(pool, b, old ? 'แก้' : '') };
@@ -1601,7 +1602,9 @@ function hkSettle_(me, grp, p) {
     if (inn.length) { inn.forEach(m => { if (m.st === 'wait') m.via = 'net'; }); grpSetSt_(b, inn, 'ok'); }
   });
   const line = net > 0 ? me.disp + ' โอนให้ ' + xName + ' ' + grpB_(net) + ' (' + xName + ' กดยืนยันได้รับในเว็บ)' : net < 0 ? xName + ' โอนให้ ' + me.disp + ' ' + grpB_(-net) + ' แล้ว' : 'หักกันพอดี ไม่ต้องโอน';
-  return { done: true, netS: net, msg: grpText_('🔁 ' + me.disp + ' กับ ' + xName + ' หักลบยอดกันแล้ว ' + n + ' บิล\n' + line) };
+  // #35 ไฮไฟว์เคลียร์กัน
+  return { done: true, netS: net, msg: oaCard_({ theme: 'pop', hero: '35', alt: me.disp + ' กับ ' + xName + ' หักลบยอดกันแล้ว', kicker: 'หักกันแล้ว เหลือโอนแค่นี้',
+    title: '🔁 ' + me.disp + ' กับ ' + xName + ' หักลบยอดกันแล้ว', sub: line, body: [{ t: 'rows', r: [[me.disp + ' ค้าง ' + xName, grpB_(outS)], [xName + ' ค้าง ' + me.disp, grpB_(inS)], [net ? 'เหลือโอนจริง' : 'เจ๊ากันพอดี', grpB_(Math.abs(net)), net ? 'out' : 'in']] }, { t: 'note', x: 'รวม ' + n + ' บิล' }] }) };
 }
 function hkSettleOk_(me, grp, p) {
   if (!grp) throw new Error('เปิดหน้านี้จากในกลุ่มก่อน');
@@ -1684,6 +1687,16 @@ function grpMonthSum_(gid, ym, rows) {
   const sort = o => Object.keys(o).map(k => [k, o[k]]).sort((a, b) => b[1] - a[1]);
   return { ym: ym, n: bills.length, totalS: grpSum_(bills.map(b => ({ amtS: b.totalS }))), waitS: waitS, cats: sort(cats), payers: sort(payers),
     days: sort(bills.reduce((o, b) => { o[b.date] = (o[b.date] || 0) + b.totalS; return o; }, {})).sort((a, b) => a[0] < b[0] ? -1 : 1) };
+}
+/** #33 สรุปกลุ่ม (โปสการ์ดจากเดือนนี้) */
+function grpMonthFlex_(gid, ym) {
+  const m = grpMonthSum_(gid, ym), g = grpCfg_()[gid] || {};
+  const label = TH_MON[Number(ym.slice(5)) - 1] + ' ' + (Number(ym.slice(0, 4)) + 543);
+  if (!m.n) return { type: 'text', text: '📊 ' + label + ' กลุ่มนี้ยังไม่มีบิล' };
+  return oaCard_({ theme: 'peach', hero: '33', alt: 'สรุปกลุ่ม ' + label + ' รวม ' + grpB_(m.totalS), kicker: 'สรุปกลุ่ม' + (g.name ? ' ' + cut_(g.name, 24) : '') + ' · ' + label, title: 'รวม ' + grpB_(m.totalS) + ' · ' + m.n + ' บิล',
+    sub: m.waitS ? 'ยังค้างจ่ายกันอยู่ ' + grpB_(m.waitS) + ' · แตะ ยอดของฉัน ดูของตัวเอง' : '🎉 จ่ายกันครบแล้ว',
+    body: [{ t: 'rows', r: m.cats.slice(0, 5).map(c => [HK_CAT_NAME[c[0]] || '🧾 อื่นๆ', grpB_(c[1])]) }, { t: 'note', x: 'ใครออกก่อน: ' + m.payers.slice(0, 6).map(p => p[0] + ' ' + grpB_(p[1])).join(' · ') }],
+    btns: [{ label: 'ยอดของฉัน', action: { type: 'uri', uri: hkUrl_(grpEnsureTok_(gid)) } }] });
 }
 function grpMonthText_(gid, ym) {
   const m = grpMonthSum_(gid, ym), g = grpCfg_()[gid] || {};
@@ -1783,7 +1796,12 @@ function poolEqualSplit_(pool, totalS) {
     members: pool.members.map(m => ({ uid: m.uid, amtS: each })) };
 }
 /** การ์ดกองกลางในกลุ่ม: ยอดรวมอย่างเดียว (ยอดของแต่ละคนดูในหน้ากอง) · spent = บิลที่เพิ่งจ่าย · how = 'แก้' */
-function poolFlex_(pool, spent, how, rows) {
+function poolFlex_(pool, spent, how, rows) {   // #34 ตึกบล็อกต่อกัน: ภาพหัวตามเหตุการณ์ (สถานะ / จ่ายจากกอง / ปิดกอง)
+  const m = poolFlex0_(pool, spent, how, rows);
+  m.contents.hero = { type: 'image', url: HK_WEB + 'oa2-34' + (pool.status === 'closed' ? '-2' : spent ? '-1' : '') + '.png?v=' + OA2_V, size: 'full', aspectRatio: '15:8', aspectMode: 'cover' };
+  return m;
+}
+function poolFlex0_(pool, spent, how, rows) {
   const c = poolNums_(pool, rows), tok = grpEnsureTok_(pool.gid) || '', closed = pool.status === 'closed';
   const pct = c.inS > 0 ? Math.max(0, Math.min(100, Math.round(c.spentS * 100 / c.inS))) : (c.spentS ? 100 : 0);
   const over = c.leftS < 0, n = c.list.length;
@@ -2037,14 +2055,24 @@ function hkPaid_(me, b, p) {
   if (p.__bytes && !cash) {
     if (p.__bytes.length > 4 * 1024 * 1024) throw new Error('รูปสลิปใหญ่เกินไป');
     slip = hkFolder_('สลิป').createFile(Utilities.newBlob(p.__bytes, 'image/jpeg', b.date + '_' + cut_(b.title, 20) + '_' + me.disp + '.jpg')).getId();
-    v = p.__slip ? hkSlipVerdict_(p.__slip, grpSum_(mine), b.date, p.__hash, hkPayeeOf_(b), hkSenderOf_(me.uid, me.disp)) : { ok: false, why: 'วันนี้ตรวจสลิปครบแล้ว รอ ' + b.payer.name + ' ยืนยัน' };
+    v = p.__slip ? hkSlipVerdict_(p.__slip, null, b.date, p.__hash, hkPayeeOf_(b), hkSenderOf_(me.uid, me.disp)) : { ok: false, why: 'วันนี้ตรวจสลิปครบแล้ว รอ ' + b.payer.name + ' ยืนยัน' };
+    // 💸 สลิปผ่านการตรวจแต่ยอดไม่ตรง: ขาด = จดจ่ายบางส่วน (ยังไม่แจ้งจ่าย) · เกิน = ปิดยอด + ถามคนจ่ายก่อน (จ่ายเผื่อเพื่อนไม่ใช้ทางนี้)
+    const want = grpSum_(mine) - grpPartS_(b, me.uid);
+    if (v.ok && v.amt !== want && !coverNames.length) {
+      const r = grpPay_(b, me.uid, v.amt, { f: slip, h: p.__hash || '', r: v.ref }, me.disp);
+      const ticket0 = (b._tk || []).indexOf(me.uid) >= 0 ? 1 : 0;
+      if (!r.full) return { bill: hkView_(b, me), part: true, why: 'จ่ายมาแล้ว ' + grpB_(r.paidS) + ' · ยังขาดอีก ' + grpB_(r.leftS),
+        text: me.disp + ' จ่ายมาแล้ว ' + grpB_(r.paidS) + ' ยังขาดอีก ' + grpB_(r.leftS) + ' · ' + b.title, msg: grpPartMsg_(me.disp, b.payer.name, [b.title], r.paidS, r.leftS, b.gid) };
+      return { bill: hkView_(b, me), auto: true, over: r.overS, ticket: ticket0, text: me.disp + ' จ่ายแล้ว ✅ โอนเกินมา ' + grpB_(r.overS) + ' · ' + b.title,
+        msg: grpOverFlex_(b, me.uid, me.disp, r.overS) };
+    }
   }
   mine.forEach(m => { m.via = cash ? 'cash' : 'transfer'; if (slip) { m.slip = slip; m.slipHash = p.__hash || ''; m.slipRef = v && v.ok ? v.ref : ''; m.auto = !!(v && v.ok); } });
   grpSetSt_(b, mine, v && v.ok ? 'ok' : 'told');   // 🔍 ผ่านการตรวจละเอียด = ติ๊กให้ (คนจ่ายก่อนกด ✓ ได้รับแล้ว เพื่อยกเลิกได้) · ไม่ผ่าน = รอยืนยัน
   const ticket = (b._tk || []).indexOf(me.uid) >= 0 ? 1 : 0;   // 🎰 ได้ตั๋วจากบิลนี้ (grpSetSt_ → gachaPayEvent_)
   return { bill: hkView_(b, me), auto: !!(v && v.ok), why: v && !v.ok ? v.why : '', ticket: ticket,
     text: me.disp + (v && v.ok ? ' จ่ายแล้ว ✅ (แมวกวักตรวจสลิปละเอียดแล้ว) ' : cash ? ' จ่ายเงินสดแล้ว ✅ ' : ' จ่ายแล้ว ✅ ') + b.title + ' → ' + b.payer.name + (coverNames.length ? ' (จ่ายเผื่อ ' + coverNames.join(', ') + ' ' + grpB_(grpSum_(mine)) + ')' : ''),
-    msg: grpCatMsg_('cheer', '✅ ' + me.disp + (cash ? ' จ่ายเงินสดแล้ว' : ' จ่ายแล้ว') + (v && v.ok ? ' · แมวกวักตรวจสลิปแล้ว' : ''), b.title + ' → ' + b.payer.name + (coverNames.length ? '\n🤝 จ่ายเผื่อ ' + coverNames.join(', ') + ' รวม ' + grpB_(grpSum_(mine)) : '') + (v && v.ok ? '' : ' · รอ ' + b.payer.name + ' ยืนยัน')) };
+    msg: grpPaidMsg_('✅ ' + me.disp + (cash ? ' จ่ายเงินสดแล้ว' : ' จ่ายแล้ว') + (v && v.ok ? ' · แมวกวักตรวจสลิปแล้ว' : ''), b.title + ' → ' + b.payer.name + (coverNames.length ? '\n🤝 จ่ายเผื่อ ' + coverNames.join(', ') + ' รวม ' + grpB_(grpSum_(mine)) : '') + (v && v.ok ? '' : ' · รอ ' + b.payer.name + ' ยืนยัน')) };
 }
 
 /** 🙏 ขอเลื่อนจ่าย: ไม่ถูกทวงและไม่นับว่าช้าจนถึงวันที่ขอ (พรุ่งนี้ ถึง 14 วันข้างหน้า) · ประกาศในกลุ่มจากบัญชีคนขอ (msg) */
@@ -2059,7 +2087,7 @@ function hkDefer_(me, b, p) {
   grpSave_(b);
   try { gachaStat_(me.uid, { defer: 1 }); } catch (e) { console.warn('gacha: ' + e); }
   const d = until.split('-').map(Number);
-  return { bill: hkView_(b, me), msg: grpCatMsg_('sleep', '🙏 ' + me.disp + ' ขอเลื่อนจ่ายถึง ' + d[2] + ' ' + TH_MON[d[1] - 1] + ' นะ', b.title + ' → ' + b.payer.name + ' · แมวกวักจะไม่ทวงจนถึงวันนั้น') };
+  return { bill: hkView_(b, me), msg: oaCard_({ theme: 'paper', hero: '31', alt: '🙏 ' + me.disp + ' ขอเลื่อนจ่ายถึง ' + d[2] + ' ' + TH_MON[d[1] - 1], kicker: 'เลื่อนเที่ยวบิน', title: '🙏 ' + me.disp + ' ขอเลื่อนจ่ายถึง ' + d[2] + ' ' + TH_MON[d[1] - 1] + ' นะ', sub: b.title + ' → ' + b.payer.name + ' · แมวกวักจะไม่ทวงจนถึงวันนั้น', btns: [{ label: 'ดูบิล', action: { type: 'uri', uri: hkUrl_(grpEnsureTok_(b.gid) || '', b.id) } }] }) };
 }
 
 /** คนจ่ายก่อนกด "ได้เงินแล้ว" (k = แถว หรือ r:<uid> = ทุกแถวที่คนนั้นต้องจ่าย) */
@@ -2163,7 +2191,7 @@ function hkSlipVerdict_(o, dueS, billDate, hash, payee, sender) {
   if (!o || o.kind !== 'slip') return { ok: false, why: 'อ่านเป็นสลิปโอนเงินไม่ได้' };
   const amt = Math.round(Number(o.amount || 0) * 100);
   if (!amt) return { ok: false, why: 'อ่านยอดในสลิปไม่ได้' };
-  if (amt !== dueS) return { ok: false, amt: amt, why: 'ยอดในสลิป ' + grpB_(amt) + ' ไม่ตรงยอดที่ต้องจ่าย ' + grpB_(dueS) };
+  if (dueS != null && amt !== dueS) return { ok: false, amt: amt, why: 'ยอดในสลิป ' + grpB_(amt) + ' ไม่ตรงยอดที่ต้องจ่าย ' + grpB_(dueS) };   // null = ยอดไม่ต้องตรง (จ่ายบางส่วน/จ่ายเกิน ตัดสินทีหลัง)
   // 🔐 เข้มขึ้น (เจ้าของตัดสิน 3 ธ.ค. 2569): ต้องอ่านได้ครบ เลขอ้างอิง + วันที่ + ยอดตรง · รูปเดิมใช้ซ้ำไม่ได้ · ไม่ครบ = รอคนจ่ายก่อนยืนยันเอง
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(o.date || ''))) return { ok: false, amt: amt, why: 'อ่านวันที่ในสลิปไม่ได้' };
   if (o.date < addDays_(billDate, -1) || daysBetween_(o.date, todayStr_()) > 14) return { ok: false, amt: amt, why: 'วันที่ในสลิปเก่ากว่าบิล' };
@@ -2171,6 +2199,9 @@ function hkSlipVerdict_(o, dueS, billDate, hash, payee, sender) {
   const ref = String(o.ref || '').replace(/\s/g, '');
   if (ref.length < 6) return { ok: false, amt: amt, why: 'อ่านเลขอ้างอิงในสลิปไม่ได้' };
   const rows = grpAllRows_();   // รวมบิลเก่าในแท็บเก็บ (สลิปเก่าใช้ซ้ำไม่ได้)
+  const logs = rows.reduce((a, x) => a.concat(...Object.values(x.part || {}).map(q => q.l || [])), []);   // 💸 สลิปที่ใช้จ่ายบางส่วนไปแล้ว
+  if (hash && logs.some(e => e.h === hash)) return { ok: false, amt: amt, why: 'รูปสลิปนี้เคยส่งมาแล้ว' };
+  if (logs.some(e => e.r === ref)) return { ok: false, amt: amt, why: 'สลิปนี้เคยใช้จ่ายไปแล้ว' };
   if (hash && rows.some(x => (x.members || []).some(m => m.slipHash === hash))) return { ok: false, amt: amt, why: 'รูปสลิปนี้เคยส่งมาแล้ว' };
   if (rows.some(x => (x.members || []).some(m => m.slipRef === ref))) return { ok: false, amt: amt, why: 'สลิปนี้เคยใช้ปิดยอดไปแล้ว' };
   // 🔍 ตรวจละเอียด (เจ้าของตัดสิน 8 ธ.ค. 2569): ผ่านทุกข้อ = ติ๊กให้เอง (คนจ่ายก่อนตรวจทาน/ยกเลิกได้) · ข้อใดไม่ชัด = รอคนจ่ายก่อนยืนยัน
@@ -2185,6 +2216,169 @@ function hkSenderOf_(uid, disp) {
   const u = hkUser_(uid) || {};
   return { names: [...new Set([u.acctName, u.name, u.nick, disp].map(x => String(x || '').trim()).filter(x => x.length >= 2))], label: disp || u.nick || u.name || 'คนโอน' };
 }
+/* ===================== 💸 จ่ายบางส่วน / จ่ายเกิน (เจ้าของตัดสิน 8 ธ.ค. 2569) =====================
+ * b.part[uid] = { s: สตางค์ที่จ่ายมาก่อนแล้วแต่ยังไม่ครบ, l: [{ a ยอด, f ไฟล์สลิป, h hash, r เลขอ้างอิง, at, c:1 = หักจากเงินที่โอนเกินครั้งก่อน }] }
+ *   ครบเมื่อไร = ติ๊กแถว ok ด้วยสลิปใบสุดท้าย (s เก็บเฉพาะส่วนก่อนหน้า · คนจ่ายก่อนยกเลิก ✓ แล้ว ยอดที่จ่ายมาก่อนยังนับอยู่)
+ * b.over[uid] = { s, name, at, st: 'ask' รอคนจ่ายก่อนเลือก | 'back' โอนคืนแล้ว | 'keep' เก็บไว้หักบิลหน้า }
+ * g.credit['<คนจ่ายก่อน>|<uid>'] = เงินที่เกินซึ่งเก็บไว้ · บิลใหม่ของคนจ่ายก่อนคนเดิมหักให้เองตอนสร้าง */
+function grpPartS_(b, uid) { return ((b.part || {})[uid] || {}).s || 0; }
+/** ยอดที่ยังต้องโอนในบิลนี้ (แถวที่ยังไม่จ่าย − ที่จ่ายมาบางส่วนแล้ว) */
+function grpDueS_(b, uid) { return Math.max(0, grpSum_(grpMine_(b, uid, '').filter(m => m.st === 'wait')) - grpPartS_(b, uid)); }
+function grpCreditAdd_(gid, payerUid, uid, ds) {
+  const c = grpCfg_(), g = c[gid]; if (!g || !ds) return 0;
+  const k = payerUid + '|' + uid, cr = g.credit = g.credit || {};
+  cr[k] = Math.max(0, (cr[k] || 0) + ds);
+  if (!cr[k]) delete cr[k];
+  grpCfgSave_(c);
+  return cr[k] || 0;
+}
+function grpCreditOf_(gid, payerUid, uid) { return (((grpCfg_()[gid] || {}).credit) || {})[payerUid + '|' + uid] || 0; }
+/**
+ * จดเงินที่ uid โอนให้บิลนี้ · ขาด = เก็บเป็นจ่ายบางส่วน · ครบ = ติ๊ก ok · เกิน = จด over รอคนจ่ายก่อนเลือก
+ * info: { f, h, r, c } · คืน { full, leftS, overS, paidS (รวมที่จ่ายมาในบิลนี้) }
+ */
+function grpPay_(b, uid, amt, info, name) {
+  info = info || {};
+  const list = grpMine_(b, uid, '').filter(m => m.st !== 'ok');
+  const dueS = Math.max(0, grpSum_(list) - grpPartS_(b, uid));
+  if (!list.length || !dueS || amt <= 0) return { full: false, leftS: dueS, overS: 0, paidS: 0 };
+  const e = { a: amt, at: stamp_() };
+  ['f', 'h', 'r'].forEach(x => { if (info[x]) e[x] = info[x]; });
+  if (info.c) e.c = 1;
+  b.part = b.part || {};
+  const pt = b.part[uid] = b.part[uid] || { s: 0, l: [] };
+  if (amt < dueS) {
+    pt.s += amt; pt.l.push(e);
+    grpSave_(b);
+    return { full: false, leftS: dueS - amt, overS: 0, paidS: pt.s };
+  }
+  pt.l.push(Object.assign(e, { last: 1 }));
+  const paidS = pt.s + amt;
+  list.forEach(m => {
+    m.via = info.c ? 'credit' : 'transfer';
+    if (info.f) { m.slip = info.f; m.slipHash = info.h || ''; m.slipRef = info.r || ''; }
+    m.auto = !info.c;
+  });
+  const overS = amt - dueS;
+  if (overS > 0) { b.over = b.over || {}; b.over[uid] = { s: overS, name: name || '', at: stamp_(), st: 'ask' }; }
+  grpSetSt_(b, list, 'ok');   // (บันทึกบิลในนี้)
+  return { full: true, leftS: 0, overS: overS, paidS: paidS };
+}
+/** 🐷 เงินที่โอนเกินที่เก็บไว้: หักบิลที่ยังค้างของคนจ่ายก่อนคนเดิม (เก่าสุดก่อน) · เรียกหลังบันทึกบิลแล้ว */
+function grpCreditApply_(b) {
+  if (!b || b.poolRole || b.status !== 'open') return [];
+  const used = [];
+  [...new Set(b.members.filter(m => m.st === 'wait').map(m => grpResp_(m)).filter(Boolean))].forEach(uid => {
+    const cr = grpCreditOf_(b.gid, b.payer.uid, uid), due = grpDueS_(b, uid);
+    if (!cr || !due) return;
+    const a = Math.min(cr, due);
+    grpCreditAdd_(b.gid, b.payer.uid, uid, -a);
+    grpPay_(b, uid, a, { c: 1 });
+    used.push({ uid: uid, a: a, full: a >= due });
+  });
+  return used;
+}
+/** 🗑 ลบบิล: เงินเกินครั้งก่อนที่หักในบิลนี้ คืนกลับเป็นเงินเก็บ */
+function grpCreditBack_(b) {
+  Object.keys(b.part || {}).forEach(uid => {
+    const a = (b.part[uid].l || []).filter(e => e.c).reduce((t, e) => t + e.a, 0);
+    if (a) grpCreditAdd_(b.gid, b.payer.uid, uid, a);
+  });
+}
+/**
+ * 🪙 เงินที่โอนเกิน (เจ้าของตัดสิน 8 ธ.ค. 2569: คนโอนเกินเป็นคนเลือก เพราะเป็นเงินของเขา)
+ * คนโอนเกิน: refund = ขอเงินคืน (คนได้เงินต้องโอนคืน) · keep = เก็บไว้หักบิลหน้า (เปลี่ยนเป็นขอคืนได้ตลอด) · gift = ไม่ต้องคืน · got = ได้เงินคืนแล้ว
+ * คนจ่ายก่อน (คนได้เงิน): sent = โอนคืนแล้ว (รอคนโอนเกินกดได้คืน)
+ * o.st: ask | refund | keep | gift · o.rs = ยอดที่ต้องคืน · o.rst: wait | told | ok
+ */
+function grpOverSet_(b, byUid, uid, op) {
+  const o = (b.over || {})[uid];
+  if (!o) throw new Error('ไม่พบยอดที่โอนเกิน');
+  const payer = b.payer.uid === byUid, owner = byUid === uid;
+  let applied = [];
+  if (op === 'sent') {
+    if (!payer) throw new Error('กดได้เฉพาะ ' + b.payer.name);
+    if (o.st !== 'refund' || o.rst === 'ok') throw new Error('ไม่มียอดที่ต้องคืน');
+    o.rst = 'told'; o.sentAt = stamp_();
+  } else if (op === 'got') {
+    if (!owner) throw new Error('กดได้เฉพาะ ' + o.name + ' (คนที่ได้เงินคืน)');
+    if (o.st !== 'refund') throw new Error('ไม่มียอดที่รอคืน');
+    o.rst = 'ok'; o.gotAt = stamp_();
+  } else {
+    if (!owner) throw new Error('เลือกได้เฉพาะ ' + (o.name || 'คนที่โอนเกิน') + ' (เงินของเขา)');
+    if (op === 'refund' && o.st === 'keep') {   // 🐷 → 💸 เปลี่ยนใจ: เอาเงินที่ยังไม่ได้หักออกจากเงินเก็บ
+      const left = Math.min(o.s, grpCreditOf_(b.gid, b.payer.uid, uid));
+      if (!left) throw new Error('เงินที่เก็บไว้หักบิลหมดแล้ว ไม่เหลือให้ขอคืน');
+      grpCreditAdd_(b.gid, b.payer.uid, uid, -left);
+      Object.assign(o, { st: 'refund', rs: left, rst: 'wait', doneAt: stamp_() });
+    } else {
+      if (o.st !== 'ask') return { already: o.st, o: o };
+      if (['refund', 'keep', 'gift'].indexOf(op) < 0) throw new Error('เลือกไม่ถูกต้อง');
+      o.st = op; o.doneAt = stamp_();
+      if (op === 'refund') { o.rs = o.s; o.rst = 'wait'; }
+    }
+  }
+  grpSave_(b);
+  if (o.st === 'keep' && op === 'keep') {
+    grpCreditAdd_(b.gid, b.payer.uid, uid, o.s);
+    grpBills_(b.gid).filter(x => x.id !== b.id && x.payer.uid === b.payer.uid && grpMine_(x, uid, '').some(m => m.st === 'wait'))
+      .sort((x, y) => String(x.created).localeCompare(String(y.created)))
+      .forEach(x => { applied = applied.concat(grpCreditApply_(x).filter(u => u.uid === uid).map(u => Object.assign(u, { title: x.title }))); });
+  }
+  return { o: o, op: op, applied: applied };
+}
+function grpOverText_(b, uid, r) {
+  const o = r.o, n = o.name || 'เพื่อน', p = b.payer.name;
+  if (r.already) return '🐱 ' + n + ' เลือกไปแล้ว (' + ({ refund: 'ขอเงินคืน', keep: 'เก็บไว้หักบิลหน้า', gift: 'ไม่ต้องคืน' }[r.already] || r.already) + ')';
+  if (r.op === 'sent') return '↩️ ' + p + ' โอนคืน ' + grpB_(o.rs) + ' ให้ ' + n + ' แล้ว · ' + n + ' ได้แล้วกด "ได้คืนแล้ว" ในเว็บ';
+  if (r.op === 'got') return '✅ ' + n + ' ได้เงินคืน ' + grpB_(o.rs) + ' แล้ว เรื่องนี้จบ';
+  if (o.st === 'gift') return '🎁 ' + n + ' บอกว่า ' + grpB_(o.s) + ' ที่โอนเกิน ไม่ต้องคืน ใจดีสุดๆ';
+  if (o.st === 'refund') return '💸 ' + n + ' ขอเงินคืน ' + grpB_(o.rs) + ' · ' + p + ' โอนคืนแล้วกด "โอนคืนแล้ว" ในหน้าติดตามบิล';
+  const left = grpCreditOf_(b.gid, b.payer.uid, uid);
+  return '🐷 ' + n + ' เก็บ ' + grpB_(o.s) + ' ไว้หักบิลหน้าที่ ' + p + ' จ่ายก่อน' +
+    (r.applied.length ? '\nหักแล้ว: ' + r.applied.map(u => u.title + ' ' + grpB_(u.a) + (u.full ? ' (ครบ)' : '')).join(', ') : '') + (left ? '\nเหลือเก็บไว้ ' + grpB_(left) + ' · เปลี่ยนเป็นขอคืนได้ในเว็บ' : '');
+}
+/** #30 สลิปขาด (ช่องเหรียญบนบิล): จ่ายมาแล้วเท่าไร ยังขาดเท่าไร */
+function grpPartMsg_(name, payer, titles, paidS, leftS, gid) {
+  const tok = gid ? grpEnsureTok_(gid) : '';
+  return oaCard_({ theme: 'shop', hero: '30', alt: name + ' จ่ายมาแล้ว ' + grpB_(paidS) + ' ยังขาดอีก ' + grpB_(leftS), kicker: 'สลิปยังไม่ครบยอด',
+    title: name + ' จ่ายมาแล้ว ' + grpB_(paidS) + ' ยังขาดอีก ' + grpB_(leftS), sub: 'แมวกวักนับให้แล้ว เหลืออีกนิดเดียว 🐾 โอนส่วนที่ขาดแล้วส่งสลิปมาได้เลย',
+    body: [{ t: 'rows', r: [['ยอดที่ต้องจ่าย', grpB_(paidS + leftS)], ['จ่ายมาแล้ว', grpB_(paidS), 'in'], ['ยังขาดอีก', grpB_(leftS), 'out']] }, { t: 'note', x: cut_(titles.join(', '), 80) + ' → ' + payer }],
+    btns: tok ? [{ label: 'ดูยอดและสแกนจ่ายที่เหลือ', action: { type: 'uri', uri: hkUrl_(tok) } }] : [] });
+}
+/** #30-1 โอนเพิ่มจนครบ */
+function grpMoreDoneMsg_(name, payer, titles) {
+  return oaCard_({ theme: 'mint', hero: '30-1', alt: name + ' โอนเพิ่มครบแล้ว', kicker: 'ครบยอดแล้ว', title: '✅ ' + name + ' โอนเพิ่มครบแล้ว',
+    sub: 'สลิปหลายใบรวมกันพอดี แมวติ๊กจ่ายให้แล้ว · ' + payer + ' เช็กเงินเข้าได้เลย', body: [{ t: 'note', x: cut_(titles.join(', '), 80) + ' → ' + payer }] });
+}
+/** #30-2 สลิปเกิน: ปุ่มให้คนโอนเกินเลือก ขอเงินคืน / เก็บไว้หักบิลหน้า / ไม่ต้องคืน */
+function grpOverFlex_(b, uid, name, overS) {
+  const due = grpSum_(grpMine_(b, uid, ''));
+  const pb = (label, op) => ({ label: label, action: { type: 'postback', data: 'gov|' + b.id + '|' + uid + '|' + op, displayText: label } });
+  return oaCard_({ theme: 'pop', hero: '30-2', alt: name + ' โอนเกินมา ' + grpB_(overS) + ' เลือกขอคืน เก็บไว้หักบิลหน้า หรือไม่ต้องคืน', kicker: 'จ่ายครบแล้ว · โอนเกินมา',
+    title: name + ' โอนเกินมา ' + grpB_(overS) + ' ใจป้ำสุดๆ 😹', sub: 'จ่ายครบแล้ว · ส่วนเกินเป็นเงินของ ' + name + ' ' + name + ' เลือกได้เลยว่าเอาไงดี',
+    body: [{ t: 'rows', r: [['ยอดที่ต้องจ่าย', grpB_(due)], ['โอนมา', grpB_(due + overS)], ['เกินมา', grpB_(overS), 'in']] }, { t: 'note', x: cut_(b.title, 40) + ' → ' + cut_(b.payer.name, 20) }],
+    btns: [pb('💸 ขอเงินคืน ' + grpB_(overS), 'refund'), pb('🐷 เก็บไว้หักบิลหน้า', 'keep'), pb('🎁 ไม่ต้องคืน', 'gift'), { label: 'เปิดหน้าบิล', action: { type: 'uri', uri: hkUrl_(grpEnsureTok_(b.gid), b.id) } }] });
+}
+/** #30-3 ดูไม่ออกว่าตรงบิลไหน · #30-4 ตรวจไม่ผ่าน/อ่านไม่ชัด */
+function grpSlipBadMsg_(kind, title, sub, chips) {
+  return oaCard_({ theme: kind === 3 ? 'pop' : 'night', hero: '30-' + kind, alt: title, kicker: kind === 3 ? 'ไม่ตรงกับบิลไหน' : 'ขอให้ช่วยดูอีกที', title: title, sub: sub, body: chips && chips.length ? [{ t: 'chips', r: chips }] : [] });
+}
+/** #40 เงินที่โอนเกิน หลังคนโอนเกินเลือก (มือถือโอนเงินถึงกัน) */
+function grpOverCard_(b, uid, r) {
+  const o = r.o, n = o.name || 'เพื่อน', p = b.payer.name, tok = grpEnsureTok_(b.gid), open = label => ({ label: label, action: { type: 'uri', uri: hkUrl_(tok, b.id) } });
+  if (r.already) return { type: 'text', text: grpOverText_(b, uid, r) };
+  const steps = k => ({ t: 'steps', r: ['ขอคืน', 'โอนคืน', 'ได้คืน'], n: k });
+  if (r.op === 'sent') return oaCard_({ theme: 'mint', hero: '40-1', alt: p + ' โอนคืนให้ ' + n + ' แล้ว', kicker: 'โอนคืนแล้ว รอยืนยัน', title: '↩️ ' + p + ' โอนคืน ' + grpB_(o.rs) + ' ให้ ' + n + ' แล้ว', sub: n + ' เช็กบัญชีแล้วกด "ได้เงินคืนแล้ว" เรื่องนี้จะจบ', body: [steps(2)], btns: [open('ได้เงินคืนแล้ว')] });
+  if (r.op === 'got') return oaCard_({ theme: 'mint', hero: '40-2', alt: n + ' ได้เงินคืนแล้ว', kicker: 'ได้เงินคืนแล้ว ✓', title: '✅ ' + n + ' ได้เงินคืน ' + grpB_(o.rs) + ' แล้ว', sub: 'เงินเกินของ' + cut_(b.title, 30) + 'เคลียร์เรียบร้อย ไม่มีใครติดใคร', body: [steps(3)], btns: [open('ดูบิล')] });
+  if (o.st === 'gift') return oaCard_({ theme: 'peach', hero: '40-5', alt: n + ' บอกว่าไม่ต้องคืน', kicker: 'ไม่ต้องคืน ยกให้เลย', title: '🎁 ' + n + ' บอกว่า ' + grpB_(o.s) + ' ไม่ต้องคืน', sub: 'ใจดีสุดๆ ไปเลย เรื่องเงินเกินจบแล้ว', btns: [open('ดูบิล')] });
+  if (o.st === 'refund') return oaCard_({ theme: 'shop', hero: '40', alt: n + ' ขอเงินคืน ' + grpB_(o.rs), kicker: 'ขอเงินส่วนเกินคืน', title: '💸 ' + n + ' ขอเงินคืน ' + grpB_(o.rs), sub: cut_(b.title, 30) + ' · ' + p + ' โอนคืนแล้วกด "โอนคืนแล้ว" ในหน้าติดตามบิล', body: [steps(1)], btns: [open('เปิด QR ของ ' + cut_(n, 12))] });
+  const left = grpCreditOf_(b.gid, b.payer.uid, uid);
+  if (r.applied && r.applied.length) return oaCard_({ theme: 'mint', hero: '40-4', alt: 'หักเงินฝากให้ ' + n + ' แล้ว', kicker: 'หักในบิลใหม่แล้ว', title: '🐷 หักเงินฝากให้ ' + n + ' แล้ว', sub: left ? 'ยังเหลือฝากไว้ ' + grpB_(left) : 'เงินฝากใช้หมดแล้ว',
+    body: [{ t: 'rows', r: r.applied.slice(0, 5).map(u => [u.title, '−' + grpB_(u.a) + (u.full ? ' (ครบ)' : ''), 'in']) }], btns: [open('ดูบิล')] });
+  return oaCard_({ theme: 'shop', hero: '40-3', alt: n + ' ฝาก ' + grpB_(o.s) + ' ไว้กับ ' + p, kicker: 'ฝากไว้หักบิลหน้า', title: '🐷 ' + n + ' ฝาก ' + grpB_(o.s) + ' ไว้กับ ' + p, sub: 'บิลหน้าที่ ' + p + ' จ่ายก่อน แมวหักให้ ' + n + ' เอง · เปลี่ยนใจเป็นขอคืนได้ตลอด',
+    body: [{ t: 'big', l: 'เงินฝากของ ' + n, v: grpB_(left || o.s), tone: 'in', s: 'หักบิลหน้าให้อัตโนมัติ' }], btns: [open('เปลี่ยนเป็นขอคืน')] });
+}
 /** รูปที่ส่งในกลุ่ม: ถ้าคนส่งยังค้างอยู่ และเป็นสลิปที่ยอดตรง = ติ๊กจ่ายให้เอง (รูปอื่นไม่เก็บ) */
 function grpSlipImage_(ev, gid, uid, src) {
   const due = grpBills_(gid).map(b => ({ b: b, list: grpMine_(b, uid, '').filter(m => m.st !== 'ok') })).filter(x => x.list.length);
@@ -2197,22 +2391,40 @@ function grpSlipImage_(ev, gid, uid, src) {
   if (!o || o.kind !== 'slip') return;   // ไม่ใช่สลิป = เงียบ
   const amt = Math.round(Number(o.amount || 0) * 100);
   const name = grpName_(src, uid);
-  // ยอดตรงบิลเดียว หรือรวมทุกบิลที่ค้าง
-  let pick = due.filter(x => grpSum_(x.list) === amt).slice(0, 1);
-  if (!pick.length && due.length > 1 && due.reduce((s, x) => s + grpSum_(x.list), 0) === amt) pick = due;
-  if (!pick.length) return reply_(ev.replyToken, '🐱 แมวกวักเห็นสลิป ' + (amt ? grpB_(amt) : '') + ' ของ ' + name + ' แต่ไม่ตรงยอดที่ค้างอยู่\nแตะ "ยอดของฉัน" ในการ์ดเพื่อดูยอดที่ถูกต้อง');
+  if (!amt) return grpReplyMsgs_(ev.replyToken, [grpSlipBadMsg_(4, 'สลิปนี้แมวอ่านยอดเงินไม่ออก 🕵️', 'ถ้า ' + name + ' จ่ายแล้วจริง ให้คนจ่ายก่อนกดยืนยันในเว็บได้เลย', ['ยอดเงิน ?'])]);
+  // 💸 เลือกคนจ่ายก่อนตามชื่อผู้รับในสลิป (ค้างหลายคน) → ยอดตรงบิลไหนพอดีก่อน · ไม่พอดี = ไล่ใส่บิลเก่าสุดก่อน · ขาด = จ่ายบางส่วน · เกิน = ถามคนจ่ายก่อน
+  const byPayer = {};
+  due.forEach(x => { const k = x.b.payer.uid; (byPayer[k] = byPayer[k] || []).push(x.b); });
+  const payers = Object.keys(byPayer);
+  let pk = payers.length === 1 ? payers[0] : payers.filter(k => hkNameHit_(hkPayeeOf_(byPayer[k][0]).names, o.payee))[0];
+  if (!pk) return grpReplyMsgs_(ev.replyToken, [grpSlipBadMsg_(3, 'สลิป ' + grpB_(amt) + ' นี้ไม่ตรงกับบิลไหนของ ' + name + ' 🤔', 'ดูไม่ออกว่าโอนให้ใคร (' + payers.map(k => byPayer[k][0].payer.name).join(' / ') + ') · ให้คนที่ได้เงินกดยืนยันในเว็บ')]);
+  const bills = byPayer[pk].map(b => ({ b: b, dueS: grpDueS_(b, uid) + grpSum_(grpMine_(b, uid, '').filter(m => m.st === 'told')) }))
+    .filter(x => x.dueS > 0).sort((x, y) => String(x.b.created).localeCompare(String(y.b.created)));
+  if (!bills.length) return;
+  const exact = bills.find(x => x.dueS === amt);
+  const plan = [];
+  if (exact) plan.push({ id: exact.b.id, a: amt });
+  else { let rem = amt; bills.forEach((x, i) => { if (rem <= 0) return; const a = i === bills.length - 1 ? rem : Math.min(rem, x.dueS); plan.push({ id: x.b.id, a: a }); rem -= a; }); }
+  const b0 = bills[0].b;
   grpLocked_(ev.replyToken, () => {
-    const v = hkSlipVerdict_(o, amt, pick[0].b.date, hash, hkPayeeOf_(pick[0].b), hkSenderOf_(uid, name));
-    if (!v.ok) { reply_(ev.replyToken, '🐱 ' + v.why + '\nถ้าจ่ายแล้วจริง ให้ ' + pick[0].b.payer.name + ' กดยืนยันในแอป'); return; }
+    const v = hkSlipVerdict_(o, null, b0.date, hash, hkPayeeOf_(b0), hkSenderOf_(uid, name));
+    if (!v.ok) { grpReplyMsgs_(ev.replyToken, [grpSlipBadMsg_(4, 'สลิปนี้แมวขอให้ ' + b0.payer.name + ' ช่วยดูอีกที 🕵️', v.why + ' · ถ้าจ่ายแล้วจริง ' + b0.payer.name + ' กดยืนยันในเว็บได้เลย', v.checks || [])]); return; }
     const fid = hkFolder_('สลิป').createFile(Utilities.newBlob(bytes, 'image/jpeg', todayStr_() + '_สลิป_' + name + '.jpg')).getId();
-    const titles = [];
-    pick.forEach(x => {
-      const b = grpBill_(x.b.id), list = grpMine_(b, uid, '').filter(m => m.st !== 'ok');
-      list.forEach(m => { m.slip = fid; m.slipHash = hash; m.slipRef = v.ref; m.auto = true; });
-      grpSetSt_(b, list, 'ok');   // 🔍 ผ่านการตรวจละเอียดแล้ว (คนจ่ายก่อนยกเลิกได้ในหน้าติดตาม)
-      titles.push(b.title + ' → ' + b.payer.name);
+    const done = [], part = [], msgs = [], more = [];
+    let over = null;
+    plan.forEach(x => {
+      const b = grpBill_(x.id);
+      const had = grpPartS_(b, uid) > 0;
+      const r = grpPay_(b, uid, x.a, { f: fid, h: hash, r: v.ref }, name);
+      if (r.full && had) more.push(b.title); else if (r.full) done.push(b.title); else if (r.paidS) part.push({ t: b.title, paidS: r.paidS, leftS: r.leftS });
+      if (r.overS) over = { b: b, s: r.overS };
     });
-    grpReplyMsgs_(ev.replyToken, grpCatMsg_('cheer', '✅ ' + name + ' จ่ายแล้ว · แมวกวักตรวจสลิปแล้ว', titles.join('\n') + '\n' + pick[0].b.payer.name + ' เช็กเงินเข้าได้ ถ้าไม่เข้า กดยกเลิกในหน้าติดตาม'));
+    const payer = b0.payer.name;
+    if (done.length) msgs.push(grpPaidMsg_('✅ ' + name + ' จ่ายแล้ว · แมวกวักตรวจสลิปแล้ว', done.map(t => t + ' → ' + payer).join('\n') + '\n' + payer + ' เช็กเงินเข้าได้ ถ้าไม่เข้า กดยกเลิกในหน้าติดตาม'));
+    if (more.length) msgs.push(grpMoreDoneMsg_(name, payer, more));
+    if (part.length) msgs.push(grpPartMsg_(name, payer, part.map(p => p.t), part.reduce((t, p) => t + p.paidS, 0), part.reduce((t, p) => t + p.leftS, 0), gid));
+    if (over) msgs.push(grpOverFlex_(over.b, uid, name, over.s));
+    grpReplyMsgs_(ev.replyToken, msgs.slice(0, 5));
   });
 }
 
@@ -2236,7 +2448,12 @@ function grpYearSum_(gid, y, rows) {
     spender: top(payers, 1)[0] ? { name: top(payers, 1)[0], n: payers[top(payers, 1)[0]] } : null,
     gold: hall.filter(p => p.first > 0)[0] || null, sleepy: grpSleepy_(hall) };
 }
-function grpYearFlex_(gid, y, gname, showHall) {
+function grpYearFlex_(gid, y, gname, showHall) {   // #36 ตั๋วหนังรอบพิเศษ: ภาพหัวใหม่
+  const m = grpYearFlex0_(gid, y, gname, showHall);
+  if (m && m.contents && m.contents.type === 'bubble') m.contents.hero = { type: 'image', url: HK_WEB + 'oa2-36.png?v=' + OA2_V, size: 'full', aspectRatio: '15:8', aspectMode: 'cover' };
+  return m;
+}
+function grpYearFlex0_(gid, y, gname, showHall) {
   const S = grpYearSum_(gid, y), tok = grpEnsureTok_(gid) || '';
   const line = (k, v) => ({ type: 'box', layout: 'horizontal', contents: [{ type: 'text', text: k, size: 'xs', color: HK_MUTE, flex: 4, wrap: true }, { type: 'text', text: v, size: 'xs', color: HK_INK, weight: 'bold', align: 'end', flex: 6, wrap: true }] });
   if (!S.n) return grpText_('ปี ' + (y + 543) + ' กลุ่มนี้ยังไม่มีบิลเลยครับ');

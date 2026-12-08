@@ -24,7 +24,9 @@ function saveAs_(token, kind, src, prefix) {
   const it = moneyFromChat_((kind === 'mi' ? 'รับ ' : 'จ่าย ') + String(src).replace(/^(จ่าย|รับ|รายจ่าย|รายรับ|[+-])\s*/, ''));
   if (!it) { reply_(token, 'ไม่มียอดเงินในข้อความ ลองพิมพ์ เช่น จ่าย 120 ข้าว'); return false; }
   srcPut_(it.id, src);
-  replyQR_(token, (prefix ? prefix + '\n' : '') + moneyLineAfter_(it), changeItems_(kind === 'mi' ? 'mi' : 'mo', it.id, src));
+  const card = moneySavedFlex_(it, prefix);   // #9 ใบเสร็จพิมพ์สด
+  card.quickReply = { items: changeItems_(kind === 'mi' ? 'mi' : 'mo', it.id, src).slice(0, 13) };
+  line_('reply', { replyToken: token, messages: [card] });
   return true;
 }
 
@@ -41,7 +43,7 @@ function removeAs_(kind, id) {
 }
 
 function withLock_(lock, token, fn) {
-  if (!lock.tryLock(15000)) return reply_(token, 'ระบบกำลังยุ่ง ลองส่งอีกครั้ง');
+  if (!lock.tryLock(15000)) return line_('reply', { replyToken: token, messages: [busyFlex_('ระบบกำลังยุ่ง ลองส่งอีกครั้ง')] });
   memoReset_();
   try { return fn(); } finally { lock.releaseLock(); }
 }

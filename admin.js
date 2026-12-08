@@ -67,10 +67,12 @@ function fbBtns(x) {
   if (x.status === 'done' && T && !x.told) return b('done', idea ? '🏅 ส่งการ์ดเหมียวเบลตอนนี้' : '✅ ส่งการ์ดบอกเขาตอนนี้', 1, 1);
   return '';
 }
+let FB_SORT = 'ai';
 function fbSec() {
   const L = (D && D.feedback) || [], open = L.filter(x => x.status === 'new' || x.status === 'doing');
   const item = x => `<details class="ad-u fb-i" data-fb="${esc(x.id)}"${x.status === 'new' ? ' open' : ''}><summary><span class="ad-un">${x.kind === 'idea' ? '💡' : '🐞'} ${esc(x.name || 'ไม่มีชื่อ')} <em class="fb-st fb-${esc(x.status)}">${(x.kind === 'idea' ? FB_STI : FB_ST)[x.status] || esc(x.status)}</em></span><small>${thd(x.at)}</small></summary>
     <p style="white-space:pre-wrap;margin:6px 0">${esc(x.text)}</p>
+    ${x.ai ? `<div class="fb-ai"><div class="fb-ai-h"><b class="fb-v v-${esc(x.ai.verdict)}">🤖 ${esc(x.ai.verdict)}</b><span>${'★'.repeat(x.ai.worth || 0)}${'☆'.repeat(5 - (x.ai.worth || 0))}</span><small>${esc(x.ai.type)} · รุนแรง${esc(x.ai.severity)} · งาน${esc(x.ai.effort)}</small></div><p><b>${esc(x.ai.summary)}</b></p><p class="st-mute">${esc(x.ai.why)}</p>${x.ai.next ? `<p class="st-mute">➡️ ${esc(x.ai.next)}</p>` : ''}${x.ai.dup ? `<p class="st-mute">🔁 ซ้ำกับ ${esc(x.ai.dup)}</p>` : ''}</div>` : ''}
     <p class="st-mute">${esc(x.id)} · ${FB_SRC[x.src] || esc(x.src)} · ${esc(x.page || '-')} · ${esc(x.cv || '-')} · ${esc(x.ua || '')}${x.bill ? ' · บิล ' + esc(x.bill) : ''}</p>
     ${x.errs && x.errs.length ? `<p class="st-mute">ข้อผิดพลาดล่าสุด: ${x.errs.map(esc).join(' | ')}</p>` : ''}
     ${x.img ? `<p><a href="${esc(x.img)}" target="_blank" rel="noopener">📎 ดูภาพที่แนบ</a></p>` : ''}
@@ -80,7 +82,10 @@ function fbSec() {
   </details>`;
   return `<section class="ad-sec" id="fb"><h2>💬 แจ้งปัญหา / เสนอแนะ</h2>
     <p class="st-mute">${open.length ? 'รอดู ' + open.length + ' เรื่อง' : 'ไม่มีเรื่องค้าง'} · สรุปส่งทาง LINE วันละครั้งตอน 20:00 (วันไหนไม่มีเรื่องจะไม่ส่ง) · กด "แก้แล้ว" = คนแจ้งได้รางวัลภารกิจ (ตั๋วสุ่ม/ฉายา) อัตโนมัติ เรื่องละครั้ง · ไม่ทำ = ไม่ได้</p>
-    ${L.length ? `<div class="ad-users">${L.map(item).join('')}</div>` : '<p class="st-mute">ยังไม่มีใครแจ้ง</p>'}
+    ${D.fbAi && D.fbAi.text ? `<div class="fb-sum"><b>🤖 AI สรุปเรื่องที่ค้าง</b><p>${esc(D.fbAi.text)}</p><small class="st-mute">คัดล่าสุด ${ago(D.fbAi.at)}</small></div>` : ''}
+    <div class="ad-btns"><button type="button" class="mini pri" data-fbai="">🤖 ให้ AI คัดเรื่องใหม่</button><button type="button" class="mini" data-fbai="all">คัดใหม่ทั้งหมด</button>
+      <button type="button" class="mini" data-fbsort="${FB_SORT === 'ai' ? 'new' : 'ai'}">เรียง: ${FB_SORT === 'ai' ? 'AI แนะนำก่อน' : 'ใหม่สุดก่อน'}</button></div><p class="st-mute" id="fbMsg"></p>
+    ${L.length ? `<div class="ad-users">${(FB_SORT === 'ai' ? L.slice().sort((a, b) => ((b.status === 'new' || b.status === 'doing') - (a.status === 'new' || a.status === 'doing')) || ((b.ai ? b.ai.worth : 0) - (a.ai ? a.ai.worth : 0))) : L).map(item).join('')}</div>` : '<p class="st-mute">ยังไม่มีใครแจ้ง</p>'}
   </section>`;
 }
 let D = null;
@@ -166,6 +171,12 @@ function draw() {
       try { D = await api('money_admin_set', { grant: { uid, [k]: n, why } }); draw(); uiAlert('เติมแล้ว'); }
       catch (er) { uiAlert(er.message); e.target.disabled = false; }
     };
+  });
+  document.querySelectorAll('[data-fbsort]').forEach(b => b.onclick = () => { FB_SORT = b.dataset.fbsort; draw(); const f = document.getElementById('fb'); if (f) f.scrollIntoView(); });
+  document.querySelectorAll('[data-fbai]').forEach(b => b.onclick = async () => {
+    b.disabled = true; const m = document.getElementById('fbMsg'); if (m) m.textContent = '🤖 AI กำลังอ่านเรื่องที่แจ้ง… (ราว 10–30 วินาที)';
+    try { D = await api('money_fb_ai', { all: b.dataset.fbai === 'all' }); draw(); const f = document.getElementById('fb'); if (f) f.scrollIntoView(); }
+    catch (e) { if (m) m.textContent = 'ไม่สำเร็จ: ' + e.message; b.disabled = false; }
   });
   document.querySelectorAll('.fb-i [data-fs]').forEach(b => b.onclick = async () => {
     const box = b.closest('.fb-i'), id = box.dataset.fb, tell = !!b.dataset.tell;

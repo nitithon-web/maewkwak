@@ -156,7 +156,7 @@ function frAdd_(me, p) {
       if (!rows.some(r => r.kind === 'freq' && r.a === me.uid && r.b === o)) {
         if (rows.filter(r => r.kind === 'freq' && r.a === me.uid).length >= 30) throw new Error('ส่งคำขอค้างไว้เยอะแล้ว รอเพื่อนกดรับก่อนนะ');
         lnkSave_({ kind: 'freq', a: me.uid, b: o, d: { at: todayStr_() } }, rows);
-        frNotify_(o, frName_(me.uid) + ' ขอเป็นเพื่อนในแมวกวัก แตะเปิดดูเพื่อกดรับ');
+        frNotifyCard_(o, frReqCard_(frName_(me.uid), false));
       }
       return { req: frName_(o) };
     }
@@ -181,7 +181,7 @@ function frReq_(me, p, ok) {
     if (frList_(me.uid, all, {}).length >= FR_MAX) throw new Error('มีเพื่อนครบ ' + FR_MAX + ' คนแล้ว');
     const pr = frPair_(me.uid, o);
     lnkSave_({ kind: 'fr', a: pr[0], b: pr[1], d: { since: todayStr_(), by: o } }, all);
-    frNotify_(o, frName_(me.uid) + ' รับเป็นเพื่อนแล้ว');
+    frNotifyCard_(o, frReqCard_(frName_(me.uid), true));
   }
   return { msg: 'เป็นเพื่อนกับ ' + frName_(o) + ' แล้ว' };
 }
@@ -242,7 +242,7 @@ function fdNew_(me, p, rows) {
   (p.src && Array.isArray(p.paid) ? p.paid : []).forEach(x => { const s = Math.round(Number(x.amtS) || 0); if (s > 0) d.pays.push({ id: grpTok_().slice(0, 8), amtS: s, at: String(x.at || date).slice(0, 10), by: lender, st: 'ok' }); });
   const r = lnkSave_({ kind: 'debt', a: lender, b: borrower, d: d }, rows);
   rows.push(r);
-  if (p.notify !== false) frNotify_(o, frName_(me.uid) + (lender === me.uid ? ' บันทึกว่าคุณยืมไป ' : ' บันทึกว่ายืมคุณไป ') + grpB_(amtS) + (d.title ? ' (' + d.title + ')' : '') + (due ? '\nนัดคืน ' + due : '') + '\nถ้าไม่ถูกต้อง กด "ไม่ใช่ของฉัน" ได้');
+  if (p.notify !== false) frNotifyCard_(o, fdCard_('new', { name: frName_(me.uid), lend: lender === me.uid, amtS: amtS, title: d.title, due: due }));
   return r;
 }
 /** แจ้งคืน (ฝั่งคนยืม = รอยืนยัน · ฝั่งเจ้าหนี้ = ได้รับแล้ว) */
@@ -257,7 +257,7 @@ function fdPay_(me, p) {
   r.d.pays.push({ id: grpTok_().slice(0, 8), amtS: amtS, at: todayStr_(), by: me.uid, st: lender ? 'ok' : 'told' });
   if (!fdLeft_(r)) r.d.closed = todayStr_();
   lnkSave_(r, rows);
-  if (!lender) frNotify_(r.a, frName_(me.uid) + ' แจ้งว่าคืนเงินแล้ว ' + grpB_(amtS) + (r.d.title ? ' (' + r.d.title + ')' : '') + '\nเช็กแล้วกดยืนยันว่าได้รับ');
+  if (!lender) frNotifyCard_(r.a, fdCard_('told', { name: frName_(me.uid), amtS: amtS, title: r.d.title, leftS: fdLeft_(r) }));
   let gacha = null;   // 🎰 คืนเงินเพื่อน = ลุ้นตั๋ววันละครั้ง
   if (!lender) { try { if (r.d.due && todayStr_() <= r.d.due && amtS === room) gachaStat_(me.uid, { ontime: 1 }); gacha = gachaChance_(me.uid, 'friend'); } catch (e) { console.warn('gacha: ' + e); } }
   return { msg: lender ? 'บันทึกว่าได้รับ ' + grpB_(amtS) + ' แล้ว' : 'แจ้งคืน ' + grpB_(amtS) + ' แล้ว รอเพื่อนยืนยัน', gacha: gacha };
@@ -272,7 +272,7 @@ function fdOk_(me, p) {
   else list.forEach(x => { x.st = 'ok'; x.okAt = todayStr_(); });
   if (!fdLeft_(r)) r.d.closed = todayStr_();
   lnkSave_(r, rows);
-  if (p.no) frNotify_(r.b, frName_(me.uid) + ' ยังไม่ได้รับเงินคืน ' + grpB_(list.reduce((s, x) => s + x.amtS, 0)) + (r.d.title ? ' (' + r.d.title + ')' : '') + ' ลองเช็กอีกทีนะ');
+  if (p.no) frNotifyCard_(r.b, fdCard_('no', { name: frName_(me.uid), amtS: list.reduce((s, x) => s + x.amtS, 0), title: r.d.title }));
   return { msg: p.no ? 'แจ้งเพื่อนว่ายังไม่ได้รับแล้ว' : 'ยืนยันรับ ' + grpB_(list.reduce((s, x) => s + x.amtS, 0)) + ' แล้ว' };
 }
 function fdForgive_(me, p) {
@@ -295,20 +295,20 @@ function fdReject_(me, p) {
     r.d.status = 'reject'; r.d.closed = todayStr_();
     lnkSave_(r, rows);
     try { fdLog_(me.uid, r.d.by, 'back', [{ title: r.d.title, amtS: r.d.amtS }]); } catch (e) {}
-    frNotify_(r.d.by, frName_(me.uid) + ' แจ้งว่ารายการ ' + grpB_(r.d.amtS) + (r.d.title ? ' (' + r.d.title + ')' : '') + ' ไม่ใช่ของเขา');
+    frNotifyCard_(r.d.by, fdCard_('reject', { name: frName_(me.uid), amtS: r.d.amtS, title: r.d.title }));
     return { msg: 'แจ้งเพื่อนแล้วว่าไม่ใช่ของคุณ' };
   }
   if (r.d.src && r.d.ack === false) {   // 🔗 รายการที่เพื่อนส่งมาจากของเดิม = ตีกลับ แอปเจ้าของดึงคืนเป็นของส่วนตัวเอง (ยอดไม่หาย)
     r.d.status = 'back'; r.d.closed = todayStr_();
     lnkSave_(r, rows);
     try { fdLog_(me.uid, r.d.by, 'back', [{ title: r.d.title, amtS: r.d.amtS }]); } catch (e) {}
-    frNotify_(r.d.by, frName_(me.uid) + ' แจ้งว่ารายการ ' + grpB_(r.d.amtS) + (r.d.title ? ' (' + r.d.title + ')' : '') + ' ไม่ใช่ของเขา · รายการกลับไปอยู่ในค้างกันของคุณแล้ว');
+    frNotifyCard_(r.d.by, fdCard_('back', { name: frName_(me.uid), amtS: r.d.amtS, title: r.d.title }));
     return { msg: 'ตีกลับแล้ว แจ้ง ' + frName_(r.d.by) + ' ให้แล้ว' };
   }
   if ((r.d.pays || []).some(x => x.st === 'ok')) throw new Error('มีการคืนเงินไปแล้ว ปฏิเสธไม่ได้');
   r.d.status = 'reject'; r.d.closed = todayStr_();
   lnkSave_(r, rows);
-  frNotify_(r.d.by, frName_(me.uid) + ' แจ้งว่ารายการ ' + grpB_(r.d.amtS) + (r.d.title ? ' (' + r.d.title + ')' : '') + ' ไม่ใช่ของเขา');
+  frNotifyCard_(r.d.by, fdCard_('reject', { name: frName_(me.uid), amtS: r.d.amtS, title: r.d.title }));
   return { msg: 'แจ้งเพื่อนแล้วว่าไม่ใช่ของคุณ' };
 }
 
@@ -340,7 +340,7 @@ function fdShare_(me, body) {
     shared.push({ srcId: src.id, linkId: r.id, amtS: r.d.amtS - fdPaid_(r.d, 'ok') });
   });
   if (shared.length) { try { fdLog_(me.uid, o, 'sent', items.filter(it => it && it.src && shared.some(x => x.srcId === it.src.id))); } catch (e) { console.warn('flog: ' + e); } }
-  if (shared.length && body.notify !== false) frNotify_(o, frName_(me.uid) + ' ส่งรายการยืม-คืนเก่ามาให้ดู ' + shared.length + ' รายการ รวม ' + grpB_(shared.reduce((s, x) => s + x.amtS, 0)) + '\nถ้าถูกต้องกดยืนยัน ถ้าไม่ใช่กด "ไม่ใช่ของฉัน" ได้');
+  if (shared.length && body.notify !== false) frNotifyCard_(o, fdCard_('share', { name: frName_(me.uid), n: shared.length, amtS: shared.reduce((s, x) => s + x.amtS, 0), items: items.filter(it => it && it.src && shared.some(x => x.srcId === it.src.id)).map(it => ({ t: it.title, s: Math.round(Number(it.amtS) || 0) })) }));
   const out = { msg: shared.length ? 'ส่งให้เพื่อนแล้ว ' + shared.length + ' รายการ รอยืนยัน' : 'ไม่มีรายการใหม่ที่ส่งได้', shared: shared };
   if (frIsOwner_(me) && body.delOwe && shared.length) { oweDelete_(shared.map(x => x.srcId)); out.docs = oweAll_(); }
   return out;
@@ -493,38 +493,35 @@ function oaHelpFlex_(alt, title, sub, sections, buttons, hero) {
     footer: buttons && buttons.length ? { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '16px', contents: buttons } : undefined } };
 }
 const OA_SHARE = { type: 'uri', uri: 'https://line.me/R/nv/recommendOA/' + OA_ID };
-/** ➕ วิธีเพิ่มแมวกวักเข้ากลุ่ม */
+/** ➕ วิธีเพิ่มแมวกวักเข้ากลุ่ม (#3 บัตรเชิญปาร์ตี้) */
 function oaAddGroupFlex_(isOwner) {
-  return oaStepsFlex_('วิธีเพิ่มแมวกวักเข้ากลุ่ม', 'เพิ่มแมวกวักเข้ากลุ่ม', 'หารบิลกับเพื่อนในกลุ่ม LINE · 1 กลุ่ม = 1 วงหาร', [
-    'เปิดกลุ่มเพื่อนที่จะหารบิลด้วยกัน (หรือสร้างกลุ่มใหม่)',
-    'กดปุ่มเมนู ≡ มุมขวาบน แล้วกด "เชิญ"',
-    'เลือก แมวกวัก จากรายชื่อเพื่อน แล้วกดเชิญ',
-    'พิมพ์ "เปิดหาร" ในกลุ่ม (ใครพิมพ์ก็ได้) แล้วพิมพ์ "หาร" เพื่อสร้างบิลได้เลย'],
-    'เพื่อนในกลุ่มไม่ต้องแอดแมวกวักก็ใช้ได้ แต่ถ้าแอดไว้จะได้รับแจ้งเตือนตอนมีบิลหรือมีคนจดยืม-คืน',
-    [oaBtn_('แชร์แมวกวักให้เพื่อน', OA_SHARE, false)], 'group');
+  return oaCard_({ theme: 'peach', hero: '3', alt: 'วิธีเพิ่มแมวกวักเข้ากลุ่ม', kicker: 'บัตรเชิญ', title: 'ส่งบัตรเชิญให้แมวกวักเข้าแก๊ง', sub: '1 กลุ่ม = 1 วงหาร เพื่อนไม่ต้องแอดก็ใช้ได้',
+    body: [{ t: 'list', r: ['เปิดกลุ่มที่จะหารด้วยกัน', 'กด ≡ มุมขวาบน แล้วกด "เชิญ"', 'เลือก แมวกวัก แล้วกดเชิญ', 'ใครก็ได้พิมพ์ "เปิดหาร" แล้วพิมพ์ "หาร"'] }, { t: 'note', x: 'กลุ่มหนึ่งมีบอทได้ตัวเดียว มีบอทอื่นอยู่ต้องเชิญออกก่อน · แอดแมวกวักไว้จะได้แจ้งเตือนตอนมีบิล' }],
+    btns: [{ label: 'แชร์แมวกวักให้เพื่อน', action: OA_SHARE }] });
 }
-/** 👋 ต้อนรับคนแอดใหม่ */
+/** 👋 ต้อนรับคนแอดใหม่ (#1 บัตรสมาชิกทองคำ) */
 function oaWelcomeFlex_() {
-  return oaStepsFlex_('สวัสดีจากแมวกวัก', 'สวัสดีจากแมวกวัก 🐱', 'หารบิล · ยืม-คืนกับเพื่อน · ยอดขึ้นทั้งสองฝั่ง', [
-    'หารบิลในกลุ่ม LINE: เชิญแมวกวักเข้ากลุ่ม แล้วพิมพ์ "หาร"',
-    'ยอดของฉัน: กด "เปิดแมวกวัก" ดูว่าต้องจ่ายใคร รอรับคืนจากใคร จ่ายผ่าน QR ได้',
-    'เพื่อน · ยืม-คืน: ส่งลิงก์ชวนเป็นเพื่อน จดแล้วเห็นทั้งสองฝั่ง',
-    'กิจกรรม: สะสมการ์ดแมว ตู้เกมแมวทอนเงิน แข่งกับเพื่อน'],
-    'มีอะไรเกี่ยวกับเราข้อความจะส่งมาที่แชทนี้ · พิมพ์ "วิธีใช้" ดูคำสั่งทั้งหมด',
-    [oaBtn_('เปิดแมวกวัก', { type: 'uri', uri: frUrl_('') }, true), oaBtn_('เพิ่มแมวกวักเข้ากลุ่ม', { type: 'message', text: 'เพิ่มเข้ากลุ่ม' }, false)], 'welcome');
+  return oaCard_({ theme: 'night', hero: '1', alt: 'สวัสดีจากแมวกวัก', kicker: 'สมาชิกใหม่', title: 'ยินดีต้อนรับสมาชิกใหม่ ✨', sub: 'บัตรนี้ใช้ได้ทุกกลุ่ม ไม่มีวันหมดอายุ ไม่มีค่าธรรมเนียม',
+    body: [{ t: 'list', r: ['หารบิลในกลุ่ม: เชิญแมวกวักเข้ากลุ่ม แล้วพิมพ์ "หาร"', 'ยอดของฉัน: ใครต้องจ่าย ใครรอรับ สแกน QR จ่าย', 'ยืม-คืนกับเพื่อน: จดแล้วเห็นทั้งสองฝั่ง'] }],
+    btns: [{ label: 'เปิดแมวกวัก', action: { type: 'uri', uri: frUrl_('') } }, { label: 'เพิ่มแมวกวักเข้ากลุ่ม', action: { type: 'message', text: 'เพิ่มเข้ากลุ่ม' } }] });
+}
+/** 🤔 ไม่เข้าใจคำสั่ง (#39 พจนานุกรมแมว) · ตอบในแชทส่วนตัว */
+function oaUnknownFlex_(text) {
+  const w = String(text || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+  return oaCard_({ theme: 'paper', hero: '39', alt: 'แมวกวักไม่เข้าใจคำนี้', kicker: 'ค้นแล้ว ไม่เจอคำนี้', title: 'แมวกวักงงนิดนึง "' + w + '" แปลว่าอะไรน้า', sub: 'ใช่คำพวกนี้หรือเปล่า แตะได้เลย',
+    body: [{ t: 'chips', r: [{ label: 'วิธีใช้', action: { type: 'message', text: 'วิธีใช้' } }, { label: 'เพิ่มเข้ากลุ่ม', action: { type: 'message', text: 'เพิ่มเข้ากลุ่ม' } }, { label: 'เปิดแมวกวัก', action: { type: 'uri', uri: frUrl_('') } }] }],
+    btns: [{ label: 'ดูคำสั่งทั้งหมด', action: { type: 'message', text: 'วิธีใช้' } }] });
 }
 /** 📖 วิธีใช้ (คนทั่วไป) */
-function oaHelpUserFlex_() {
-  return oaHelpFlex_('คำสั่งแมวกวัก', 'คำสั่งแมวกวัก', 'พิมพ์ในกลุ่มที่มีแมวกวัก หรือกดปุ่มด้านล่าง', [
-    ['🍜 หารบิลในกลุ่ม', [['หาร · แมวกวัก', 'เปิดการ์ด สร้างบิล / ดูยอดของฉัน'], ['ค้าง', 'ใครยังไม่จ่ายบ้าง'], ['ทวง', 'ทวงคนที่ยังไม่จ่าย'], ['จ่ายแล้ว', 'แจ้งว่าเราโอนแล้ว (แนบสลิปได้)']]],
-    ['💳 ยอดของฉัน', [['เปิดแมวกวัก', 'บิลที่ต้องจ่าย รอรับคืน จ่ายผ่าน QR']]],
-    ['👥 เพื่อน · ยืม-คืน', [['ลิงก์ชวนเพื่อน', 'จดยืม-ให้ยืม แจ้งคืน ยืนยัน ยอดขึ้นทั้งสองฝั่ง']]],
-    ['⚙️ อื่นๆ', [['ชื่อ เอ็ม', 'ตั้งชื่อที่เพื่อนเห็น (พิมพ์ในกลุ่ม)'], ['เพิ่มเข้ากลุ่ม', 'วิธีเชิญแมวกวักเข้ากลุ่ม']]]],
-    [oaBtn_('เปิดแมวกวัก', { type: 'uri', uri: frUrl_('') }, true), oaBtn_('เพื่อน · ยืม-คืน', { type: 'uri', uri: frUrl_('fr=1') }, false)], 'help');
+function oaHelpUserFlex_() {   // #2 แผนที่ขุมทรัพย์คำสั่ง
+  return oaCard_({ theme: 'shop', hero: '2', alt: 'คำสั่งแมวกวัก', kicker: 'แผนที่ลับ', title: 'ตามแผนที่ไป เจอคำสั่งครบ', sub: 'พิมพ์คำในช่องในกลุ่มที่มีแมวกวัก หรือกดปุ่มด้านล่าง',
+    body: [{ t: 'tiles', r: [['🍜', 'หาร · แมวกวัก', 'สร้างบิล / ยอดฉัน'], ['📋', 'ค้าง', 'ใครยังไม่จ่าย'], ['📣', 'ทวง', 'ทวงตอนนี้เลย'], ['✅', 'จ่ายแล้ว', 'แนบสลิปได้']] }],
+    btns: [{ label: 'เปิดแมวกวัก', action: { type: 'uri', uri: frUrl_('') } }, { label: 'เพื่อน · ยืม-คืน', action: { type: 'uri', uri: frUrl_('fr=1') } }] });
 }
 function frWelcome_(token, text) {
   const t = String(text || '').trim();
-  const msg = /^(เพิ่มเข้ากลุ่ม|เพิ่มแมวกวักเข้ากลุ่ม|เชิญเข้ากลุ่ม)$/.test(t) ? oaAddGroupFlex_(false) : /วิธีใช้|ช่วย|help|ทำอะไร|คำสั่ง/i.test(t) ? oaHelpUserFlex_() : oaWelcomeFlex_();
+  const msg = /^(เพิ่มเข้ากลุ่ม|เพิ่มแมวกวักเข้ากลุ่ม|เชิญเข้ากลุ่ม)$/.test(t) ? oaAddGroupFlex_(false) : /วิธีใช้|ช่วย|help|ทำอะไร|คำสั่ง/i.test(t) ? oaHelpUserFlex_()
+    : !t || /^(สวัสดี|หวัดดี|ดีจ้า|ดีครับ|ดีค่ะ|hi|hello|hey|เริ่ม|start|แมวกวัก)/i.test(t) ? oaWelcomeFlex_() : oaUnknownFlex_(t);
   line_('reply', { replyToken: token, messages: [msg] });
 }
 
@@ -571,3 +568,103 @@ function richMenuSetup_() {
   return out;
 }
 function richMenuSetup() { const r = richMenuSetup_(); console.log(JSON.stringify(r)); return r; }
+
+/* ===================== 🎨 การ์ด OA ชุดใหม่ (เจ้าของเลือกจากแกลเลอรี 8 ธ.ค. 2569) =====================
+ * oaCard_({ theme, hero, alt, kicker, title, sub, body:[บล็อก], btns:[{label, action}] })
+ * ธีม = สีเดียวกับแกลเลอรี · ภาพหัว = oa2-<เลข>[-เหตุการณ์].png (600×320 ×2) · ปุ่มเป็นกล่องกดได้ (คุมสีตัวหนังสือได้ต่างจากปุ่ม LINE)
+ * บล็อก: list(r) note(x) people(r:[ชื่อ,สถานะ,โทน]) big(l,v,tone,s) rows(r:[ซ้าย,ขวา,โทน]) chips(r:[ข้อความ] / [{label,action}]) kv(r:[หัว,ค่า]) steps(r,n) */
+const OA_TH = {
+  night: { bg: '#1f2a55', ink: '#f6f1e2', mut: '#c4c9e4', soft: '#2c3870', line: '#3a478a', acc: '#f2c14e', kickInk: '#1c1f1c', btn: '#f2c14e', btnInk: '#1c1f1c', out: '#ff9a8f', in: '#9be3b1', warn: '#ffc078', head: '#f6f1e2' },
+  peach: { bg: '#fff6f2', ink: '#1c1f1c', mut: '#5f645e', soft: '#ffe6de', line: '#f6d3c7', acc: '#e8604c', kickInk: '#ffffff', btn: '#e8604c', btnInk: '#ffffff', out: '#c0392b', in: '#2f7d46', warn: '#a3530f', head: '#8c2f20' },
+  paper: { bg: '#fffdf6', ink: '#1c1f1c', mut: '#5f645e', soft: '#f1f6fc', line: '#d9e7f5', acc: '#2b6cb0', kickBg: '#ffd34d', kickInk: '#1c1f1c', btn: '#2b6cb0', btnInk: '#ffffff', out: '#c0392b', in: '#2f7d46', warn: '#a3530f', head: '#1c1f1c', numBg: '#ffffff', numInk: '#c8372d' },
+  shop: { bg: '#fff8ec', ink: '#1c1f1c', mut: '#5f645e', soft: '#fff0d6', line: '#f0dfbf', acc: '#c8372d', kickInk: '#ffffff', btn: '#1c1f1c', btnInk: '#ffd34d', out: '#c0392b', in: '#2f7d46', warn: '#a3530f', head: '#1c1f1c', numBg: '#f2c14e', numInk: '#1c1f1c', top: '#c8372d' },
+  pop: { bg: '#fffbea', ink: '#1c1f1c', mut: '#5f645e', soft: '#ffe1ec', line: '#1c1f1c', acc: '#ff5d8f', kickBg: '#ffd34d', kickInk: '#1c1f1c', btn: '#1c1f1c', btnInk: '#ffffff', out: '#c0392b', in: '#2f7d46', warn: '#a3530f', head: '#1c1f1c', border: '#1c1f1c' },
+  receipt: { bg: '#fbfaf7', ink: '#1c1f1c', mut: '#5f645e', soft: '#f0eee8', line: '#d8d4ca', acc: '#3a3f39', kickInk: '#ffffff', btn: '#1c1f1c', btnInk: '#ffffff', out: '#c0392b', in: '#2f7d46', warn: '#a3530f', head: '#1c1f1c' },
+  mint: { bg: '#ffffff', ink: '#1c1f1c', mut: '#5f645e', soft: '#eaf7f1', line: '#d4eee2', acc: '#1f9d6b', kickBg: '#eaf7f1', kickInk: '#1f7a54', btn: '#1f9d6b', btnInk: '#ffffff', out: '#c0392b', in: '#2f7d46', warn: '#a3530f', head: '#1c1f1c' }
+};
+const OA2_V = 1;   // เปลี่ยนเลขเมื่อวาดภาพหัวใหม่ (LINE แคชรูปตาม URL)
+function oaCard_(o) {
+  const t = OA_TH[o.theme] || OA_TH.paper;
+  const T = (text, x) => Object.assign({ type: 'text', text: String(text == null ? '' : text), wrap: true, color: t.ink, size: 'sm' }, x || {});
+  const tone = k => ({ out: t.out, in: t.in, mute: t.mut, warn: t.warn, ink: t.ink })[k] || t.ink;
+  const soft = (contents, x) => Object.assign({ type: 'box', layout: 'vertical', backgroundColor: t.soft, cornerRadius: '12px', paddingAll: '10px', contents: contents }, t.border ? { borderWidth: '2px', borderColor: t.border } : {}, x || {});
+  const blk = b => {
+    switch (b.t) {
+      case 'list': return { type: 'box', layout: 'vertical', spacing: 'sm', margin: 'md', contents: b.r.map((x, i) => ({ type: 'box', layout: 'horizontal', spacing: 'md', contents: [
+        { type: 'box', layout: 'vertical', width: '24px', height: '24px', cornerRadius: '12px', backgroundColor: t.numBg || t.acc, justifyContent: 'center', flex: 0, borderWidth: t.numBg ? '2px' : undefined, borderColor: t.numBg ? '#1c1f1c' : undefined,
+          contents: [T(String(i + 1), { size: 'xs', weight: 'bold', align: 'center', color: t.numInk || '#ffffff', wrap: false })] }, T(x, { gravity: 'center' })] })) };
+      case 'note': return soft([T(b.x, { size: 'xs', color: t.mut })], { margin: 'md' });
+      case 'people': return { type: 'box', layout: 'vertical', spacing: 'sm', margin: 'md', contents: b.r.map(([n, s, k]) => soft([{ type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', contents: [
+        { type: 'box', layout: 'vertical', width: '32px', height: '32px', cornerRadius: '16px', backgroundColor: t.acc, justifyContent: 'center', flex: 0, contents: [T(String(n).slice(0, 1), { weight: 'bold', align: 'center', color: t.kickInk, wrap: false })] },
+        T(n, { weight: 'bold', flex: 3 }), T(s, { size: 'xs', weight: 'bold', color: tone(k), align: 'end', flex: 4 })] }], { paddingAll: '8px' })) };
+      case 'big': return soft([T(b.l, { size: 'xs', color: t.mut }), T(b.v, { size: '3xl', weight: 'bold', color: tone(b.tone) }), ...(b.s ? [T(b.s, { size: 'xs', color: t.mut })] : [])], { margin: 'md' });
+      case 'rows': return { type: 'box', layout: 'vertical', margin: 'md', contents: b.r.map(([l, v, k], i) => ({ type: 'box', layout: 'horizontal', paddingTop: '7px', paddingBottom: '7px', borderWidth: i ? undefined : undefined, contents: [T(l, { flex: 5 }), T(v, { flex: 4, align: 'end', weight: 'bold', color: tone(k) })] })).reduce((a, x, i) => a.concat(i ? [{ type: 'separator', color: t.line }, x] : [x]), []) };
+      case 'chips': return { type: 'box', layout: 'horizontal', spacing: 'sm', margin: 'md', contents: b.r.slice(0, 4).map(x => {
+        const c = typeof x === 'string' ? { label: x } : x;
+        return Object.assign({ type: 'box', layout: 'vertical', flex: 0, backgroundColor: t.soft, cornerRadius: '99px', paddingStart: '12px', paddingEnd: '12px', paddingTop: '6px', paddingBottom: '6px', borderWidth: '1px', borderColor: t.line, contents: [T(c.label, { size: 'xs', weight: 'bold', wrap: false })] }, c.action ? { action: c.action } : {}); }) };
+      case 'kv': return { type: 'box', layout: 'horizontal', spacing: 'sm', margin: 'md', contents: b.r.map(([l, v]) => soft([T(l, { size: 'xxs', color: t.mut }), T(v, { size: 'sm', weight: 'bold' })], { paddingAll: '8px', flex: 1 })) };
+      case 'tiles': { const tl = b.r.map(([i, l, sm]) => soft([T(i, { size: 'lg' }), T(l, { weight: 'bold', size: 'sm' }), ...(sm ? [T(sm, { size: 'xxs', color: t.mut })] : [])], { paddingAll: '10px', flex: 1 }));
+        return { type: 'box', layout: 'vertical', spacing: 'sm', margin: 'md', contents: [0, 2].filter(i => tl[i]).map(i => ({ type: 'box', layout: 'horizontal', spacing: 'sm', contents: tl.slice(i, i + 2) })) }; }
+      case 'steps': return { type: 'box', layout: 'horizontal', spacing: 'sm', margin: 'md', contents: b.r.map((x, i) => ({ type: 'box', layout: 'vertical', spacing: 'xs', flex: 1, contents: [
+        { type: 'box', layout: 'vertical', height: '6px', cornerRadius: '3px', backgroundColor: i < b.n ? t.acc : t.line, contents: [{ type: 'filler' }] }, T(x || ' ', { size: 'xxs', align: 'center', color: i < b.n ? t.ink : t.mut, weight: i < b.n ? 'bold' : 'regular' })] })) };
+      default: return null;
+    }
+  };
+  const kick = o.kicker ? { type: 'box', layout: 'horizontal', contents: [{ type: 'box', layout: 'vertical', flex: 0, backgroundColor: t.kickBg || t.acc, cornerRadius: '99px', paddingStart: '10px', paddingEnd: '10px', paddingTop: '2px', paddingBottom: '2px',
+    borderWidth: t.kickBg === '#ffd34d' ? '2px' : undefined, borderColor: t.kickBg === '#ffd34d' ? '#1c1f1c' : undefined, contents: [T(o.kicker, { size: 'xxs', weight: 'bold', color: t.kickInk, wrap: false })] }] } : null;
+  const btns = (o.btns || []).filter(b => b && b.action).map((b, i) => ({ type: 'box', layout: 'vertical', cornerRadius: '12px', height: '44px', justifyContent: 'center',
+    backgroundColor: i === 0 ? t.btn : t.soft, borderWidth: t.border ? '2px' : undefined, borderColor: t.border, action: b.action,
+    contents: [T(b.label, { align: 'center', weight: 'bold', size: 'sm', color: i === 0 ? t.btnInk : t.ink, wrap: false })] }));
+  const body = [kick, T(o.title, { size: 'lg', weight: 'bold', color: t.head, margin: kick ? 'sm' : undefined }), o.sub ? T(o.sub, { size: 'xs', color: t.mut, margin: 'xs' }) : null]
+    .concat((o.body || []).filter(b => b && (!Array.isArray(b.r) || b.r.length)).map(blk)).filter(Boolean);
+  const bubble = { type: 'bubble', size: 'mega',
+    hero: o.hero ? { type: 'image', url: HK_WEB + 'oa2-' + o.hero + '.png?v=' + OA2_V, size: 'full', aspectRatio: '15:8', aspectMode: 'cover' } : undefined,
+    body: Object.assign({ type: 'box', layout: 'vertical', paddingAll: '16px', backgroundColor: t.bg, contents: body }, t.top ? { borderWidth: '0px' } : {}),
+    footer: btns.length ? { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '12px', paddingTop: '4px', backgroundColor: t.bg, contents: btns } : undefined,
+    styles: t.top ? { body: { separator: true, separatorColor: t.top } } : undefined };
+  return { type: 'flex', altText: String(o.alt || o.title || 'แมวกวัก').slice(0, 380), contents: bubble };
+}
+/** ข้อความที่เว็บส่งเข้าแชทเอง (liff.sendMessages) ใช้ได้เฉพาะปุ่มแบบลิงก์ · ตัดปุ่ม postback/ข้อความ และ quickReply ออก */
+function oaUriOnly_(msg) {
+  const bad = x => x && typeof x === 'object' && x.action && x.action.type !== 'uri';
+  const walk = x => {
+    if (Array.isArray(x)) return x.filter(y => !bad(y) || y.type === 'image' || y.type === 'text').map(walk).filter(y => !(y && y.type === 'box' && Array.isArray(y.contents) && !y.contents.length));
+    if (x && typeof x === 'object') { const o = {}; Object.keys(x).forEach(k => { if (k === 'quickReply') return; if (k === 'action' && x[k] && x[k].type !== 'uri') return; o[k] = walk(x[k]); }); return o; }
+    return x;
+  };
+  return walk(msg);
+}
+/** แจ้งเตือนส่วนตัวเป็นการ์ด (เพดานเดียวกับ frNotify_) */
+function frNotifyCard_(uid, msg) {
+  if (!uid || props.getProperty('FR_NOTIFY') === '0') return;
+  const c = CacheService.getScriptCache(), ck = 'frn:' + uid.slice(-16) + todayStr_(), n = Number(c.get(ck) || 0);
+  if (n >= 6) return;
+  c.put(ck, String(n + 1), 86400);
+  const gk = 'frnAll:' + todayStr_(), g = Number(c.get(gk) || 0);
+  if (g >= 120) { try { clientErr_({ page: 'Friend.gs', msg: 'frNotify เกินเพดานรายวัน' }, 'server'); } catch (e) {} return; }
+  c.put(gk, String(g + 1), 86400);
+  try { line_('push', { to: uid, messages: [msg] }); CacheService.getScriptCache().remove('quota'); } catch (e) { console.warn('frNotifyCard: ' + e); }
+}
+
+/** 🤝 คำขอเป็นเพื่อน / รับแล้ว (#4 ด้ายแดงผูกอุ้งเท้า) */
+function frReqCard_(name, accepted) {
+  return accepted ? oaCard_({ theme: 'peach', hero: '4-1', alt: name + ' รับเป็นเพื่อนแล้ว', kicker: 'ผูกมิตรแล้ว', title: name + ' รับเป็นเพื่อนแล้ว 🎉', sub: 'ตอนนี้จดยืม-คืน แจ้งคืน และยืนยัน เห็นตรงกันทั้งสองฝั่ง',
+      body: [{ t: 'chips', r: ['ยืม-คืน', 'ดูการ์ดแมว', 'แข่งตู้เกม'] }], btns: [{ label: 'เปิดหน้าเพื่อน', action: { type: 'uri', uri: frUrl_('fr=1') } }] })
+    : oaCard_({ theme: 'peach', hero: '4', alt: name + ' อยากเป็นเพื่อนกับคุณ', kicker: 'ผูกมิตร', title: name + ' อยากเป็นเพื่อนกับคุณ', sub: 'เป็นเพื่อนแล้วจดยืม-คืนกันได้ ยอดขึ้นทั้งสองฝั่ง ไม่ต้องจำว่าใครติดใคร',
+      body: [{ t: 'people', r: [[name, 'รอคุณตอบรับ', 'mute']] }], btns: [{ label: 'เปิดดูแล้วกดรับเป็นเพื่อน', action: { type: 'uri', uri: frUrl_('fr=1') } }] });
+}
+/** 📒 ยืม-คืนกับเพื่อน (#5 ใบยืมบนบอร์ดไม้ก๊อก) · ev: new | told | no | reject | back | share */
+function fdCard_(ev, o) {
+  const T = o.title ? ' (' + o.title + ')' : '', B = grpB_(o.amtS || 0), n = o.name, open = [{ label: 'เปิดดูรายการ', action: { type: 'uri', uri: frUrl_('fr=1') } }];
+  const base = { theme: 'paper', kicker: 'ยืม-คืน' };
+  if (ev === 'new') return oaCard_(Object.assign(base, { hero: '5', alt: n + ' จดยืม-คืน ' + B, title: n + (o.lend ? ' จดว่าคุณยืมไป ' : ' จดว่ายืมคุณไป ') + B,
+    sub: (o.title || 'ยืม-คืน') + (o.due ? ' · นัดคืน ' + o.due : '') + ' · ถ้าไม่ใช่ของคุณ กด "ไม่ใช่ของฉัน" ในหน้าเพื่อนได้เลย',
+    body: [{ t: 'big', l: o.lend ? 'คุณยืม' + n : n + 'ยืมคุณ', v: B, tone: o.lend ? 'out' : 'in' }], btns: [{ label: o.lend ? 'เปิดดูแล้วยืนยัน' : 'เปิดดูรายการ', action: open[0].action }] }));
+  if (ev === 'told') return oaCard_(Object.assign(base, { hero: '5-1', alt: n + ' แจ้งคืนเงิน ' + B, title: n + ' แจ้งว่าคืนเงินแล้ว ' + B, sub: 'เช็กบัญชีแล้วกดยืนยัน ยอดจะหักให้ทั้งสองฝั่ง' + T,
+    body: o.leftS != null ? [{ t: 'rows', r: [['คืนครั้งนี้', '−' + B, 'in'], ['เหลือ', grpB_(o.leftS), 'out']] }] : [], btns: [{ label: 'เปิดดูแล้วยืนยัน', action: open[0].action }] }));
+  if (ev === 'no') return oaCard_(Object.assign(base, { hero: '5-2', alt: n + ' ยังไม่ได้รับเงินคืน ' + B, title: n + ' ยังไม่ได้รับเงินคืน ' + B + ' นะ', sub: 'โอนผิดบัญชีหรือยังไม่ได้กดโอนหรือเปล่า ลองเช็กอีกที' + T, body: [], btns: open }));
+  if (ev === 'reject' || ev === 'back') return oaCard_(Object.assign(base, { hero: '5-3', alt: n + ' บอกว่ารายการไม่ใช่ของเขา', title: n + ' บอกว่ารายการ ' + B + ' ไม่ใช่ของเขา',
+    sub: ev === 'back' ? 'รายการกลับไปอยู่ในค้างกันของคุณแล้ว ลองเช็กว่าจดผิดคนหรือเปล่า' : 'รายการกลับมาอยู่ฝั่งคุณคนเดียวแล้ว ลองเช็กว่าจดผิดคนหรือเปล่า', body: o.title ? [{ t: 'rows', r: [[o.title, B, 'mute']] }] : [], btns: [{ label: 'แก้รายการ', action: open[0].action }] }));
+  return oaCard_(Object.assign(base, { hero: '5-4', alt: n + ' ส่งรายการเก่ามา ' + o.n + ' รายการ', title: n + ' ส่งรายการเก่ามาให้ดู ' + o.n + ' รายการ', sub: 'รวม ' + B + ' ดูแล้วยืนยันทีละรายการ หรือบอกว่าไม่ใช่ก็ได้',
+    body: (o.items || []).length ? [{ t: 'rows', r: o.items.slice(0, 4).map(x => [x.t || 'รายการ', grpB_(x.s), 'out']) }] : [], btns: [{ label: 'เปิดดูทั้งหมด', action: open[0].action }] }));
+}

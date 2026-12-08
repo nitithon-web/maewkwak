@@ -237,7 +237,7 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   var __fbSh={appendRow:r=>__FB.push(r.slice()),getLastRow:()=>__FB.length+1,setFrozenRows(){},getRange:(r,c,nr,nc)=>({setNumberFormat(){return this},
     getValues:()=>__FB.map(x=>x.slice(0,nc)),setValue:v=>{__FB[r-2][c-1]=v;}})};
   ss_=()=>({getSheetByName:n=>n==='Feedback'&&__FB.length?__fbSh:null,insertSheet:()=>{__FB.length=0;return {appendRow(){},setFrozenRows(){},getRange:()=>({setNumberFormat(){}})};}});
-  fbSheet_=()=>__fbSh; line_=(p,b)=>__PUSH.push(b); push_=t=>__OWN.push(t); pushFunOk_=()=>true; var __GS=[]; gachaStat_=(u,i)=>__GS.push([u,i]);`);
+  fbSheet_=()=>__fbSh; line_=(p,b)=>__PUSH.push(b); push_=t=>__OWN.push(t); pushCard_=m=>__OWN.push(JSON.stringify(m)); pushFunOk_=()=>true; var __GS=[]; gachaStat_=(u,i)=>__GS.push([u,i]);`);
   const save=run('fbSave_'), who={src:'web',uid:'Ujo1234567890',name:'จอ'};
   const r=save({kind:'bug',text:'  กดจ่ายแล้วค้าง  ',page:'hk',cv:'v185',errs:['e1','e2','e3','e4']},who);
   const row=run('__FB')[0];
@@ -267,4 +267,65 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   set({id:ideaRow[0],status:'done'}); ok(run('__GS')[1][1].meowbel===1,'ทำตามไอเดีย = ภารกิจรางวัลเหมียวเบล');
   const mine=run('fbMine_')('Ujo1234567890').mine; ok(mine.length===5 && mine.find(x=>x.id===id).status==='done' && mine.find(x=>x.id===id).note==='แก้ใน v186' && !mine.some(x=>x.text==='เจ้าของลอง'),'เรื่องที่ฉันแจ้ง: เห็นเฉพาะของตัวเอง พร้อมสถานะ/สิ่งที่แก้');
   const L=run('fbList_')(); ok(L[0].text==='เจ้าของลอง' && L[0].canTell===false && L.find(x=>x.id===id).told,'รายการในหน้าผู้ดูแล: ใหม่สุดก่อน เจ้าของแจ้งกลับไม่ได้');
+}
+// 26) 🤖 AI คัดเรื่องที่แจ้ง: เขียนผลลงแถว + สรุปรวม + ใส่ในสรุป 20:00
+{ run(`__FB.length=0; aiJson_=(b,m,prompt)=>{ const L=JSON.parse(prompt.split('เรื่องที่ต้องคัด: ')[1]); return { items: L.map((x,i)=>({id:x.id,type:i?'ไอเดียดี':'บั๊กจริง',worth:i?3:9,verdict:i?'ควรทำ':'ทำเลย',severity:'สูง',effort:'เล็ก',summary:'สรุป '+x.text,why:'เพราะ'})), overview: 'ทำบั๊กจ่ายเงินก่อน' }; };`);
+  ctx.__store = null; run("props.setProperty('GEMINI_API_KEY','k'); props.deleteProperty('FB_DIGEST'); props.deleteProperty('FB_SINCE');");
+  const who={src:'web',uid:'Uam1234567890x',name:'แอม'};
+  run(`CacheService.getScriptCache().remove('fb:'+'Uam1234567890x'.slice(-16)+todayStr_())`);
+  run('fbSave_')({kind:'bug',text:'จ่ายเงินแล้วยอดไม่หาย'},who); run('fbSave_')({kind:'idea',text:'อยากได้โหมดมืด'},who);
+  const n=run('fbDigest_')(true), L=run('fbList_')();
+  ok(L.every(x=>x.ai) && L.find(x=>x.kind==='bug').ai.worth===5 && L.find(x=>x.kind==='bug').ai.verdict==='ทำเลย','AI คัดแล้วเขียนผลลงทุกแถว คะแนนบีบให้อยู่ 1-5');
+  ok(/AI สรุป: ทำบั๊กจ่ายเงินก่อน/.test(run('__OWN').slice(-1)[0]) && /🤖 ทำเลย/.test(run('__OWN').slice(-1)[0]),'สรุป 20:00 มีบทสรุป AI และคำตัดสินรายเรื่อง');
+  const again=run('fbTriage_')(); ok(again.items.length===0,'เรื่องที่คัดแล้วไม่คัดซ้ำ (ประหยัดโควตา AI)');
+  run("props.deleteProperty('GEMINI_API_KEY')");
+}
+// 27) 💸 สลิปจ่ายขาด/เกิน: ขาด = จดบางส่วน · โอนเพิ่มครบ = ติ๊ก · เกิน = ถามคนจ่ายก่อน · เก็บไว้ = หักบิลหน้า · ลบบิล = คืนเงินเก็บ
+{ run('for(const k in __B) delete __B[k]'); run(`(()=>{ const C={G1:{seen:{Uowner:'นิติ',Ujo:'จอ',Uam:'แอม'},name:'แก๊ง'}}; grpCfg_=()=>C; grpCfgSave_=()=>{}; hkFolder_=()=>({createFile:()=>({getId:()=>'F'+Math.random()})}); })()`);
+  const am={uid:'Uam',disp:'แอม'};
+  const mk=t=>run('grpBill_')(run('hkCreate_')(me,grp,{title:t,totalS:60000,mode:'equal',payerShareS:30000,members:[{uid:'Uam',amtS:30000}]}).bill.id);
+  let b=mk('ปิ้งย่าง27');
+  const slip=(a,ref)=>({kind:'slip',amount:a,date:'2026-12-03',ref:ref,bank:'SCB',payee:'นิติ',payer:'แอม'});
+  let r=run('hkPaid_')(am,b,{slip:'x',__bytes:Buffer.from('a'),__hash:'h27a',__slip:slip(250,'R27AAAAA1')});
+  b=run('grpBill_')(b.id);
+  ok(r.part && b.members[0].st==='wait' && run('grpDueS_')(b,'Uam')===5000 && /ขาดอีก ฿50/.test(r.why),'โอน 250 จาก 300 = จดจ่ายบางส่วน ยังขาด 50 ไม่ติ๊ก');
+  ok(run('hkView_')(b,am).dueS===5000 && run('hkView_')(b,am).partS===25000,'หน้าจ่ายเห็นยอดที่ขาด 50 (QR ใส่ 50)');
+  let e=run('hkPaid_')(am,b,{slip:'x',__bytes:Buffer.from('b'),__hash:'h27a',__slip:slip(50,'R27AAAAA2')});
+  ok(!e.auto && /เคยส่งมาแล้ว/.test(e.why||''),'รูปสลิปเดิมส่งซ้ำ = ไม่นับ');
+  b=run('grpBill_')(b.id); b.members.forEach(m=>{m.st='wait';}); run('grpSave_')(b);
+  r=run('hkPaid_')(am,b,{slip:'x',__bytes:Buffer.from('c'),__hash:'h27c',__slip:slip(50,'R27AAAAA3')});
+  b=run('grpBill_')(b.id);
+  ok(r.auto && b.members[0].st==='ok','โอนเพิ่ม 50 = ครบ 300 ติ๊กจ่ายให้');
+  let b2=mk('หมูกระทะ27');
+  r=run('hkPaid_')(am,b2,{slip:'x',__bytes:Buffer.from('d'),__hash:'h27d',__slip:slip(330,'R27AAAAA4')});
+  b2=run('grpBill_')(b2.id);
+  ok(r.over===3000 && b2.members[0].st==='ok' && b2.over.Uam.st==='ask','โอน 330 จาก 300 = ติ๊กครบ + จดเงินเกิน 30 รอเลือก');
+  let x=''; try{ run('grpOverSet_')(b2,'Uowner','Uam','keep'); }catch(q){ x=q.message; } ok(/เฉพาะ/.test(x),'คนได้เงินเลือกแทนไม่ได้ ต้องคนโอนเกินเลือก');
+  run('grpOverSet_')(b2,'Uam','Uam','keep');
+  ok(run('grpCreditOf_')('G1','Uowner','Uam')===3000,'เก็บไว้หักบิลหน้า = มีเงินเก็บ 30');
+  let b3=mk('ข้าวมันไก่27');
+  ok(run('grpDueS_')(b3,'Uam')===27000 && run('grpCreditOf_')('G1','Uowner','Uam')===0,'บิลใหม่ของคนจ่ายก่อนคนเดิม = หัก 30 ให้เอง เหลือ 270');
+  run('hkVoidBill_')(b3);
+  ok(run('grpCreditOf_')('G1','Uowner','Uam')===3000,'ลบบิลที่หักไปแล้ว = เงินเก็บ 30 กลับคืน');
+  b2=run('grpBill_')(b2.id); run('grpOverSet_')(b2,'Uam','Uam','refund');
+  ok(b2.over.Uam.st==='refund' && b2.over.Uam.rs===3000 && run('grpCreditOf_')('G1','Uowner','Uam')===0,'เปลี่ยนใจจากเก็บไว้ → ขอเงินคืน 30 (เอาออกจากเงินเก็บ)');
+  const home=run('hkHome_')(me,null); ok(home.over.some(o=>!o.mine && o.st==='refund' && o.s===3000),'หน้าแรกคนได้เงินเห็น "ต้องคืนแอม ฿30"');
+  run('grpOverSet_')(b2,'Uowner','Uam','sent'); ok(b2.over.Uam.rst==='told','คนได้เงินกดโอนคืนแล้ว = รอแอมยืนยัน');
+  run('grpOverSet_')(b2,'Uam','Uam','got'); ok(b2.over.Uam.rst==='ok' && !run('hkHome_')(me,null).over.length,'แอมกดได้คืนแล้ว = จบ หายจากหน้าแรก');
+  let b4=mk('ไอติม27'); run('grpPay_')(b4,'Uam',31000,{r:'X'},'แอม'); b4=run('grpBill_')(b4.id); run('grpOverSet_')(b4,'Uam','Uam','gift');
+  ok(b4.over.Uam.st==='gift' && run('grpCreditOf_')('G1','Uowner','Uam')===0,'ไม่ต้องคืน = จบ ไม่มีเงินเก็บ');
+}
+// 28) 💸 สลิปในกลุ่ม: ขาด → การ์ดบอกยอดที่ขาด · ส่งเพิ่มครบ → ติ๊ก · เกิน → การ์ดมีปุ่มให้คนจ่ายก่อน
+{ run('for(const k in __B) delete __B[k]'); run("delete grpCfg_().G1.credit");
+  run(`__R=[]; UrlFetchApp={fetch:()=>({getResponseCode:()=>200,getBlob:()=>({getBytes:()=>[Math.floor(Math.random()*999)]})})}; Utilities.DigestAlgorithm={SHA_256:1}; Utilities.computeDigest=(a,b)=>String(Math.random()).split('').map(c=>c.charCodeAt(0)); Utilities.newBlob=(x)=>({getBytes:()=>Buffer.from(String(x))});
+    grpLocked_=(t,f)=>f(); reply_=(t,m)=>__R.push(typeof m==='string'?m:JSON.stringify(m)); grpReplyMsgs_=(t,m)=>__R.push(JSON.stringify(m)); grpName_=()=>'แอม';`);
+  const b=run('grpBill_')(run('hkCreate_')(me,grp,{title:'ส้มตำ28',totalS:60000,mode:'equal',payerShareS:30000,members:[{uid:'Uam',amtS:30000}]}).bill.id);
+  let n=0; const send=a=>{ run(`hkSlipRead_=()=>({kind:'slip',amount:${a},date:'2026-12-03',ref:'R28XXXX${++n}',bank:'SCB',payee:'นิติ',payer:'แอม'})`); run(`grpSlipImage_({replyToken:'t',message:{id:'m'}},'G1','Uam',{})`); return run('__R').slice(-1)[0]; };
+  let out=send(200);
+  ok(/ยังขาดอีก ฿100/.test(out) && run('grpBill_')(b.id).members[0].st==='wait','สลิปในกลุ่ม 200 จาก 300 = การ์ด "ยังขาดอีก ฿100"');
+  out=send(100);
+  ok(/โอนเพิ่มครบแล้ว/.test(out) && run('grpBill_')(b.id).members[0].st==='ok','ส่งสลิปเพิ่ม 100 = ครบ ติ๊กจ่ายให้');
+  const b2=run('grpBill_')(run('hkCreate_')(me,grp,{title:'ลาบ28',totalS:20000,mode:'equal',payerShareS:10000,members:[{uid:'Uam',amtS:10000}]}).bill.id);
+  out=send(150);
+  ok(/โอนเกินมา ฿50/.test(out) && /gov\|/.test(out) && run('grpBill_')(b2.id).members[0].st==='ok','สลิปเกิน 50 = ติ๊กครบ + การ์ดปุ่มโอนคืน/เก็บไว้');
 }

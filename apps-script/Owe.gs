@@ -100,7 +100,7 @@ function oweNet_(docs) {
   return Object.values(m).filter(p => p.net);
 }
 
-function oweSummaryText_() {
+function oweSummaryText_(card) {
   const ps = oweNet_();
   // 👥 รวมยอดกับเพื่อนในแมวกวัก (ยืม-คืนที่ลิงก์ถึงกัน) ให้ตรงกับยอดในแอป · ชื่อที่ผูกไว้รวมเป็นคนเดียว
   try {
@@ -118,6 +118,13 @@ function oweSummaryText_() {
   for (let i = ps.length - 1; i >= 0; i--) if (!ps[i].net) ps.splice(i, 1);
   if (!ps.length) return '🤝 ไม่มีใครค้างกันแล้ว 🎉';
   const they = ps.filter(p => p.net > 0).sort((a, b) => b.net - a.net), me = ps.filter(p => p.net < 0).sort((a, b) => a.net - b.net);
+  if (card) {   // #13 สมุดเชื่อ
+    const sum = l => l.reduce((x, p) => x + Math.abs(p.net), 0), row = (p, k) => [p.name + (p.due ? ' · นัด ' + fmt_(p.due, '') : ''), oweB_(Math.abs(p.net)), k];
+    return oaCard_({ theme: 'paper', hero: '13', alt: 'ค้างกัน ใครค้างเรา ' + oweB_(sum(they)) + ' เราค้าง ' + oweB_(sum(me)), kicker: 'สมุดเชื่อ (หักลบรายคนแล้ว)', title: 'ใครค้างเรา ' + oweB_(sum(they)),
+      sub: me.length ? 'เราค้างเขา ' + oweB_(sum(me)) : 'เราไม่ได้ค้างใคร',
+      body: [].concat(they.length ? [{ t: 'rows', r: they.slice(0, 8).map(p => row(p, 'in')) }] : [], me.length ? [{ t: 'rows', r: me.slice(0, 6).map(p => row(p, 'out')) }] : [], [{ t: 'note', x: 'จดเพิ่ม: ต้นยืม 500 · ยืมต้น 500 · ต้นคืน 200 · คืนต้น 200' }]),
+      btns: [{ label: 'เปิดค้างกันในแอป', action: { type: 'uri', uri: HK_WEB + 'money.html#owe' } }] });
+  }
   const line = p => '• ' + p.name + ' ' + oweB_(Math.abs(p.net)) + (p.due ? ' (นัด ' + fmt_(p.due, '') + ')' : '');
   const out = ['🤝 ค้างกัน (หักลบรายคนแล้ว)'];
   if (they.length) out.push('', '💰 ใครค้างเรา รวม ' + oweB_(they.reduce((s, p) => s + p.net, 0)), ...they.map(line));
@@ -199,7 +206,7 @@ function oweSplitLine_(total, names, title) {
 function oweLineText_(text) {
   let m;
   const num = s => Number(String(s).replace(/,/g, ''));
-  if (/^(ใครค้าง|ค้าง|ค้างกัน|ใครติด|หนี้|🤝)$/.test(text)) return oweSummaryText_();
+  if (/^(ใครค้าง|ค้าง|ค้างกัน|ใครติด|หนี้|🤝)$/.test(text)) return oweSummaryText_(true);
   if ((m = text.match(/^หาร\s+(?:(\S+?)\s+)?([\d,]+(?:\.\d+)?)\s*(?:บาท|บ\.?)?\s+(.+)$/))) {
     const names = m[3].split(/[\s,]+|กับ|และ/).map(s => s.trim()).filter(Boolean);
     return oweSplitLine_(num(m[2]), names, m[1] || '');
@@ -266,8 +273,9 @@ function splitMonthly_() {
   due.forEach(t => {
     const names = (t.people || []).filter(p => p !== 'ฉัน');
     const amt = (t.bills || []).reduce((s, b) => s + (Number(b.total) || 0) + (b.lines || []).reduce((x, l) => x + (l.rate ? 0 : Number(l.price) || 0), 0), 0);
-    push_('🗓 ถึงรอบหาร "' + t.name + '" ของเดือนนี้' + (amt ? ' ยอด ' + amt.toLocaleString('th-TH') + ' บาท' : '') +
-      (names.length ? '\nกับ ' + names.join(', ') : '') + '\nแตะเพื่อสร้างบิล: ' + APP_URL + 'split.html?tpl=' + t.id);
+    pushCard_(oaCard_({ theme: 'paper', hero: '15', alt: 'ถึงรอบหาร ' + t.name + ' ของเดือนนี้', kicker: 'ถึงรอบหารประจำเดือน', title: '🗓 ถึงรอบหาร "' + t.name + '"',   // #15 ปฏิทินวงแดง
+      sub: (amt ? 'ยอด ' + amt.toLocaleString('th-TH') + ' บาท · ' : '') + (names.length ? 'กับ ' + names.join(', ') : 'แตะสร้างบิลได้เลย'),
+      btns: [{ label: 'สร้างบิลรอบนี้', action: { type: 'uri', uri: APP_URL + 'split.html?tpl=' + t.id } }] }));
   });
   oweSave_(due.map(t => Object.assign({}, t, { lastRemind: ym })));
 }

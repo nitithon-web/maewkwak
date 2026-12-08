@@ -57,6 +57,21 @@ function quotaText_(q) {
     (pct >= 80 ? '\nใกล้เต็มแล้ว ข้อความตอบกลับในแชทยังใช้ได้ไม่จำกัด' : '');
 }
 
+/** #17 หน้าปัดน้ำมัน · #38 ระบบยุ่ง (เครื่องถ่ายเอกสาร) */
+function quotaFlex_(q) {
+  if (!q) return { type: 'text', text: quotaText_(q) };
+  const pct = q.limit ? Math.round(q.used * 100 / q.limit) : 0, hot = pct >= 80;
+  return oaCard_({ theme: hot ? 'pop' : 'mint', hero: '17', alt: quotaText_(q), kicker: 'โควตา LINE เดือนนี้', title: q.limit ? 'ใช้ไป ' + pct + '%' : 'ไม่จำกัด',
+    sub: q.limit ? q.used + ' จาก ' + q.limit + ' ข้อความ' : 'ใช้ไป ' + q.used + ' ข้อความ',
+    body: hot ? [{ t: 'note', x: 'ใกล้เต็มแล้ว ข้อความตอบกลับในแชทยังใช้ได้ไม่จำกัด งดการ์ดรางวัล/สรุปปีไว้ก่อน' }] : [] });
+}
+function failFlex_(text) {
+  return oaCard_({ theme: 'receipt', hero: '38-1', alt: text || 'ทำไม่สำเร็จ', kicker: 'ทำไม่สำเร็จ', title: 'เครื่องรวนนิดหน่อย ลองใหม่อีกครั้งนะ', sub: text || 'ส่งข้อความเดิมอีกครั้งได้เลย' });
+}
+function busyFlex_(text) {
+  return oaCard_({ theme: 'receipt', hero: '38', alt: text || 'ระบบกำลังยุ่ง', kicker: 'ขอเวลาแป๊บ', title: 'กระดาษติดนิดหน่อย', sub: text || 'ระบบกำลังยุ่ง ส่งข้อความเดิมอีกครั้งได้เลย' });
+}
+
 /* ===================== ติดตั้งครั้งแรก (กด Run) ===================== */
 
 /* ===================== Web app ===================== */
@@ -131,7 +146,7 @@ function doPost(e) {
   // 👥 แอปหารกันในไลน์ (LIFF): ยืนยันตัวตนด้วย ID token ของ LINE ไม่ใช้ key · hk_cfg บอกแค่ไอดีแอปเล็ก
   if (body.action === 'hk_cfg') return json_({ ok: true, liffId: props.getProperty('LIFF_ID') || '' });
   if (/^hk_/.test(String(body.action || '')) && body.action !== 'hk_setup') {   // hk_setup = ของเจ้าของ ต้องมี key
-    try { return json_(Object.assign({ ok: true }, hkApi_(body))); }
+    try { const o = hkApi_(body); if (o && o.msg) o.msg = oaUriOnly_(o.msg); return json_(Object.assign({ ok: true }, o)); }
     catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); }
   }
 
@@ -173,6 +188,7 @@ function doPost(e) {
       case 'vault_list':   return json_({ ok: true, ...vaultList_(body.space) });
       case 'client_err':   return json_({ ok: true, ...clientErr_(body, 'owner') });
       case 'feedback_mine': return json_({ ok: true, ...fbMine_(props.getProperty('LINE_USER_ID') || 'owner') });
+      case 'money_fb_ai':  adminAiCount_(props.getProperty('LINE_USER_ID') || 'owner'); fbTriage_(!!body.all); return json_(Object.assign({ ok: true }, adminInfo_()));   // 🤖 ให้ AI คัดเรื่องที่แจ้ง (นอกล็อก · AI ช้า)
       case 'feedback':     return json_({ ok: true, ...fbSave_(body, { src: 'owner', uid: props.getProperty('LINE_USER_ID') || 'owner', name: 'คุณ' }) });   // 💬 แจ้งปัญหา (Admin.gs)
       case 'money_snap': adminAiCount_(props.getProperty('LINE_USER_ID') || 'owner'); body.__pre = preRead_(body, () => moneyFolder_(), moneyCatList_(body.type === 'in' ? 'in' : 'out')); break;
     }
@@ -322,6 +338,7 @@ function daysBetween_(a, b) {
 
 /** เตือนงานที่ถึงเวลาใน 15 นาทีข้างหน้า รวมเป็น 1 ข้อความ */
 function checkReminders() {
+  try { fbDigest_(); } catch (e) { console.warn('fbDigest: ' + e); }   // 💬 สรุปแจ้งปัญหา 20:00 + AI คัด (นอกล็อก เพราะ AI ช้า)
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return;
   memoReset_();
@@ -332,7 +349,6 @@ function checkReminders() {
     try { grpDaily_(); } catch (e) { console.warn('grpDaily: ' + e); }        // 👥 ทวงคนที่ยังไม่จ่ายในกลุ่ม 09:00 (วันที่ 1 3 5 7 แล้วทุก 7 วัน)
     try { weeklyBackup_(); } catch (e) { console.warn('backup: ' + e); }
     try { grpArchive_(); } catch (e) { console.warn('grpArchive: ' + e); }
-    try { fbDigest_(); } catch (e) { console.warn('fbDigest: ' + e); }        // 💬 สรุปแจ้งปัญหาให้เจ้าของ 20:00   // 🗄 บิลกลุ่มเก่าเกิน 60 วัน → แท็บ GroupArc (วันละครั้ง)
     try { const d = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); if (props.getProperty('PROPS_BK') !== d) { propsBackup_(); props.setProperty('PROPS_BK', d); } } catch (e) { console.warn('propsBackup: ' + e); }   // 💾 ค่าตั้งวันละครั้ง     // 💾 สำรองชีตทุกวันอาทิตย์
     try { splitMonthly_(); } catch (e) { console.warn('splitMonthly: ' + e); }  // 🗓 ชุดที่หารทุกเดือน
     try { grpRecurring_(); } catch (e) { console.warn('grpRec: ' + e); }      // 🔁 บิลประจำเดือนในกลุ่ม LINE
@@ -484,6 +500,14 @@ function push_(text) {
   if (!to) { console.warn('ยังไม่มี LINE_USER_ID (ให้ทักแชท OA ก่อน)'); return; }
   line_('push', { to: to, messages: [{ type: 'text', text: String(text).slice(0, 4900) }] });
   CacheService.getScriptCache().remove('quota');   // ให้ตัวนับโควตาอัปเดต
+}
+
+/** push การ์ดถึงเจ้าของ (นับโควตาเหมือน push_) */
+function pushCard_(msg) {
+  const to = props.getProperty('LINE_USER_ID');
+  if (!to) return;
+  line_('push', { to: to, messages: [].concat(msg).slice(0, 5) });
+  CacheService.getScriptCache().remove('quota');
 }
 
 /** reply = ไม่นับโควตา (ส่งได้หลายข้อความในครั้งเดียว สูงสุด 5) */

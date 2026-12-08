@@ -299,6 +299,24 @@ function moneyLineAfter_(it) {
     '\nเดือนนี้ รับ ' + fmtBaht_(m.inc) + ' · จ่าย ' + fmtBaht_(m.out) + ' · เหลือ ' + fmtBaht_(m.inc - m.out);
 }
 
+/** #9 จดเงินสำเร็จ (ใบเสร็จพิมพ์สด) */
+function moneySavedFlex_(it, prefix) {
+  const m = moneyMonth_(String(it.date).slice(0, 7)), inc = it.type === 'in';
+  return oaCard_({ theme: 'receipt', hero: inc ? '9-1' : '9', alt: (inc ? 'รับ ' : 'จ่าย ') + fmtBaht_(it.amount) + ' · ' + it.note, kicker: prefix || 'จดแล้ว ✓',
+    title: (inc ? '+' : '−') + fmtBaht_(it.amount), sub: it.note + (it.cat ? ' · ' + it.cat : '') + (it.date !== todayStr_() ? ' · ' + fmt_(it.date, '') : ''),
+    body: [{ t: 'kv', r: [['รับเดือนนี้', fmtBaht_(m.inc)], ['จ่ายเดือนนี้', fmtBaht_(m.out)], ['เหลือ', fmtBaht_(m.inc - m.out)]] }, { t: 'note', x: 'จดผิด? แตะปุ่มด้านล่างเปลี่ยนเป็นรับ/จ่าย หรือลบ' }] });
+}
+
+/** #12 แยกหมวด (พิซซ่า) */
+function moneySummaryFlex_() {
+  const m = moneyMonth_(todayStr_().slice(0, 7)), by = {};
+  m.list.filter(x => x.type === 'out').forEach(x => { const k = x.cat || 'อื่นๆ'; by[k] = (by[k] || 0) + Number(x.amount || 0); });
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  return oaCard_({ theme: 'peach', hero: '12', alt: 'เงินเดือนนี้ รับ ' + fmtBaht_(m.inc) + ' จ่าย ' + fmtBaht_(m.out), kicker: 'เดือนนี้แบ่งไปไหนบ้าง', title: 'จ่ายไป ' + fmtBaht_(m.out), sub: 'รับ ' + fmtBaht_(m.inc) + ' · เหลือ ' + fmtBaht_(m.inc - m.out),
+    body: top.length ? [{ t: 'rows', r: top.map(([k, v]) => [k, fmtBaht_(v) + (m.out ? ' · ' + Math.round(v * 100 / m.out) + '%' : '')]) }] : [{ t: 'note', x: 'ยังไม่มีรายจ่ายเดือนนี้ ลองพิมพ์ จ่าย 120 ข้าว' }],
+    btns: [{ label: 'เปิดแอปเงิน', action: { type: 'uri', uri: HK_WEB + 'money.html' } }] });
+}
+
 function moneySummaryText_() {
   const month = todayStr_().slice(0, 7);
   const m = moneyMonth_(month);

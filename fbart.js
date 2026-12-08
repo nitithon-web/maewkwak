@@ -129,6 +129,7 @@ window.FBART = {
     </g>
     <g class="fa-post">${envelope(170, 150, .7, -18)}</g><path class="fa-fade" d="M80 110 h-50 M90 140 h-60 M80 170 h-40" stroke="#9cc3e0" stroke-width="6" stroke-linecap="round"/>` },
 };
+window.FBART.parts = { bug, bulb, medal, laurel, envelope, star, heart, steps };   // ใช้ซ้ำในฉากอื่น (การ์ด LINE OA)
 /** วาดฉาก k ลงใน el (ขนาดใดก็ได้ อัตราส่วน 1040:540) */
 window.FBART.html = function (k, still) {
   const S = FBART[k]; if (!S) return '';

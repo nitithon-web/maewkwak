@@ -47,7 +47,7 @@ setInterval(() => document.querySelectorAll('.ld').forEach(el => {
 }), 1600);
 
 /* ---------- ต่อระบบ ---------- */
-const HK_SAVE = /^hk_(create|edit|paid|ok|claim|claim_ok|void|settle|settle_ok|refund|rec_set|defer|me_set|pool_new|pool_add|pool_ok|pool_close|pool_cancel|units)$/;
+const HK_SAVE = /^hk_(create|edit|paid|ok|claim|claim_ok|void|settle|settle_ok|refund|rec_set|defer|me_set|pool_new|pool_add|pool_ok|pool_close|pool_cancel|units|over)$/;
 async function call(action, payload, tries) {
   // ✍️ คำสั่งบันทึก = หน้าแมวจดบันทึก "กำลังบันทึก… รอสักครู่" (เฉพาะที่ช้ากว่า 250ms · ครั้งแรกเท่านั้น ไม่ซ้อนตอนลองใหม่)
   const frSend = action === 'hk_fr' && /^(share|unshare|new|pay|ok|forgive|reject|ack|add|accept|decline|del)$/.test((payload || {}).op || '');
@@ -251,11 +251,21 @@ function quickTiles() {
   const t = (id, ic, nm, sub, dot) => `<button type="button" class="qt" id="${id}"><span class="qi" aria-hidden="true">${ic}</span><b>${nm}</b><small>${esc(sub)}</small>${dot ? '<i class="qd" aria-label="มีเรื่องใหม่"></i>' : ''}</button>`;
   return `<div class="qtiles">${t('frGo', '👥', 'เพื่อน', fr, f.req || f.pend || f.wait)}${home.group ? t('gSum', '📊', 'สรุปกลุ่ม', 'เดือนนี้') : ''}${ACT_OK ? t('actGo', '🎁', 'กิจกรรม', 'การ์ดแมว') : ''}${t('appGo', '📒', 'แอปจดเงิน', 'ของฉัน')}</div>`;
 }
+/* 🪙 เงินที่โอนเกิน: คนโอนเกินเลือก ขอคืน / เก็บไว้หักบิลหน้า / ไม่ต้องคืน · ขอคืน = คนได้เงินโอนคืนแล้วกดแจ้ง → คนโอนเกินกดได้คืน */
+function overLine(x) {
+  if (x.mine) return x.st === 'ask' ? 'โอนเกินให้ ' + x.with + ' · เลือกว่าจะเอาไงดี' : x.st === 'keep' ? '🐷 เก็บไว้กับ ' + x.with + ' หักบิลหน้า' : x.rst === 'told' ? x.with + ' แจ้งว่าโอนคืนแล้ว · เช็กแล้วกดได้คืน' : 'รอ ' + x.with + ' โอนคืน';
+  return x.st === 'ask' ? x.with + ' โอนเกินมา · รอเขาเลือก' : x.st === 'keep' ? '🐷 เก็บเงินของ ' + x.with + ' ไว้หักบิลหน้า' : x.rst === 'told' ? 'แจ้งโอนคืน ' + x.with + ' แล้ว · รอเขายืนยัน' : '💸 ต้องโอนคืน ' + x.with;
+}
+async function overAct(b, k, op, redraw) {
+  const ask = { gift: 'ไม่ต้องให้ ' + b.payer + ' คืนเงินส่วนเกินใช่ไหม?', sent: 'โอนคืนให้เขาแล้วใช่ไหม?', got: 'ได้เงินคืนเข้าบัญชีแล้วใช่ไหม?' }[op];
+  if (ask && !(await askOk(ask))) return;
+  try { const d = await call('hk_over', { b: b.id, k: k, op: op }); view.bill = d.bill; if (d.msg || d.text) postToChat(d.msg || { type: 'text', text: d.text }).catch(() => {}); toast({ refund: 'ขอเงินคืนแล้ว', keep: 'เก็บไว้หักบิลหน้าแล้ว', gift: 'บันทึกว่าไม่ต้องคืนแล้ว', sent: 'แจ้งว่าโอนคืนแล้ว', got: 'เรียบร้อย ได้เงินคืนแล้ว' }[op] || 'บันทึกแล้ว'); loadHome().catch(() => {}); redraw(); } catch (e) { toast(e.message); }
+}
 function drawHome() {
   $('#ttl').textContent = home.group && home.group.name ? 'หารกัน · ' + home.group.name : 'หารกัน';
   const due = home.owe.reduce((s, x) => s + x.dueS, 0), get = home.get.reduce((s, x) => s + x.leftS, 0);
   const oweRows = home.owe.map(x => `<button class="row-btn item" type="button" data-bill="${esc(x.id)}">
-      <div class="mid"><div class="nm">${esc(x.title)}</div><div class="lbl">จ่ายให้ ${esc(x.payer)} · ${esc([x.group, thDate(x.date)].filter(Boolean).join(' · '))}</div></div>
+      <div class="mid"><div class="nm">${esc(x.title)}</div><div class="lbl">จ่ายให้ ${esc(x.payer)} · ${esc([x.group, thDate(x.date)].filter(Boolean).join(' · '))}${x.partS && x.st === 'wait' ? ' · 💸 จ่ายมาแล้ว ' + baht(x.partS) : ''}</div></div>
       ${x.st === 'wait' ? `<div class="amt">${baht(x.dueS)}</div>` : `<span class="pill ${x.st === 'ok' ? 'ok' : 'soft'}">${x.st === 'ok' ? 'ได้รับแล้ว' : 'แจ้งจ่ายแล้ว'}</span>`}</button>`).join('');
   const getRows = home.get.map(x => `<button class="row-btn item" type="button" data-bill="${esc(x.id)}">
       <div class="mid"><div class="nm">${esc(x.title)}</div><div class="lbl">${esc([x.group, thDate(x.date)].filter(Boolean).join(' · '))} · ได้แล้ว ${x.okN}/${x.n}${x.toldN ? ' · แจ้งโอน ' + x.toldN + ' คน' : ''}</div></div>
@@ -269,6 +279,7 @@ function drawHome() {
     ${(home.unclaimed || []).length ? `<div class="sec list"><div class="sec-h">✋ ชื่อในบิลที่ยังไม่มีเจ้าของ</div><div class="lbl" style="padding:2px 16px 8px">คนจ่ายก่อนพิมพ์ชื่อไว้ ถ้าเป็นคุณ กด "นี่คือฉัน" ยอดจะย้ายมาเป็นของคุณ</div>${home.unclaimed.map((x, i) => `<div class="item"><div class="mid"><div class="nm">${esc(x.name)} · ${baht(x.amtS)}</div><div class="lbl">${esc(x.title)} · ${esc(x.payer)}จ่ายก่อน${x.date ? ' · ' + thDate(x.date) : ''}</div></div><button type="button" class="btn sm" data-claim="${i}">นี่คือฉัน</button></div>`).join('')}</div>` : ''}
     <div class="sec list"><div class="sec-h">ต้องจ่าย</div>${oweRows || '<div class="empty">ไม่มียอดที่ต้องจ่าย</div>'}</div>
     <div class="sec list"><div class="sec-h">รอรับคืน (ฉันจ่ายก่อน)</div>${getRows || '<div class="empty">ยังไม่มีบิลที่คุณจ่ายก่อน</div>'}</div>
+    ${(home.over || []).length ? `<div class="sec list"><div class="sec-h">🪙 เงินที่โอนเกิน</div>${home.over.map(x => `<button class="row-btn item" type="button" data-bill="${esc(x.id)}"><div class="mid"><div class="nm">${esc(overLine(x))}</div><div class="lbl">${esc(x.title)}</div></div><div class="amt">${baht(x.st === 'keep' ? x.creditS : x.s)}</div></button>`).join('')}</div>` : ''}
     ${netBlock()}
     ${quickTiles()}
     ${home.badge && home.badge.n ? `<div class="sec" style="padding:12px 14px;display:flex;gap:12px;align-items:center">${tierPic(home.badge.tier, 64) || `<img src="${home.badge.tier && home.badge.tier.img ? home.badge.tier.img : home.badge.first ? 'jod-gold.png?v=3' : 'jod.png?v=3'}" alt="" width="56" height="56">`}<div class="mid"><div class="nm" style="font-weight:600">🏅 เหรียญของฉันในกลุ่มนี้ ${home.badge.s ? esc(home.badge.s) : ''}</div>${home.badge.tier ? `<div class="nm" style="font-size:14px">${esc(home.badge.tier.e + ' ' + home.badge.tier.name)}</div>` : ''}<div class="lbl">ที่ 1 × ${home.badge.first} · จ่ายเฉลี่ย ${fmtDur(home.badge.avg)} · จ่ายไวติดกัน ${home.badge.streak} บิล</div><div class="lbl" style="font-size:11.5px">${esc(home.badgeHelp || '')}</div></div></div>` : ''}
@@ -1234,10 +1245,10 @@ function drawTrack() {
   const b = view.bill;
   $('#ttl').textContent = b.title;
   const gs = groupsOf(b).filter(x => x.k !== 'self');
-  const total = gs.reduce((s, x) => s + x.sumS, 0), got = gs.filter(x => x.st === 'ok').reduce((s, x) => s + x.sumS, 0);
+  const total = gs.reduce((s, x) => s + x.sumS, 0), got = gs.reduce((s, x) => s + (x.st === 'ok' ? x.sumS : Math.min(x.sumS, (b.part || {})[x.k] || 0)), 0);   // 💸 จ่ายมาบางส่วนนับด้วย
   const row = x => `<div class="item">
     <div class="mid"><div class="nm">${esc(x.name)} <span class="num h">${baht(x.sumS)}</span></div>
-      <div class="lbl">${x.extra.length ? 'รวมของ' + esc(x.extra.join(', ')) + ' · ' : ''}${x.st === 'ok' ? (x.rows.some(r => r.auto) ? '🔍 แมวกวักตรวจสลิปแล้ว · เงินไม่เข้า แตะ ✓ เพื่อยกเลิก' : 'ยืนยันแล้ว') : x.st === 'told' ? (x.rows.some(r => r.via === 'cash') ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : 'แจ้งจ่ายแล้ว · เช็กยอดในแอปธนาคารก่อนกด') : (x.rows.find(r => r.defer && r.defer >= todayTH()) ? '🙏 ขอเลื่อนจ่ายถึง ' + esc(thDate(x.rows.find(r => r.defer && r.defer >= todayTH()).defer)) : 'ยังไม่จ่าย')}
+      <div class="lbl">${x.extra.length ? 'รวมของ' + esc(x.extra.join(', ')) + ' · ' : ''}${x.st === 'ok' ? (x.rows.some(r => r.auto) ? '🔍 แมวกวักตรวจสลิปแล้ว · เงินไม่เข้า แตะ ✓ เพื่อยกเลิก' : 'ยืนยันแล้ว') : x.st === 'told' ? (x.rows.some(r => r.via === 'cash') ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : 'แจ้งจ่ายแล้ว · เช็กยอดในแอปธนาคารก่อนกด') : ((b.part || {})[x.k] ? '💸 จ่ายมาแล้ว ' + baht(b.part[x.k]) + ' · ขาดอีก ' + baht(Math.max(0, x.sumS - b.part[x.k])) : x.rows.find(r => r.defer && r.defer >= todayTH()) ? '🙏 ขอเลื่อนจ่ายถึง ' + esc(thDate(x.rows.find(r => r.defer && r.defer >= todayTH()).defer)) : 'ยังไม่จ่าย')}
       ${x.slip ? ` · <button type="button" class="lnk" data-slip="${esc(x.k)}" style="padding:0;font-size:12.5px">ดูสลิป</button>` : ''}</div></div>
     ${x.st === 'ok' ? `<button type="button" class="pill ok" data-undo="${esc(x.k)}" style="border:0;cursor:pointer" aria-label="ยกเลิกการยืนยันของ ${esc(x.name)}">✓ ได้รับแล้ว</button>` : `<button type="button" class="btn sm ${x.st === 'told' ? 'ink' : ''}" data-ok="${esc(x.k)}" data-st="${esc(x.st)}" data-nm="${esc(x.name)}">ยืนยันได้เงิน</button>`}
   </div>`;
@@ -1250,6 +1261,11 @@ function drawTrack() {
     <div class="sec" style="padding:14px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>ได้คืนแล้ว <b class="num">${baht(got)}</b> จาก ${baht(total)}</span><span class="lbl">${gs.filter(x => x.st === 'ok').length}/${gs.length} คน</span></div>
       <div class="bar" style="margin-top:8px"><i style="width:${total ? Math.round(got / total * 100) : 100}%"></i></div></div>
     ${(b.rows || []).filter(r => r.claimReq).map(r => `<div class="sec list"><div class="item"><div class="mid"><div class="nm">✋ ${esc(r.claimReq)} บอกว่าแถว "${esc(r.name)}" คือเขา</div><div class="lbl">ยอด ${baht(r.amtS)} · ยืนยันแล้วยอดนี้จะเป็นของบัญชี LINE ของเขา</div></div><button type="button" class="btn sm" data-cl="${esc(r.k)}" data-clok="0">ไม่ใช่</button><button type="button" class="btn sm ink" data-cl="${esc(r.k)}" data-clok="1">ใช่</button></div></div>`).join('')}
+    ${(b.over || []).map(o => { const n = esc(o.name || 'เพื่อน');
+      if (o.st === 'refund' && o.rst !== 'ok') { const pay = o.pay || {}, txt = o.rst === 'wait' ? (pay.qr ? emvAmount(pay.qr, o.rs) : pay.pp ? ppPayload(pay.pp, o.rs) : '') : '';
+        let qr = ''; if (txt) { try { qr = `<img alt="QR คืนเงิน ${baht(o.rs)} ให้ ${n}" src="${qrCanvas(txt, 'คืน ' + baht(o.rs), n).toDataURL('image/png')}" style="width:180px;align-self:center">`; } catch (e) {} }
+        return `<div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px"><div><b>💸 ต้องโอนคืน ${n} ${baht(o.rs)}</b><div class="lbl">${n} โอนเกินมาแล้วขอเงินส่วนเกินคืน${o.rst === 'told' ? ' · แจ้งว่าโอนคืนแล้ว รอ ' + n + ' ยืนยัน' : ''}</div></div>${qr}${o.rst === 'wait' && pay.bank ? `<div class="lbl">${esc(pay.bank.name)} ${esc(fmtAcct(pay.bank.acct))}</div>` : ''}${o.rst === 'wait' ? `<button type="button" class="btn sm ink" data-ov="${esc(o.k)}" data-op="sent">โอนคืนแล้ว</button>` : ''}</div>`; }
+      return `<div class="lbl" style="padding:0 4px">🪙 ${n} โอนเกิน ${baht(o.s)} · ${o.st === 'ask' ? 'รอ ' + n + ' เลือกว่าขอคืน เก็บไว้หักบิลหน้า หรือไม่ต้องคืน' : o.st === 'keep' ? '🐷 เก็บไว้หักบิลหน้า' : o.st === 'gift' ? '🎁 ไม่ต้องคืน' : '✅ คืนแล้ว'}</div>`; }).join('')}
     <div class="sec list"><div class="sec-h">แต่ละคน</div>${gs.map(row).join('') || '<div class="empty">ไม่มีใครต้องจ่าย</div>'}</div>
     <div class="row2"><button class="btn" type="button" id="nag">ทวงในกลุ่ม</button><button class="btn" type="button" id="edit">แก้บิล</button></div>
     <button class="btn" type="button" id="card">ส่งการ์ดบิลอีกครั้ง</button>
@@ -1259,6 +1275,7 @@ function drawTrack() {
   A.querySelectorAll('[data-ok]').forEach(x => x.onclick = async () => { if (x.dataset.st !== 'told' && !(await askOk(x.dataset.nm + ' ยังไม่ได้แจ้งจ่าย · ได้รับเงินแล้วจริงไหม?'))) return; setOk(x.dataset.ok, false, x); });   // ยังไม่แจ้ง = ถามก่อน (กันกดพลาด)
   A.querySelectorAll('[data-undo]').forEach(x => x.onclick = async () => { if ((await askOk('ยกเลิกการยืนยันว่าได้เงินแล้ว?'))) setOk(x.dataset.undo, true, x); });
   A.querySelectorAll('[data-slip]').forEach(x => x.onclick = () => showSlip(x.dataset.slip));
+  A.querySelectorAll('[data-ov]').forEach(x => x.onclick = () => overAct(b, x.dataset.ov, x.dataset.op, drawTrack));   // 🪙 คนได้เงินกดโอนคืนแล้ว
   A.querySelectorAll('[data-cl]').forEach(x => x.onclick = async () => {   // ✋ ยืนยันคำขอ "นี่คือฉัน"
     try { const d = await call('hk_claim_ok', { b: b.id, k: x.dataset.cl, ok: x.dataset.clok === '1' }); view.bill = d.bill; toast(x.dataset.clok === '1' ? 'ยืนยันแล้ว' : 'ปฏิเสธแล้ว'); drawTrack(); } catch (e) { toast(e.message); }
   });
@@ -1343,6 +1360,15 @@ function drawPay() {
     const det = m.units ? ' · ' + m.units + ' ' + esc(b.unit) : m.items && m.items.length ? ' · ' + esc(m.items.join(', ')) : '';
     return `<div><span>${what}${det}</span><span class="num">${baht(m.amtS)}</span></div>`;
   }).join('');
+  // 💸 จ่ายมาแล้วบางส่วน (สลิปขาด) / 🐷 หักจากเงินที่โอนเกินบิลก่อน · 🪙 โอนเกิน
+  const partLn = st === 'wait' && b.partS ? [b.creditS ? `<div><span>🐷 หักเงินที่โอนเกินครั้งก่อน</span><span class="num">−${baht(b.creditS)}</span></div>` : '', b.partS - (b.creditS || 0) > 0 ? `<div><span>💸 จ่ายมาแล้ว</span><span class="num">−${baht(b.partS - (b.creditS || 0))}</span></div>` : ''].join('') : '';
+  const ov = b.over, ovLn = ov && st !== 'wait' ? `<div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;text-align:left;align-self:stretch"><b>🪙 โอนเกินมา ${baht(ov.s)}</b>${
+    ov.st === 'ask' ? `<div class="lbl">เป็นเงินของคุณ เลือกได้เลย</div><button type="button" class="btn sm ink" data-ovp="refund">💸 ขอเงินคืน ${baht(ov.s)}</button><div class="row2"><button type="button" class="btn sm" data-ovp="keep">🐷 เก็บไว้หักบิลหน้า</button><button type="button" class="btn sm" data-ovp="gift">🎁 ไม่ต้องคืน</button></div>`
+    : ov.st === 'keep' ? `<div class="lbl">🐷 เก็บไว้กับ ${esc(b.payer)} หักบิลหน้าให้เอง${ov.creditS ? ' · เหลือ ' + baht(ov.creditS) : ' · หักครบแล้ว'}</div>${ov.creditS ? `<button type="button" class="btn sm" data-ovp="refund">เปลี่ยนเป็นขอเงินคืน ${baht(Math.min(ov.creditS, ov.s))}</button>` : ''}`
+    : ov.st === 'gift' ? `<div class="lbl">🎁 ไม่ต้องคืน ใจดีสุดๆ</div>`
+    : ov.rst === 'ok' ? `<div class="lbl">✅ ได้เงินคืน ${baht(ov.rs)} แล้ว</div>`
+    : ov.rst === 'told' ? `<div class="lbl">${esc(b.payer)} แจ้งว่าโอนคืน ${baht(ov.rs)} แล้ว เช็กบัญชีแล้วกดยืนยัน</div><button type="button" class="btn sm ink" data-ovp="got">ได้เงินคืนแล้ว</button>`
+    : `<div class="lbl">💸 ขอคืนแล้ว รอ ${esc(b.payer)} โอนคืน ${baht(ov.rs)}</div>`}</div>` : '';
   const uNote = own ? `<div class="lbl" style="text-align:center">${view.uDraft !== own.units ? `<button class="btn sm ink" type="button" id="uSave">อัปเดตเป็น ${view.uDraft} ${esc(b.unit)}</button>` : `มาน้อยกว่านี้/นานกว่านี้? กด − + แก้ชั่วโมงของคุณได้ จนกว่าจะมีคนจ่าย`}</div>` : '';
   let qr = '', qrNote = '';
   payCanvas = null;
@@ -1371,7 +1397,7 @@ function drawPay() {
       ${st === 'wait' ? `<div class="tabs" role="group" aria-label="ช่องทางจ่าย" style="align-self:stretch;margin-bottom:10px"><button type="button" class="tab" data-m="transfer" aria-pressed="${!cash}">โอน / สแกน QR</button><button type="button" class="tab" data-m="cash" aria-pressed="${cash}">เงินสด</button></div>` : ''}
       <div class="lbl">${st === 'wait' ? 'ต้องจ่ายให้ ' + esc(b.payer) : st === 'told' ? (b.mine.some(m => m.via === 'cash') ? 'แจ้งจ่ายเงินสดแล้ว' : 'แจ้งจ่ายแล้ว') + ' รอ ' + esc(b.payer) + ' ยืนยัน' : esc(b.payer) + ' ได้รับเงินแล้ว'}</div>
       <div class="due">${baht(st === 'wait' ? due : b.sumS)}</div>
-      <div class="brk">${brk}${st === 'wait' ? brkCov : ''}</div>
+      <div class="brk">${brk}${st === 'wait' ? brkCov + partLn : ''}</div>${st === 'wait' && b.partS ? '<div class="lbl" style="text-align:center">ยังขาดอีก ' + baht(due) + ' · โอนส่วนที่ขาดแล้วแนบสลิปได้เลย</div>' : ''}${ovLn}
       ${uNote}
       ${qr ? `<div style="margin-top:10px">${qr}</div>` : ''}
       ${qrNote ? `<div class="lbl" style="text-align:center">${qrNote}</div>` : ''}
@@ -1404,6 +1430,7 @@ function drawPay() {
     const cm = $('#cpAmt'); if (cm) cm.onclick = () => copyText(plain(due), 'คัดลอกยอดแล้ว');
     if (!cash && pay.qrImg && !pay.qr && !pay.pp) loadQrImg();
   }
+  $('#app').querySelectorAll('[data-ovp]').forEach(x => x.onclick = () => overAct(b, 'r:me', x.dataset.ovp, drawPay));
   const sr = $('#seeRc'); if (sr) sr.onclick = () => showRcpt(b);
   const s2 = $('#slip2');
   if (s2) s2.onclick = async () => { await attachSlip(); if (slipData) markPaid(s2); };
@@ -1456,7 +1483,7 @@ async function markPaid(b2) {
     view.bill = d.bill;
     if (d.msg || d.text) await postToChat(d.msg || { type: 'text', text: d.text });
     podiumOut(d, d.bill && d.bill.id);   // 🏆 ครบทุกคน = การ์ดโพเดียมส่งต่อท้าย
-    toast(d.auto ? 'แมวกวักตรวจสลิปละเอียดแล้ว ติ๊กจ่ายให้เรียบร้อย' : d.why ? d.why + ' · แจ้ง ' + view.bill.payer + ' ให้ยืนยันแทน' : 'แจ้ง ' + view.bill.payer + ' แล้ว');
+    toast(d.part ? '💸 ' + d.why + ' · โอนส่วนที่ขาดแล้วแนบสลิปมาได้เลย' : d.over ? 'จ่ายครบแล้ว 🪙 โอนเกินมา ' + baht(d.over) + ' เลือกได้เลยว่าจะขอคืน เก็บไว้หักบิลหน้า หรือไม่ต้องคืน' : d.auto ? 'แมวกวักตรวจสลิปละเอียดแล้ว ติ๊กจ่ายให้เรียบร้อย' : d.why ? d.why + ' · แจ้ง ' + view.bill.payer + ' ให้ยืนยันแทน' : 'แจ้ง ' + view.bill.payer + ' แล้ว');
     loadHome().catch(() => {});
     drawPay();
     if (d.ticket) { const b0 = view.bill; setTimeout(() => actLib().then(() => gachaAfterPay(b0)).catch(() => {}), 900); }   // รอแผ่นบันทึกปิดก่อน ไม่ให้แมวซ้อนสองตัว

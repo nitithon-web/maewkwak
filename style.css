@@ -2661,3 +2661,13 @@ small.up { color: var(--out, #dc2626); } small.down { color: var(--in, #15803d);
 .fb-st.fb-doing { background: #fff1c7; color: #6b4b00; }
 .fb-st.fb-done { background: #e3f0e4; color: #2f6b3e; }
 @media (prefers-color-scheme: dark) { .fb-st.fb-new { background: #4a2a1a; color: #ffcfb0; } .fb-st.fb-doing { background: #3f3416; color: #ffe08a; } .fb-st.fb-done { background: #1f3a26; color: #bfe6c8; } }
+
+.fb-ai { margin: 6px 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--sunken); }
+.fb-ai p { margin: 4px 0 0; }
+.fb-ai-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fb-ai-h span { color: #e0a63a; letter-spacing: 1px; }
+.fb-ai-h small { color: var(--muted); }
+.fb-v { font-size: 13px; padding: 2px 10px; border-radius: 99px; background: #eceae4; color: #3a3f39; }
+.fb-v.v-ทำเลย { background: #fde7d9; color: #8a3a12; } .fb-v.v-ควรทำ { background: #fff1c7; color: #6b4b00; } .fb-v.v-ไม่ต้องทำ { background: #eceae4; color: #6b6f69; }
+.fb-sum { padding: 12px 14px; border-radius: 14px; background: var(--sunken); margin: 8px 0; }
+.fb-sum p { margin: 4px 0; }

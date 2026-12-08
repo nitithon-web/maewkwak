@@ -97,7 +97,7 @@ function adminInfo_() {
   out.ai.days = Object.keys(days).sort().slice(-14).map(d => ({ d: d, n: days[d] }));
   out.settings = { aiReserve: P.AI_RESERVE != null && P.AI_RESERVE !== '' ? Number(P.AI_RESERVE) : 100, aiDay: adminAiDay_(), aiRpd: out.ai.rpd, frNotify: P.FR_NOTIFY !== '0', richMenu: (() => { try { return JSON.parse(P.RICH_MENU || 'null'); } catch (e) { return null; } })() };
   try { out.grants = gachaGrantLog_(); out.grantCap = GACHA_GRANT_CAP; } catch (e) {}
-  try { out.feedback = fbList_(); } catch (e) { out.feedback = []; }
+  try { out.feedback = fbList_(); out.fbAi = JSON.parse(props.getProperty('FB_AI_SUM') || 'null'); } catch (e) { out.feedback = []; }
   return out;
 }
 function adminSet_(b) {
@@ -125,7 +125,7 @@ function adminSet_(b) {
  * ติดไปเอง: เวอร์ชัน หน้า เครื่อง error ล่าสุด 3 อัน รหัสบิล (ไม่ส่งรายการเงิน)
  * ผู้แจ้งได้การ์ดขอบคุณทาง LINE ทันที · เจ้าของได้สรุปวันละครั้งตอน 20:00 (ไม่มีเรื่อง = ไม่ส่ง) · แก้แล้วกดในหน้าผู้ดูแล = การ์ดแจ้งกลับผู้แจ้ง */
 const FB_SHEET = 'Feedback';
-const FB_HEAD = ['id', 'at', 'src', 'uid', 'name', 'kind', 'text', 'page', 'cv', 'ua', 'ctx', 'img', 'status', 'note', 'doneAt', 'told', 'rw', 'nom'];
+const FB_HEAD = ['id', 'at', 'src', 'uid', 'name', 'kind', 'text', 'page', 'cv', 'ua', 'ctx', 'img', 'status', 'note', 'doneAt', 'told', 'rw', 'nom', 'ai'];
 const FB_ST = { new: 'ใหม่', doing: 'จะแก้ / อนุมัติแล้ว', done: 'แก้แล้ว', skip: 'ไม่ทำ' };
 function fbSheet_() {
   const ss = ss_();
@@ -142,6 +142,7 @@ function fbRows_() {
     const o = { row: i + 2 };
     FB_HEAD.forEach((h, j) => { o[h] = h === 'at' || h === 'doneAt' ? fbAt_(r[j]) : String(r[j] == null ? '' : r[j]); });
     try { o.ctx = JSON.parse(o.ctx || '{}'); } catch (e) { o.ctx = {}; }
+    try { o.ai = o.ai ? JSON.parse(o.ai) : null; } catch (e) { o.ai = null; }
     return o;
   });
 }
@@ -162,7 +163,7 @@ function fbSave_(b, who) {
     img = hkFolder_('แจ้งปัญหา').createFile(Utilities.newBlob(by, mime, id + (mime === 'image/png' ? '.png' : '.jpg'))).getId();
   }
   const ctx = JSON.stringify({ errs: (Array.isArray(b.errs) ? b.errs : []).slice(0, 3).map(x => String(x).slice(0, 200)), bill: String(b.bill || '').slice(0, 40), grp: who.grp || '' }).slice(0, 1500);
-  fbSheet_().appendRow([id, stamp_(), who.src, who.uid || '', fbCut_(who.name, 60), kind, fbCut_(text, 1000), fbCut_(b.page, 60), fbCut_(b.cv, 12), fbCut_(b.ua, 200), ctx, img, 'new', '', '', '', '', '']);
+  fbSheet_().appendRow([id, stamp_(), who.src, who.uid || '', fbCut_(who.name, 60), kind, fbCut_(text, 1000), fbCut_(b.page, 60), fbCut_(b.cv, 12), fbCut_(b.ua, 200), ctx, img, 'new', '', '', '', '', '', '']);
   const owner = props.getProperty('LINE_USER_ID');
   let thanked = false;
   if (who.uid && who.uid !== owner && pushFunOk_()) {   // 💌 การ์ดขอบคุณ (โควตาใกล้เต็ม = ขึ้นแค่ในหน้าเว็บ/แอป)
@@ -261,9 +262,16 @@ function fbDigest_(force) {
   const rows = fbRows_().filter(r => r.at > since && r.at <= at);
   props.setProperty('FB_SINCE', at);
   if (!rows.length) return 0;
+  let ai = null;
+  try { ai = fbTriage_(); } catch (e) { console.warn('fbTriage: ' + e); }
+  const aiOf = {}; ((ai && ai.items) || []).forEach(x => { aiOf[x.id] = x; });
   const bug = rows.filter(r => r.kind !== 'idea').length, src = { app: 'แอป', web: 'เว็บหาร', owner: 'คุณ' };
-  const lines = rows.slice(0, 12).map(r => (r.kind === 'idea' ? '💡 ' : '🐞 ') + (r.name || 'ไม่มีชื่อ') + ' (' + (src[r.src] || r.src) + (r.page ? ' · ' + r.page : '') + ')\n   ' + r.text.replace(/\s+/g, ' ').slice(0, 90) + (r.img ? ' 📎' : ''));
-  push_(['💬 สรุปแจ้งปัญหา / เสนอแนะ', '🐞 ปัญหา ' + bug + ' · 💡 คำแนะนำ ' + (rows.length - bug), '', ...lines, ...(rows.length > 12 ? ['…และอีก ' + (rows.length - 12) + ' เรื่อง'] : []), '', 'ดูทั้งหมด / ตอบกลับ: ' + HK_WEB + 'admin.html#fb'].join('\n'));
+  const lines = rows.slice(0, 12).map(r => { const x = aiOf[r.id]; return (r.kind === 'idea' ? '💡 ' : '🐞 ') + (r.name || 'ไม่มีชื่อ') + ' (' + (src[r.src] || r.src) + (r.page ? ' · ' + r.page : '') + ')' + (x ? '  🤖 ' + x.verdict + ' ' + '★'.repeat(x.worth || 0) : '') + '\n   ' + (x && x.summary ? x.summary : r.text.replace(/\s+/g, ' ').slice(0, 90)) + (r.img ? ' 📎' : ''); });
+  // #18 สถานีตำรวจเหมียวรายงานตัว
+  pushCard_(oaCard_({ theme: 'night', hero: '18', alt: 'สรุปแจ้งปัญหา ' + bug + ' · คำแนะนำ ' + (rows.length - bug), kicker: 'สรุปแจ้งปัญหา / เสนอแนะ', title: '🐞 ปัญหา ' + bug + ' · 💡 คำแนะนำ ' + (rows.length - bug),
+    sub: ai && ai.overview ? '🤖 AI สรุป: ' + String(ai.overview).slice(0, 300) : '',
+    body: [{ t: 'note', x: lines.slice(0, 8).join('\n').slice(0, 1800) }].concat(rows.length > 8 ? [{ t: 'note', x: '…และอีก ' + (rows.length - 8) + ' เรื่อง' }] : []),
+    btns: [{ label: 'ดูทั้งหมด / ตอบกลับ', action: { type: 'uri', uri: HK_WEB + 'admin.html#fb' } }] }));
   return rows.length;
 }
 /** 🛡 หน้าผู้ดูแล: เปลี่ยนสถานะ {id, status, note, tell} · tell = ส่งการ์ดแก้แล้วให้ผู้แจ้ง (ครั้งเดียว) */
@@ -304,7 +312,41 @@ function fbMine_(uid) {
   return { mine: fbRows_().filter(r => r.uid === uid).reverse().slice(0, 20).map(r => ({ id: r.id, at: r.at, kind: r.kind, text: r.text.slice(0, 160), status: r.status || 'new',
     note: r.status === 'done' ? String(r.note || '').slice(0, 200) : '', rw: !!r.rw, nom: !!r.nom })) };
 }
+/** 🤖 ให้ AI คัดเรื่องที่ยังไม่ได้คัด (สถานะใหม่/กำลังทำ) ทีละไม่เกิน 15 เรื่อง · เขียนผลลงคอลัมน์ ai · สรุปรวมเก็บ FB_AI_SUM
+ * ดูว่าคุ้มทำไหม: บั๊กจริงหรือใช้งานไม่เป็น · ไอเดียช่วยคนส่วนใหญ่ไหม · ซ้ำเรื่องไหน · ความรุนแรง/แรงที่ต้องใช้ · ข้อความตอบกลับที่แนะนำ */
+function fbTriage_(all) {
+  if (!props.getProperty('GEMINI_API_KEY')) return null;
+  const rows = fbRows_(), open = rows.filter(r => r.status === 'new' || r.status === 'doing');
+  const todo = open.filter(r => all || !r.ai).slice(-15);
+  if (!todo.length) return { items: [], overview: (JSON.parse(props.getProperty('FB_AI_SUM') || '{}') || {}).text || '' };
+  const ctx = 'แอป "แมวกวัก": แอปจดรายรับรายจ่ายส่วนตัว (PWA) + เว็บหารบิลในกลุ่ม LINE (สร้างบิล จ่ายผ่าน QR แนบสลิป AI ตรวจสลิป ทวงอัตโนมัติ กองกลาง) + ยืม-คืนกับเพื่อน + กิจกรรมการ์ดแมวสะสม · ผู้ใช้เป็นคนไทยทั่วไป ใช้ในมือถือ · ทีมพัฒนาคนเดียว';
+  const S = (type, extra) => Object.assign({ type: type }, extra || {});
+  const list = todo.map(r => ({ id: r.id, kind: r.kind === 'idea' ? 'ข้อเสนอแนะ' : 'แจ้งปัญหา', text: r.text.slice(0, 600), page: r.page, ver: r.cv, device: String(r.ua || '').split(' · ').slice(0, 2).join(' · '), errors: (r.ctx.errs || []).slice(0, 3), hasImage: !!r.img }));
+  const others = open.filter(r => todo.indexOf(r) < 0).slice(-20).map(r => r.id + ': ' + r.text.slice(0, 80));
+  const out = aiJson_(null, null, [
+    'คุณคือ product manager อาวุโสที่ช่วยคัดเรื่องที่ผู้ใช้แจ้งเข้ามา ให้เจ้าของแอปตัดสินใจว่าควรทำอะไรก่อน ตอบเป็นภาษาไทยสั้น กระชับ ตรงไปตรงมา',
+    ctx,
+    'สำหรับแต่ละเรื่อง ประเมิน:',
+    '- type: บั๊กจริง (ระบบทำงานผิด) | ใช้งานไม่เป็น (ระบบถูกแต่ผู้ใช้ไม่เข้าใจ = ควรปรับคำ/หน้าตา) | ไอเดียดี (ช่วยผู้ใช้ส่วนใหญ่) | ไอเดียเฉพาะคน | ซ้ำ | ไม่เกี่ยว/สแปม',
+    '- worth 1-5: คุ้มที่จะทำแค่ไหน (ผลกระทบต่อผู้ใช้ × ความถี่ ÷ แรงที่ต้องใช้) · บั๊กที่ทำให้เงินผิดหรือจ่ายไม่ได้ = 5',
+    '- verdict: ทำเลย | ควรทำ | ไว้ก่อน | ไม่ต้องทำ',
+    '- severity: สูง | กลาง | ต่ำ · effort: เล็ก (ไม่ถึงชั่วโมง) | กลาง | ใหญ่ (หลายวัน)',
+    '- summary: สรุปเรื่องในประโยคเดียว · why: เหตุผลสั้นๆ ว่าทำไมให้คะแนนนี้ ถ้ามีข้อผิดพลาด (errors) ให้บอกว่าน่าจะเกิดจากอะไร',
+    '- dup: id ของเรื่องที่ซ้ำกัน (จากรายการนี้หรือเรื่องค้างอื่น) ถ้าไม่ซ้ำเว้นว่าง · next: ขั้นถัดไปที่ควรทำ เช่น ถามผู้ใช้เพิ่ม ลองทำซ้ำในเครื่องไหน แก้ตรงไหน',
+    'overview: สรุปภาพรวมทุกเรื่องที่ค้างใน 2-3 ประโยค บอกว่าควรทำอะไรก่อนสุด และมีเรื่องไหนรวมกันได้',
+    'อย่าแต่งข้อเท็จจริงที่ไม่มีในข้อความ ถ้าข้อมูลไม่พอให้ worth กลางๆ และ next = ถามผู้ใช้เพิ่ม',
+    'เรื่องค้างอื่น (ไว้เช็กซ้ำ): ' + JSON.stringify(others),
+    'เรื่องที่ต้องคัด: ' + JSON.stringify(list)
+  ].join('\n'), S('OBJECT', { properties: {
+    items: S('ARRAY', { items: S('OBJECT', { properties: { id: S('STRING'), type: S('STRING', { enum: ['บั๊กจริง', 'ใช้งานไม่เป็น', 'ไอเดียดี', 'ไอเดียเฉพาะคน', 'ซ้ำ', 'ไม่เกี่ยว/สแปม'] }), worth: S('INTEGER'), verdict: S('STRING', { enum: ['ทำเลย', 'ควรทำ', 'ไว้ก่อน', 'ไม่ต้องทำ'] }), severity: S('STRING', { enum: ['สูง', 'กลาง', 'ต่ำ'] }), effort: S('STRING', { enum: ['เล็ก', 'กลาง', 'ใหญ่'] }), summary: S('STRING'), why: S('STRING'), dup: S('STRING'), next: S('STRING') }, required: ['id', 'type', 'worth', 'verdict', 'severity', 'effort', 'summary', 'why'] }) }),
+    overview: S('STRING') }, required: ['items', 'overview'] }));
+  const sh = fbSheet_(), col = FB_HEAD.indexOf('ai') + 1, at = stamp_();
+  const items = (out.items || []).filter(x => todo.some(r => r.id === x.id)).map(x => Object.assign({}, x, { worth: Math.max(1, Math.min(5, Math.round(Number(x.worth) || 3))), at: at }));
+  items.forEach(x => { const r = todo.find(y => y.id === x.id); sh.getRange(r.row, col).setValue(JSON.stringify(x).slice(0, 2000)); });
+  props.setProperty('FB_AI_SUM', JSON.stringify({ at: at, text: String(out.overview || '').slice(0, 900), n: open.length }));
+  return { items: items, overview: out.overview || '' };
+}
 function fbList_() {
   return fbRows_().reverse().slice(0, 80).map(r => ({ id: r.id, at: r.at, src: r.src, name: r.name, kind: r.kind, text: r.text, page: r.page, cv: r.cv, ua: r.ua, errs: r.ctx.errs || [], bill: r.ctx.bill || '',
-    img: r.img ? 'https://drive.google.com/file/d/' + r.img + '/view' : '', status: r.status || 'new', note: r.note, doneAt: r.doneAt, told: !!r.told, rw: !!r.rw, nom: !!r.nom, canTell: /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID') }));
+    img: r.img ? 'https://drive.google.com/file/d/' + r.img + '/view' : '', status: r.status || 'new', note: r.note, doneAt: r.doneAt, told: !!r.told, rw: !!r.rw, nom: !!r.nom, ai: r.ai, canTell: /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID') }));
 }
