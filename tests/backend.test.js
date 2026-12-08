@@ -62,7 +62,7 @@ for(let i=0;i<10;i++) run('frNotify_');
 const v=run('hkSlipVerdict_');
 ok(!v({kind:'slip',amount:100,date:'2026-12-03',ref:''},10000,'2026-12-02').ok,'สลิปไม่มีเลขอ้างอิง = ไม่ติ๊ก');
 ok(!v({kind:'slip',amount:100,ref:'ABC123456'},10000,'2026-12-02').ok,'สลิปไม่มีวันที่ = ไม่ติ๊ก');
-ok(v({kind:'slip',amount:100,date:'2026-12-03',ref:'ABC123456'},10000,'2026-12-02','h1').ok,'สลิปครบ = ติ๊ก');
+ok(!v({kind:'slip',amount:100,date:'2026-12-03',ref:'ABC123456',bank:'กสิกร',payee:'สมชาย'},10000,'2026-12-02','h1').ok,'ไม่รู้ชื่อบัญชีคนจ่ายก่อน = ไม่ติ๊กเอง (รอยืนยัน)');
 // 7) rounding
 const sp2=run('hkSpread_'); const list=[{k:'p'},{k:'a'},{k:'b'}]; sp2(10000,list,list[0],()=>1);
 ok(list[1].amtS===3400&&list[2].amtS===3400&&list[0].amtS===3200,'หาร 100/3 = 34/34/32 ('+list.map(x=>x.amtS)+')');
@@ -90,7 +90,7 @@ let eb=false; try{ const o3=run('grpBill_')(bid); run('hkCreate_')(me,grp,{title
 ok(eb,'แก้ยอดแถวที่จ่ายแล้ว = ไม่ยอม (ต้องยกเลิกสถานะก่อน)');
 // 12) owe_save จากแอปฉบับเก่า ไม่ลบรายการคืนที่ระบบใส่ (gk)
 // 13) สลิป: ผู้รับต้องเป็นคนจ่ายก่อน
-const pv=run('hkSlipVerdict_'), base={kind:'slip',amount:100,date:'2026-12-03',ref:'REF7654321'};
+const pv=run('hkSlipVerdict_'), base={kind:'slip',amount:100,date:'2026-12-03',ref:'REF7654321',bank:'กสิกรไทย'};
 ok(pv(Object.assign({payee:'นาย สมชาย ใ***'},base),10000,'2026-12-02','hx1',{names:['สมชาย ใจดี','นิติ'],label:'นิติ'}).ok,'สลิปผู้รับตรงคนจ่ายก่อน = ติ๊ก');
 ok(!pv(Object.assign({payee:'ร้านข้าวมันไก่'},base,{ref:'REF7654322'}),10000,'2026-12-02','hx2',{names:['สมชาย ใจดี'],label:'นิติ'}).ok,'สลิปโอนให้คนอื่น = ไม่ติ๊ก');
 ok(!pv(Object.assign({payee:''},base,{ref:'REF7654323'}),10000,'2026-12-02','hx3',{names:['สมชาย'],label:'นิติ'}).ok,'อ่านชื่อผู้รับไม่ได้ = ไม่ติ๊ก');
@@ -188,3 +188,10 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
 }
 // 20) 🔢 ตัวนับโควตา: เกินเพดาน = false ไม่นับเพิ่ม
 { const T=run('aiTake_'); const k='t20:'+Math.random(); let n=0; for(let i=0;i<5;i++) if(T(k,3)) n++; ok(n===3,'ตัวนับโควตา AI หยุดที่เพดาน'); }
+// 21) 🔍 ตรวจสลิปละเอียด: ผู้โอนต้องเป็นคนที่จ่าย · ต้องอ่านธนาคารได้
+{ const b21={kind:'slip',amount:100,date:'2026-12-03',bank:'SCB',payee:'น.ส. สมหญิง ร***',payer:'นาย ต้นกล้า ม***'}, P={names:['สมหญิง รักดี'],label:'หญิง'};
+  ok(pv(Object.assign({},b21,{ref:'R21AAAA01'}),10000,'2026-12-02','h21a',P,{names:['ต้นกล้า มีสุข','ต้น'],label:'ต้น'}).ok,'ผู้รับ+ผู้โอนตรง ธนาคารอ่านได้ = ติ๊กให้');
+  ok(!pv(Object.assign({},b21,{ref:'R21AAAA02',payer:'นาย มานะ ข***'}),10000,'2026-12-02','h21b',P,{names:['ต้นกล้า มีสุข'],label:'ต้น'}).ok,'ผู้โอนเป็นคนอื่น = รอยืนยัน');
+  ok(!pv(Object.assign({},b21,{ref:'R21AAAA03',bank:''}),10000,'2026-12-02','h21c',P,{names:['ต้นกล้า มีสุข'],label:'ต้น'}).ok,'อ่านธนาคารไม่ได้ = รอยืนยัน');
+  ok(!pv(Object.assign({},b21,{ref:'R21AAAA04',payee:'สม'}),10000,'2026-12-02','h21d',P,null).ok,'ชื่อผู้รับสั้น/กำกวม = รอยืนยัน');
+}

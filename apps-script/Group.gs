@@ -1976,14 +1976,14 @@ function hkPaid_(me, b, p) {
   if (p.__bytes && !cash) {
     if (p.__bytes.length > 4 * 1024 * 1024) throw new Error('รูปสลิปใหญ่เกินไป');
     slip = hkFolder_('สลิป').createFile(Utilities.newBlob(p.__bytes, 'image/jpeg', b.date + '_' + cut_(b.title, 20) + '_' + me.disp + '.jpg')).getId();
-    v = p.__slip ? hkSlipVerdict_(p.__slip, grpSum_(mine), b.date, p.__hash, hkPayeeOf_(b)) : { ok: false, why: 'วันนี้ตรวจสลิปครบแล้ว รอ ' + b.payer.name + ' ยืนยัน' };
+    v = p.__slip ? hkSlipVerdict_(p.__slip, grpSum_(mine), b.date, p.__hash, hkPayeeOf_(b), hkSenderOf_(me.uid, me.disp)) : { ok: false, why: 'วันนี้ตรวจสลิปครบแล้ว รอ ' + b.payer.name + ' ยืนยัน' };
   }
   mine.forEach(m => { m.via = cash ? 'cash' : 'transfer'; if (slip) { m.slip = slip; m.slipHash = p.__hash || ''; m.slipRef = v && v.ok ? v.ref : ''; m.auto = !!(v && v.ok); } });
-  grpSetSt_(b, mine, 'told');   // 🛡 สลิปผ่าน AI = ป้าย "สลิปดูถูกต้อง" แต่คนจ่ายก่อนต้องยืนยันเอง (กันสลิปปลอมปิดยอดโดยไม่มีเงินเข้า · 8 ธ.ค. 2569)
+  grpSetSt_(b, mine, v && v.ok ? 'ok' : 'told');   // 🔍 ผ่านการตรวจละเอียด = ติ๊กให้ (คนจ่ายก่อนกด ✓ ได้รับแล้ว เพื่อยกเลิกได้) · ไม่ผ่าน = รอยืนยัน
   const ticket = (b._tk || []).indexOf(me.uid) >= 0 ? 1 : 0;   // 🎰 ได้ตั๋วจากบิลนี้ (grpSetSt_ → gachaPayEvent_)
   return { bill: hkView_(b, me), auto: !!(v && v.ok), why: v && !v.ok ? v.why : '', ticket: ticket,
-    text: me.disp + (v && v.ok ? ' แจ้งจ่ายแล้ว 🔍 สลิปดูถูกต้อง ' : cash ? ' จ่ายเงินสดแล้ว ✅ ' : ' จ่ายแล้ว ✅ ') + b.title + ' → ' + b.payer.name,
-    msg: grpCatMsg_('cheer', '✅ ' + me.disp + (cash ? ' จ่ายเงินสดแล้ว' : ' จ่ายแล้ว') + (v && v.ok ? ' · สลิปดูถูกต้อง' : ''), b.title + ' → ' + b.payer.name + (v && v.ok ? '' : ' · รอ ' + b.payer.name + ' ยืนยัน')) };
+    text: me.disp + (v && v.ok ? ' จ่ายแล้ว ✅ (แมวกวักตรวจสลิปละเอียดแล้ว) ' : cash ? ' จ่ายเงินสดแล้ว ✅ ' : ' จ่ายแล้ว ✅ ') + b.title + ' → ' + b.payer.name,
+    msg: grpCatMsg_('cheer', '✅ ' + me.disp + (cash ? ' จ่ายเงินสดแล้ว' : ' จ่ายแล้ว') + (v && v.ok ? ' · แมวกวักตรวจสลิปแล้ว' : ''), b.title + ' → ' + b.payer.name + (v && v.ok ? '' : ' · รอ ' + b.payer.name + ' ยืนยัน')) };
 }
 
 /** 🙏 ขอเลื่อนจ่าย: ไม่ถูกทวงและไม่นับว่าช้าจนถึงวันที่ขอ (พรุ่งนี้ ถึง 14 วันข้างหน้า) · ประกาศในกลุ่มจากบัญชีคนขอ (msg) */
@@ -2089,7 +2089,16 @@ function hkPayeeOf_(b) {
   const names = [u.acctName, u.name, u.nick, b.payer.name].map(x => String(x || '').trim()).filter(x => x.length >= 2);
   return { names: [...new Set(names)], label: b.payer.name };
 }
-function hkSlipVerdict_(o, dueS, billDate, hash, payee) {
+/** 🔍 ชื่อในสลิปตรงกับชื่อที่รู้ไหม (ตัดคำนำหน้า · สลิปมักซ่อนนามสกุล "สมชาย ใ***") · ชื่อต้นต้องตรงทั้งคำ ≥3 ตัว หรือส่วนที่เห็นต้องเป็นต้นชื่อเต็ม ≥4 ตัว */
+function hkNameHit_(known, got) {
+  const norm = t => String(t || '').toLowerCase().replace(/(นางสาว|นาง|นาย|น\.ส\.|ด\.ญ\.|ด\.ช\.|mrs?\.?|ms\.?|miss)\s*/g, '').replace(/[\s.*]+/g, '').replace(/x{2,}/g, '');
+  const g = norm(got); if (!g) return false;
+  return (known || []).some(n => {
+    const k = norm(n), first = norm(String(n || '').replace(/^(นางสาว|นาง|นาย|น\.ส\.)\s*/, '').split(/\s+/)[0]);
+    return (first.length >= 3 && g.indexOf(first) > -1) || (g.length >= 4 && k.indexOf(g.slice(0, 8)) === 0);
+  });
+}
+function hkSlipVerdict_(o, dueS, billDate, hash, payee, sender) {
   if (!o || o.kind !== 'slip') return { ok: false, why: 'อ่านเป็นสลิปโอนเงินไม่ได้' };
   const amt = Math.round(Number(o.amount || 0) * 100);
   if (!amt) return { ok: false, why: 'อ่านยอดในสลิปไม่ได้' };
@@ -2103,14 +2112,17 @@ function hkSlipVerdict_(o, dueS, billDate, hash, payee) {
   const rows = grpRows_();
   if (hash && rows.some(x => (x.members || []).some(m => m.slipHash === hash))) return { ok: false, amt: amt, why: 'รูปสลิปนี้เคยส่งมาแล้ว' };
   if (rows.some(x => (x.members || []).some(m => m.slipRef === ref))) return { ok: false, amt: amt, why: 'สลิปนี้เคยใช้ปิดยอดไปแล้ว' };
-  // 🔐 ผู้รับในสลิปต้องเป็นคนจ่ายก่อน (เดิมไม่เช็ก สลิปจ่ายร้านยอดตรงก็ปิดได้) · รู้ชื่อคนจ่ายก่อนแล้วแต่อ่านชื่อผู้รับไม่ได้/ไม่ตรง = รอคนจ่ายก่อนยืนยัน
-  if (payee && payee.names.length) {
-    const norm = t => String(t || '').toLowerCase().replace(/(นางสาว|นาง|นาย|น\.ส\.|mrs?\.?|ms\.?|miss)\s*/g, '').replace(/[\s.*x]+/g, '');
-    const got = norm(o.payee);
-    if (!got) return { ok: false, amt: amt, why: 'อ่านชื่อผู้รับในสลิปไม่ได้' };
-    if (!payee.names.some(n => { const k = norm(n).slice(0, 4); return k.length >= 2 && got.indexOf(k) > -1; })) return { ok: false, amt: amt, why: 'ชื่อผู้รับในสลิปไม่ตรงกับ ' + payee.label };
-  }
+  // 🔍 ตรวจละเอียด (เจ้าของตัดสิน 8 ธ.ค. 2569): ผ่านทุกข้อ = ติ๊กให้เอง (คนจ่ายก่อนตรวจทาน/ยกเลิกได้) · ข้อใดไม่ชัด = รอคนจ่ายก่อนยืนยัน
+  if (!String(o.bank || '').trim()) return { ok: false, amt: amt, why: 'อ่านชื่อธนาคารในสลิปไม่ได้' };
+  if (!payee || !payee.names.length) return { ok: false, amt: amt, why: 'ยังไม่รู้ชื่อบัญชีของ ' + (payee ? payee.label : 'คนจ่ายก่อน') + ' ให้ตรวจ' };
+  if (!hkNameHit_(payee.names, o.payee)) return { ok: false, amt: amt, why: o.payee ? 'ชื่อผู้รับในสลิปไม่ตรงกับ ' + payee.label : 'อ่านชื่อผู้รับในสลิปไม่ได้' };
+  if (sender && sender.names.length && !hkNameHit_(sender.names, o.payer)) return { ok: false, amt: amt, why: o.payer ? 'ชื่อผู้โอนในสลิปไม่ใช่ ' + sender.label : 'อ่านชื่อผู้โอนในสลิปไม่ได้' };
   return { ok: true, amt: amt, ref: ref };
+}
+/** ชื่อของคนที่โอน (ใช้เทียบผู้โอนในสลิป) */
+function hkSenderOf_(uid, disp) {
+  const u = hkUser_(uid) || {};
+  return { names: [...new Set([u.acctName, u.name, u.nick, disp].map(x => String(x || '').trim()).filter(x => x.length >= 2))], label: disp || u.nick || u.name || 'คนโอน' };
 }
 /** รูปที่ส่งในกลุ่ม: ถ้าคนส่งยังค้างอยู่ และเป็นสลิปที่ยอดตรง = ติ๊กจ่ายให้เอง (รูปอื่นไม่เก็บ) */
 function grpSlipImage_(ev, gid, uid, src) {
@@ -2129,17 +2141,17 @@ function grpSlipImage_(ev, gid, uid, src) {
   if (!pick.length && due.length > 1 && due.reduce((s, x) => s + grpSum_(x.list), 0) === amt) pick = due;
   if (!pick.length) return reply_(ev.replyToken, '🐱 แมวกวักเห็นสลิป ' + (amt ? grpB_(amt) : '') + ' ของ ' + name + ' แต่ไม่ตรงยอดที่ค้างอยู่\nแตะ "ยอดของฉัน" ในการ์ดเพื่อดูยอดที่ถูกต้อง');
   grpLocked_(ev.replyToken, () => {
-    const v = hkSlipVerdict_(o, amt, pick[0].b.date, hash, hkPayeeOf_(pick[0].b));
+    const v = hkSlipVerdict_(o, amt, pick[0].b.date, hash, hkPayeeOf_(pick[0].b), hkSenderOf_(uid, name));
     if (!v.ok) { reply_(ev.replyToken, '🐱 ' + v.why + '\nถ้าจ่ายแล้วจริง ให้ ' + pick[0].b.payer.name + ' กดยืนยันในแอป'); return; }
     const fid = hkFolder_('สลิป').createFile(Utilities.newBlob(bytes, 'image/jpeg', todayStr_() + '_สลิป_' + name + '.jpg')).getId();
     const titles = [];
     pick.forEach(x => {
       const b = grpBill_(x.b.id), list = grpMine_(b, uid, '').filter(m => m.st !== 'ok');
       list.forEach(m => { m.slip = fid; m.slipHash = hash; m.slipRef = v.ref; m.auto = true; });
-      grpSetSt_(b, list, 'told');   // 🛡 รอคนจ่ายก่อนยืนยัน
+      grpSetSt_(b, list, 'ok');   // 🔍 ผ่านการตรวจละเอียดแล้ว (คนจ่ายก่อนยกเลิกได้ในหน้าติดตาม)
       titles.push(b.title + ' → ' + b.payer.name);
     });
-    grpReplyMsgs_(ev.replyToken, grpCatMsg_('cheer', '🔍 ' + name + ' แจ้งจ่ายแล้ว · สลิปดูถูกต้อง', titles.join('\n') + '\nรอ ' + pick[0].b.payer.name + ' เช็กแอปธนาคารแล้วกดยืนยัน'));
+    grpReplyMsgs_(ev.replyToken, grpCatMsg_('cheer', '✅ ' + name + ' จ่ายแล้ว · แมวกวักตรวจสลิปแล้ว', titles.join('\n') + '\n' + pick[0].b.payer.name + ' เช็กเงินเข้าได้ ถ้าไม่เข้า กดยกเลิกในหน้าติดตาม'));
   });
 }
 
