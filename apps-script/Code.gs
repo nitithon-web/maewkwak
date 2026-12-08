@@ -5,14 +5,14 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 52;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 53;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า
      // ตรวจงานที่ต้องเตือนทุก 15 นาที
 const props = PropertiesService.getScriptProperties();
 const APP_URL = 'https://nitithon-web.github.io/maewkwak/';   // 🐱 หน้าเว็บแมวกวัก (รีโป nitithon-web/maewkwak)
-const MONEY_ACTIONS = /^(status|ai_debug|ai_status|ai_health|ai_flag|ai_regress|ai_compare|ai_bench|ai_read|ai_reread|ai_voice|backup_now|backup_check|money_\w+|owe_\w+|hk_setup|vault_\w+|client_err)$/;   // คำสั่งจากหน้าเว็บที่รับ
+const MONEY_ACTIONS = /^(status|ai_debug|ai_status|ai_health|ai_flag|ai_regress|ai_compare|ai_bench|ai_read|ai_reread|ai_voice|backup_now|backup_check|money_\w+|owe_\w+|hk_setup|vault_\w+|client_err|feedback|feedback_mine)$/;   // คำสั่งจากหน้าเว็บที่รับ
 
 /** ลิงก์ส่วนตัว: ฝัง API key ไว้หลัง # (ไม่ถูกส่งไปที่เซิร์ฟเวอร์) เปิดแล้วใช้ได้ทันที */
 function magicMsg_() {
@@ -172,6 +172,8 @@ function doPost(e) {
       case 'money_cfg':    { const c = moneyCfg_(); return json_({ ok: true, budgets: c.budgets, recur: c.recur, pp: c.pp || '', goals: c.goals || [], wallets: c.wallets || [], wdef: c.wdef || '' }); }
       case 'vault_list':   return json_({ ok: true, ...vaultList_(body.space) });
       case 'client_err':   return json_({ ok: true, ...clientErr_(body, 'owner') });
+      case 'feedback_mine': return json_({ ok: true, ...fbMine_(props.getProperty('LINE_USER_ID') || 'owner') });
+      case 'feedback':     return json_({ ok: true, ...fbSave_(body, { src: 'owner', uid: props.getProperty('LINE_USER_ID') || 'owner', name: 'คุณ' }) });   // 💬 แจ้งปัญหา (Admin.gs)
       case 'money_snap': adminAiCount_(props.getProperty('LINE_USER_ID') || 'owner'); body.__pre = preRead_(body, () => moneyFolder_(), moneyCatList_(body.type === 'in' ? 'in' : 'out')); break;
     }
   } catch (err) {
@@ -329,7 +331,8 @@ function checkReminders() {
     try { grpYearly_(); } catch (e) { console.warn('grpYearly: ' + e); }      // 🎊 สรุปปีของกลุ่ม คืน 31 ธ.ค.
     try { grpDaily_(); } catch (e) { console.warn('grpDaily: ' + e); }        // 👥 ทวงคนที่ยังไม่จ่ายในกลุ่ม 09:00 (วันที่ 1 3 5 7 แล้วทุก 7 วัน)
     try { weeklyBackup_(); } catch (e) { console.warn('backup: ' + e); }
-    try { grpArchive_(); } catch (e) { console.warn('grpArchive: ' + e); }   // 🗄 บิลกลุ่มเก่าเกิน 60 วัน → แท็บ GroupArc (วันละครั้ง)
+    try { grpArchive_(); } catch (e) { console.warn('grpArchive: ' + e); }
+    try { fbDigest_(); } catch (e) { console.warn('fbDigest: ' + e); }        // 💬 สรุปแจ้งปัญหาให้เจ้าของ 20:00   // 🗄 บิลกลุ่มเก่าเกิน 60 วัน → แท็บ GroupArc (วันละครั้ง)
     try { const d = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); if (props.getProperty('PROPS_BK') !== d) { propsBackup_(); props.setProperty('PROPS_BK', d); } } catch (e) { console.warn('propsBackup: ' + e); }   // 💾 ค่าตั้งวันละครั้ง     // 💾 สำรองชีตทุกวันอาทิตย์
     try { splitMonthly_(); } catch (e) { console.warn('splitMonthly: ' + e); }  // 🗓 ชุดที่หารทุกเดือน
     try { grpRecurring_(); } catch (e) { console.warn('grpRec: ' + e); }      // 🔁 บิลประจำเดือนในกลุ่ม LINE

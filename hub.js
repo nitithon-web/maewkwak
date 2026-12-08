@@ -88,7 +88,9 @@ window.flyCoin = function (fromEl) {
 (() => {
   let n = 0; const seen = {}, F = window.fetch.bind(window);
   const send = (msg, src) => {
-    msg = String(msg || '').slice(0, 300); if (!msg || seen[msg] || n >= 5) return; seen[msg] = 1; n++;
+    msg = String(msg || '').slice(0, 300);
+    try { if (msg) { const L = JSON.parse(sessionStorage.getItem('mk:errs') || '[]'); L.push(msg.slice(0, 200)); sessionStorage.setItem('mk:errs', JSON.stringify(L.slice(-3))); } } catch (e) {}   // 💬 ติดไปกับแจ้งปัญหา
+    if (!msg || seen[msg] || n >= 5) return; seen[msg] = 1; n++;
     let key = ''; try { key = (JSON.parse(localStorage.getItem('cfg') || '{}') || {}).key || ''; } catch (e) {}
     if (!key || !navigator.onLine) return;
     const v = (document.querySelector('script[src*="hub.js"]') || {}).src || '';
@@ -283,6 +285,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ${document.getElementById('btnSettings') ? `<button type="button" data-go="conn">${ICO.link}<span>เชื่อมเครื่อง / ดึงข้อมูลใหม่</span></button>` : ''}
         ${window.JK_APP === "money" ? (window.JK_ROLE === 'owner' ? `<button type="button" data-go="stat">${ICO.pulse}<span>สถานะระบบและโควตา</span></button>` : '') : `<a href="status.html">${ICO.pulse}<span>สถานะระบบ</span></a>`}
         ${window.JK_APP === "money" && window.JK_ROLE === 'owner' ? `<a href="admin.html">${ICO.pulse}<span>หน้าผู้ดูแลระบบ (ผู้ใช้ · โควตา · ตั้งค่า)</span></a>` : ''}
+        <button type="button" data-go="fb"><span aria-hidden="true" style="font-size:18px;width:22px;text-align:center">💬</span><span>แจ้งปัญหา / เสนอแนะ</span></button>
       </div>`;
     const mo = dlg.querySelector('.ui-more'); if (mo) mo.addEventListener('toggle', () => { window.__uiMore = mo.open; });   // วาดใหม่ทุกครั้งที่กด ไม่ให้พับกลับเอง
   }
@@ -316,11 +319,37 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.closest('[data-go="photo"]')) { pickPhoto().then(() => uiPaint(dlg)); return; }
         if (e.target.closest('[data-go="conn"]')) { dlg.close(); document.getElementById('btnSettings').click(); }
         if (e.target.closest('[data-go="stat"]')) { dlg.close(); hubStatus(); }
+        if (e.target.closest('[data-go="fb"]')) { dlg.close(); hubFeedback(); }
       });
     }
     uiPaint(dlg); dlg.showModal();
   }
   window.hubSettings = uiOpen;
+  /* 💬 แจ้งปัญหา / เสนอแนะ: โหลด mkfb.js ตอนกด · ส่งด้วย key (เจ้าของ) หรือ sess (ผู้ใช้) · ยังไม่เชื่อมเครื่อง = บอกให้เชื่อมก่อน */
+  let fbP = null;
+  window.hubFeedback = async function (o) {
+    let key = ''; try { key = (JSON.parse(localStorage.getItem('cfg') || '{}') || {}).key || ''; } catch (e) {}
+    if (!key) { uiAlert('เชื่อมบัญชี LINE ก่อนนะ แมวกวักจะได้ตอบกลับคุณได้ (⚙ ตั้งค่า → บัญชี)'); return; }
+    const v = ((document.querySelector('script[src*="hub.js"]') || {}).src || '').match(/v=(\d+)/);
+    try {
+      fbP = fbP || new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'mkfb.js' + (v ? '?v=' + v[1] : ''); sc.onload = ok; sc.onerror = () => { fbP = null; no(new Error('โหลดหน้าแจ้งปัญหาไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่')); }; document.head.appendChild(sc); });
+      await fbP;
+    } catch (e) { uiAlert(e.message); return; }
+    const post = async (action, p) => {
+        if (!navigator.onLine) throw new Error('ออฟไลน์อยู่ ต่อเน็ตแล้วกดส่งอีกครั้งนะ');
+        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 25000);
+        let d;
+        try {
+          const r = await fetch(window.JK_MONEY_API, { method: 'POST', body: JSON.stringify(Object.assign({ action }, /^u-/.test(key) ? { sess: key.slice(2) } : { key }, p || {})), redirect: 'follow', signal: ac.signal });
+          d = await r.json();
+        } catch (e) { throw new Error(e && e.name === 'AbortError' ? 'ระบบตอบช้าเกินไป ลองใหม่อีกครั้ง' : 'ส่งไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่'); }
+        finally { clearTimeout(tm); }
+        if (!d || !d.ok) throw new Error((d && d.error) || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง');
+        return d;
+    };
+    MKFb.open(Object.assign({ page: location.pathname.split('/').pop() + location.hash.split('?')[0], cv: v ? 'v' + v[1] : '',
+      send: p => post('feedback', p), mine: () => post('feedback_mine') }, o || {}));
+  };
   (() => {
     const top = document.querySelector('header.top');
     if (!top) return;

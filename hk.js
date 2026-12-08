@@ -145,9 +145,24 @@ function refreshing(on) {
 }
 
 /** หน้า error ที่มีทางไปต่อ (เดิมเหลือข้อความลอยๆ ไม่มีปุ่ม) */
+/* 💬 แจ้งปัญหา / เสนอแนะ (mkfb.js โหลดตอนกด) · error ในหน้าเก็บ 3 อันล่าสุดไว้ติดไปด้วย */
+(() => { const keep = m => { try { const L = JSON.parse(sessionStorage.getItem('mk:errs') || '[]'); L.push(String(m || '').slice(0, 200)); sessionStorage.setItem('mk:errs', JSON.stringify(L.slice(-3))); } catch (e) {} };
+  window.addEventListener('error', e => { if (e && e.message) keep(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
+  window.addEventListener('unhandledrejection', e => { const r = e && e.reason; keep('promise: ' + (r && r.message || r)); }); })();
+let fbP = null;
+async function fbOpen(bill) {
+  const me = document.querySelector('script[src*="hk.js"]'), q = me ? (me.getAttribute('src').split('?')[1] || '') : '';
+  try {
+    fbP = fbP || new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'mkfb.js' + (q ? '?' + q : ''); sc.onload = ok; sc.onerror = () => { fbP = null; no(new Error('โหลดหน้าแจ้งปัญหาไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่')); }; document.head.appendChild(sc); });
+    await fbP;
+  } catch (e) { toast(e.message); return; }
+  MKFb.open({ page: 'hk' + (view && view.name ? ':' + view.name : ''), cv: (q.match(/v=(\d+)/) || [])[1] ? 'v' + q.match(/v=(\d+)/)[1] : '', bill: bill || '', send: p => call('hk_feedback', p), mine: () => call('hk_feedback_mine') });
+}
+const fbLink = bill => `<button type="button" class="fb-link" data-fb="${esc(bill || '')}">💬 แจ้งปัญหา / เสนอแนะ</button>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-fb]'); if (b) fbOpen(b.dataset.fb); });
 function errPage(e) {
   $('#app').innerHTML = `<div class="sec msg">${esc(e && e.message || 'ทำรายการไม่สำเร็จ')}</div>
-    <div style="display:flex;gap:10px;justify-content:center;margin:14px 0"><button type="button" class="btn ink" id="errRe">ลองใหม่</button>${G ? '<button type="button" class="btn" id="errHome">กลับหน้าแรก</button>' : ''}</div>`;
+    <div style="display:flex;gap:10px;justify-content:center;margin:14px 0"><button type="button" class="btn ink" id="errRe">ลองใหม่</button>${G ? '<button type="button" class="btn" id="errHome">กลับหน้าแรก</button>' : ''}</div>${IDT ? fbLink() : ''}`;
   $('#errRe').onclick = () => location.reload();
   const h = $('#errHome'); if (h) h.onclick = () => { const u = new URL(location.href); ['b', 'p', 'f', 'act', 'fr'].forEach(k => u.searchParams.delete(k)); location.replace(u.href); };
 }
@@ -279,6 +294,7 @@ function drawHome() {
   const ag = $('#appGo'); if (ag) ag.onclick = () => { const u = location.origin + location.pathname.replace(/hk\.html$/, '') + 'money.html'; if (LIFF && liff.openWindow) liff.openWindow({ url: u, external: true }); else location.href = u; };
   foot(home.group ? '<button class="btn ink" type="button" id="newBill">สร้างบิลใหม่ (ฉันจ่ายก่อน)</button>' : '<div class="lbl" style="text-align:center">สร้างบิลได้จากในกลุ่ม: พิมพ์ หาร แล้วกดสร้างบิลใหม่</div>');
   const nb = $('#newBill'); if (nb) nb.onclick = () => openCreate();
+  $('#app').insertAdjacentHTML('beforeend', fbLink());
   introOnce();
 }
 /** 👋 เปิดเว็บครั้งแรก: แนะนำ 3 แผ่น (หาร · จ่าย · ทวงให้เอง) แล้วไม่ขึ้นอีก */

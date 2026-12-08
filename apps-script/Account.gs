@@ -135,6 +135,8 @@ function appApi_(body) {
     case 'app_me':    return { me: me };
     case 'app_delete': return grpLocked_(null, () => appDelete_(me, body));   // 🗑 ลบบัญชีและข้อมูลของฉัน (PDPA)
     case 'client_err': return aiTake_('ce:' + me.uid.slice(-16) + todayStr_(), 20) ? clientErr_(body, 'u:' + me.uid.slice(-6)) : {};   // 🐞 error ในเครื่องผู้ใช้ (เดิมเห็นแค่ของเจ้าของ) ≤20/คน/วัน
+    case 'feedback_mine': return fbMine_(me.uid);   // 📋 เรื่องที่ฉันแจ้ง
+    case 'feedback':  { const u0 = hkUsers_()[me.uid] || {}; return fbSave_(body, { src: 'app', uid: me.uid, name: u0.nick || me.name || u0.name || '' }); }   // 💬 แจ้งปัญหา / เสนอแนะ (Admin.gs)
     case 'app_bills': return { bills: appBills_(me) };
     case 'app_snap':  return appSnap_(me, body);                          // AI นอกล็อก
     case 'ai_read':   aiFileOk_(body); aiQuota_(me.uid); return { ocr: aiRead_(Utilities.newBlob(Utilities.base64Decode(String(body.data || '')), String(body.mime || 'image/jpeg'), 'r'), { cats: [], multi: 3 }) || {}, file: null, ai: true };

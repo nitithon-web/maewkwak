@@ -232,3 +232,36 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   const n=run('grpArchive_')(true);
   ok(n===2 && run('__AR').map(r=>r[0]).join()==='b1,b5' && run('__DEL').join()==='7,2','ย้ายเฉพาะบิลจบแล้วเก่าเกิน 60 วัน (ลบจากล่างขึ้นบน)');
 }
+// 25) 💬 แจ้งปัญหา / เสนอแนะ: บันทึก + การ์ดขอบคุณ + จำกัด 5/วัน + สรุป 20:00 + แก้แล้วแจ้งกลับครั้งเดียว
+{ run(`var __FB=[], __PUSH=[], __OWN=[];
+  var __fbSh={appendRow:r=>__FB.push(r.slice()),getLastRow:()=>__FB.length+1,setFrozenRows(){},getRange:(r,c,nr,nc)=>({setNumberFormat(){return this},
+    getValues:()=>__FB.map(x=>x.slice(0,nc)),setValue:v=>{__FB[r-2][c-1]=v;}})};
+  ss_=()=>({getSheetByName:n=>n==='Feedback'&&__FB.length?__fbSh:null,insertSheet:()=>{__FB.length=0;return {appendRow(){},setFrozenRows(){},getRange:()=>({setNumberFormat(){}})};}});
+  fbSheet_=()=>__fbSh; line_=(p,b)=>__PUSH.push(b); push_=t=>__OWN.push(t); pushFunOk_=()=>true; var __GS=[]; gachaStat_=(u,i)=>__GS.push([u,i]);`);
+  const save=run('fbSave_'), who={src:'web',uid:'Ujo1234567890',name:'จอ'};
+  const r=save({kind:'bug',text:'  กดจ่ายแล้วค้าง  ',page:'hk',cv:'v185',errs:['e1','e2','e3','e4']},who);
+  const row=run('__FB')[0];
+  ok(/^F/.test(r.id) && row[5]==='bug' && row[6]==='กดจ่ายแล้วค้าง' && row[12]==='new' && JSON.parse(row[10]).errs.length===3,'บันทึกเรื่อง: ตัดช่องว่าง เก็บ error ไม่เกิน 3');
+  const ack=run('__PUSH')[0];
+  ok(r.thanked && ack.to==='Ujo1234567890' && /ขอบคุณที่แจ้งปัญหา/.test(ack.messages[0].altText),'ผู้แจ้งได้การ์ดขอบคุณทันที');
+  save({kind:'idea',text:'อยากให้มีโหมดทริป'},who);
+  ok(/ขอบคุณสำหรับคำแนะนำ/.test(run('__PUSH')[1].messages[0].altText),'คำแนะนำได้การ์ดอีกแบบ');
+  let e=''; try{ save({kind:'bug',text:'ab'},who); }catch(x){ e=x.message; } ok(/สักนิด/.test(e),'ข้อความสั้นเกิน = ไม่รับ');
+  save({text:'สาม'},who); save({text:'สี่ๆ'},who); save({text:'ห้าๆ'},who);
+  e=''; try{ save({text:'หกๆๆ'},who); }catch(x){ e=x.message; } ok(/ครบ 5 เรื่อง/.test(e),'คนละไม่เกิน 5 เรื่องต่อวัน');
+  const nOwnPush=run('__PUSH').length; save({text:'เจ้าของลอง'},{src:'owner',uid:'Uowner',name:'คุณ'});
+  ok(run('__PUSH').length===nOwnPush,'เจ้าของแจ้งเอง = ไม่ส่งการ์ดหาตัวเอง');
+  const n=run('fbDigest_')(true);
+  ok(n===6 && /🐞 ปัญหา 5 · 💡 คำแนะนำ 1/.test(run('__OWN')[0]) && /admin\.html#fb/.test(run('__OWN')[0]),'สรุปให้เจ้าของรวมทุกเรื่อง + ลิงก์หน้าผู้ดูแล');
+  ok(run('fbDigest_')(true)===0 && run('__OWN').length===1,'ไม่มีเรื่องใหม่ = ไม่ส่งสรุป');
+  const set=run('fbSet_'), id=r.id, before=run('__PUSH').length;
+  ok(set({id,status:'doing'}).told===false && run('__FB')[0][12]==='doing','เปลี่ยนเป็นกำลังแก้ ไม่ส่งอะไร');
+  ok(set({id,status:'done',tell:true,note:'แก้ใน v186'}).told===true && /แก้ไขเรียบร้อยแล้ว/.test(run('__PUSH')[before].messages[0].altText) && run('__FB')[0][13]==='แก้ใน v186','แก้แล้ว + แจ้งเขา = การ์ดแก้แล้ว + เก็บโน้ต');
+  ok(set({id,status:'done',tell:true}).told===false && run('__PUSH').length===before+1,'แจ้งซ้ำไม่ได้ (ส่งครั้งเดียว)');
+  ok(run('__GS').length===1 && run('__GS')[0][1].bugfix===1 && run('__FB')[0][16],'แก้แล้ว = นับภารกิจแจ้งปัญหาที่แก้แล้ว ครั้งเดียว');
+  ok(/รับรางวัล/.test(JSON.stringify(run('__PUSH')[before])),'การ์ดแก้แล้วมีปุ่มรับรางวัล');
+  const ideaRow=run('__FB').find(x=>x[5]==='idea'); set({id:ideaRow[0],status:'skip'}); ok(run('__GS').length===1,'ไม่ทำ = ไม่ได้รางวัล');
+  set({id:ideaRow[0],status:'done'}); ok(run('__GS')[1][1].meowbel===1,'ทำตามไอเดีย = ภารกิจรางวัลเหมียวเบล');
+  const mine=run('fbMine_')('Ujo1234567890').mine; ok(mine.length===5 && mine.find(x=>x.id===id).status==='done' && mine.find(x=>x.id===id).note==='แก้ใน v186' && !mine.some(x=>x.text==='เจ้าของลอง'),'เรื่องที่ฉันแจ้ง: เห็นเฉพาะของตัวเอง พร้อมสถานะ/สิ่งที่แก้');
+  const L=run('fbList_')(); ok(L[0].text==='เจ้าของลอง' && L[0].canTell===false && L.find(x=>x.id===id).told,'รายการในหน้าผู้ดูแล: ใหม่สุดก่อน เจ้าของแจ้งกลับไม่ได้');
+}

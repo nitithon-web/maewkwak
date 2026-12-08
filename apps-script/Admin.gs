@@ -97,9 +97,11 @@ function adminInfo_() {
   out.ai.days = Object.keys(days).sort().slice(-14).map(d => ({ d: d, n: days[d] }));
   out.settings = { aiReserve: P.AI_RESERVE != null && P.AI_RESERVE !== '' ? Number(P.AI_RESERVE) : 100, aiDay: adminAiDay_(), aiRpd: out.ai.rpd, frNotify: P.FR_NOTIFY !== '0', richMenu: (() => { try { return JSON.parse(P.RICH_MENU || 'null'); } catch (e) { return null; } })() };
   try { out.grants = gachaGrantLog_(); out.grantCap = GACHA_GRANT_CAP; } catch (e) {}
+  try { out.feedback = fbList_(); } catch (e) { out.feedback = []; }
   return out;
 }
 function adminSet_(b) {
+  if (b.fb) { const r = fbSet_(b.fb); return Object.assign(adminInfo_(), { fbTold: r.told }); }   // 💬 สถานะเรื่องที่แจ้ง
   if (b.grant) { const g = gachaAdminGrant_(b.grant); return Object.assign(adminInfo_(), { granted: g }); }   // 🎁 เติมของ (Gacha.gs กันเฟ้อ)
   if (b.aiDay != null) { const n = Math.round(Number(b.aiDay)); if (!(n >= 0 && n <= 100)) throw new Error('จำนวนรูปต่อวันต้องอยู่ระหว่าง 0 ถึง 100'); props.setProperty('HK_AI_DAY', String(n)); }
   if (b.aiRpd != null) { const n = Math.round(Number(b.aiRpd)); if (!(n >= 1 && n <= 1e6)) throw new Error('โควตาต่อวันไม่ถูกต้อง'); props.setProperty('AI_RPD', String(n)); }
@@ -116,4 +118,179 @@ function adminSet_(b) {
     if (b.user.logout || b.user.off) grpLocked_(null, () => { sessKill_(uid); return {}; });
   }
   return adminInfo_();
+}
+
+/* ===================== 💬 แจ้งปัญหา / เสนอแนะ (แท็บ Feedback) =====================
+ * ส่งจากแอป (⚙ ตั้งค่า) และเว็บหาร (ท้ายหน้าแรก + หน้า error) · คนละ ≤5 เรื่อง/วัน · รูป ≤1 รูป · ข้อความ ≤1,000 ตัว
+ * ติดไปเอง: เวอร์ชัน หน้า เครื่อง error ล่าสุด 3 อัน รหัสบิล (ไม่ส่งรายการเงิน)
+ * ผู้แจ้งได้การ์ดขอบคุณทาง LINE ทันที · เจ้าของได้สรุปวันละครั้งตอน 20:00 (ไม่มีเรื่อง = ไม่ส่ง) · แก้แล้วกดในหน้าผู้ดูแล = การ์ดแจ้งกลับผู้แจ้ง */
+const FB_SHEET = 'Feedback';
+const FB_HEAD = ['id', 'at', 'src', 'uid', 'name', 'kind', 'text', 'page', 'cv', 'ua', 'ctx', 'img', 'status', 'note', 'doneAt', 'told', 'rw'];
+const FB_ST = { new: 'ใหม่', doing: 'กำลังแก้', done: 'แก้แล้ว', skip: 'ไม่ทำ' };
+function fbSheet_() {
+  const ss = ss_();
+  let sh = ss.getSheetByName(FB_SHEET);
+  if (!sh) { sh = ss.insertSheet(FB_SHEET); sh.appendRow(FB_HEAD); sh.setFrozenRows(1); sh.getRange('A:Q').setNumberFormat('@'); }
+  return sh;
+}
+const fbCut_ = (s, n) => String(s == null ? '' : s).replace(/^[=+\-@\t\r]/, "'$&").slice(0, n);
+const fbAt_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, "yyyy-MM-dd'T'HH:mm:ss") : String(v || '');
+function fbRows_() {
+  const sh = ss_().getSheetByName(FB_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, FB_HEAD.length).getValues().map((r, i) => {
+    const o = { row: i + 2 };
+    FB_HEAD.forEach((h, j) => { o[h] = h === 'at' || h === 'doneAt' ? fbAt_(r[j]) : String(r[j] == null ? '' : r[j]); });
+    try { o.ctx = JSON.parse(o.ctx || '{}'); } catch (e) { o.ctx = {}; }
+    return o;
+  });
+}
+/** รับเรื่องใหม่ · who = {src:'app'|'web'|'owner', uid, name} */
+function fbSave_(b, who) {
+  const kind = b.kind === 'idea' ? 'idea' : 'bug';
+  const text = String(b.text || '').replace(/\r/g, '').trim();
+  if (text.length < 3) throw new Error('เล่าให้แมวกวักฟังสักนิดก่อนนะ');
+  if (text.length > 1000) throw new Error('ข้อความยาวเกิน 1,000 ตัวอักษร');
+  if (!aiTake_('fb:' + String(who.uid || who.src).slice(-16) + todayStr_(), 5)) throw new Error('วันนี้แจ้งครบ 5 เรื่องแล้ว พรุ่งนี้แจ้งเพิ่มได้นะ');
+  const id = 'F' + Date.now().toString(36).slice(-5).toUpperCase() + Utilities.getUuid().replace(/-/g, '').slice(0, 3).toUpperCase();   // เวลา + สุ่ม (ส่งพร้อมกันไม่ชนกัน)
+  let img = '';
+  if (b.img) {
+    const mime = String(b.mime || 'image/jpeg');
+    if (!/^image\/(jpeg|png|webp)$/.test(mime)) throw new Error('แนบได้เฉพาะรูปภาพ');
+    const by = Utilities.base64Decode(String(b.img).replace(/^data:[^,]*,/, ''));
+    if (by.length > 1.5 * 1024 * 1024) throw new Error('รูปใหญ่เกินไป');
+    img = hkFolder_('แจ้งปัญหา').createFile(Utilities.newBlob(by, mime, id + (mime === 'image/png' ? '.png' : '.jpg'))).getId();
+  }
+  const ctx = JSON.stringify({ errs: (Array.isArray(b.errs) ? b.errs : []).slice(0, 3).map(x => String(x).slice(0, 200)), bill: String(b.bill || '').slice(0, 40), grp: who.grp || '' }).slice(0, 1500);
+  fbSheet_().appendRow([id, stamp_(), who.src, who.uid || '', fbCut_(who.name, 60), kind, fbCut_(text, 1000), fbCut_(b.page, 60), fbCut_(b.cv, 12), fbCut_(b.ua, 200), ctx, img, 'new', '', '', '', '']);
+  const owner = props.getProperty('LINE_USER_ID');
+  let thanked = false;
+  if (who.uid && who.uid !== owner && pushFunOk_()) {   // 💌 การ์ดขอบคุณ (โควตาใกล้เต็ม = ขึ้นแค่ในหน้าเว็บ/แอป)
+    try { LINE_SENDER = null; line_('push', { to: who.uid, messages: [fbFlex_('ack', kind, text, id, '', who.name)] }); thanked = true; } catch (e) { console.warn('fb ack: ' + e); }
+  }
+  return { id: id, kind: kind, thanked: thanked };
+}
+/** 💌 การ์ดตอบกลับผู้แจ้ง 4 แบบ (ภาพหัวการ์ดไม่ซ้ำกัน · fbart.js สร้าง fb-*.png)
+ * ack+bug = นักสืบแมวตามรอยเต่าทอง · done+bug = จับเต่าทองใส่โหลแล้ว · ack+idea = เข้าชิงรางวัลเหมียวเบล (เหรียญคลุมผ้า) · done+idea = ได้รับรางวัลเหมียวเบล (ใบประกาศ) */
+function fbFlex_(step, kind, text, id, note, name, reward) {
+  const bug = kind !== 'idea', done = step === 'done';
+  const quote = (s => s.length > 120 ? s.slice(0, 118) + '…' : s)(String(text || '').replace(/\s+/g, ' ').trim());
+  const T = (t, o) => Object.assign({ type: 'text', text: String(t), wrap: true, size: 'sm', color: OA_C.ink }, o || {});
+  const hero = f => ({ type: 'image', url: HK_WEB + f + '.png?v=2', size: 'full', aspectRatio: '1040:540', aspectMode: 'cover' });
+  const btn = (c, label) => ({ type: 'box', layout: 'vertical', paddingAll: '12px', paddingTop: '0px', contents: [{ type: 'button', style: 'primary', color: c, height: 'md', action: { type: 'uri', label: label || 'เปิดแมวกวัก', uri: frUrl_('') } }] });
+  /* ติดตามสถานะ 3 ขั้น (เฉพาะเรื่องปัญหา) */
+  const track = n => ({ type: 'box', layout: 'horizontal', alignItems: 'center', spacing: 'xs', margin: 'md', contents: ['ได้รับเรื่อง', 'กำลังแก้', 'แก้เสร็จ'].map((l, i) => ({ type: 'box', layout: 'vertical', flex: 1, spacing: 'xs', alignItems: 'center', contents: [
+      { type: 'box', layout: 'vertical', width: '100%', height: '6px', cornerRadius: '3px', backgroundColor: i < n ? (n === 3 ? '#2f8a4a' : '#d6453d') : '#e7e3dc', contents: [] },
+      T(l, { size: 'xxs', color: i < n ? OA_C.ink : '#a19d95', align: 'center', weight: i === n - 1 ? 'bold' : 'regular' })] })) });
+  let alt, body, foot;
+  /* 🎁 กล่องรางวัล (การ์ดแก้แล้ว/ได้รางวัล) → ปุ่มรับที่หน้ากิจกรรม */
+  const gift = (bg, fg) => reward ? [{ type: 'box', layout: 'horizontal', margin: 'md', spacing: 'md', paddingAll: '10px', cornerRadius: '10px', backgroundColor: bg, alignItems: 'center', contents: [
+    T('🎁', { size: 'xl', flex: 0 }), { type: 'box', layout: 'vertical', flex: 1, contents: [T('รางวัลของคุณ', { size: 'xxs', color: fg, weight: 'bold' }),
+      T(bug ? 'ภารกิจ "แจ้งปัญหาที่แก้แล้ว" +1 · รับตั๋วสุ่มการ์ดแมวได้ที่หน้ากิจกรรม' : 'ภารกิจ "ได้รับรางวัลเหมียวเบล" +1 · รับตั๋วสุ่มการ์ดแมวและฉายาได้ที่หน้ากิจกรรม', { size: 'xs', color: OA_C.ink })] }] }] : [];
+  const actUrl = frUrl_('act=1');
+  if (bug && !done) {
+    alt = 'ขอบคุณที่แจ้งปัญหานะ · แมวกวักได้รับเรื่องแล้ว จะรีบแก้ให้';
+    body = [hero('fb-bug'), { type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', contents: [
+      T('ขอบคุณที่แจ้งปัญหานะ', { weight: 'bold', size: 'lg' }),
+      T('แมวกวักออกตามจับเต่าทองตัวนี้แล้ว จะรีบตรวจสอบและแก้ไขให้เร็วที่สุด แก้เสร็จเมื่อไรจะบอกในแชทนี้ พร้อมรางวัลตั๋วสุ่มการ์ดแมว 🎁', { size: 'xs', color: OA_C.mute }),
+      track(1),
+      { type: 'box', layout: 'horizontal', margin: 'md', spacing: 'md', contents: [
+        { type: 'box', layout: 'vertical', width: '4px', backgroundColor: '#d6453d', cornerRadius: '2px', contents: [] },
+        { type: 'box', layout: 'vertical', flex: 1, spacing: 'xs', contents: [T('🐞 เรื่องที่แจ้ง · ' + id, { size: 'xxs', color: '#b3352c', weight: 'bold' }), T(quote, { size: 'xs', maxLines: 4 })] }] }] }];
+    foot = btn('#1c1f1c');
+  } else if (bug) {
+    alt = 'แก้ไขเรียบร้อยแล้ว ✅ ปัญหาที่คุณแจ้งไว้แก้เสร็จแล้ว';
+    body = [hero('fb-bug-done'), { type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', backgroundColor: '#f4fbf5', contents: [
+      T('จับได้แล้ว! แก้ไขเรียบร้อย ✅', { weight: 'bold', size: 'lg', color: '#1f5c33' }),
+      T('ปัญหาที่คุณแจ้งไว้แก้เสร็จแล้ว ลองเปิดแมวกวักอีกครั้งได้เลย ขอบคุณที่ช่วยให้แมวกวักดีขึ้นนะ', { size: 'xs', color: '#3f5d47' }),
+      track(3),
+      { type: 'box', layout: 'vertical', margin: 'md', paddingAll: '10px', cornerRadius: '10px', backgroundColor: '#ffffff', borderWidth: '1px', borderColor: '#cfe6d4', spacing: 'xs', contents: [
+        T('เรื่องที่แจ้ง · ' + id, { size: 'xxs', color: '#2f8a4a', weight: 'bold' }), T(quote, { size: 'xs', maxLines: 3, color: OA_C.mute }),
+        ...(note ? [{ type: 'separator', margin: 'sm', color: '#e3efe6' }, T('🛠 สิ่งที่แก้: ' + String(note).slice(0, 200), { size: 'xs', margin: 'sm' })] : [])] },
+      ...gift('#fff4d6', '#8a6200')] }];
+    foot = reward ? { type: 'box', layout: 'vertical', paddingAll: '12px', paddingTop: '0px', spacing: 'sm', contents: [
+      { type: 'button', style: 'primary', color: '#2f8a4a', height: 'md', action: { type: 'uri', label: '🎁 รับรางวัล', uri: actUrl } },
+      { type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: 'ลองเปิดแมวกวัก', uri: frUrl_('') } }] } : btn('#2f8a4a', 'ลองเปิดแมวกวัก');
+  } else if (!done) {
+    alt = 'ขอบคุณสำหรับคำแนะนำนะ · ไอเดียของคุณเข้าชิงรางวัลเหมียวเบลแล้ว';
+    const step2 = (l, on, c) => ({ type: 'box', layout: 'horizontal', spacing: 'sm', alignItems: 'center', flex: 1, contents: [
+      { type: 'box', layout: 'vertical', width: '14px', height: '14px', cornerRadius: '7px', backgroundColor: on ? c : '#ffffff', borderWidth: '2px', borderColor: on ? c : '#c9bfdc', contents: [] },
+      T(l, { size: 'xxs', color: on ? OA_C.ink : '#9a91ab', weight: on ? 'bold' : 'regular', flex: 1 })] });
+    body = [hero('fb-idea'), { type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', contents: [
+      T('ขอบคุณสำหรับคำแนะนำนะ', { weight: 'bold', size: 'lg' }),
+      T('ไอเดียของคุณได้รับการเสนอชื่อเข้าชิง "รางวัลเหมียวเบล" แล้ว คณะกรรมการแมวกวักจะนำไปพิจารณา ถ้าได้ทำจริงจะประกาศผลและมอบรางวัล (ตั๋วสุ่มการ์ดแมว + ฉายา) ให้ในแชทนี้ 🏅', { size: 'xs', color: OA_C.mute }),
+      { type: 'box', layout: 'horizontal', margin: 'md', spacing: 'md', contents: [step2('📜 เข้าชิงแล้ว', true, '#8e5bd1'), step2('🏅 ได้รับรางวัล', false, '#e0a63a')] },
+      { type: 'box', layout: 'vertical', margin: 'md', paddingAll: '12px', cornerRadius: '10px', backgroundColor: '#f3eefb', spacing: 'xs', contents: [
+        T('ผลงานที่เข้าชิง · ' + id, { size: 'xxs', color: '#6e3fb3', weight: 'bold' }), T('“' + quote + '”', { size: 'sm', maxLines: 4, color: '#2e2540' })] }] }];
+    foot = btn('#1c1f1c');
+  } else {
+    alt = '🏅 ยินดีด้วย! คุณได้รับรางวัลเหมียวเบล ไอเดียของคุณได้ใช้จริงแล้ว';
+    const d = String(todayStr_()).split('-'), when = Number(d[2]) + ' ' + TH_MON[Number(d[1]) - 1] + ' ' + (Number(d[0]) + 543);
+    body = [hero('fb-idea-done'), { type: 'box', layout: 'vertical', paddingAll: '14px', backgroundColor: '#fff4d9', contents: [
+      { type: 'box', layout: 'vertical', paddingAll: '14px', cornerRadius: '12px', borderWidth: '3px', borderColor: '#e0a63a', backgroundColor: '#fffdf5', spacing: 'sm', contents: [
+        T('ประกาศรางวัลเหมียวเบล', { size: 'xs', color: '#b3352c', weight: 'bold', align: 'center' }),
+        T('ยินดีด้วย! ' + (name ? 'คุณ' + String(name).slice(0, 30) : 'คุณ') + ' ได้รับรางวัลเหมียวเบล 🏅', { weight: 'bold', size: 'lg', align: 'center', color: '#5a3d00' }),
+        T('สาขาไอเดียที่ทำให้แมวกวักดีขึ้น', { size: 'xs', color: '#8a6a2a', align: 'center' }),
+        { type: 'separator', margin: 'md', color: '#f1dfae' },
+        T('จากไอเดีย “' + quote + '”', { size: 'xs', maxLines: 3, color: '#4a3b10', margin: 'md' }),
+        ...(note ? [T('✨ สิ่งที่ทำแล้ว: ' + String(note).slice(0, 200), { size: 'xs', color: '#4a3b10' })] : []),
+        T('ตอนนี้มีในแมวกวักแล้ว ลองเปิดดูได้เลย ขอบคุณที่ช่วยคิดนะ', { size: 'xs', color: '#6b665a' }),
+        T('คณะกรรมการแมวกวัก · ' + when + ' · ' + id, { size: 'xxs', color: '#a08a5a', align: 'center', margin: 'md' })] },
+      ...gift('#ffffff', '#b3352c')] }];
+    foot = { type: 'box', layout: 'vertical', paddingAll: '12px', paddingTop: '0px', spacing: 'sm', backgroundColor: '#fff4d9', contents: [
+      ...(reward ? [{ type: 'button', style: 'primary', color: '#e0a63a', height: 'md', action: { type: 'uri', label: '🏅 รับรางวัล', uri: actUrl } }] : []),
+      { type: 'button', style: reward ? 'secondary' : 'primary', color: reward ? undefined : '#e0a63a', height: reward ? 'sm' : 'md', action: { type: 'uri', label: 'ไปดูของใหม่', uri: frUrl_('') } }] };
+  }
+  return { type: 'flex', altText: alt, contents: { type: 'bubble', size: 'mega',
+    body: { type: 'box', layout: 'vertical', paddingAll: '0px', contents: body }, footer: foot,
+    styles: done ? { footer: { backgroundColor: bug ? '#f4fbf5' : '#fff4d9' } } : undefined } };
+}
+/** 🗓 สรุปให้เจ้าของวันละครั้ง 20:00 (เรื่องที่เข้ามาตั้งแต่สรุปครั้งก่อน · ไม่มี = ไม่ส่ง) · เรียกใน checkReminders */
+function fbDigest_(force) {
+  const now = new Date(), d = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
+  if (!force && (Number(Utilities.formatDate(now, TZ, 'H')) < 20 || props.getProperty('FB_DIGEST') === d)) return null;
+  props.setProperty('FB_DIGEST', d);
+  const since = props.getProperty('FB_SINCE') || '', at = stamp_();
+  const rows = fbRows_().filter(r => r.at > since && r.at <= at);
+  props.setProperty('FB_SINCE', at);
+  if (!rows.length) return 0;
+  const bug = rows.filter(r => r.kind !== 'idea').length, src = { app: 'แอป', web: 'เว็บหาร', owner: 'คุณ' };
+  const lines = rows.slice(0, 12).map(r => (r.kind === 'idea' ? '💡 ' : '🐞 ') + (r.name || 'ไม่มีชื่อ') + ' (' + (src[r.src] || r.src) + (r.page ? ' · ' + r.page : '') + ')\n   ' + r.text.replace(/\s+/g, ' ').slice(0, 90) + (r.img ? ' 📎' : ''));
+  push_(['💬 สรุปแจ้งปัญหา / เสนอแนะ', '🐞 ปัญหา ' + bug + ' · 💡 คำแนะนำ ' + (rows.length - bug), '', ...lines, ...(rows.length > 12 ? ['…และอีก ' + (rows.length - 12) + ' เรื่อง'] : []), '', 'ดูทั้งหมด / ตอบกลับ: ' + HK_WEB + 'admin.html#fb'].join('\n'));
+  return rows.length;
+}
+/** 🛡 หน้าผู้ดูแล: เปลี่ยนสถานะ {id, status, note, tell} · tell = ส่งการ์ดแก้แล้วให้ผู้แจ้ง (ครั้งเดียว) */
+function fbSet_(p) {
+  const sh = fbSheet_(), r = fbRows_().find(x => x.id === String(p.id || ''));
+  if (!r) throw new Error('ไม่พบเรื่องนี้');
+  const st = FB_ST[p.status] ? p.status : r.status;
+  const col = h => FB_HEAD.indexOf(h) + 1;
+  sh.getRange(r.row, col('status')).setValue(st);
+  if (p.note != null) sh.getRange(r.row, col('note')).setValue(fbCut_(p.note, 500));
+  if (st === 'done' && !r.doneAt) sh.getRange(r.row, col('doneAt')).setValue(stamp_());
+  /* 🎁 รางวัล: แก้แล้ว/ทำแล้ว = นับภารกิจ "ช่วยแมวกวัก" (Gacha.gs) ครั้งเดียวต่อเรื่อง · ไม่ทำ = ไม่ได้ */
+  let rewarded = !!r.rw;
+  if (st === 'done' && !r.rw && /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID')) {
+    grpLocked_(null, () => { gachaStat_(r.uid, r.kind === 'idea' ? { meowbel: 1 } : { bugfix: 1 }); return {}; });
+    sh.getRange(r.row, col('rw')).setValue(stamp_());
+    rewarded = true;
+  }
+  let told = false;
+  if (p.tell && st === 'done' && !r.told && /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID')) {
+    LINE_SENDER = null;
+    line_('push', { to: r.uid, messages: [fbFlex_('done', r.kind, r.text, r.id, p.note != null ? p.note : r.note, r.name, rewarded)] });
+    sh.getRange(r.row, col('told')).setValue(stamp_());
+    told = true;
+  }
+  return { told: told, rewarded: rewarded };
+}
+/** 📋 เรื่องที่ฉันแจ้ง (ผู้แจ้งเห็นสถานะสดในแผ่นแจ้งปัญหา · ไม่ใช้โควตา LINE) */
+function fbMine_(uid) {
+  if (!uid) return { mine: [] };
+  return { mine: fbRows_().filter(r => r.uid === uid).reverse().slice(0, 20).map(r => ({ id: r.id, at: r.at, kind: r.kind, text: r.text.slice(0, 160), status: r.status || 'new',
+    note: r.status === 'done' ? String(r.note || '').slice(0, 200) : '', rw: !!r.rw })) };
+}
+function fbList_() {
+  return fbRows_().reverse().slice(0, 80).map(r => ({ id: r.id, at: r.at, src: r.src, name: r.name, kind: r.kind, text: r.text, page: r.page, cv: r.cv, ua: r.ua, errs: r.ctx.errs || [], bill: r.ctx.bill || '',
+    img: r.img ? 'https://drive.google.com/file/d/' + r.img + '/view' : '', status: r.status || 'new', note: r.note, doneAt: r.doneAt, told: !!r.told, rw: !!r.rw, canTell: /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID') }));
 }

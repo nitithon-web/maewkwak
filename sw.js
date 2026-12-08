@@ -1,16 +1,16 @@
-/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v185)
+/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v186)
  * เปิดจากเครื่องทันที (ไม่รอเน็ต) · ติดตั้งเวอร์ชันใหม่เบื้องหลัง: ดึงทุกไฟล์สด แล้วเช็กลายนิ้วมือ (SHA-1) ต้องตรงชุดทุกไฟล์ ไม่ตรง = ไม่ติดตั้ง (กันไฟล์เก่า/ใหม่ปนกัน)
  * ติดตั้งเสร็จแล้วรอ (หน้าแอปขึ้นแถบ "มีเวอร์ชันใหม่" → แตะ = ข้อความ skip) · hk.html/hk.js (แอปเล็กใน LINE) ใช้เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง
  * ไฟล์นี้สร้างด้วย build_sw.py (อย่าแก้ HASH เอง) */
-const VER = '185';
+const VER = '186';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
  "bgpat.css": "07587d6af1c5",
- "money.html": "aad77c3d6dd5",
- "split.html": "0d544c57085a",
- "vault.html": "4eb69de8f781",
- "hk.html": "1e3907117134",
- "hk.js": "3d1c81789039",
+ "money.html": "1c798771c2cf",
+ "split.html": "7995d281f078",
+ "vault.html": "769a1401002c",
+ "hk.html": "c37f2101212b",
+ "hk.js": "6d33080e1766",
  "jod.png": "71ef6400d87f",
  "jod-flex.png": "1910a4299331",
  "jod-cheer.png": "fca26bd56cc5",
@@ -25,28 +25,30 @@ const HASH = {
  "jod-snail.png": "86deaff59ef6",
  "jod-sloth.png": "b3ee213a8729",
  "manifest.json": "9972460c302f",
- "style.css": "e733a272807d",
- "hub.js": "b1db1939897b",
+ "style.css": "a7a061607672",
+ "hub.js": "a2d8156b8e02",
  "mcore.js": "aa73c9da74d3",
  "money.js": "c1b756bcc20d",
  "owe.js": "d2bdeb47751a",
  "scat.js": "46a8df2e7f54",
  "qrcode.js": "e84be42f244b",
  "vault.js": "252c48c22962",
- "admin.html": "25a82d4bef8d",
- "admin.js": "be612313b1a0",
- "acct.js": "e56b8a151039",
+ "admin.html": "c7718c7de8d3",
+ "admin.js": "a888ec466f08",
+ "acct.js": "09c14cfbde1d",
  "mkcat.js": "fa2d8874abd5",
- "mkcard.js": "89dbcab6e77d",
+ "mkcard.js": "9acc40c8bc30",
  "mkcast.js": "dfcc80bf7e79",
  "mkgame.js": "1214e354c320",
  "eventbg.js": "173a56d4ccc8",
- "activity.html": "527038dad298",
+ "activity.html": "4f9734d5b0cf",
  "activity.js": "5fa0072e1bcf",
- "me.html": "418d5158bea6",
+ "me.html": "f7b16cba86a6",
  "me.js": "4b63e6dfab20",
  "mkscene.js": "5bd0bc909d5c",
  "mextra.js": "bc438925d2af",
+ "mkfb.js": "5e9aa29bb229",
+ "fbart.js": "9204300bf947",
  "icon-192.png": "ff9b9b11a836",
  "icon-512.png": "9a24e3a2b937",
  "icon-180.png": "0992d0e67e43"

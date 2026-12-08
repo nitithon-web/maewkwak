@@ -1165,7 +1165,9 @@ function hkApi_(body) {
   const a = String(body.action);
   adminSeen_(me.uid);   // 🛡 วันล่าสุดที่เปิดเว็บ (หน้าผู้ดูแล)
   if (a === 'hk_read') return hkRead_(me, body);   // AI ช้า: นอกล็อก
-  if (a === 'hk_fx') return hkFxRate_(body.code);    // 💱 ดึงเรตวันนี้ (กดเอง) นอกล็อก
+  if (a === 'hk_fx') return hkFxRate_(body.code);
+  if (a === 'hk_feedback_mine') return fbMine_(me.uid);   // 📋 เรื่องที่ฉันแจ้ง (อ่านอย่างเดียว นอกล็อก)
+  if (a === 'hk_feedback') { const u0 = hkUsers_()[me.uid] || {}; return fbSave_(body, { src: 'web', uid: me.uid, name: u0.nick || me.name || u0.name || '', grp: body.g ? '1' : '' }); }   // 💬 แจ้งปัญหา นอกล็อก (appendRow)    // 💱 ดึงเรตวันนี้ (กดเอง) นอกล็อก
   const grp = body.g ? hkGroup_(body.g, me.uid) : null;
   if (a === 'hk_paid' && body.slip) {   // 🧾 อ่านสลิปนอกล็อก แล้วตัดสินในล็อก
     // 🔐 เช็กก่อนเรียก AI: ต้องเป็นคนในบิลที่ยังค้าง + ไม่เกินวันละ 20 สลิปต่อคน (เดิมใครก็ส่งรูปให้ AI อ่านได้ไม่จำกัด)

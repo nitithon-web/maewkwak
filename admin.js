@@ -54,6 +54,24 @@ async function userSet(uid, patch, el) {
   try { D = await api('money_admin_set', { user: Object.assign({ uid }, patch) }); draw(); const d = document.querySelector(`.ad-u[data-uid="${uid}"]`); if (d) d.open = true; }
   catch (e) { uiAlert(e.message); el && (el.disabled = false); }
 }
+/** 💬 แจ้งปัญหา / เสนอแนะ (แท็บ Feedback) */
+const FB_ST = { new: 'ใหม่', doing: 'กำลังแก้', done: 'แก้แล้ว', skip: 'ไม่ทำ' }, FB_SRC = { app: 'แอป', web: 'เว็บหาร', owner: 'คุณ' };
+function fbSec() {
+  const L = (D && D.feedback) || [], open = L.filter(x => x.status === 'new' || x.status === 'doing');
+  const item = x => `<details class="ad-u fb-i" data-fb="${esc(x.id)}"${x.status === 'new' ? ' open' : ''}><summary><span class="ad-un">${x.kind === 'idea' ? '💡' : '🐞'} ${esc(x.name || 'ไม่มีชื่อ')} <em class="fb-st fb-${esc(x.status)}">${FB_ST[x.status] || esc(x.status)}</em></span><small>${thd(x.at)}</small></summary>
+    <p style="white-space:pre-wrap;margin:6px 0">${esc(x.text)}</p>
+    <p class="st-mute">${esc(x.id)} · ${FB_SRC[x.src] || esc(x.src)} · ${esc(x.page || '-')} · ${esc(x.cv || '-')} · ${esc(x.ua || '')}${x.bill ? ' · บิล ' + esc(x.bill) : ''}</p>
+    ${x.errs && x.errs.length ? `<p class="st-mute">ข้อผิดพลาดล่าสุด: ${x.errs.map(esc).join(' | ')}</p>` : ''}
+    ${x.img ? `<p><a href="${esc(x.img)}" target="_blank" rel="noopener">📎 ดูภาพที่แนบ</a></p>` : ''}
+    <label class="ad-f">บันทึกของคุณ <input data-fb-note value="${esc(x.note || '')}" maxlength="500" placeholder="เช่น แก้ใน v186"></label>
+    <div class="ad-btns">${x.status !== 'doing' && x.status !== 'done' ? '<button type="button" class="mini" data-fs="doing">กำลังแก้</button>' : ''}${x.status !== 'done' ? '<button type="button" class="mini" data-fs="done">แก้แล้ว · ไม่ส่งการ์ด</button>' : ''}${x.canTell && !x.told ? '<button type="button" class="mini pri" data-fs="done" data-tell="1">แก้แล้ว + ส่งการ์ดบอกเขา</button>' : ''}${x.status !== 'skip' && x.status !== 'done' ? '<button type="button" class="mini" data-fs="skip">ไม่ทำ</button>' : ''}<button type="button" class="mini" data-fs="">บันทึกโน้ต</button></div>
+    ${x.told || x.rw ? `<p class="st-mute">${x.rw ? '🎁 ให้รางวัลภารกิจแล้ว' : ''}${x.told && x.rw ? ' · ' : ''}${x.told ? '✓ ส่งการ์ดแจ้งเขาแล้ว' : ''}</p>` : ''}
+  </details>`;
+  return `<section class="ad-sec" id="fb"><h2>💬 แจ้งปัญหา / เสนอแนะ</h2>
+    <p class="st-mute">${open.length ? 'รอดู ' + open.length + ' เรื่อง' : 'ไม่มีเรื่องค้าง'} · สรุปส่งทาง LINE วันละครั้งตอน 20:00 (วันไหนไม่มีเรื่องจะไม่ส่ง) · กด "แก้แล้ว" = คนแจ้งได้รางวัลภารกิจ (ตั๋วสุ่ม/ฉายา) อัตโนมัติ เรื่องละครั้ง · ไม่ทำ = ไม่ได้</p>
+    ${L.length ? `<div class="ad-users">${L.map(item).join('')}</div>` : '<p class="st-mute">ยังไม่มีใครแจ้ง</p>'}
+  </section>`;
+}
 let D = null;
 async function load() {
   $('#adSub').textContent = 'เห็นเฉพาะคุณ · กำลังโหลด…';
@@ -65,7 +83,7 @@ function draw() {
   $('#adSub').textContent = 'เห็นเฉพาะคุณ · หลังบ้านเวอร์ชัน ' + (S.ver || '-') + ' · ข้อมูล ' + String(S.now || '').replace('T', ' ').slice(11, 16);
   const tickBad = !S.lastTick || Date.now() - new Date(String(S.lastTick).replace(' ', 'T')) > 3600e3;
   const aiP = A.rpd ? Math.round(A.callsToday / A.rpd * 100) : 0;
-  $('#ad').innerHTML = `
+  $('#ad').innerHTML = `${fbSec()}
   <section class="ad-sec"><h2>ผู้ใช้</h2>
     <div class="ad-kpis">${kpi(n(U.total), 'ทั้งหมด', 'เคยเปิดเว็บหรือแอป')}${kpi(n(U.today), 'วันนี้')}${kpi(n(U.d7), '7 วัน')}${kpi(n(U.d30), '30 วัน')}</div>
     ${(U.list || []).length ? `<p class="st-mute">แตะชื่อเพื่อตั้ง AI รายคน ระงับ หรือให้ออกจากระบบ</p><div class="ad-users">${U.list.map(userRow).join('')}</div>${grantLog()}` : '<p class="st-mute">ยังไม่มีเพื่อนเข้าใช้ ตัวเลขจะขึ้นเมื่อมีคนเปิดเว็บหรือแอป</p>'}
@@ -124,7 +142,7 @@ function draw() {
     } catch (e) { msg.textContent = 'ไม่สำเร็จ: ' + e.message; }
     finally { b.disabled = false; }
   });
-  document.querySelectorAll('.ad-u').forEach(d => {
+  document.querySelectorAll('.ad-u:not(.fb-i)').forEach(d => {
     const uid = d.dataset.uid;
     d.querySelector('[data-u="lim"]').onchange = e => userSet(uid, { lim: e.target.value === '' ? null : Number(e.target.value) }, e.target);
     d.querySelector('[data-u="logout"]').onclick = e => userSet(uid, { logout: true }, e.target);
@@ -138,6 +156,16 @@ function draw() {
       catch (er) { uiAlert(er.message); e.target.disabled = false; }
     };
   });
+  document.querySelectorAll('.fb-i [data-fs]').forEach(b => b.onclick = async () => {
+    const box = b.closest('.fb-i'), id = box.dataset.fb, tell = !!b.dataset.tell;
+    if (tell && !(await askOk('ส่งการ์ด "แก้ไขเรียบร้อยแล้ว" ให้คนแจ้งทาง LINE? (ใช้โควตา 1 ข้อความ)'))) return;
+    b.disabled = true;
+    try {
+      D = await api('money_admin_set', { fb: Object.assign({ id, note: box.querySelector('[data-fb-note]').value, tell }, b.dataset.fs ? { status: b.dataset.fs } : {}) });
+      draw(); if (D.fbTold) uiAlert('ส่งการ์ดบอกเขาแล้ว');
+      const n = document.querySelector(`.fb-i[data-fb="${id}"]`); if (n) n.open = true;
+    } catch (e) { uiAlert(e.message); b.disabled = false; }
+  });
   $('#sSave').onclick = async e => {
     e.target.disabled = true;
     try { D = await api('money_admin_set', { aiDay: Number($('#sDay').value), aiRpd: Number($('#sRpd').value), aiReserve: Number($('#sRes').value), frNotify: $('#sNot').checked }); draw(); $('#adMsg') && ($('#adMsg').textContent = 'บันทึกตั้งค่าแล้ว'); }
@@ -146,5 +174,5 @@ function draw() {
 }
 $('#adRe').onclick = load;
 if (!cfg.key) $('#ad').innerHTML = '<section class="ad-sec"><h2>เฉพาะผู้ดูแล</h2><p class="st-mute">หน้านี้เปิดได้เฉพาะเครื่องของเจ้าของที่เชื่อมแอปแล้ว</p></section>';
-else load();
+else load().then(() => { if (location.hash === '#fb') { const f = document.getElementById('fb'); if (f) f.scrollIntoView(); } });
 })();

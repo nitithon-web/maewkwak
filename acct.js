@@ -421,6 +421,7 @@ async function handle(b) {
   switch (a) {
     case 'money_list': return { items: list('Money') };
     case 'app_bills': return remote(b);
+    case 'feedback': case 'feedback_mine': return remote(b);   // 💬 แจ้งปัญหา / เสนอแนะ (หลังบ้าน Admin.gs)
     case 'money_save': { canWrite(); const id = b.item && b.item.id; const m = moneyNorm(b.item || {}, id && DB.Money[id]); put('Money', m.id, m); return { item: m }; }
     case 'money_delete': canWrite(); del('Money', String(b.id)); return {};
     case 'money_recat': {   // 🗂 ย้ายหมวดหลายรายการ (ชุดเดียวกับ moneyRecat_ หลังบ้านเจ้าของ)
