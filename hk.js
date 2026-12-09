@@ -164,7 +164,7 @@ setInterval(() => document.querySelectorAll('.ld').forEach(el => {
 }), 1600);
 
 /* ---------- ต่อระบบ ---------- */
-const HK_SAVE = /^hk_(create|edit|paid|ok|claim|claim_ok|void|settle|settle_ok|refund|rec_set|defer|me_set|pool_new|pool_add|pool_ok|pool_close|pool_cancel|units|over)$/;
+const HK_SAVE = /^hk_(slipq_to|create|edit|paid|ok|claim|claim_ok|void|settle|settle_ok|refund|rec_set|defer|me_set|pool_new|pool_add|pool_ok|pool_close|pool_cancel|units|over)$/;
 async function call(action, payload, tries) {
   // ✍️ คำสั่งบันทึก = หน้าแมวจดบันทึก "กำลังบันทึก… รอสักครู่" (เฉพาะที่ช้ากว่า 250ms · ครั้งแรกเท่านั้น ไม่ซ้อนตอนลองใหม่)
   const frSend = action === 'hk_fr' && /^(share|unshare|new|pay|ok|forgive|reject|ack|add|accept|decline|del)$/.test((payload || {}).op || '');
@@ -227,7 +227,7 @@ async function boot() {
     }
     if (Q.get('login')) { await appLogin(); return; }   // 🔐 เข้าสู่ระบบแอปแมวกวักด้วย LINE (acct.js)
     G = Q.get('g') || '';
-    try { if (location.search && !Q.get('dev')) { const keep = new URLSearchParams(); ['g', 'b', 'p', 'fr', 'f', 'act'].forEach(k => { if (Q.get(k)) keep.set(k, Q.get(k)); }); history.replaceState(history.state, '', location.pathname + (keep.toString() ? '?' + keep : '')); } } catch (e) {}   // ซ่อน ?liff.state=… แต่เก็บกลุ่ม/บิลไว้ (กดลองใหม่แล้วไม่หาย)   // ซ่อนลิงก์ยาว ?liff.state=… (จำค่าไว้ใน Q แล้ว)
+    try { if (location.search && !Q.get('dev')) { const keep = new URLSearchParams(); ['g', 'b', 'p', 'fr', 'f', 'act', 'sq', 'to'].forEach(k => { if (Q.get(k)) keep.set(k, Q.get(k)); }); history.replaceState(history.state, '', location.pathname + (keep.toString() ? '?' + keep : '')); } } catch (e) {}   // ซ่อน ?liff.state=… แต่เก็บกลุ่ม/บิลไว้ (กดลองใหม่แล้วไม่หาย)   // ซ่อนลิงก์ยาว ?liff.state=… (จำค่าไว้ใน Q แล้ว)
     let sub = IDT.startsWith('dev:') ? IDT.slice(4) : '';
     try { if (!sub) sub = (liff.getDecodedIDToken() || {}).sub || ''; } catch (e) {}
     HKEY = sub ? 'hk:home:' + sub.slice(-12) + ':' + G : '';
@@ -241,7 +241,8 @@ async function boot() {
         .catch(e => { refreshing(false); toast('อัปเดตไม่สำเร็จ: ' + e.message); });
     } else await loadHome();
     gachaBoot();
-    if (Q.get('f')) await openFriends(true, Q.get('f'));
+    if (Q.get('sq')) await openSlipQ(Q.get('sq'), Q.get('to'));
+    else if (Q.get('f')) await openFriends(true, Q.get('f'));
     else if (Q.get('fr')) await openFriends(true);
     else if (Q.get('b')) await openBill(Q.get('b'), true);
     else if (Q.get('p')) await openPool(Q.get('p'), true);
@@ -281,7 +282,7 @@ function errPage(e) {
   $('#app').innerHTML = `<div class="sec msg err-pg"><span class="err-ic" aria-hidden="true">${ICO(IC.cloud, 30)}</span>${esc(e && e.message || 'ทำรายการไม่สำเร็จ')}</div>
     <div style="display:flex;gap:10px;justify-content:center;margin:14px 0"><button type="button" class="btn ink" id="errRe">ลองใหม่</button>${G ? '<button type="button" class="btn" id="errHome">กลับหน้าแรก</button>' : ''}</div>${IDT ? fbLink() : ''}`;
   $('#errRe').onclick = () => location.reload();
-  const h = $('#errHome'); if (h) h.onclick = () => { const u = new URL(location.href); ['b', 'p', 'f', 'act', 'fr'].forEach(k => u.searchParams.delete(k)); location.replace(u.href); };
+  const h = $('#errHome'); if (h) h.onclick = () => { const u = new URL(location.href); ['b', 'p', 'f', 'act', 'fr', 'sq', 'to'].forEach(k => u.searchParams.delete(k)); location.replace(u.href); };
 }
 /* ---------- เปลี่ยนหน้า ---------- */
 /* ปุ่มย้อนกลับของเครื่อง (Android) = ย้อนหน้าในเว็บ ไม่ใช่ปิดเว็บ: ทุกหน้าที่ซ้อนเพิ่ม history 1 ขั้น */
@@ -359,9 +360,79 @@ function draw() {
   $('#foot').classList.add('hide');
   scrollTo(0, 0);
   const A = $('#app'); A.classList.remove('enter'); void A.offsetWidth; A.classList.add('enter'); clearTimeout(draw.t); draw.t = setTimeout(() => A.classList.remove('enter'), 600);
-  ({ act: drawAct, friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool }[view.name] || drawHome)();
+  ({ slipq: drawSlipQ, act: drawAct, friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool }[view.name] || drawHome)();
 }
 function foot(html) { $('#footIn').innerHTML = html; $('#foot').classList.remove('hide'); }
+
+/* ===================== 🧾 สลิปที่ดูไม่ออกว่าโอนให้ใคร (ปุ่ม "โอนให้ X" ในการ์ด #30-3) =====================
+ * เปิดจาก ?sq=<id>&to=<ลำดับ> · คนส่งสลิป = เลือก/ยืนยันผู้รับ → แมวตรวจสลิปกับบิลของคนนั้น · คนอื่น = หน้า "ปุ่มนี้สำหรับ X" (ไม่ส่งอะไรในกลุ่ม) */
+const SQ_ART = {
+  /* ช่องรับจดหมายไม้ 3 ช่อง · ช่องกลางมีป้ายชื่อ + สลิปเสียบอยู่ = ของคนนั้น */
+  notyou: who => `<svg viewBox="0 0 260 150" width="240" aria-hidden="true">
+    <rect x="34" y="20" width="192" height="116" rx="10" fill="#c99a62" stroke="#1c1f1c" stroke-width="3"/>
+    ${[0, 1, 2].map(i => `<rect x="${46 + i * 60}" y="34" width="48" height="66" rx="5" fill="#6e4a26" stroke="#1c1f1c" stroke-width="2.4"/>`).join('')}
+    <path d="M114 40 h32 l-3 46 h-26z" fill="#fff" stroke="#1c1f1c" stroke-width="2.4"/><path d="M121 50 h18 M121 58 h14 M121 66 h18" stroke="#3b5b8c" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="106" y="106" width="48" height="22" rx="11" fill="#fffaf0" stroke="#1c1f1c" stroke-width="2.4"/><text x="130" y="122" text-anchor="middle" font-family="Anuphan" font-weight="700" font-size="14" fill="#c8372d">${esc(String(who || '?').replace(/^[เแโใไ]+/, '').slice(0, 1))}</text>
+    <rect x="54" y="106" width="32" height="22" rx="11" fill="#e9dcc5" stroke="#1c1f1c" stroke-width="2"/><rect x="174" y="106" width="32" height="22" rx="11" fill="#e9dcc5" stroke="#1c1f1c" stroke-width="2"/>
+    <path d="M20 136 H240" stroke="#1c1f1c" stroke-width="3" stroke-linecap="round"/></svg>`,
+  /* สลิปซีดข้างนาฬิกาทรายที่ทรายหมดแล้ว */
+  gone: () => `<svg viewBox="0 0 260 150" width="240" aria-hidden="true">
+    <g transform="rotate(-6 100 76)"><rect x="56" y="18" width="92" height="118" rx="8" fill="#f3efe6" stroke="#1c1f1c" stroke-width="3"/><rect x="59" y="21" width="86" height="18" fill="#c7cbd3"/><path d="M70 60 h64 M70 74 h48 M70 98 h60" stroke="#c7cbd3" stroke-width="5" stroke-linecap="round"/></g>
+    <g transform="translate(182 30)"><rect x="-26" y="0" width="52" height="8" rx="3" fill="#8a5a2b" stroke="#1c1f1c" stroke-width="2.4"/><rect x="-26" y="92" width="52" height="8" rx="3" fill="#8a5a2b" stroke="#1c1f1c" stroke-width="2.4"/>
+      <path d="M-18 8 C-18 34 -2 40 -2 50 C-2 60 -18 66 -18 92 H18 C18 66 2 60 2 50 C2 40 18 34 18 8z" fill="#eaf4fb" stroke="#1c1f1c" stroke-width="2.6"/><path d="M-15 92 C-12 80 -4 76 0 76 C4 76 12 80 15 92z" fill="#e7b44c"/></g>
+    <path d="M20 140 H240" stroke="#1c1f1c" stroke-width="3" stroke-linecap="round"/></svg>`,
+  /* สลิปที่ประทับตราเขียวแล้ว */
+  done: () => `<svg viewBox="0 0 260 150" width="240" aria-hidden="true">
+    <g transform="rotate(4 130 76)"><rect x="82" y="16" width="96" height="122" rx="8" fill="#fbfcfe" stroke="#1c1f1c" stroke-width="3"/><rect x="85" y="19" width="90" height="20" fill="#3b5b8c"/><path d="M96 60 h68 M96 74 h50 M96 116 h40" stroke="#c3c9d2" stroke-width="5" stroke-linecap="round"/>
+      <g transform="translate(140 96) rotate(-12)" opacity=".92"><rect x="-38" y="-17" width="76" height="34" rx="8" fill="none" stroke="#23955a" stroke-width="3.4"/><text x="0" y="6" text-anchor="middle" font-family="Anuphan" font-weight="700" font-size="15" fill="#23955a">เลือกแล้ว</text></g></g>
+    <path d="M20 140 H240" stroke="#1c1f1c" stroke-width="3" stroke-linecap="round"/></svg>`
+};
+async function openSlipQ(sq, to) {
+  try { const d = await call('hk_slipq', { sq }); show({ name: 'slipq', sq, d, pick: Number(to) || 0 }, true); }
+  catch (e) { errPage(e); }
+}
+function drawSlipQ() {
+  const v = view, d = v.d, A = $('#app');
+  $('#ttl').textContent = 'สลิปนี้โอนให้ใคร';
+  $('#foot').classList.add('hide');
+  const home = `<button type="button" class="btn" id="sqHome">กลับหน้าแรกของกลุ่ม</button>`;
+  const page = (art, h, p, btn) => `<div class="sec sq-pg">${art}<h1 class="sq-h">${h}</h1><p class="sq-p">${p}</p>${btn || ''}</div>`;
+  if (v.res) {   // หลังยืนยันแล้ว
+    const r = v.res, payer = esc(r.payer || d.payers[r.to] || '');
+    const t = { paid: ['✅ แมวตรวจสลิปแล้ว ติ๊กจ่ายให้เรียบร้อย', 'บิลของ ' + payer + ' ขึ้นว่าจ่ายแล้ว ถ้าเงินไม่เข้า ' + payer + ' ยกเลิกได้'],
+      part: ['💸 จ่ายไปบางส่วนแล้ว', 'ยังขาดอีก ' + baht(r.leftS || 0) + ' โอนเพิ่มแล้วส่งสลิปมาได้เลย'],
+      over: ['🪙 จ่ายครบแล้ว โอนเกินมา ' + baht(r.overS || 0), 'เลือกได้ในกลุ่มว่าจะขอคืน เก็บไว้หักบิลหน้า หรือไม่ต้องคืน'],
+      told: ['🧾 แจ้งจ่ายให้แล้ว', (r.why ? 'แมวตรวจสลิปไม่ผ่าน (' + esc(r.why) + ') · ' : '') + 'รอ ' + payer + ' เช็กเงินเข้าแล้วกดยืนยัน'],
+      none: ['ไม่มีบิลที่ยังค้าง ' + payer + ' แล้ว', 'อาจจ่ายครบไปแล้ว ดูยอดของฉันที่หน้าแรกได้'] }[r.res] || ['บันทึกแล้ว', ''];
+    A.innerHTML = page(SQ_ART.done(), t[0], t[1], home);
+  } else if (d.st === 'notyou') {
+    A.innerHTML = page(SQ_ART.notyou(d.who), 'ปุ่มนี้สำหรับ ' + esc(d.who), 'สลิป ' + baht(d.amt) + ' ใบนี้ ' + esc(d.who) + ' เป็นคนส่ง จึงให้ ' + esc(d.who) + ' เลือกเองว่าโอนให้ใคร · คุณไม่ต้องทำอะไร', home);
+  } else if (d.st === 'gone') {
+    A.innerHTML = page(SQ_ART.gone(), 'สลิปนี้หมดเวลาแล้ว', 'เลือกผู้รับได้ภายใน 3 วันหลังส่งรูป · ถ้ายังไม่ได้แจ้งจ่าย ส่งรูปสลิปใหม่ในกลุ่มได้เลย', home);
+  } else if (d.st === 'done') {
+    A.innerHTML = page(SQ_ART.done(), 'สลิปนี้เลือกแล้ว', 'โอนให้ ' + esc(d.payers[d.to] || '') + ' · ดูสถานะได้ที่หน้าแรก', home);
+  } else {
+    A.innerHTML = `<div class="sec sq-me">
+        <div class="sq-amt"><span class="lbl">สลิปที่ส่งในกลุ่ม</span><b class="num">${baht(d.amt)}</b></div>
+        ${d.thumb ? `<img class="sq-img" alt="รูปสลิปที่ส่ง" src="data:image/jpeg;base64,${d.thumb}">` : ''}
+      </div>
+      <div class="sec sq-box"><div class="sec-h" style="padding:0 0 6px">โอนให้ใคร</div>
+        <div class="sq-list" role="radiogroup" aria-label="โอนให้ใคร">${d.payers.map((n, i) => `<button type="button" class="item row-btn sq-opt${i === v.pick ? ' on' : ''}" role="radio" aria-checked="${i === v.pick}" data-i="${i}">${avatar(n)}<b>${esc(n)}</b><span class="sq-dot" aria-hidden="true"></span></button>`).join('')}</div>
+        <p class="sq-note">แมวจะตรวจสลิปกับบิลที่คุณค้างคนนี้ ผ่านแล้วติ๊กจ่ายให้และแจ้งในกลุ่มเอง</p></div>`;
+    foot(`<button type="button" class="btn ink big" id="sqGo">ยืนยัน โอนให้ ${esc(d.payers[v.pick] || '')}</button>`);
+    A.querySelectorAll('.sq-opt').forEach(b => b.onclick = () => { v.pick = Number(b.dataset.i); drawSlipQ(); });
+    $('#sqGo').onclick = async e => {
+      const btn = e.currentTarget; busy(btn, true);
+      try {
+        const r = await call('hk_slipq_to', { sq: v.sq, to: v.pick, inChat: inChat() });
+        if (r.msgs && r.msgs.length) postToChat(r.msgs).catch(() => {});
+        if (/paid|over/.test(r.res)) fxBurst(btn, 14);
+        v.res = r; loadHome().catch(() => {}); drawSlipQ();
+      } catch (er) { busy(btn, false); toast(er.message); }
+    };
+  }
+  const h = $('#sqHome'); if (h) h.onclick = () => { const u = new URL(location.href); ['sq', 'to'].forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u.href); show('home', true); };
+}
 
 /* ===================== ยอดของฉัน ===================== */
 /** หน้าแรก: ทางลัดย่อเป็นไอคอนแถวเดียว (เดิมเป็นแถวยาวทีละอัน ดัน "ต้องจ่าย" ลงไปไกล) */
@@ -1372,6 +1443,8 @@ function partsView(b) {
 /** ✋ โหมดยืนยันเอง: แมวอ่านสลิปให้ดูประกอบ (เห็นเฉพาะคนจ่ายก่อน) */
 function slipHint(x) {
   const r = x.rows.find(r => r.auto);
+  const why = (x.rows.find(r => r.slipWhy) || {}).slipWhy;
+  if (!r && why) return '⚠ แมวตรวจสลิปไม่ผ่าน: ' + esc(why) + ' · เช็กยอดในแอปธนาคารก่อนกด ✓';
   if (!r) return 'แจ้งจ่ายแล้ว · เช็กยอดในแอปธนาคารก่อนกด';
   const amt = x.rows.reduce((s, q) => Math.max(s, q.slipAmt || 0), 0);
   if (amt && amt !== x.sumS) return '🔍 แมวอ่านสลิปได้ ' + baht(amt) + ' (ต้องจ่าย ' + baht(x.sumS) + ') · เช็กเงินเข้าก่อนกด ✓';

@@ -497,6 +497,23 @@
     #gPrev, #gNext { min-width: 44px; min-height: 44px; display: grid; place-items: center; font-size: 20px; padding: 0; border-radius: 14px; }
     /* หน้า error */
     .err-pg { display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--ink); font-size: 15px; }
+    /* 🧾 สลิปที่ดูไม่ออกว่าโอนให้ใคร (#30-3) */
+    .sq-pg { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 22px 18px 20px; }
+    .sq-pg svg { max-width: 100%; height: auto; }
+    .sq-h { margin: 6px 0 0; font-size: 21px; line-height: 1.35; }
+    .sq-p { margin: 0 0 10px; color: var(--mute); font-size: 14.5px; line-height: 1.6; max-width: 32ch; }
+    .sq-me { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+    .sq-box { padding: 14px; }
+    .sq-amt { display: flex; align-items: baseline; justify-content: space-between; }
+    .sq-amt b { font-size: 26px; }
+    .sq-img { width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; background: var(--soft, #f4efe6); }
+    .sq-list { display: flex; flex-direction: column; gap: 8px; }
+    .sq-opt { display: flex; align-items: center; gap: 12px; min-height: 52px; text-align: left; border: 2px solid transparent; }
+    .sq-opt b { flex: 1; font-size: 16px; }
+    .sq-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--mute); flex: none; }
+    .sq-opt.on { border-color: var(--gold, #e0a63a); }
+    .sq-opt.on .sq-dot { border-color: var(--gold, #e0a63a); background: radial-gradient(circle, var(--gold, #e0a63a) 0 6px, transparent 7px); }
+    .sq-note { margin: 10px 2px 0; font-size: 13px; color: var(--mute); line-height: 1.55; }
     .err-ic { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-bg); color: var(--gold-ink); }
     /* แผ่นกำลังบันทึก: ฉากหลังโทนเดียวกับเว็บ */
     body .mkc-sv { background: rgba(244, 242, 236, .82); }
@@ -531,13 +548,13 @@
   </header>
   <main id="app"><div class="ld a" role="status" data-k="a" data-t0=""><div class="cat"><img src="jod.png?v=3" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>แมวกวักกำลังนับเหรียญ…</span></div></div></main>
   <script>try{var f=new URLSearchParams(location.search).get("fest");if(/^(payday|santa|newyear|father|valentine|angpao|water|mother|kinje|halloween|loy|bday|none)$/.test(f||""))window.MKCAT_FEST=f==="none"?"":f;}catch(e){}</script>
-  <script src="mkcat.js?v=189"></script>
+  <script src="mkcat.js?v=190"></script>
   <script>(function(){var l=document.querySelector('#app .ld');if(l&&window.MKCat)l.outerHTML='<div class="mkc-wrap shopw">'+(MKCat.shop?MKCat.shop('wave',{k:'a'}):MKCat.html('wave'))+'</div>';})();</script>
   <div class="foot hide" id="foot"><div id="footIn"></div></div>
   <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
   <input type="file" id="file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="qrcode.js?v=189"></script>
-  <script src="hk.js?v=189"></script>
+  <script src="qrcode.js?v=190"></script>
+  <script src="hk.js?v=190"></script>
 </body>
 </html>

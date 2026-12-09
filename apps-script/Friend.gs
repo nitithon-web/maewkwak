@@ -623,8 +623,8 @@ function oaCard_(o) {
   const kick = o.kicker ? { type: 'box', layout: 'horizontal', contents: [{ type: 'box', layout: 'vertical', flex: 0, backgroundColor: t.kickBg || t.acc, cornerRadius: '99px', paddingStart: '10px', paddingEnd: '10px', paddingTop: '2px', paddingBottom: '2px',
     borderWidth: t.kickBg === '#ffd34d' ? '2px' : undefined, borderColor: t.kickBg === '#ffd34d' ? '#1c1f1c' : undefined, contents: [T(o.kicker, { size: 'xxs', weight: 'bold', color: t.kickInk, wrap: false })] }] } : null;
   const btns = (o.btns || []).filter(b => b && b.action).map((b, i) => ({ type: 'box', layout: 'vertical', cornerRadius: '12px', height: '44px', justifyContent: 'center',
-    backgroundColor: i === 0 ? t.btn : t.soft, borderWidth: t.border ? '2px' : undefined, borderColor: t.border, action: b.action,
-    contents: [T(b.label, { align: 'center', weight: 'bold', size: 'sm', color: i === 0 ? t.btnInk : t.ink, wrap: false })] }));
+    backgroundColor: i === 0 && !o.even ? t.btn : t.soft, borderWidth: t.border ? '2px' : undefined, borderColor: t.border, action: b.action,
+    contents: [T(b.label, { align: 'center', weight: 'bold', size: 'sm', color: i === 0 && !o.even ? t.btnInk : t.ink, wrap: false })] }));   // even = ตัวเลือกเท่ากัน ไม่เน้นปุ่มแรก
   const body = [kick, T(o.title, { size: 'lg', weight: 'bold', color: t.head, margin: kick ? 'sm' : undefined }), o.sub ? T(o.sub, { size: 'xs', color: t.mut, margin: 'xs' }) : null]
     .concat((o.body || []).filter(b => b && (!Array.isArray(b.r) || b.r.length)).map(blk)).filter(Boolean);
   const bubble = { type: 'bubble', size: 'mega',

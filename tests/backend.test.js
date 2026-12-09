@@ -339,6 +339,24 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   ok(/โอนเกินมา ฿50/.test(out) && /gov\|/.test(out) && run('grpBill_')(b2.id).members[0].st==='ok','สลิปเกิน 50 = ติ๊กครบ + การ์ดปุ่มโอนคืน/เก็บไว้');
 }
 
+// 🧾 สลิปที่ดูไม่ออกว่าโอนให้ใคร (ค้าง 2 คน ชื่อผู้รับไม่ตรงใคร): เก็บไว้ + ปุ่มเปิดเว็บ · คนอื่นกด = ปุ่มนี้สำหรับ X · คนส่งเลือก = ตรวจกับบิลคนนั้น
+{ run('for(const k in __B) delete __B[k]'); run("delete __store_dummy"); run(`hkFolder_=()=>({createFile:()=>({getId:()=>'FQ'})}); DriveApp={getFileById:()=>({getBlob:()=>({getBytes:()=>[1,2,3]})})}; Utilities.base64Encode=()=>'AAA'; grpEnsureTok_=()=>'TOK'; oaUriOnly_=m=>m;`);
+  const jo={uid:'Ujo',disp:'จอ'}, am={uid:'Uam',disp:'แอม'};
+  const b1=run('grpBill_')(run('hkCreate_')(me,grp,{title:'ข้าวQ',totalS:60000,mode:'equal',payerShareS:30000,members:[{uid:'Uam',amtS:30000}]}).bill.id);
+  const b2=run('grpBill_')(run('hkCreate_')(jo,grp,{title:'หนังQ',totalS:40000,mode:'equal',payerShareS:20000,members:[{uid:'Uam',amtS:20000}]}).bill.id);
+  run(`hkSlipRead_=()=>({kind:'slip',amount:300,date:'2026-12-03',ref:'RQQQ00001',bank:'SCB',payee:'ใครไม่รู้',payer:'แอม'})`);
+  run(`grpSlipImage_({replyToken:'t',message:{id:'m'}},'G1','Uam',{})`);
+  const out=run('__R').slice(-1)[0], q=JSON.parse(store.SLIPQ||'{}'), id=Object.keys(q)[0];
+  ok(id && /sq=/.test(out) && /โอนให้ นิติ/.test(out) && /โอนให้ จอ/.test(out) && q[id].u==='Uam','ค้าง 2 คน ดูไม่ออก = เก็บสลิป + ปุ่ม "โอนให้ X" ทุกคนที่ค้าง');
+  const vj=run('hkSlipQView_')(jo,grp,{sq:id}); ok(vj.st==='notyou' && vj.who==='แอม' && !vj.thumb,'คนอื่นเปิด = ปุ่มนี้สำหรับแอม (ไม่เห็นรูปสลิป)');
+  let bad=''; try{ run('hkSlipQTo_')(jo,grp,{sq:id,to:0}); }catch(e){ bad=e.message; } ok(/ปุ่มนี้สำหรับ แอม/.test(bad),'คนอื่นยืนยันแทนไม่ได้');
+  const va=run('hkSlipQView_')(am,grp,{sq:id}); ok(va.st==='mine' && va.payers.join()==='นิติ,จอ' && va.thumb==='AAA','แอมเปิด = เลือกผู้รับได้ + เห็นรูปสลิป');
+  const i=va.payers.indexOf('นิติ'), r=run('hkSlipQTo_')(am,grp,{sq:id,to:i,inChat:true});
+  const m1=run('grpBill_')(b1.id).members[0], m2=run('grpBill_')(b2.id).members[0];
+  ok(r.res==='told' && m1.st==='told' && m1.slipWhy && m2.st==='wait' && r.msgs.length===1,'เลือกนิติ (ชื่อผู้รับไม่ตรง) = แจ้งจ่ายบิลนิติพร้อมสลิป รอนิติยืนยัน · บิลจอไม่โดน');
+  const again=run('hkSlipQTo_')(am,grp,{sq:id,to:1}); ok(again.again && run('grpBill_')(b2.id).members[0].st==='wait','กดซ้ำ = ไม่ทำซ้ำ');
+  ok(run('hkSlipQView_')(am,grp,{sq:id}).st==='done' && run('hkSlipQView_')(am,grp,{sq:'nope'}).st==='gone','เลือกแล้ว = หน้าเลือกแล้ว · ไม่มี = หมดเวลา');
+}
 // ❌ คนจ่ายก่อนตีกลับการแจ้งจ่าย: แถวกลับเป็นยังไม่จ่าย + เหตุผลขึ้นให้เจ้าของแถว + สลิปเดิมถูกจำไว้
 { run('for(const k in __B) delete __B[k]');
   const jo={uid:'Ujo',disp:'จอ'};
