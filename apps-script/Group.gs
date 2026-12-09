@@ -1254,7 +1254,7 @@ function hkView_(b, me) {
   const mine = isPayer ? [] : grpMine_(b, me.uid, '');
   if (!isPayer && !mine.length) throw new Error('คุณไม่ได้อยู่ในบิลนี้');
   const g = grpCfg_()[b.gid] || {};
-  const row = m => ({ k: m.k, uid: m.uid || '', name: m.name, claimReq: isPayer && m.claimReq ? m.claimReq.name || 'เพื่อน' : '', out: !!m.out, by: m.by ? m.by.name : '', byUid: m.by ? m.by.uid : '', byMe: !!(m.by && m.by.uid === me.uid), amtS: m.amtS, units: m.units || 0, items: m.items || [], st: m.st, at: m.at || '', defer: m.st === 'wait' ? m.defer || '' : '', slip: !!m.slip, auto: !!m.auto, slipAmt: isPayer ? m.slipAmt || 0 : 0, slipWant: isPayer ? m.slipWant || 0 : 0, via: m.via || '' });
+  const row = m => ({ rej: m.rej && m.st === 'wait' ? m.rej.w : '', k: m.k, uid: m.uid || '', name: m.name, claimReq: isPayer && m.claimReq ? m.claimReq.name || 'เพื่อน' : '', out: !!m.out, by: m.by ? m.by.name : '', byUid: m.by ? m.by.uid : '', byMe: !!(m.by && m.by.uid === me.uid), amtS: m.amtS, units: m.units || 0, items: m.items || [], st: m.st, at: m.at || '', defer: m.st === 'wait' ? m.defer || '' : '', slip: !!m.slip, auto: !!m.auto, slipAmt: isPayer ? m.slipAmt || 0 : 0, slipWant: isPayer ? m.slipWant || 0 : 0, via: m.via || '' });
   const v = { id: b.id, title: b.title, date: b.date, mode: b.mode || 'equal', unit: b.unit || 'ชม.', status: b.status, group: g.name || '', payer: b.payer.name, isPayer: isPayer, created: b.created, totalS: b.totalS,
     cat: b.cat || '', rcpt: !!b.rcpt, selfUnits: !!b.selfUnits, hideOthers: !!b.hideOthers, canUnits: hkUnitsOpen_(b) && !isPayer && mine.some(m => !m.by), calc: b.calc || null, fx: b.fx || null };
   if (b.parts) v.parts = isPayer ? b.parts : b.parts.map(pt => ({ name: pt.name, cat: pt.cat, mode: pt.mode, unit: pt.unit, rateS: pt.rateS, qty: pt.qty,
@@ -1676,7 +1676,7 @@ function hkRecSet_(me, grp, p) {
 }
 
 /* ===================== 📊 สรุปของกลุ่มรายเดือน (ยอดรวม แยกหมวด และใครออกก่อน · ไม่บอกยอดของแต่ละคน) ===================== */
-const HK_CAT_NAME = { food: '🍜 อาหาร', mart: '🏪 เซเว่น', sport: '🏸 กีฬา', play: '🎳 เล่นด้วยกัน', karaoke: '🎤 คาราโอเกะ', drink: '🍻 ปาร์ตี้', ride: '🚕 เดินทาง', trip: '🧳 ทริป', movie: '🎬 หนัง/คอนเสิร์ต', sub: '📺 สมาชิกรายเดือน', home: '🏠 บ้าน', buy: '🛍 ซื้อรวม', gift: '🎁 ของขวัญ' };
+const HK_CAT_NAME = { food: '🍜 อาหาร', mart: '🏪 ร้านสะดวกซื้อ', sport: '🏸 กีฬา', play: '🎳 เล่นด้วยกัน', karaoke: '🎤 คาราโอเกะ', drink: '🍻 ปาร์ตี้', ride: '🚕 เดินทาง', trip: '🧳 ทริป', movie: '🎬 หนัง/คอนเสิร์ต', sub: '📺 สมาชิกรายเดือน', home: '🏠 บ้าน', buy: '🛍 ซื้อรวม', gift: '🎁 ของขวัญ' };
 function grpMonthSum_(gid, ym, rows) {
   const bills = (rows || grpRows_()).concat(rows && rows.some(b => b._arc) ? [] : grpArcRows_()).filter(b => b.gid === gid && !b.kind && b.status !== 'void' && b.poolRole !== 'in' && b.poolRole !== 'topup' && String(b.date).slice(0, 7) === ym);
   const cats = {}, payers = {};
@@ -2072,7 +2072,7 @@ function hkPaid_(me, b, p) {
     }
   }
   const okNow = !!(v && v.ok && !v.man);
-  mine.forEach(m => { m.via = cash ? 'cash' : 'transfer'; if (slip) { m.slip = slip; m.slipHash = p.__hash || ''; m.slipRef = v && v.ok ? v.ref : ''; m.auto = !!(v && v.ok); if (v && v.man) { m.slipAmt = v.amt || 0; m.slipWant = v.want || 0; } } });
+  mine.forEach(m => { delete m.rej; m.via = cash ? 'cash' : 'transfer'; if (slip) { m.slip = slip; m.slipHash = p.__hash || ''; m.slipRef = v && v.ok ? v.ref : ''; m.auto = !!(v && v.ok); if (v && v.man) { m.slipAmt = v.amt || 0; m.slipWant = v.want || 0; } } });
   grpSetSt_(b, mine, okNow ? 'ok' : 'told');   // 🔍 ผ่านการตรวจละเอียด = ติ๊กให้ (คนจ่ายก่อนกด ✓ ได้รับแล้ว เพื่อยกเลิกได้) · ไม่ผ่าน = รอยืนยัน
   const ticket = (b._tk || []).indexOf(me.uid) >= 0 ? 1 : 0;   // 🎰 ได้ตั๋วจากบิลนี้ (grpSetSt_ → gachaPayEvent_)
   return { bill: hkView_(b, me), auto: okNow, why: v && v.man ? 'ส่งสลิปแล้ว รอ ' + b.payer.name + ' ยืนยัน' : v && !v.ok ? v.why : '', ticket: ticket,
@@ -2102,8 +2102,29 @@ function hkOk_(me, b, p) {
   const k = String(p.k || '');
   const list = b.members.filter(m => m.k === k || ('r:' + grpResp_(m)) === k);
   if (!list.length) throw new Error('ไม่พบแถวนี้');
+  if (p.reject) return hkReject_(me, b, list, String(p.reject));
   grpSetSt_(b, list, p.undo ? 'wait' : 'ok');
   return { bill: hkView_(b, me) };
+}
+/** ❌ คนจ่ายก่อนตีกลับการแจ้งจ่าย (เจ้าของสั่ง 9 ธ.ค. 2569): none = ยังไม่ได้รับเงิน · fake = สลิปไม่ถูกต้อง (ยอดขาด/เกิน = ระบบจ่ายบางส่วน/โอนเกินจัดการอยู่แล้ว)
+ *  แถวกลับเป็น "ยังไม่จ่าย" · จำสลิปที่ตีกลับไว้ใน m.rejSlips (ใช้ซ้ำไม่ได้) · บอกเพื่อนคนเดียวทาง LINE (ไม่ประกาศในกลุ่ม) · หน้าจ่ายของเพื่อนขึ้นเหตุผล */
+const HK_REJ = { none: 'ยังไม่ได้รับเงิน', fake: 'สลิปไม่ผ่านการตรวจ' };
+function hkReject_(me, b, list, why) {
+  if (!HK_REJ[why]) throw new Error('เลือกเหตุผลก่อน');
+  const rows = list.filter(m => m.st !== 'wait');
+  if (!rows.length) throw new Error('แถวนี้ยังไม่ได้แจ้งจ่าย');
+  const sumS = grpSum_(rows), at = stamp_();
+  rows.forEach(m => {
+    if (m.slipHash || m.slipRef) m.rejSlips = (m.rejSlips || []).concat([{ h: m.slipHash || '', r: m.slipRef || '', w: why, at: at }]).slice(-5);
+    delete m.via; delete m.slip; delete m.slipHash; delete m.slipRef; delete m.auto; delete m.slipAmt; delete m.slipWant;
+    m.rej = { w: why, at: at };
+  });
+  grpSetSt_(b, rows, 'wait');
+  const tell = {};
+  rows.forEach(m => { const u = grpResp_(m); if (u && u !== me.uid) tell[u] = 1; });
+  const txt = { none: ' แจ้งว่ายังไม่ได้รับเงิน', fake: ' ตรวจแล้วสลิปไม่ผ่าน' }[why];
+  Object.keys(tell).forEach(u => { try { frNotify_(u, b.payer.name + txt + ' · ' + cut_(b.title, 40) + ' ' + grpB_(sumS) + '\nลองเช็กการโอนอีกครั้ง แล้วแจ้งจ่ายใหม่ในหน้าบิล (ถ้าโอนแล้วจริง ส่งสลิปตัวจริงหรือคุยกับ ' + b.payer.name + ')'); } catch (e) { console.warn('rej notify: ' + e); } });
+  return { bill: hkView_(b, me), rejected: rows.length };
 }
 
 function hkSlipGet_(me, b, k) {
@@ -2209,6 +2230,7 @@ function hkSlipVerdict_(o, dueS, billDate, hash, payee, sender) {
   if (logs.some(e => e.r === ref)) return { ok: false, amt: amt, why: 'สลิปนี้เคยใช้จ่ายไปแล้ว' };
   if (hash && rows.some(x => (x.members || []).some(m => m.slipHash === hash))) return { ok: false, amt: amt, why: 'รูปสลิปนี้เคยส่งมาแล้ว' };
   if (rows.some(x => (x.members || []).some(m => m.slipRef === ref))) return { ok: false, amt: amt, why: 'สลิปนี้เคยใช้ปิดยอดไปแล้ว' };
+  if (rows.some(x => (x.members || []).some(m => (m.rejSlips || []).some(e => (hash && e.h === hash) || e.r === ref)))) return { ok: false, amt: amt, why: 'สลิปนี้เคยถูกตีกลับ · ส่งให้คนจ่ายก่อนตรวจและยืนยันเองแล้ว' };   // ส่งซ้ำได้ (เผื่อโดนตีกลับผิด) แต่แมวไม่ติ๊กให้เอง
   // 🔍 ตรวจละเอียด (เจ้าของตัดสิน 8 ธ.ค. 2569): ผ่านทุกข้อ = ติ๊กให้เอง (คนจ่ายก่อนตรวจทาน/ยกเลิกได้) · ข้อใดไม่ชัด = รอคนจ่ายก่อนยืนยัน
   if (!String(o.bank || '').trim()) return { ok: false, amt: amt, why: 'อ่านชื่อธนาคารในสลิปไม่ได้' };
   if (!payee || !payee.names.length) return { ok: false, amt: amt, why: 'ยังไม่รู้ชื่อบัญชีของ ' + (payee ? payee.label : 'คนจ่ายก่อน') + ' ให้ตรวจ' };

@@ -12,6 +12,24 @@ const plain = s => (s / 100).toFixed(2).replace(/\.00$/, '');
 const fmtDur = ms => { const m = Math.round((ms || 0) / 6e4); return m < 1 ? 'ทันที' : m < 60 ? m + ' นาที' : m < 1440 ? Math.round(m / 6) / 10 + ' ชม.' : Math.round(m / 144) / 10 + ' วัน'; };
 const todayTH = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const thDate = d => { try { return new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
+/* ✏️ ไอคอนเส้นชุดเดียวกันทั้งเว็บ (24×24 · เส้น 1.8) แทนอีโมจิในปุ่มนำทาง */
+const ICO = (d, z) => `<svg width="${z || 20}" height="${z || 20}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const IC = {
+  friends: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.4 3-5.2 5.5-5.2s4.7 1.8 5.5 5.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.6 13.9c2.4-.3 4.3 1.2 4.9 4.1"/>',
+  chart: '<path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6.5" rx="1"/><rect x="10.5" y="6.5" width="3" height="11" rx="1"/><rect x="15.5" y="13.5" width="3" height="4" rx="1"/>',
+  gift: '<rect x="4" y="9" width="16" height="4" rx="1"/><path d="M5.5 13v6.5h13V13M12 9v10.5"/><path d="M12 9c-1.5-3.6-6-4-5.6-1.2C6.7 9.4 12 9 12 9zM12 9c1.5-3.6 6-4 5.6-1.2C17.3 9.4 12 9 12 9z"/>',
+  book: '<path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5M9 8.5h5M9 11.5h3.5"/>',
+  out: '<path d="M7 17L17 7M9 7h8v8"/>',
+  in: '<path d="M17 7L7 17M15 17H7V9"/>',
+  bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
+  pen: '<path d="M4.5 19.5l1-4L15.8 5.2a2 2 0 0 1 2.9 0l.1.1a2 2 0 0 1 0 2.9L8.5 18.5z"/><path d="M13.8 7.2l3 3"/>',
+  send: '<path d="M20 4L9.5 14.5M20 4l-6.5 16-4-5.5L4 10.5z"/>',
+  receipt: '<path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>',
+  slip: '<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M9 13l2 2 4-4"/>',
+  qr: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2M20 14v2M14 20h2"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+  cloud: '<path d="M7 18.5h10a4 4 0 0 0 .6-8A5.6 5.6 0 0 0 6.8 9.4 4.6 4.6 0 0 0 7 18.5z"/><path d="M9.5 14.5l5-5M14.5 14.5l-5-5"/>'
+};
 const CHECK = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.3l2.6 2.6L11 4.2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
 
 /** ธนาคาร: ป้ายวงกลมสีประจำธนาคาร + ตัวย่อ (ไม่ใช่โลโก้จริง) · รหัสตรงกับ HK_BANKS ใน Group.gs */
@@ -31,10 +49,109 @@ let IDT = '', LIFF = false, G = '', HKEY = '';
 const LIFF_ID = '2012774388-IyXrJ3Zn';   // ไอดีแอปเล็ก (ไม่ใช่ความลับ) · ใส่ไว้ตรงนี้ ไม่ต้องถามหลังบ้านก่อน = เปิดเร็วขึ้น 1 รอบ
 let home = null, view = null, stack = [];
 
+/* ---------- 🌗 หน้าตา ตามเครื่อง / สว่าง / มืด (LS hk:theme · ค่าเริ่ม = ตามเครื่อง) ----------
+ * CSS โหมดมืดเขียนไว้ใน @media (prefers-color-scheme: dark) ทุกที่ → เลือกเอง = เปลี่ยนเงื่อนไขของ media นั้นเป็น all / not all (รวมสไตล์ที่ mkcat/กล่องถามใส่ทีหลัง) */
+const THEME_MQ = new WeakMap();
+function hkThemeApply() {
+  let t = 'auto'; try { t = localStorage.getItem('hk:theme') || 'auto'; } catch (e) {}
+  const walk = rules => { for (const r of rules) { if (r.media && r.cssRules) { const o = THEME_MQ.get(r) || r._o || r.media.mediaText; if (/prefers-color-scheme:\s*dark/.test(o)) { THEME_MQ.set(r, o); const want = t === 'dark' ? 'all' : t === 'light' ? 'not all' : o; if (r.media.mediaText !== want) r.media.mediaText = want; } } } };
+  for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) {} }
+  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.style.colorScheme = t === 'auto' ? '' : t;
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if (t === 'auto') { if (m.dataset.media) m.media = m.dataset.media; } else { if (!m.dataset.media) m.dataset.media = m.media; m.media = (m.content === '#ffffff') === !dark ? 'all' : 'not all'; } });
+}
+function hkTheme(v) {
+  if (v === undefined) { try { return localStorage.getItem('hk:theme') || 'auto'; } catch (e) { return 'auto'; } }
+  try { if (v === 'auto') localStorage.removeItem('hk:theme'); else localStorage.setItem('hk:theme', v); } catch (e) {}
+  hkThemeApply();
+}
+hkThemeApply();
+new MutationObserver(() => hkThemeApply()).observe(document.head, { childList: true });
+/* ---------- 🎊 พื้นหลังตามเทศกาล (CSS ใน hk.html) · ?fest=<ชื่อ> = ดูตัวอย่าง ---------- */
+const BG_FX = {"payday": {"img": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23f2bd4b' stroke='%23b9821f' stroke-width='1.6'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23b9821f' stroke-width='1.3'/%3E%3Cpath d='M8.5 7.5l3 -1.5l-5 10' stroke='%23fff6d3' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E\")", "n": 7, "m": "fall", "t": "coin"}, "santa": {"img": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.6' fill='%23fff'/%3E%3C/svg%3E\")", "n": 16, "m": "fall", "t": "snow"}, "newyear": {"img": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l2.2 8.8L23 12l-8.8 2.2L12 23l-2.2-8.8L1 12l8.8-2.2z' fill='%23f5c14a'/%3E%3C/svg%3E\")", "n": 12, "m": "float", "t": "spark"}, "father": {"img": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l2.2 8.8L23 12l-8.8 2.2L12 23l-2.2-8.8L1 12l8.8-2.2z' fill='%23f5c14a'/%3E%3C/svg%3E\")", "n": 8, "m": "float", "t": "spark"}, "valentine": {"img": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7.5-4.6-9.6-9.4C.9 8 3 4.5 6.6 4.5c2.2 0 3.6 1.3 5.4 3.4 1.8-2.1 3.2-3.4 5.4-3.4 3.6 0 5.7 3.5 4.2 7.1C19.5 16.4 12 21 12 21z' fill='%23f07a95'/%3E%3Cpath d='M7 8c1-1.6 3-1.6 4 0' stroke='%23fff' stroke-opacity='.6' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E\")", "n": 10, "m": "rise", "t": "heart"}, "angpao": {"img": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 30'%3E%3Cpath d='M12 1v3' stroke='%23b9821f' stroke-width='1.5'/%3E%3Crect x='8' y='3.5' width='8' height='2.5' rx='1' fill='%23e5a93b'/%3E%3Cellipse cx='12' cy='14' rx='8.5' ry='8' fill='%23d8392e'/%3E%3Cpath d='M12 6.5v15M7 8.5c-1.5 3.5-1.5 7.5 0 11M17 8.5c1.5 3.5 1.5 7.5 0 11' stroke='%23a8241c' stroke-width='1' fill='none'/%3E%3Crect x='8' y='21.5' width='8' height='2.5' rx='1' fill='%23e5a93b'/%3E%3Cpath d='M12 24v5' stroke='%23e5a93b' stroke-width='1.5'/%3E%3C/svg%3E\")", "n": 6, "m": "float", "t": "lantern"}, "water": {"img": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 26'%3E%3Cpath d='M10 1C7 7 3 11 3 16a7 7 0 0 0 14 0c0-5-4-9-7-15z' fill='%235ab8e8' fill-opacity='.85'/%3E%3Cpath d='M7 15c0 2 1 3.5 2.5 4' stroke='%23fff' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E\")", "n": 12, "m": "fall", "t": "drop"}, "mother": {"img": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23fff' stroke='%23c9d6e8' stroke-width='.8'%3E%3Cellipse cx='12' cy='6.5' rx='3.4' ry='5.5' transform='rotate%280 12 12%29'/%3E%3Cellipse cx='12' cy='6.5' rx='3.4' ry='5.5' transform='rotate%2872 12 12%29'/%3E%3Cellipse cx='12' cy='6.5' rx='3.4' ry='5.5' transform='rotate%28144 12 12%29'/%3E%3Cellipse cx='12' cy='6.5' rx='3.4' ry='5.5' transform='rotate%28216 12 12%29'/%3E%3Cellipse cx='12' cy='6.5' rx='3.4' ry='5.5' transform='rotate%28288 12 12%29'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%23f6d36b'/%3E%3C/svg%3E\")", "n": 9, "m": "fall", "t": "jasmine"}, "kinje": {"img": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath d='M3 2v21' stroke='%238a5a2b' stroke-width='1.6'/%3E%3Cpath d='M4 3h13l-3 5 3 5H4z' fill='%23f2c430' stroke='%23c99a10' stroke-width='.8'/%3E%3Ccircle cx='10' cy='8' r='2.2' fill='%23d8392e'/%3E%3C/svg%3E\")", "n": 6, "m": "float", "t": "flag"}, "halloween": {"img": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Cpath d='M16 6c1-2 2-2 2.6 0 3-3 7-4 11-2-2 1-3 3-3 5-2-1-4-1-5 1-1-1-3-2-5.6-.6C15 8 13 7 12 8c-1-2-3-2-5-1 0-2-1-4-3-5 4-2 8-1 11 2 .6-2 1.6-2 2.6 0z' fill='%233b2d52'/%3E%3C/svg%3E\")", "n": 6, "m": "float", "t": "bat"}, "loy": {"img": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff4c2'/%3E%3Cstop offset='.35' stop-color='%23ffc65a'/%3E%3Cstop offset='1' stop-color='%23ffc65a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='12' cy='12' r='12' fill='url%28%2523g%29'/%3E%3C/svg%3E\")", "n": 10, "m": "rise", "t": "orb"}, "bday": {"img": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 30'%3E%3Cellipse cx='10' cy='10' rx='8' ry='9.5' fill='%237fb6f0'/%3E%3Cpath d='M10 19.5l-1.5 2h3z' fill='%237fb6f0'/%3E%3Cpath d='M10 21.5c-2 3 2 4 0 8' stroke='%239aa2a7' stroke-width='.9' fill='none'/%3E%3Cellipse cx='7' cy='6.5' rx='2' ry='3' fill='%23fff' fill-opacity='.5'/%3E%3C/svg%3E\")", "n": 8, "m": "rise", "t": "balloon"}};
+/* 🎨 ฉากหัวหน้า (เฉพาะหน้าแรก/หน้ารอโหลด · มุมขวาบน ไม่ทับหัวข้อ) · viewBox 400×130 กว้างเท่าคอลัมน์เนื้อหา
+ * ทุกชิ้นมีเหตุผลที่อยู่ตรงนั้น: ของห้อยมีเชือกจากขอบบน · ลูกโป่งมีเชือกลงไปหลังการ์ด · ดอกไม้ไฟ/พระจันทร์/โคมลอยอยู่บนฟ้า · ต่ำสุด y≈58 (การ์ดบังที่เหลือ) */
+const BG_BAND = (() => {
+  const cloud = (x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})" fill="${c}"><ellipse cx="0" cy="0" rx="26" ry="11"/><ellipse cx="-14" cy="-6" rx="12" ry="10"/><ellipse cx="8" cy="-10" rx="15" ry="13"/></g>`;
+  const sun = (x, y, r, c, g) => `<circle cx="${x}" cy="${y}" r="${r * 1.9}" fill="${g}" opacity=".35"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+  const hang = (x, len, inner, dl, k) => `<g class="bd-sw" style="animation-delay:${dl || 0}s"><path d="M${x} -2V${len}" stroke="${k || '#b9821f'}" stroke-width="1.2"/><g transform="translate(${x} ${len})">${inner}</g></g>`;
+  const coin = r => `<circle r="${r}" cx="0" cy="${r}" fill="#f2bd4b" stroke="#a8761c" stroke-width="1.4"/><circle r="${r * .66}" cx="0" cy="${r}" fill="none" stroke="#a8761c" stroke-width="1.1"/><path d="M${-r * .45} ${r * .45}q${r * .3} ${-r * .35} ${r * .7} ${-r * .2}" stroke="#fff6d3" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+  const bauble = (r, c) => `<rect x="-3" y="0" width="6" height="4" rx="1" fill="#c9a24a"/><circle cx="0" cy="${4 + r}" r="${r}" fill="${c}" stroke="#1d1a16" stroke-opacity=".25"/><ellipse cx="${-r * .35}" cy="${4 + r * .6}" rx="${r * .22}" ry="${r * .35}" fill="#fff" opacity=".55"/>`;
+  const lantern = k => `<g transform="scale(${k})"><rect x="-6" y="0" width="12" height="4" rx="1.5" fill="#e5a93b"/><ellipse cx="0" cy="17" rx="14" ry="13" fill="#d8392e"/><path d="M0 4v26M-8 7c-3 6-3 14 0 20M8 7c3 6 3 14 0 20" stroke="#a8241c" stroke-width="1.2" fill="none"/><rect x="-6" y="29" width="12" height="4" rx="1.5" fill="#e5a93b"/><path d="M0 33v10" stroke="#e5a93b" stroke-width="2"/></g>`;
+  const burst = (x, y, r, c, dl) => `<g transform="translate(${x} ${y})"><g class="bd-fw" style="animation-delay:${dl}s" stroke="${c}" stroke-width="2" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => `<path d="M0 ${-r * .4}V${-r}" transform="rotate(${i * 30})"/>`).join('')}${Array.from({ length: 12 }, (_, i) => `<circle cx="0" cy="${-r * 1.15}" r="1.4" fill="${c}" stroke="none" transform="rotate(${i * 30 + 15})"/>`).join('')}</g></g>`;
+  const heart = (x, y, k, c) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 10s-13-7.6-16.4-15.6C-19-11.4-15-17-9-17c4 0 6.6 2.4 9 5.6 2.4-3.2 5-5.6 9-5.6 6 0 10 5.6 7.4 11.6C13 2.4 0 10 0 10z" fill="${c}"/>`;
+  const balloon = (x, y, c, ax) => `<path d="M${x} ${y + 16} q${(ax - x) * .3} 30 ${ax - x} 80" stroke="#8d949a" stroke-width=".9" fill="none"/><path d="M${x - 2.5} ${y + 17}h5l-2.5-3z" fill="${c}"/><ellipse cx="${x}" cy="${y}" rx="12" ry="15" fill="${c}"/><ellipse cx="${x - 4}" cy="${y - 6}" rx="2.6" ry="4.6" fill="#fff" opacity=".5"/>`;
+  const swag = (x1, x2, y, dip, n, bead) => { let o = `<path d="M${x1} ${y} Q${(x1 + x2) / 2} ${y + dip * 2} ${x2} ${y}" stroke="#7a6a3a" stroke-width="1" fill="none"/>`; for (let i = 0; i <= n; i++) { const t = i / n, xx = x1 + (x2 - x1) * t, yy = y + 2 * dip * 2 * t * (1 - t) / 1; o += bead(xx.toFixed(1), yy.toFixed(1), i); } return o; };
+  const marigold = (x, y) => `<g transform="translate(${x} ${y})"><circle r="5.2" fill="#f39a1e"/><circle r="3.4" fill="#f7c948"/><circle r="1.4" fill="#e07a12"/></g>`;
+  const jasmine = (x, y) => `<g transform="translate(${x} ${y})"><circle r="3.6" fill="#fff" stroke="#c9d6e8" stroke-width=".8"/><circle r="1.2" fill="#f6e7a8"/></g>`;
+  const khom = (x, y, k, dl) => `<g class="bd-up" style="animation-delay:${dl}s"><g transform="translate(${x} ${y}) scale(${k})"><circle cx="0" cy="2" r="22" fill="#ffc65a" opacity=".22"/><path d="M-11 12C-14 -4 -9 -16 0 -16S14 -4 11 12z" fill="#f6a347"/><path d="M-6 10C-8 -2 -5 -12 0 -12S8 -2 6 10z" fill="#ffd27a" opacity=".75"/><path d="M-10 12h20" stroke="#a8641c" stroke-width="1.6" stroke-linecap="round"/><path d="M0 4c-3 3-3 6 0 8 3-2 3-5 0-8z" fill="#fff4c2"/></g></g>`;
+  const bat = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 0c1-2 2-2 2.6 0 3-3 7-4 11-2-2 1-3 3-3 5-2-1-4-1-5 1-1-1-3-2-5.6-.6C-1 2-3 1-4 2c-1-2-3-2-5-1 0-2-1-4-3-5 4-2 8-1 11 2 .6-2 1.6-2 2.6 0z" fill="#3b2d52"/>`;
+  return {
+    base: `${sun(352, 34, 17, '#f7d77a', '#fbe6a6')}${cloud(318, 50, .8, '#fff')}${cloud(238, 26, .5, '#fff')}`,
+    payday: `${sun(374, 22, 13, '#f7d77a', '#fbe6a6')}${hang(258, 18, coin(10), 0)}${hang(296, 30, coin(13), -.6)}${hang(336, 14, coin(11), -1.2)}`,
+    santa: `${hang(320, 8, `<g transform="translate(0 20)">${Array.from({ length: 18 }, (_, i) => { const a = i * 20; return `<ellipse cx="0" cy="-15" rx="4.2" ry="7" fill="${i % 2 ? '#4f8a5c' : '#2f6b3e'}" transform="rotate(${a})"/>`; }).join('')}${[30, 110, 200, 290].map(a => `<circle cx="0" cy="-15" r="2.3" fill="#d8392e" transform="rotate(${a})"/>`).join('')}<path d="M0 13 l-9 -6 q-3 6 0 9z M0 13 l9 -6 q3 6 0 9z" fill="#d8392e"/><path d="M0 13 l-5 12 M0 13 l5 12" stroke="#d8392e" stroke-width="3" stroke-linecap="round"/><circle cx="0" cy="13" r="3" fill="#b3261e"/></g>`, 0, '#8a6a2a')}${hang(268, 18, bauble(7, '#e5a93b'), -.7, '#8a6a2a')}${hang(370, 12, bauble(6.5, '#5b8fc7'), -1.4, '#8a6a2a')}`,
+    newyear: `${burst(320, 34, 26, '#9b7bff', 0)}${burst(372, 20, 16, '#f7c948', -.8)}${burst(256, 26, 14, '#ff6f91', -1.6)}`,
+    father: `${swag(214, 400, 0, 16, 16, (x, y) => marigold(x, y))}${hang(307, 30, '<path d="M-4 0h8l-4 18z" fill="#f7c948"/><circle cy="2" r="4" fill="#f39a1e"/>', -.5, '#c9862a')}`,
+    valentine: `${cloud(372, 18, .45, '#fff')}<g class="bd-sw2">${balloon(306, 34, '#f07a95', 330)}${heart(346, 26, 1.05, '#e85d7d')}<path d="M346 37 q-6 30 -16 81" stroke="#8d949a" stroke-width=".9" fill="none"/>${heart(272, 44, .7, '#f7a6b8')}<path d="M272 52 q20 30 58 66" stroke="#8d949a" stroke-width=".9" fill="none"/></g>`,
+    angpao: `${hang(262, 6, lantern(.6), 0)}${hang(304, 16, lantern(.75), -.5)}${hang(348, 4, lantern(.88), -1)}${hang(384, 22, lantern(.6), -1.5)}`,
+    water: `${sun(366, 22, 14, '#ffd86b', '#ffe9a8')}<path class="bd-flow" d="M408 62 Q336 -10 258 46" stroke="#5ab8e8" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-dasharray="10 7"/>${[[252, 50, 3.4], [244, 42, 2.4], [262, 56, 2.6], [246, 56, 2], [256, 40, 1.8]].map(([x, y, r]) => `<circle class="bd-drop" cx="${x}" cy="${y}" r="${r}" fill="#5ab8e8" opacity=".85"/>`).join('')}`,
+    mother: `${sun(370, 20, 11, '#e9f0fb', '#dbe7f7')}<g class="bd-sw">${Array.from({ length: 9 }, (_, i) => { const t = i / 8, a = Math.PI * t; return jasmine((320 - 16 * Math.sin(a) - 2).toFixed(1), (2 + 40 * t).toFixed(1)) + jasmine((320 + 16 * Math.sin(a) + 2).toFixed(1), (2 + 40 * t).toFixed(1)); }).join('')}<circle cx="320" cy="46" r="6" fill="#d8566c"/><circle cx="320" cy="46" r="3" fill="#b83a52"/><path d="M316 50l-5 12M324 50l5 12" stroke="#6f9fd8" stroke-width="3" stroke-linecap="round"/></g>`,
+    kinje: `${hang(330, 14, '<rect x="-17" y="0" width="34" height="42" rx="2" fill="#f2c430" stroke="#d8392e" stroke-width="2"/><text x="0" y="29" text-anchor="middle" font-family="Anuphan,sans-serif" font-weight="700" font-size="21" fill="#d8392e">เจ</text>', 0, '#8a6a2a')}`,
+    halloween: `<circle cx="354" cy="30" r="34" fill="#f3d08a" opacity=".25"/><circle cx="354" cy="30" r="19" fill="#f6dc9c"/><circle cx="348" cy="25" r="3.4" fill="#e8c27a"/><circle cx="360" cy="36" r="2.4" fill="#e8c27a"/>${bat(312, 22, .9)}${bat(388, 46, .7)}<g class="bd-bob"><path d="M262 -2V36" stroke="#6b6370" stroke-width=".8"/><g transform="translate(262 40)" stroke="#2c2433" stroke-width="1.3" stroke-linecap="round" fill="none"><path d="M-3 -1l-6 -5M-3 1l-7 0M-3 2l-6 5M3 -1l6 -5M3 1l7 0M3 2l6 5"/></g><ellipse cx="262" cy="41" rx="4.4" ry="5.2" fill="#2c2433"/></g>`,
+    loy: `<circle cx="352" cy="32" r="40" fill="#fff1c2" opacity=".35"/><circle cx="352" cy="32" r="20" fill="#fff6d8"/>${khom(286, 40, .9, 0)}${khom(318, 18, .62, -2.5)}`,
+    bday: `<g class="bd-sw2">${balloon(298, 36, '#ff8fab', 336)}${balloon(326, 24, '#7fb6f0', 336)}${balloon(352, 38, '#f7c948', 336)}${balloon(378, 26, '#9b7bff', 336)}</g>`
+  };
+})();
+(function festBg() {
+  const ok = ['payday', 'santa', 'newyear', 'father', 'valentine', 'angpao', 'water', 'mother', 'kinje', 'halloween', 'loy', 'bday'];
+  let f = Q.get('fest') || '';
+  if (!ok.includes(f)) { try { f = (window.MKCat && MKCat.season && MKCat.season()) || ''; } catch (e) { f = ''; } }
+  const band = document.createElement('div'); band.id = 'hkband'; band.setAttribute('aria-hidden', 'true');
+  band.innerHTML = `<svg viewBox="0 0 400 130" preserveAspectRatio="xMidYMin meet">${BG_BAND[ok.includes(f) ? f : 'base']}</svg>`;
+  document.body.prepend(band);
+  if (!ok.includes(f)) return;
+  document.documentElement.dataset.fest = f;
+  const F = BG_FX[f]; if (!F) return;
+  const R = (a, b) => a + Math.random() * (b - a), box = document.createElement('div'); box.id = 'hkbg'; box.setAttribute('aria-hidden', 'true');
+  const small = F.t === 'snow' || F.t === 'spark' || F.t === 'drop';
+  for (let i = 0; i < F.n; i++) {
+    const x = ((i + R(0.1, 0.9)) / F.n * 100).toFixed(1), sz = small ? R(9, 18) : R(16, 28), d = F.m === 'float' ? R(6, 10) : F.m === 'rise' ? R(13, 21) : R(9, 16);
+    const el = document.createElement('i'), v = { '--x': x + '%', '--s': sz.toFixed(0) + 'px', '--img': F.img, '--d': d.toFixed(1) + 's', '--dl': (-R(0, d)).toFixed(1) + 's', '--dx': R(-40, 40).toFixed(0) + 'px', '--r': R(-200, 200).toFixed(0) + 'deg', '--o': R(0.45, 0.85).toFixed(2), '--a': F.m === 'float' ? 'bgFloat' : F.m === 'rise' ? 'bgRise' : 'bgFall' };
+    if (F.m === 'float') { v['--y0'] = R(26, 86).toFixed(0) + 'vh'; el.style.top = '0'; }
+    Object.keys(v).forEach(k => el.style.setProperty(k, v[k]));
+    box.appendChild(el);
+  }
+  document.body.prepend(box);
+})();
+/** 🎉 อนุภาคพุ่งจากปุ่ม (ส่งบิล / แจ้งจ่าย / ยืนยันได้เงิน) · ของตามเทศกาล ไม่มีเทศกาล = เหรียญ */
+function fxBurst(el, n) {
+  try {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const F = BG_FX[document.documentElement.dataset.fest] || BG_FX.payday, r = (el && el.getBoundingClientRect) ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, box = document.createElement('div'); box.className = 'hk-burst'; box.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < (n || 16); i++) {
+      const a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.3, v = 90 + Math.random() * 130, e = document.createElement('i');
+      [['--img', F.img], ['--x', cx + 'px'], ['--y', cy + 'px'], ['--tx', (Math.cos(a) * v).toFixed(0) + 'px'], ['--ty', (Math.sin(a) * v).toFixed(0) + 'px'], ['--r', ((Math.random() - .5) * 540).toFixed(0) + 'deg'], ['--s', (14 + Math.random() * 12).toFixed(0) + 'px'], ['--dl', (Math.random() * 80).toFixed(0) + 'ms']].forEach(([k, v2]) => e.style.setProperty(k, v2));
+      box.appendChild(e);
+    }
+    document.body.appendChild(box); setTimeout(() => box.remove(), 1500);
+  } catch (e) {}
+}
+/** 🔢 ยอดในการ์ดหน้าแรกนับขึ้นตอนเปิดครั้งแรก */
+function countUp(root) {
+  if (countUp.done || matchMedia('(prefers-reduced-motion: reduce)').matches) return; countUp.done = 1;
+  root.querySelectorAll('.hero .big').forEach(el => {
+    const m = /^(฿)([\d,]+)$/.exec(el.textContent.trim()); if (!m) return;
+    const to = Number(m[2].replace(/,/g, '')), t0 = performance.now(), D = 650; if (!to) return;
+    const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = m[1] + Math.round(to * e).toLocaleString('en-US'); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
 /* ---------- 🐱 หน้ารอโหลด (CSS ใน hk.html) · ก a = เปิดเว็บ · ข b = กองกลาง · ค c = บิล/สรุป ---------- */
 const LD_SAY = { a: ['แมวกวักกำลังนับเหรียญ…', 'กวักเงินกลับมาให้อยู่…', 'เปิดสมุดหนี้แป๊บนึง…'], b: ['กำลังยกยอดให้…', 'ทวงแล้วมีคนคืน…', 'เบ่งอีกนิด ใกล้เสร็จแล้ว…'], c: ['นับเหรียญทีละบาท…', 'ใครยังไม่จ่าย แมวรู้นะ…', 'กำลังรวมยอดของบิล…'] };
 function loader(k, small) {
-  if (window.MKCat) return `<div class="mkc-wrap${small ? ' sm' : ''}">${MKCat.html(k === 'f' ? 'friends' : k === 'b' ? 'piggy' : k === 'c' ? 'calc' : 'wave', { small })}</div>`;   // 🐱 mkcat.js กึ่งกลางจอ
+  if (window.MKCat) { const p = k === 'f' ? 'friends' : k === 'b' ? 'piggy' : k === 'c' ? 'calc' : 'wave';   // 🏮 ร้านแมวกวัก (mkcat.js MKCat.shop · CSS .p-shop ใน hk.html) · small = มุมเคาน์เตอร์
+    return `<div class="mkc-wrap shopw${small ? ' sm' : ''}">${MKCat.shop ? MKCat.shop(p, { small, k }) : MKCat.html(p, { small })}</div>`; }
   const img = { a: 'jod.png?v=3', b: 'jod-flex.png?v=3', c: 'jod-cheer.png?v=3' }[k];
   const extra = k === 'a' ? '<span class="co">฿</span><span class="co">฿</span><span class="co">฿</span>' : k === 'b' ? '<span class="sw"></span><span class="sw"></span>' : '<div class="stk"><i></i><i></i><i></i><i></i><i></i></div>';
   return `<div class="ld ${k}${small ? ' sm' : ''}" role="status" data-k="${k}" data-t0="${Date.now()}"><div class="cat"><img src="${img}" alt="">${extra}<span class="sh"></span></div><div class="say"><span>${LD_SAY[k][0]}</span></div></div>`;
@@ -161,7 +278,7 @@ async function fbOpen(bill) {
 const fbLink = bill => `<button type="button" class="fb-link" data-fb="${esc(bill || '')}">💬 แจ้งปัญหา / เสนอแนะ</button>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-fb]'); if (b) fbOpen(b.dataset.fb); });
 function errPage(e) {
-  $('#app').innerHTML = `<div class="sec msg">${esc(e && e.message || 'ทำรายการไม่สำเร็จ')}</div>
+  $('#app').innerHTML = `<div class="sec msg err-pg"><span class="err-ic" aria-hidden="true">${ICO(IC.cloud, 30)}</span>${esc(e && e.message || 'ทำรายการไม่สำเร็จ')}</div>
     <div style="display:flex;gap:10px;justify-content:center;margin:14px 0"><button type="button" class="btn ink" id="errRe">ลองใหม่</button>${G ? '<button type="button" class="btn" id="errHome">กลับหน้าแรก</button>' : ''}</div>${IDT ? fbLink() : ''}`;
   $('#errRe').onclick = () => location.reload();
   const h = $('#errHome'); if (h) h.onclick = () => { const u = new URL(location.href); ['b', 'p', 'f', 'act', 'fr'].forEach(k => u.searchParams.delete(k)); location.replace(u.href); };
@@ -237,9 +354,11 @@ $('#back').onclick = back;
 $('#meBtn').onclick = () => openMe();
 function draw() {
   if (typeof view === 'string') view = { name: view };
-  $('#back').classList.toggle('hide', !stack.length && view.name === 'home');   // เปิดจากการ์ด (บิล/กอง/เพื่อน) ก็กลับหน้าแรกได้
+  $('#back').classList.toggle('hide', !stack.length && view.name === 'home');
+  document.body.dataset.v = view.name;   // 🎨 ฉากหัวหน้าเฉพาะหน้าแรก (หน้าอื่นหัวข้อยาว/มีป้ายด้านขวา)   // เปิดจากการ์ด (บิล/กอง/เพื่อน) ก็กลับหน้าแรกได้
   $('#foot').classList.add('hide');
   scrollTo(0, 0);
+  const A = $('#app'); A.classList.remove('enter'); void A.offsetWidth; A.classList.add('enter'); clearTimeout(draw.t); draw.t = setTimeout(() => A.classList.remove('enter'), 600);
   ({ act: drawAct, friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool }[view.name] || drawHome)();
 }
 function foot(html) { $('#footIn').innerHTML = html; $('#foot').classList.remove('hide'); }
@@ -248,8 +367,8 @@ function foot(html) { $('#footIn').innerHTML = html; $('#foot').classList.remove
 /** หน้าแรก: ทางลัดย่อเป็นไอคอนแถวเดียว (เดิมเป็นแถวยาวทีละอัน ดัน "ต้องจ่าย" ลงไปไกล) */
 function quickTiles() {
   const f = home.fr || {}, fr = f.req ? '🤝 ' + f.req + ' คำขอ' : f.pend ? '📨 ' + f.pend : f.wait ? 'รอยืนยัน ' + f.wait : f.getS || f.oweS ? baht((f.getS || 0) - (f.oweS || 0)) : f.n ? f.n + ' คน' : 'ชวนเพื่อน';
-  const t = (id, ic, nm, sub, dot) => `<button type="button" class="qt" id="${id}"><span class="qi" aria-hidden="true">${ic}</span><b>${nm}</b><small>${esc(sub)}</small>${dot ? '<i class="qd" aria-label="มีเรื่องใหม่"></i>' : ''}</button>`;
-  return `<div class="qtiles">${t('frGo', '👥', 'เพื่อน', fr, f.req || f.pend || f.wait)}${home.group ? t('gSum', '📊', 'สรุปกลุ่ม', 'เดือนนี้') : ''}${ACT_OK ? t('actGo', '🎁', 'กิจกรรม', 'การ์ดแมว') : ''}${t('appGo', '📒', 'แอปจดเงิน', 'ของฉัน')}</div>`;
+  const t = (id, ic, nm, sub, dot) => `<button type="button" class="qt qt-${id}" id="${id}"><span class="qi" aria-hidden="true">${ICO(IC[ic], 22)}</span><b>${nm}</b><small>${esc(sub)}</small>${dot ? '<i class="qd" aria-label="มีเรื่องใหม่"></i>' : ''}</button>`;
+  return `<div class="qtiles">${t('frGo', 'friends', 'เพื่อน', fr, f.req || f.pend || f.wait)}${home.group ? t('gSum', 'chart', 'สรุปกลุ่ม', 'เดือนนี้') : ''}${ACT_OK ? t('actGo', 'gift', 'กิจกรรม', 'การ์ดแมว') : ''}${t('appGo', 'book', 'แอปจดเงิน', 'ของฉัน')}</div>`;
 }
 /* 🪙 เงินที่โอนเกิน: คนโอนเกินเลือก ขอคืน / เก็บไว้หักบิลหน้า / ไม่ต้องคืน · ขอคืน = คนได้เงินโอนคืนแล้วกดแจ้ง → คนโอนเกินกดได้คืน */
 function overLine(x) {
@@ -265,20 +384,20 @@ function drawHome() {
   $('#ttl').textContent = home.group && home.group.name ? 'หารกัน · ' + home.group.name : 'หารกัน';
   const due = home.owe.reduce((s, x) => s + x.dueS, 0), get = home.get.reduce((s, x) => s + x.leftS, 0);
   const oweRows = home.owe.map(x => `<button class="row-btn item" type="button" data-bill="${esc(x.id)}">
-      <div class="mid"><div class="nm">${esc(x.title)}</div><div class="lbl">จ่ายให้ ${esc(x.payer)} · ${esc([x.group, thDate(x.date)].filter(Boolean).join(' · '))}${x.partS && x.st === 'wait' ? ' · 💸 จ่ายมาแล้ว ' + baht(x.partS) : ''}</div></div>
+      ${avatar(x.payer)}<div class="mid"><div class="nm">${esc(x.title)}</div><div class="lbl">จ่ายให้ ${esc(x.payer)} · ${esc([x.group, thDate(x.date)].filter(Boolean).join(' · '))}${x.partS && x.st === 'wait' ? ' · 💸 จ่ายมาแล้ว ' + baht(x.partS) : ''}</div></div>
       ${x.st === 'wait' ? `<div class="amt">${baht(x.dueS)}</div>` : `<span class="pill ${x.st === 'ok' ? 'ok' : 'soft'}">${x.st === 'ok' ? 'ได้รับแล้ว' : 'แจ้งจ่ายแล้ว'}</span>`}</button>`).join('');
   const getRows = home.get.map(x => `<button class="row-btn item" type="button" data-bill="${esc(x.id)}">
-      <div class="mid"><div class="nm">${esc(x.title)}</div><div class="lbl">${esc([x.group, thDate(x.date)].filter(Boolean).join(' · '))} · ได้แล้ว ${x.okN}/${x.n}${x.toldN ? ' · แจ้งโอน ' + x.toldN + ' คน' : ''}</div></div>
+      <span class="ring" style="--p:${x.n ? Math.round(x.okN / x.n * 100) : 100}" aria-hidden="true"><b>${x.okN}/${x.n}</b></span><div class="mid"><div class="nm">${esc(x.title)}</div><div class="lbl">${esc([x.group, thDate(x.date)].filter(Boolean).join(' · '))}<span class="sr"> · ได้แล้ว ${x.okN}/${x.n}</span>${x.toldN ? ' · แจ้งโอน ' + x.toldN + ' คน' : ''}</div></div>
       ${x.leftS ? `<div class="amt">${baht(x.leftS)}</div>` : '<span class="pill ok">ครบแล้ว</span>'}</button>`).join('');
   $('#app').innerHTML = `
     <h1>ยอดของฉัน</h1>
     <div class="hero">
-      <div class="sec"><div class="lbl">ต้องจ่าย</div><div class="big">${baht(due)}</div><div class="lbl">${home.owe.filter(x => x.st === 'wait').length} บิล</div></div>
-      <div class="dark"><div class="lbl">รอรับคืน</div><div class="big">${baht(get)}</div><div class="lbl">${home.get.filter(x => x.leftS).length} บิล · ฉันจ่ายก่อน</div></div>
+      <div class="sec"><div class="lbl hl">ต้องจ่าย<span class="hi out">${ICO(IC.out, 16)}</span></div><div class="big">${baht(due)}</div><div class="lbl">${home.owe.filter(x => x.st === 'wait').length} บิล</div></div>
+      <div class="dark"><div class="lbl hl">รอรับคืน<span class="hi in">${ICO(IC.in, 16)}</span></div><div class="big">${baht(get)}</div><div class="lbl">${home.get.filter(x => x.leftS).length} บิล · ฉันจ่ายก่อน</div></div>
     </div>
     ${(home.unclaimed || []).length ? `<div class="sec list"><div class="sec-h">✋ ชื่อในบิลที่ยังไม่มีเจ้าของ</div><div class="lbl" style="padding:2px 16px 8px">คนจ่ายก่อนพิมพ์ชื่อไว้ ถ้าเป็นคุณ กด "นี่คือฉัน" ยอดจะย้ายมาเป็นของคุณ</div>${home.unclaimed.map((x, i) => `<div class="item"><div class="mid"><div class="nm">${esc(x.name)} · ${baht(x.amtS)}</div><div class="lbl">${esc(x.title)} · ${esc(x.payer)}จ่ายก่อน${x.date ? ' · ' + thDate(x.date) : ''}</div></div><button type="button" class="btn sm" data-claim="${i}">นี่คือฉัน</button></div>`).join('')}</div>` : ''}
-    <div class="sec list"><div class="sec-h">ต้องจ่าย</div>${oweRows || '<div class="empty">ไม่มียอดที่ต้องจ่าย</div>'}</div>
-    <div class="sec list"><div class="sec-h">รอรับคืน (ฉันจ่ายก่อน)</div>${getRows || '<div class="empty">ยังไม่มีบิลที่คุณจ่ายก่อน</div>'}</div>
+    <div class="sec list"><div class="sec-h">ต้องจ่าย${home.owe.length ? `<span class="cnt">${home.owe.length}</span>` : ''}</div>${oweRows || '<div class="empty">ไม่มียอดที่ต้องจ่าย</div>'}</div>
+    <div class="sec list"><div class="sec-h">รอรับคืน (ฉันจ่ายก่อน)${home.get.length ? `<span class="cnt">${home.get.length}</span>` : ''}</div>${getRows || '<div class="empty">ยังไม่มีบิลที่คุณจ่ายก่อน</div>'}</div>
     ${(home.over || []).length ? `<div class="sec list"><div class="sec-h">🪙 เงินที่โอนเกิน</div>${home.over.map(x => `<button class="row-btn item" type="button" data-bill="${esc(x.id)}"><div class="mid"><div class="nm">${esc(overLine(x))}</div><div class="lbl">${esc(x.title)}</div></div><div class="amt">${baht(x.st === 'keep' ? x.creditS : x.s)}</div></button>`).join('')}</div>` : ''}
     ${netBlock()}
     ${quickTiles()}
@@ -307,6 +426,7 @@ function drawHome() {
   const nb = $('#newBill'); if (nb) nb.onclick = () => openCreate();
   $('#app').insertAdjacentHTML('beforeend', fbLink());
   introOnce();
+  countUp($('#app'));
 }
 /** 👋 เปิดเว็บครั้งแรก: แนะนำ 3 แผ่น (หาร · จ่าย · ทวงให้เอง) แล้วไม่ขึ้นอีก */
 function introOnce() {
@@ -431,7 +551,7 @@ let cs = null;
 /* 🏷 หมวด → หมวดย่อย (แตะแล้วตั้งชื่อบิล + วิธีหารให้) · ตรงกับหมวดในแอป (scat.js) */
 const HK_CATS = [
   ['food', '🍜', 'อาหาร', [['ชาบู/หมูกระทะ', 'items'], ['ร้านอาหาร', 'items'], ['บุฟเฟ่ต์', 'equal', 'หัว', 1], ['เดลิเวอรี่', 'items'], ['กาแฟ/ขนม', 'items']]],
-  ['mart', '🏪', 'เซเว่น', [['เซเว่น', 'items'], ['ซูเปอร์มาร์เก็ต', 'items']]],
+  ['mart', '🏪', 'ร้านสะดวกซื้อ', [['ร้านสะดวกซื้อ', 'items'], ['ซูเปอร์มาร์เก็ต', 'items']]],
   ['sport', '🏸', 'กีฬา', [['ค่าคอร์ท', 'hours', 'ชม.', 1], ['ลูกแบด', 'equal', 'ลูก', 1], ['ค่าสนาม', 'hours', 'ชม.', 1], ['ฟุตซอล', 'hours', 'ชม.', 1], ['ค่าโค้ช', 'hours', 'ชม.', 1], ['เช่าอุปกรณ์', 'equal'], ['ค่าน้ำ/น้ำแข็ง', 'equal']]],
   ['play', '🎳', 'เล่นด้วยกัน', [['โบว์ลิ่ง', 'equal', 'เกม', 1], ['สนุกเกอร์/พูล', 'hours', 'ชม.', 1], ['บอร์ดเกมคาเฟ่', 'hours', 'ชม.', 1], ['ห้องเกม/Escape room', 'equal']]],
   ['karaoke', '🎤', 'คาราโอเกะ', [['ค่าห้อง', 'hours', 'ชม.', 1], ['เครื่องดื่ม', 'equal'], ['อาหาร', 'items']]],
@@ -611,14 +731,14 @@ function drawCreate() {
   $('#ttl').textContent = cs.edit ? 'แก้บิล' : 'สร้างบิล';
   const mem = cs.people.filter(p => !p.me && !p.out);
   $('#app').innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between"><h1>${cs.edit ? 'แก้บิล' : 'สร้างบิล'}</h1><span class="pill ink">${cs.pool ? '🏦 จ่ายจากกอง' : 'โหมดคนจ่ายก่อน'}</span></div>
+    <div class="cr-head"><div><h1>${cs.edit ? 'แก้บิล' : 'สร้างบิล'}</h1><div class="sub">${home.group && home.group.name ? esc(home.group.name) + ' · ' : ''}${cs.pool ? 'จ่ายจากกองกลาง' : 'คุณจ่ายไปก่อน เพื่อนโอนคืน'}</div></div><span class="pill ink">${cs.pool ? '🏦 จ่ายจากกอง' : 'คนจ่ายก่อน'}</span></div>
     ${cs.pool ? `<div class="sec" style="padding:10px 14px"><div class="nm">🏦 จ่ายจากกองกลาง "${esc(cs.poolName)}"</div><div class="lbl">${cs.poolEq ? 'กองนี้หารเท่ากันทั้งกอง: บิลนี้หารเท่ากันทุกคนในกอง ' + cs.poolN + ' คน' : 'ไม่มีใครต้องโอน ระบบจดว่าแต่ละคนใช้เงินกองเท่าไหร่ ไว้คิดตอนปิดกอง'} · ส่งการ์ดแจ้งในกลุ่มให้เอง</div></div>` : ''}
     ${partsBar()}
     <div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
       ${cs.parts ? `<div style="display:flex;justify-content:space-between;align-items:center"><span class="sec-h" style="padding:0">รายการที่ ${cs.cur + 1}</span><button type="button" class="lnk" id="partDel" style="padding:0;color:var(--bad)">ลบรายการนี้</button></div>` : ''}
       <div style="display:flex;gap:12px">
         <label class="field" style="flex:1.4"><span class="lbl">ค่าอะไร</span><input id="cTitle" type="text" maxlength="60" placeholder="เช่น ชาบู ค่าคอร์ท" value="${esc(cs.title)}"></label>
-        <label class="field" style="flex:1"><span class="lbl">${cs.calc ? 'ยอด (คิดให้)' : 'ยอดรวม'} (${cs.fx ? esc((fxOf(cs.fx.code) || [0, cs.fx.code])[1]) : 'บาท'})</span><input id="cTotal" class="num" type="text" inputmode="decimal" placeholder="0" value="${esc(cs.total)}" ${cs.calc ? 'readonly' : ''}></label>
+        <label class="field cr-amt" style="flex:1" data-cur="${cs.fx ? esc((fxOf(cs.fx.code) || [0, '', cs.fx.code])[1] || '') : '฿'}"><span class="lbl">${cs.calc ? 'ยอด (คิดให้)' : 'ยอดรวม'}${cs.fx ? ' (' + esc((fxOf(cs.fx.code) || [0, cs.fx.code])[1]) + ')' : ''}</span><input id="cTotal" class="num" type="text" inputmode="decimal" placeholder="0" value="${esc(cs.total)}" ${cs.calc ? 'readonly' : ''}></label>
       </div>
       ${cs.calc ? `<div class="calc" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
         <label class="field" style="flex:1.2;min-width:96px"><span class="lbl">ราคาต่อ<input id="cUnit" type="text" maxlength="8" value="${esc(cs.unit)}" aria-label="หน่วย" style="width:3.6em;border:0;border-bottom:1px dashed var(--line);background:transparent;font:inherit;color:inherit;padding:0 2px"></span><input id="cRate" class="num" type="text" inputmode="decimal" placeholder="0" value="${esc(cs.rate)}"></label>
@@ -633,7 +753,7 @@ function drawCreate() {
     ${cs.poolEq ? `<div class="sec list" id="people"><div class="item"><div class="mid"><div class="nm">หารเท่ากัน ${cs.poolN} คน</div><div class="lbl">${esc(cs.people.filter(p => p.on).map(p => p.me ? 'ฉัน' : p.name).join(', '))}</div></div><div class="amt" id="eqEach"></div></div></div>` : `<div class="tabs" role="group" aria-label="วิธีหาร">${MODES.map(([k, l]) => `<button type="button" class="tab" data-mode="${k}" aria-pressed="${cs.mode === k}">${l}</button>`).join('')}</div>
     ${cs.mode === 'items' && cs.touched && itemsTotal() && itemsTotal() !== toS(cs.total) ? `<div class="lbl" style="margin:-4px 4px 0">เมนูรวม ${baht(itemsTotal())} ไม่เท่ายอดบิล ส่วนต่าง (ค่าบริการ/ส่วนลด) แบ่งตามสัดส่วนที่แต่ละคนกิน</div>` : ''}
     <div class="lbl" style="margin:-4px 4px 0">${{ equal: 'ทุกคนที่ติ๊กจ่ายเท่ากัน เศษอยู่กับคนจ่ายก่อน', hours: 'กด − + ปรับจำนวนชั่วโมงของแต่ละคน มาน้อยจ่ายน้อย', share: 'กด − + ใส่สัดส่วน เช่น มาเป็นคู่นับ 2 เด็กนับ 0.5 ไม่ดื่มนับ 0.5', items: 'ใส่เมนู แล้วแตะชื่อคนที่กินเมนูนั้น เมนูที่กินด้วยกันหารเท่ากัน', custom: 'รู้ยอดของแต่ละคนอยู่แล้ว (เช่น ต่างคนต่างซื้อ) ใส่ยอดของเพื่อนแต่ละคน ที่เหลือเป็นส่วนของคุณ' }[cs.mode]}</div>
-    ${cs.mode === 'hours' && !cs.parts ? `<label class="lbl" style="display:flex;gap:8px;align-items:center;margin:0 4px"><input type="checkbox" id="selfU" ${cs.selfUnits ? 'checked' : ''} style="width:18px;height:18px"> ให้เพื่อนกดแก้ชั่วโมงของตัวเองได้ (จนกว่าจะมีคนจ่าย)</label>` : ''}
+    ${cs.mode === 'hours' && !cs.parts ? `<label class="cr-opt"><input type="checkbox" id="selfU" ${cs.selfUnits ? 'checked' : ''}> ให้เพื่อนกดแก้ชั่วโมงของตัวเองได้ (จนกว่าจะมีคนจ่าย)</label>` : ''}
     ${cs.mode === 'items' ? itemsBlock() : ''}
     <div class="sec list" id="people">
       ${cs.people.map(personRow).join('')}
@@ -641,8 +761,8 @@ function drawCreate() {
     </div>
     ${mem.length ? '<div class="lbl" style="padding:0 4px">ไม่เห็นชื่อใคร ให้คนนั้นแตะ "✋ ฉันอยู่ในกลุ่มนี้" ในการ์ดของแมวกวัก หรือเพิ่มเป็นคนนอกกลุ่มไปก่อน</div>' : '<div class="lbl" style="padding:0 4px">ยังไม่มีชื่อเพื่อนในกลุ่ม ให้เพื่อนแตะ "✋ ฉันอยู่ในกลุ่มนี้" ในการ์ดของแมวกวัก (พิมพ์ แมวกวัก ในกลุ่มเพื่อเรียกการ์ด) แล้วกลับมาที่หน้านี้ใหม่</div>'}`}
     ${cs.poolEq ? '' : cs.parts ? '<div class="sec list" id="allSum"></div>' : `<button type="button" class="row-btn item" id="partAdd" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit"><span class="mid" style="display:flex;flex-direction:column;gap:2px"><span class="nm">+ เพิ่มรายการในบิลนี้</span><span class="lbl">เช่น ค่าคอร์ท + ค่าลูก + ข้าว + ค่ารถ แต่ละรายการเลือกหมวดและวิธีหารเองได้</span></span></button>`}
-    ${cs.pool ? '' : `<label class="lbl" style="display:flex;gap:8px;align-items:center;margin:0 4px"><input type="checkbox" id="cHide" ${cs.hideOthers ? 'checked' : ''} style="width:18px;height:18px"> ซ่อนยอดรวมและยอดของคนอื่น (เพื่อนเห็นแค่ยอดตัวเอง)</label>`}
-    ${cs.pool || cs.edit ? '' : `<label class="sec" style="padding:12px 14px;display:flex;gap:10px;align-items:center"><input type="checkbox" id="cRep" ${cs.repeat ? 'checked' : ''} style="width:20px;height:20px;flex:none"><span class="mid"><span class="nm">🔁 ทำซ้ำทุกเดือน</span><span class="lbl" style="display:block">แมวกวักสร้างบิลนี้ใหม่และส่งเข้ากลุ่มให้ทุกเดือน วันที่ <input id="cRepDay" class="num" type="number" min="1" max="28" value="${cs.repeatDay || Math.min(28, new Date().getDate())}" style="width:3.2em;border:0;border-bottom:1px solid var(--line);background:transparent;font:inherit;color:inherit;text-align:center"></span></span></label>`}
+    ${cs.pool ? '' : `<div class="sec cr-rep"><input type="checkbox" id="cHide" ${cs.hideOthers ? 'checked' : ''} aria-labelledby="cHideT"><span class="mid"><label class="nm" id="cHideT" for="cHide" style="display:block;cursor:pointer">🙈 ซ่อนยอดของคนอื่น</label><span class="lbl" style="display:block">เพื่อนเห็นแค่ยอดของตัวเอง ไม่เห็นยอดรวม</span></span></div>`}
+    ${cs.pool || cs.edit ? '' : `<div class="sec cr-rep"><input type="checkbox" id="cRep" ${cs.repeat ? 'checked' : ''} aria-labelledby="cRepT"><span class="mid"><label class="nm" id="cRepT" for="cRep" style="display:block;cursor:pointer">🔁 ทำซ้ำทุกเดือน</label><span class="lbl" style="display:block">แมวกวักสร้างบิลนี้ใหม่และส่งเข้ากลุ่มให้ทุกเดือน</span><label class="day">ส่งทุกวันที่ <input id="cRepDay" class="num" type="number" inputmode="numeric" min="1" max="28" value="${cs.repeatDay || Math.min(28, new Date().getDate())}"> ของเดือน</label></span></div>`}
     ${cs.pool ? '' : payBlock()}`;
   bindCreate();
   const rp = $('#cRep'); if (rp) { rp.onchange = () => { cs.repeat = rp.checked; }; $('#cRepDay').oninput = e => { cs.repeatDay = Math.min(28, Math.max(1, Number(e.target.value) || 1)); }; }
@@ -668,17 +788,24 @@ function catBlock() {
 function rcptBlock() {
   const has = cs.rcptImg || (cs.hadRcpt && !cs.rcpt);
   return `<div class="sec item" style="padding:10px 14px;gap:12px">
-    ${cs.rcptImg ? `<img src="${cs.rcptImg}" alt="รูปใบเสร็จ" style="width:46px;height:46px;object-fit:cover;border-radius:8px;flex:none">` : '<span style="font-size:24px;flex:none" aria-hidden="true">🧾</span>'}
+    ${cs.rcptImg ? `<img src="${cs.rcptImg}" alt="รูปใบเสร็จ" style="width:46px;height:46px;object-fit:cover;border-radius:8px;flex:none">` : `<span class="tile-ic" aria-hidden="true">${ICO(IC.receipt, 22)}</span>`}
     <div class="mid"><div class="nm">${has ? 'แนบรูปใบเสร็จแล้ว' : 'รูปใบเสร็จ'}</div><div class="lbl">${has ? 'เพื่อนในบิลกดดูรูปได้' : 'AI อ่านยอดและเมนูให้ เพื่อนในบิลกดดูรูปได้'}</div></div>
     <button type="button" class="btn sm" id="rcBtn">${has ? 'เปลี่ยนรูป' : '📷 ถ่าย / เลือกรูป'}</button></div>`;
+}
+/** 👤 วงกลมตัวอักษรแรกของชื่อ (ข้ามสระหน้า เ แ โ ใ ไ) สีตามชื่อ */
+function avatar(name, me) {
+  const n = String(name || '?').trim(), ch = (n.replace(/^[เแโใไ]+/, '').match(/[ก-ฮA-Za-z0-9]/) || [n[0] || '?'])[0];
+  let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return `<span class="av${me ? ' me' : ''}" style="--h:${h}" aria-hidden="true">${esc(ch.toUpperCase())}</span>`;
 }
 function personRow(p) {
   const i = cs.people.indexOf(p);
   let sub = '';
   if (p.me) sub = 'คุณจ่ายก่อน' + (p.on ? '' : ' · ไม่ได้หารด้วย');
   else if (p.out) sub = `ไม่อยู่ในกลุ่ม · <button type="button" class="lnk" data-by="${i}" style="padding:0;font-size:12px">${p.byUid ? esc(byName(p.byUid)) + ' จ่ายแทน' : 'ตามเก็บเอง'} (เปลี่ยน)</button>`;
-  return `<div class="item ${p.on ? '' : ''}">
-    <button type="button" class="chk" data-on="${i}" aria-pressed="${p.on}" aria-label="${p.on ? 'เอาออก' : 'ใส่'} ${esc(p.name)}">${CHECK}</button>
+  return `<div class="item ${p.on ? '' : 'off'}">
+    <button type="button" class="chk${cs.popI === i ? ' pop' : ''}" data-on="${i}" aria-pressed="${p.on}" aria-label="${p.on ? 'เอาออก' : 'ใส่'} ${esc(p.name)}">${CHECK}</button>
+    ${avatar(p.me ? 'ฉัน' : p.name, p.me)}
     <div class="mid ${p.on ? '' : 'dim'}"><div class="nm">${esc(p.name)}${p.me ? ' (ฉัน)' : ''}</div><div class="lbl" data-sub="${i}">${sub}</div></div>
     ${cs.mode === 'share' && p.on ? `<div class="step"><button type="button" data-sdec="${i}" aria-label="ลดสัดส่วนของ ${esc(p.name)}">−</button><span class="num">${p.share || 1} ส่วน</span><button type="button" data-sinc="${i}" aria-label="เพิ่มสัดส่วนของ ${esc(p.name)}">+</button></div>` : ''}
     ${cs.mode === 'hours' && p.on ? `<div class="step"><button type="button" data-dec="${i}" aria-label="ลดของ ${esc(p.name)}">−</button><span class="num">${p.units} ${esc(cs.unit)}</span><button type="button" data-inc="${i}" aria-label="เพิ่มของ ${esc(p.name)}">+</button></div>` : ''}
@@ -750,7 +877,7 @@ function bindCreate() {
     drawCreate();
   });
   A.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { cs.mode = b.dataset.mode; if (cs.mode === 'items' && !cs.items.length) { cs.items.push({ name: '', price: '', who: [] }); cs.touched = !!toS(cs.total); } drawCreate(); });
-  A.querySelectorAll('[data-on]').forEach(b => b.onclick = () => { const p = cs.people[+b.dataset.on]; p.on = !p.on; if (!p.on) cs.items.forEach(it => { it.who = it.who.filter(k => k !== p.key); }); drawCreate(); });
+  A.querySelectorAll('[data-on]').forEach(b => b.onclick = () => { const p = cs.people[+b.dataset.on]; p.on = !p.on; if (!p.on) cs.items.forEach(it => { it.who = it.who.filter(k => k !== p.key); }); cs.popI = +b.dataset.on; drawCreate(); cs.popI = null; });
   A.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { const p = cs.people[+b.dataset.inc]; p.units = Math.min(24, p.units + 0.5); drawCreate(); });
   A.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { const p = cs.people[+b.dataset.dec]; p.units = Math.max(0.5, p.units - 0.5); drawCreate(); });
   A.querySelectorAll('[data-sinc]').forEach(b => b.onclick = () => { const p = cs.people[+b.dataset.sinc]; p.share = Math.min(10, (p.share || 1) + 0.5); drawCreate(); });
@@ -806,7 +933,7 @@ function refresh() {
   if (as) as.innerHTML = `<div class="sec-h">รวมทั้งบิล ${baht(all.T)}</div>` + cs.people.filter(p => (all.amt[p.key] || 0) > 0).map(p => `<div class="item"><div class="mid"><div class="nm">${esc(p.me ? 'ฉัน' : p.name)}</div><div class="lbl">${esc(cs.parts.map((pt, i) => (all.list[i].amt[p.key] || 0) ? (pt.title || 'รายการ ' + (i + 1)) + ' ' + baht(all.list[i].amt[p.key]) : '').filter(Boolean).join(' · '))}</div></div><div class="amt">${baht(all.amt[p.key])}</div></div>`).join('');
   if (cs.parts) {
     if (fl) fl.textContent = others.length + ' คน' + (cs.pool ? 'ใช้ร่วมกัน' : 'ต้องจ่ายให้คุณ · รวม ' + baht(others.reduce((a, p) => a + (all.amt[p.key] || 0), 0)));
-    if (fr) { const ok = all.bad < 0; fr.textContent = ok ? 'ครบ ' + cs.parts.length + ' รายการ ' + baht(all.T) : 'รายการที่ ' + (all.bad + 1) + ' ยังไม่ครบ'; fr.style.color = ok ? 'var(--ok)' : 'var(--bad)'; }
+    if (fr) { const ok = all.bad < 0; fr.textContent = ok ? 'ครบ ' + cs.parts.length + ' รายการ ' + baht(all.T) : 'รายการที่ ' + (all.bad + 1) + ' ยังไม่ครบ'; fr.style.color = ok ? 'var(--ok)' : 'var(--hint)'; }
     const s2 = $('#send'); if (s2) s2.disabled = !(all.bad < 0 && (cs.pool || others.some(p => (all.amt[p.key] || 0) > 0)));
     return r;
   }
@@ -816,7 +943,7 @@ function refresh() {
   // แบบรายคน: ติ๊กเพื่อนแต่ยังไม่ใส่ยอด = ยังส่งไม่ได้ (เดิมส่งได้ เพื่อนได้บิล ฿0)
   const zero = cs.mode === 'custom' && !cs.pool ? others.filter(p => !(r.amt[p.key] > 0)) : [];
   const ready = r.T && r.diff === 0 && !r.orphan && anyone && !zero.length;
-  if (fr) { fr.textContent = !r.T ? 'ใส่ยอดรวม' : zero.length && r.diff === 0 ? 'ยังไม่ใส่ยอดของ ' + zero.map(p => p.name).slice(0, 3).join(', ') + ' (เอาติ๊กออกถ้าไม่ต้องจ่าย)' : r.orphan ? 'เมนูที่ยังไม่เลือกคน ' + r.orphan + ' รายการ' : r.diff > 0 ? 'ยังขาด ' + baht(r.diff) : r.diff < 0 ? 'เกิน ' + baht(-r.diff) : !anyone ? 'ติ๊กเพื่อนที่หารด้วย' : 'ยอดครบ ' + baht(r.T); fr.style.color = ready ? 'var(--ok)' : 'var(--bad)'; }
+  if (fr) { fr.textContent = !r.T ? 'ใส่ยอดรวม' : zero.length && r.diff === 0 ? 'ยังไม่ใส่ยอดของ ' + zero.map(p => p.name).slice(0, 3).join(', ') + ' (เอาติ๊กออกถ้าไม่ต้องจ่าย)' : r.orphan ? 'เมนูที่ยังไม่เลือกคน ' + r.orphan + ' รายการ' : r.diff > 0 ? 'ยังขาด ' + baht(r.diff) : r.diff < 0 ? 'เกิน ' + baht(-r.diff) : !anyone ? 'ติ๊กเพื่อนที่หารด้วย' : 'ยอดครบ ' + baht(r.T); fr.style.color = ready ? 'var(--ok)' : r.diff < 0 ? 'var(--bad)' : 'var(--hint)'; }
   const s = $('#send'); if (s) s.disabled = !ready;
   return r;
 }
@@ -966,6 +1093,7 @@ async function sendCreate(payload, btn) {
       draw();
       return;
     }
+    fxBurst(btn, 22);
     const sent = await postToChat(d.msg);
     toast(sent ? 'ส่งบิลเข้ากลุ่มแล้ว' : 'บันทึกบิลแล้ว');
     await loadHome();
@@ -1255,19 +1383,19 @@ function drawTrack() {
   const gs = groupsOf(b).filter(x => x.k !== 'self');
   const total = gs.reduce((s, x) => s + x.sumS, 0), got = gs.reduce((s, x) => s + (x.st === 'ok' ? x.sumS : Math.min(x.sumS, (b.part || {})[x.k] || 0)), 0);   // 💸 จ่ายมาบางส่วนนับด้วย
   const row = x => `<div class="item">
-    <div class="mid"><div class="nm">${esc(x.name)} <span class="num h">${baht(x.sumS)}</span></div>
-      <div class="lbl">${x.extra.length ? 'รวมของ' + esc(x.extra.join(', ')) + ' · ' : ''}${x.st === 'ok' ? (x.rows.some(r => r.auto) ? '🔍 แมวกวักตรวจสลิปแล้ว · เงินไม่เข้า แตะ ✓ เพื่อยกเลิก' : 'ยืนยันแล้ว') : x.st === 'told' ? (x.rows.some(r => r.via === 'cash') ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : slipHint(x)) : ((b.part || {})[x.k] ? '💸 จ่ายมาแล้ว ' + baht(b.part[x.k]) + ' · ขาดอีก ' + baht(Math.max(0, x.sumS - b.part[x.k])) : x.rows.find(r => r.defer && r.defer >= todayTH()) ? '🙏 ขอเลื่อนจ่ายถึง ' + esc(thDate(x.rows.find(r => r.defer && r.defer >= todayTH()).defer)) : 'ยังไม่จ่าย')}
+    ${avatar(x.name)}<div class="mid"><div class="nm">${esc(x.name)} <span class="num h">${baht(x.sumS)}</span></div>
+      <div class="lbl">${x.extra.length ? 'รวมของ' + esc(x.extra.join(', ')) + ' · ' : ''}${x.st === 'ok' ? (x.rows.some(r => r.auto) ? `🔍 แมวกวักตรวจสลิปแล้ว · เงินไม่เข้า? <button type="button" class="lnk" data-rej="${esc(x.k)}" data-nm="${esc(x.name)}" data-s="${x.sumS}" style="padding:0;font-size:12.5px;color:var(--red,#c94a3a)">แจ้งไม่ผ่าน</button>` : 'ยืนยันแล้ว') : x.st === 'told' ? (x.rows.some(r => r.via === 'cash') ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : slipHint(x)) : ((b.part || {})[x.k] ? '💸 จ่ายมาแล้ว ' + baht(b.part[x.k]) + ' · ขาดอีก ' + baht(Math.max(0, x.sumS - b.part[x.k])) : x.rows.some(r => r.rej) ? '↩ ตีกลับแล้ว · ' + esc(REJ_TXT[x.rows.find(r => r.rej).rej] || '') + ' · รอแจ้งจ่ายใหม่' : x.rows.find(r => r.defer && r.defer >= todayTH()) ? '🙏 ขอเลื่อนจ่ายถึง ' + esc(thDate(x.rows.find(r => r.defer && r.defer >= todayTH()).defer)) : 'ยังไม่จ่าย')}
       ${x.slip ? ` · <button type="button" class="lnk" data-slip="${esc(x.k)}" style="padding:0;font-size:12.5px">ดูสลิป</button>` : ''}</div></div>
-    ${x.st === 'ok' ? `<button type="button" class="pill ok" data-undo="${esc(x.k)}" style="border:0;cursor:pointer" aria-label="ยกเลิกการยืนยันของ ${esc(x.name)}">✓ ได้รับแล้ว</button>` : `<button type="button" class="btn sm ${x.st === 'told' ? 'ink' : ''}" data-ok="${esc(x.k)}" data-st="${esc(x.st)}" data-nm="${esc(x.name)}">ยืนยันได้เงิน</button>`}
+    ${x.st === 'ok' ? `<button type="button" class="pill ok" data-undo="${esc(x.k)}" style="border:0;cursor:pointer" aria-label="ยกเลิกการยืนยันของ ${esc(x.name)}">✓ ได้รับแล้ว</button>` : `<span class="tk-act"><button type="button" class="btn sm ${x.st === 'told' ? 'ink' : ''}" data-ok="${esc(x.k)}" data-st="${esc(x.st)}" data-nm="${esc(x.name)}">ยืนยันได้เงิน</button>${x.st === 'told' ? `<button type="button" class="lnk tk-rej" data-rej="${esc(x.k)}" data-nm="${esc(x.name)}" data-s="${x.sumS}">ไม่ผ่าน</button>` : ''}</span>`}
   </div>`;
   $('#app').innerHTML = `
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div><h1>${esc(b.title)} ${baht(b.totalS)}</h1><div class="sub">${esc([b.group, thDate(b.date)].filter(Boolean).join(' · '))} · คุณจ่ายก่อน</div></div><span class="pill ink">คนจ่ายก่อน</span></div>
+    <div class="cr-head"><div style="min-width:0"><h1>${esc(b.title)}</h1><div class="sub">${esc([b.group, thDate(b.date)].filter(Boolean).join(' · '))} · คุณจ่ายก่อน</div></div><span class="pill ink">คนจ่ายก่อน</span></div>
     ${b.needAcct ? `<div class="sec" style="padding:12px 14px;display:flex;gap:10px;align-items:center;background:color-mix(in srgb,#f7c948 14%,var(--card))"><span style="flex:1">🔍 ใส่ชื่อบัญชีธนาคารที่รับเงิน แมวกวักจะตรวจสลิปแล้วติ๊กว่าจ่ายแล้วให้เอง</span><button type="button" class="btn sm ink" id="needAcct">ใส่ชื่อบัญชี</button></div>` : ''}
     ${partsView(b)}
     ${b.rcpt ? '<button type="button" class="lnk" id="seeRc" style="align-self:flex-start;padding:0">🧾 ดูรูปใบเสร็จ</button>' : ''}
     ${view.unsent ? `<div class="err">ยังไม่ได้ส่งการ์ดบิลเข้ากลุ่ม <button type="button" class="lnk" id="resend" style="padding:0">ส่งเข้ากลุ่ม</button></div>` : ''}
-    <div class="sec" style="padding:14px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>ได้คืนแล้ว <b class="num">${baht(got)}</b> จาก ${baht(total)}</span><span class="lbl">${gs.filter(x => x.st === 'ok').length}/${gs.length} คน</span></div>
-      <div class="bar" style="margin-top:8px"><i style="width:${total ? Math.round(got / total * 100) : 100}%"></i></div></div>
+    <div class="sec tk-hero"><div class="tk-top"><div><div class="lbl">ได้คืนแล้ว</div><div class="big num">${baht(got)}<span class="of"> / ${baht(total)}</span></div></div><div class="tk-bill"><div class="lbl">ยอดบิล</div><div class="num h">${baht(b.totalS)}</div></div></div>
+      <div class="bar"><i style="width:${total ? Math.round(got / total * 100) : 100}%"></i></div><div class="lbl tk-n">${gs.filter(x => x.st === 'ok').length === gs.length && gs.length ? '🎉 ได้คืนครบทุกคนแล้ว' : 'ยืนยันแล้ว ' + gs.filter(x => x.st === 'ok').length + '/' + gs.length + ' คน'}</div></div>
     ${(b.rows || []).filter(r => r.claimReq).map(r => `<div class="sec list"><div class="item"><div class="mid"><div class="nm">✋ ${esc(r.claimReq)} บอกว่าแถว "${esc(r.name)}" คือเขา</div><div class="lbl">ยอด ${baht(r.amtS)} · ยืนยันแล้วยอดนี้จะเป็นของบัญชี LINE ของเขา</div></div><button type="button" class="btn sm" data-cl="${esc(r.k)}" data-clok="0">ไม่ใช่</button><button type="button" class="btn sm ink" data-cl="${esc(r.k)}" data-clok="1">ใช่</button></div></div>`).join('')}
     ${(b.over || []).map(o => { const n = esc(o.name || 'เพื่อน');
       if (o.st === 'refund' && o.rst !== 'ok') { const pay = o.pay || {}, txt = o.rst === 'wait' ? (pay.qr ? emvAmount(pay.qr, o.rs) : pay.pp ? ppPayload(pay.pp, o.rs) : '') : '';
@@ -1275,12 +1403,13 @@ function drawTrack() {
         return `<div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px"><div><b>💸 ต้องโอนคืน ${n} ${baht(o.rs)}</b><div class="lbl">${n} โอนเกินมาแล้วขอเงินส่วนเกินคืน${o.rst === 'told' ? ' · แจ้งว่าโอนคืนแล้ว รอ ' + n + ' ยืนยัน' : ''}</div></div>${qr}${o.rst === 'wait' && pay.bank ? `<div class="lbl">${esc(pay.bank.name)} ${esc(fmtAcct(pay.bank.acct))}</div>` : ''}${o.rst === 'wait' ? `<button type="button" class="btn sm ink" data-ov="${esc(o.k)}" data-op="sent">โอนคืนแล้ว</button>` : ''}</div>`; }
       return `<div class="lbl" style="padding:0 4px">🪙 ${n} โอนเกิน ${baht(o.s)} · ${o.st === 'ask' ? 'รอ ' + n + ' เลือกว่าขอคืน เก็บไว้หักบิลหน้า หรือไม่ต้องคืน' : o.st === 'keep' ? '🐷 เก็บไว้หักบิลหน้า' : o.st === 'gift' ? '🎁 ไม่ต้องคืน' : '✅ คืนแล้ว'}</div>`; }).join('')}
     <div class="sec list"><div class="sec-h">แต่ละคน</div>${gs.map(row).join('') || '<div class="empty">ไม่มีใครต้องจ่าย</div>'}</div>
-    <div class="row2"><button class="btn" type="button" id="nag">ทวงในกลุ่ม</button><button class="btn" type="button" id="edit">แก้บิล</button></div>
-    <button class="btn" type="button" id="card">ส่งการ์ดบิลอีกครั้ง</button>
+    <div class="row2"><button class="btn" type="button" id="nag">${ICO(IC.bell, 18)}ทวงในกลุ่ม</button><button class="btn" type="button" id="edit">${ICO(IC.pen, 18)}แก้บิล</button></div>
+    <button class="btn" type="button" id="card">${ICO(IC.send, 18)}ส่งการ์ดบิลอีกครั้ง</button>
     <button class="lnk" type="button" id="del" style="color:var(--bad);align-self:center;padding:12px 8px">🗑 ลบบิลนี้</button>
     <div class="lbl" style="padding:0 4px">ทวงในกลุ่มจะแท็กเฉพาะคนที่ยังไม่จ่าย และไม่โชว์ยอดของใคร</div>`;
   const A = $('#app');
   A.querySelectorAll('[data-ok]').forEach(x => x.onclick = async () => { if (x.dataset.st !== 'told' && !(await askOk(x.dataset.nm + ' ยังไม่ได้แจ้งจ่าย · ได้รับเงินแล้วจริงไหม?'))) return; setOk(x.dataset.ok, false, x); });   // ยังไม่แจ้ง = ถามก่อน (กันกดพลาด)
+  A.querySelectorAll('[data-rej]').forEach(x => x.onclick = () => askReject(x.dataset.rej, x.dataset.nm, +x.dataset.s, x));
   A.querySelectorAll('[data-undo]').forEach(x => x.onclick = async () => { if ((await askOk('ยกเลิกการยืนยันว่าได้เงินแล้ว?'))) setOk(x.dataset.undo, true, x); });
   A.querySelectorAll('[data-slip]').forEach(x => x.onclick = () => showSlip(x.dataset.slip));
   A.querySelectorAll('[data-ov]').forEach(x => x.onclick = () => overAct(b, x.dataset.ov, x.dataset.op, drawTrack));   // 🪙 คนได้เงินกดโอนคืนแล้ว
@@ -1301,9 +1430,30 @@ function drawTrack() {
   };
   const rs = $('#resend'); if (rs) rs.onclick = async () => { const ok = await postToChat(view.unsent); if (ok) { view.unsent = null; drawTrack(); } else toast('ส่งได้เมื่อเปิดจากในกลุ่ม'); };
 }
+/** ❌ แจ้งว่าการจ่ายไม่ผ่าน (เลือกเหตุผล) → แถวกลับเป็นยังไม่จ่าย + แมวกวักบอกเพื่อนคนเดียวทาง LINE */
+const REJ_TXT = { none: 'ยังไม่ได้รับเงิน', fake: 'สลิปไม่ผ่านการตรวจ' };   // ยอดขาด/เกิน แมวจัดการเองอยู่แล้ว (จ่ายบางส่วน / โอนเกิน)
+function askReject(k, name, sumS, btn) {
+  let why = '';
+  const opt = (w, ic, t, d) => `<button type="button" class="chip" role="radio" data-why="${w}" aria-checked="false" aria-pressed="false" style="text-align:left;padding:11px 12px;border-radius:12px">${ic} <b>${t}</b><br><span class="lbl" style="color:inherit;opacity:.8">${d}</span></button>`;
+  dlg(`<div class="nm" style="font:600 17px Anuphan,sans-serif">การจ่ายของ ${esc(name)} ${baht(sumS)} ไม่ผ่านเพราะ</div>
+    <div role="radiogroup" aria-label="เหตุผล" id="rjW" style="display:grid;gap:6px">
+      ${opt('none', '💸', 'ยังไม่ได้รับเงิน', 'เช็กบัญชีแล้วเงินไม่เข้า')}
+      ${opt('fake', '🚫', 'สลิปไม่ถูกต้อง', 'สลิปดูไม่จริง หรือไม่ใช่การโอนให้ฉัน')}
+    </div>
+    <div class="lbl">แถวนี้จะกลับเป็น "ยังไม่จ่าย" แมวกวักบอก ${esc(name)} คนเดียวทาง LINE ไม่ประกาศในกลุ่ม</div>
+    <div class="row2"><button class="btn" type="button" id="rjX">ยกเลิก</button><button class="btn ink" type="button" id="rjOk" disabled>ส่งกลับให้ ${esc(name)}</button></div>`, d => {
+    $('#rjX').onclick = () => d.close();
+    document.querySelectorAll('#rjW [data-why]').forEach(b => b.onclick = () => { why = b.dataset.why; document.querySelectorAll('#rjW [data-why]').forEach(x => { const on = x === b; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); $('#rjOk').disabled = false; });
+    $('#rjOk').onclick = async () => {
+      const ok = $('#rjOk'); busy(ok, true);
+      try { const d2 = await call('hk_ok', { b: view.bill.id, k: k, reject: why }); d.close(); view.bill = d2.bill; toast('ส่งกลับให้ ' + name + ' แล้ว · แมวกวักบอกเขาทาง LINE'); loadHome().catch(() => {}); drawTrack(); }
+      catch (e) { toast(e.message); busy(ok, false); }
+    };
+  });
+}
 async function setOk(k, undo, btn) {
   busy(btn, true);
-  try { const bid = view.bill.id, d = await call('hk_ok', { b: bid, k: k, undo: !!undo, inChat: inChat() }); view.bill = d.bill; podiumOut(d, bid); loadHome().catch(() => {}); drawTrack(); }
+  try { const bid = view.bill.id, d = await call('hk_ok', { b: bid, k: k, undo: !!undo, inChat: inChat() }); if (!undo) fxBurst(btn, 14); view.bill = d.bill; podiumOut(d, bid); loadHome().catch(() => {}); drawTrack(); }
   catch (e) { toast(e.message); busy(btn, false); }
 }
 async function showSlip(k) {
@@ -1398,12 +1548,13 @@ function drawPay() {
   const others = (b.others || []).map(o => `<div class="item" style="padding:8px 14px"><div class="mid">${esc(o.name)}</div><span class="pill ${o.st === 'wait' ? 'warn' : 'ok'}">${o.st === 'wait' ? 'ยังไม่จ่าย' : o.st === 'ok' ? 'ได้รับแล้ว' : 'จ่ายแล้ว'}</span></div>`).join('');
   $('#app').innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="lbl">${esc([b.title, b.group].filter(Boolean).join(' · '))}${b.full ? '' : ' · เห็นเฉพาะยอดของคุณ'}</div><span class="pill soft">คนที่ต้องจ่าย</span></div>
+    ${st === 'wait' && (b.mine || []).some(r => r.rej) ? `<div class="err" role="status">↩ ${esc(b.payer)} แจ้งว่า${esc(REJ_TXT[(b.mine.find(r => r.rej) || {}).rej] || 'การจ่ายไม่ผ่าน')} · ลองเช็กการโอนอีกครั้ง แล้วแจ้งจ่ายใหม่ (ถ้าโอนแล้วจริง แนบสลิปตัวจริงหรือคุยกับ ${esc(b.payer)})</div>` : ''}
     ${madBanner(b, st)}
     ${st === 'wait' ? covBox : ''}
     <div class="sec qrbox">
       ${st !== 'wait' ? '<img src="jod-cheer.png?v=3" alt="" style="width:88px;height:88px;image-rendering:auto">' : ''}
       ${st === 'wait' ? `<div class="tabs" role="group" aria-label="ช่องทางจ่าย" style="align-self:stretch;margin-bottom:10px"><button type="button" class="tab" data-m="transfer" aria-pressed="${!cash}">โอน / สแกน QR</button><button type="button" class="tab" data-m="cash" aria-pressed="${cash}">เงินสด</button></div>` : ''}
-      <div class="lbl">${st === 'wait' ? 'ต้องจ่ายให้ ' + esc(b.payer) : st === 'told' ? (b.mine.some(m => m.via === 'cash') ? 'แจ้งจ่ายเงินสดแล้ว' : 'แจ้งจ่ายแล้ว') + ' รอ ' + esc(b.payer) + ' ยืนยัน' : esc(b.payer) + ' ได้รับเงินแล้ว'}</div>
+      <div class="lbl pay-to">${st === 'wait' ? 'ต้องจ่ายให้ ' + avatar(b.payer) + '<b>' + esc(b.payer) + '</b>' : st === 'told' ? (b.mine.some(m => m.via === 'cash') ? 'แจ้งจ่ายเงินสดแล้ว' : 'แจ้งจ่ายแล้ว') + ' รอ ' + esc(b.payer) + ' ยืนยัน' : esc(b.payer) + ' ได้รับเงินแล้ว'}</div>
       <div class="due">${baht(st === 'wait' ? due : b.sumS)}</div>
       <div class="brk">${brk}${st === 'wait' ? brkCov + partLn : ''}</div>${st === 'wait' && b.partS ? '<div class="lbl" style="text-align:center">ยังขาดอีก ' + baht(due) + ' · โอนส่วนที่ขาดแล้วแนบสลิปได้เลย</div>' : ''}${ovLn}
       ${uNote}
@@ -1411,12 +1562,12 @@ function drawPay() {
       ${qrNote ? `<div class="lbl" style="text-align:center">${qrNote}</div>` : ''}
     </div>
     ${bankCard}
-    ${st === 'wait' && !cash ? `<div class="row2">${payCanvas ? '<button class="btn" type="button" id="saveQr">บันทึกรูป QR</button>' : ''}<button class="btn" type="button" id="slip">แนบสลิป</button></div>
+    ${st === 'wait' && !cash ? `<div class="row2">${payCanvas ? `<button class="btn" type="button" id="saveQr">${ICO(IC.qr, 18)}บันทึกรูป QR</button>` : ''}<button class="btn" type="button" id="slip">${ICO(IC.slip, 18)}แนบสลิป</button></div>
       <div class="lbl" id="slipOk" style="text-align:center">แนบสลิปแล้วแมวกวักตรวจให้ ยอดตรงติ๊กจ่ายให้เลย ไม่ต้องรอ ${esc(b.payer)} ยืนยัน</div>` : ''}
     ${st === 'told' && !b.mine.some(m => m.via === 'cash') ? `<button class="btn" type="button" id="slip2">ส่งสลิปให้แมวกวักตรวจ</button>` : ''}
-    ${st === 'wait' && !(b.mine || []).some(m => m.defer && m.defer >= todayTH()) ? '<button type="button" class="btn" id="defer">🙏 ขอเลื่อนจ่าย</button>' : ''}
+    ${st === 'wait' && !(b.mine || []).some(m => m.defer && m.defer >= todayTH()) ? `<button type="button" class="btn ghost" id="defer">${ICO(IC.clock, 18)}ขอเลื่อนจ่าย</button>` : ''}
     ${st === 'told' ? '<button type="button" class="lnk" id="unpaid" style="align-self:center">ยังไม่ได้จ่าย? ยกเลิกการแจ้งจ่าย</button>' : ''}
-    <div class="lbl" style="margin-top:6px">รายละเอียดบิล</div>   <!-- ยอด+QR ขึ้นก่อน รายละเอียดตามหลัง -->
+    <div class="sec-t">รายละเอียดบิล</div>   <!-- ยอด+QR ขึ้นก่อน รายละเอียดตามหลัง -->
     ${partsView(b)}
     ${fullView(b)}
     ${b.rcpt ? '<button type="button" class="lnk" id="seeRc" style="align-self:flex-start;padding:0">🧾 ดูรูปใบเสร็จ</button>' : ''}
@@ -1424,7 +1575,7 @@ function drawPay() {
   document.querySelectorAll('#app [data-cov]').forEach(x => x.onclick = () => { const k = x.dataset.cov, i = view.cov.indexOf(k); if (i > -1) view.cov.splice(i, 1); else view.cov.push(k); drawPay(); });
   const dfb = $('#defer'); if (dfb) dfb.onclick = () => askDefer(b);
   const ub = $('#unpaid'); if (ub) ub.onclick = async () => {   // ↩️ กดฉันจ่ายแล้วผิด
-    if (!(await askOk('ยกเลิกการแจ้งจ่าย ' + b.title + '? ' + b.payer.name + ' จะเห็นว่ายังไม่ได้จ่าย'))) return;
+    if (!(await askOk('ยกเลิกการแจ้งจ่าย ' + b.title + '? ' + b.payer + ' จะเห็นว่ายังไม่ได้จ่าย'))) return;
     try { const d = await call('hk_paid', { b: b.id, undo: true }); view.bill = d.bill; toast('ยกเลิกการแจ้งจ่ายแล้ว'); loadHome().catch(() => {}); drawPay(); } catch (e) { toast(e.message); }
   };
   const mb = $('#moreBtn'); if (mb) mb.onclick = () => { view.more = !view.more; const y = scrollY; drawPay(); scrollTo(0, y); };
@@ -1478,7 +1629,7 @@ async function attachSlip() {
   if (!f) return;
   slipData = await shrink(f, 1200, 0.8);
   const el = $('#slipOk'); if (el) el.textContent = 'แนบสลิปแล้ว กด ฉันจ่ายแล้ว ให้แมวกวักตรวจได้เลย';
-  const sb = $('#slip'); if (sb) sb.textContent = 'เปลี่ยนสลิป';
+  const sb = $('#slip'); if (sb) sb.innerHTML = ICO(IC.slip, 18) + 'เปลี่ยนสลิป';
 }
 async function markPaid(b2) {
   const btn = b2 && b2.nodeType ? b2 : $('#paid'); busy(btn, true);
@@ -1488,6 +1639,7 @@ async function markPaid(b2) {
     view.cov = [];
     slipData = '';
     if (window.MKCat) MKCat.ding(!!d.auto);
+    fxBurst(btn, 18);
     view.bill = d.bill;
     if (d.msg || d.text) await postToChat(d.msg || { type: 'text', text: d.text });
     podiumOut(d, d.bill && d.bill.id);   // 🏆 ครบทุกคน = การ์ดโพเดียมส่งต่อท้าย
@@ -1581,7 +1733,10 @@ function openMe() {
       <button type="button" class="chip" role="radio" data-man="0" aria-checked="${!m.man}" aria-pressed="${!m.man}" style="text-align:left;padding:10px 12px;border-radius:12px">🤖 <b>ให้แมวตรวจให้</b><br><span class="lbl" style="color:inherit;opacity:.8">สลิปผ่านการตรวจละเอียด = ติ๊กจ่ายแล้วให้เลย (กด ✓ ยกเลิกได้)</span></button>
       <button type="button" class="chip" role="radio" data-man="1" aria-checked="${!!m.man}" aria-pressed="${!!m.man}" style="text-align:left;padding:10px 12px;border-radius:12px">✋ <b>ยืนยันเองทุกใบ</b><br><span class="lbl" style="color:inherit;opacity:.8">แมวยังอ่านสลิปให้ดูประกอบ แต่รอฉันกด ✓ ทุกครั้ง</span></button>
     </div>
+    <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">4. หน้าตาเว็บ <span class="lbl" style="font-weight:400">(จำไว้ในเครื่องนี้)</span></div>
+    <div class="tabs" role="radiogroup" aria-label="หน้าตาเว็บ" id="mTheme">${[['auto', 'ตามเครื่อง'], ['light', '☀️ สว่าง'], ['dark', '🌙 มืด']].map(([k, l]) => `<button type="button" class="tab" role="radio" data-theme="${k}" aria-checked="${hkTheme() === k}" aria-pressed="${hkTheme() === k}">${l}</button>`).join('')}</div>
     <div class="row2"><button class="btn" type="button" id="mX">ปิด</button><button class="btn ink" type="button" id="mOk">บันทึก</button></div>`, d => {
+    document.querySelectorAll('#mTheme [data-theme]').forEach(b => b.onclick = () => { hkTheme(b.dataset.theme); document.querySelectorAll('#mTheme [data-theme]').forEach(x => { const on = x.dataset.theme === b.dataset.theme; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });
     $('#mX').onclick = () => d.close();
     let man = !!m.man;
     document.querySelectorAll('#mMan [data-man]').forEach(b => b.onclick = () => { man = b.dataset.man === '1'; document.querySelectorAll('#mMan [data-man]').forEach(x => { const on = (x.dataset.man === '1') === man; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });

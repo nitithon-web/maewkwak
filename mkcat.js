@@ -37,6 +37,7 @@ function lunar(fromMs, phase, tz) {   // วันแรกที่ถึงเ
 }
 const dd = (a, b) => Math.round((a - b) / 864e5);
 function season(d) {
+  if (!d && typeof window !== 'undefined' && window.MKCAT_FEST !== undefined) return window.MKCAT_FEST;   // ดูตัวอย่างเทศกาล (hk.html?fest=)
   d = d || new Date();
   const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate(), md = m * 100 + day;
   const t = new Date(y, m - 1, day);
@@ -361,15 +362,19 @@ const IN_ARM = {
     <g transform="translate(4 30)"><circle r="8" fill="#cfd5d8" stroke="${K}" stroke-width="3"/><circle r="2.5" fill="${K}"/><path d="M0 0 L-5 9" stroke="${K}" stroke-width="3" stroke-linecap="round"/></g>
     <g class="hook"><path class="line" d="M-100 -30 V236" stroke="${K}" stroke-width="2.2"/><g class="bob"><circle cx="-100" cy="236" r="9" fill="#e8503a" stroke="${K}" stroke-width="3"/><path d="M-109 236h18" stroke="#fff" stroke-width="3"/>
     <g class="prize"><g transform="translate(-100 268)"><g class="cv">${DRAW.coin(16)}</g></g></g></g></g>`,
+  detective: () => `<!--m:raise--><path d="M40 46 L-28 86" stroke="#7a5230" stroke-width="11" stroke-linecap="round"/><path d="M40 46 L-28 86" stroke="#a8743d" stroke-width="4" stroke-linecap="round"/><circle cx="-50" cy="100" r="28" fill="rgba(159,208,236,.35)" stroke="${K}" stroke-width="6"/><path d="M-64 88 q8 -8 18 -8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"/>`,
+  write: () => `<!--m:raise--><g transform="translate(-28 74) rotate(64)"><path d="M-6 -12 L-6 -70 L6 -70 L6 -12Z" fill="#f7c948" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><path d="M0 -14 V-68" stroke="#e0a63a" stroke-width="3"/><path d="M-6 -70 h12 v-8 a3 3 0 0 0 -3 -3 h-6 a3 3 0 0 0 -3 3Z" fill="#f08a96" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><path d="M-6 -12 L0 0 L6 -12Z" fill="#f3d9b1" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><path d="M-2 -4 L0 0 L2 -4Z" fill="${K}"/></g>`,
   magic: () => `<!--m:raise--><g class="wand"><path d="M48 36 L-40 110" stroke="${K}" stroke-width="8" stroke-linecap="round"/><path d="M-28 100 L-40 110" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>`
 };
 /* ของบนหัว (ขยับตามหัว) */
 const party = (c1, c2) => `<g class="hat"><path d="M104 56 L126 -10 L150 52Z" fill="${c1}" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M110 40 L144 34 M116 20 L138 16" stroke="${c2}" stroke-width="7"/><circle cx="126" cy="-12" r="10" fill="${c2}" stroke="${K}" stroke-width="4"/><path d="M104 56 Q126 64 150 52" fill="none" stroke="${c2}" stroke-width="5"/></g>`;
+/* 🧑‍🚀 หมวกอวกาศ (พิกัดหัวแมว · ขยับไปกับหัว): ครอบหูทั้งสองข้าง ขอบล่างเป็นวงแหวนคอ */
+const HELM = `<g class="helm"><circle cx="128" cy="90" r="86" fill="rgba(200,230,250,.24)" stroke="${K}" stroke-width="6"/><path d="M72 42 Q98 12 136 10" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" opacity=".85"/><path d="M196 116 Q192 138 178 152" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".5"/><path d="M60 166 Q128 194 196 166 L198 180 Q128 212 58 180Z" fill="#cfd5d8" stroke="${K}" stroke-width="5" stroke-linejoin="round"/><path d="M76 180 Q128 200 180 180" fill="none" stroke="#9aa2a7" stroke-width="3"/></g>`;
 const HAT = {
-  santa: () => `<g class="hat"><path d="M80 64 C84 20 140 4 176 30 C196 44 204 62 206 84" fill="#cf2e2e" stroke="${K}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M80 64 C84 20 140 4 176 30 C188 40 194 50 196 60 L176 66 Q128 46 82 70Z" fill="#cf2e2e"/>
-    <path d="M110 22 C132 14 156 18 172 30" fill="none" stroke="#e8564f" stroke-width="5" stroke-linecap="round"/>
-    <circle cx="206" cy="88" r="12" fill="#fff" stroke="${K}" stroke-width="5"/><circle cx="202" cy="84" r="4" fill="#e9eef0"/>
-    <path d="M76 70 Q128 40 184 64" fill="none" stroke="${K}" stroke-width="24" stroke-linecap="round"/><path d="M76 70 Q128 40 184 64" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/><path d="M94 62 q6 -4 12 -2 M130 52 q6 -2 12 0 M160 56 q6 0 10 4" fill="none" stroke="#dfe5e8" stroke-width="3" stroke-linecap="round"/></g>`,
+  santa: () => `<g class="hat"><path d="M60 80 C54 22 118 -8 172 12 C204 24 218 56 214 90 C208 72 198 62 186 60 L192 80 Q128 44 60 80Z" fill="#cf2e2e" stroke="${K}" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M96 22 C124 8 158 10 182 26" fill="none" stroke="#e8564f" stroke-width="6" stroke-linecap="round"/><path d="M190 64 C200 70 206 78 210 86" fill="none" stroke="#a82424" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="213" cy="94" r="13" fill="#fff" stroke="${K}" stroke-width="5"/><circle cx="209" cy="90" r="4" fill="#e9eef0"/>
+    <path d="M62 80 Q128 44 194 80" fill="none" stroke="${K}" stroke-width="26" stroke-linecap="round"/><path d="M62 80 Q128 44 194 80" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"/><path d="M80 70 q6 -4 12 -3 M122 60 q6 -2 12 0 M164 66 q6 1 10 5" fill="none" stroke="#dfe5e8" stroke-width="3" stroke-linecap="round"/></g>`,
   newyear: () => party('#6b4fe0', '#f7c948'), bday: () => party('#ff6f91', '#7fd1ff'),
   halloween: () => `<g class="hat"><path d="M48 60 Q128 30 208 60 Q128 80 48 60Z" fill="#3a2d4f" stroke="${K}" stroke-width="5" stroke-linejoin="round"/><path d="M90 56 C96 20 112 -8 150 -18 C160 -20 170 -14 172 -6 C156 -10 140 6 160 54Z" fill="#3a2d4f" stroke="${K}" stroke-width="5" stroke-linejoin="round"/>
     <path d="M92 46 Q126 38 162 44 L162 54 Q126 48 92 56Z" fill="#7b4fb3" stroke="${K}" stroke-width="3"/><rect x="118" y="40" width="16" height="14" rx="2" fill="none" stroke="#f2c14e" stroke-width="4"/></g>`,
@@ -427,9 +432,8 @@ const SCENE = {
     <circle cx="11" cy="178" r="2" fill="${K}"/><circle cx="11" cy="187" r="2" fill="${K}"/><circle cx="34" cy="166" r="3.5" fill="${K}"/><path d="M70 140l10 -14 6 18" fill="#f39aae" stroke="${K}" stroke-width="2"/>
     <rect x="48" y="146" width="24" height="5" rx="2.5" fill="${K}"/><path d="M28 216v10M86 216v10" stroke="${K}" stroke-width="6" stroke-linecap="round"/><path d="M108 178q10 -6 6 6" fill="none" stroke="${K}" stroke-width="2"/></g>
     <g class="toss"><g transform="translate(120 70)"><g class="cv">${DRAW.coin(11)}</g></g></g>`,
-  write: () => `<g class="book"><rect x="14" y="112" width="92" height="112" rx="6" fill="#fff8e6" stroke="${K}" stroke-width="2.5"/><path d="M22 112v112" stroke="#e8503a" stroke-width="2"/>
-    ${[0, 1, 2, 3, 4].map(i => `<path class="ln ln${i}" d="M32 ${136 + i * 18}h${[60, 52, 64, 44, 56][i]}" stroke="#7a8a96" stroke-width="3.5" stroke-linecap="round" pathLength="1"/>`).join('')}
-    <g class="pen"><g transform="rotate(35)"><rect x="-4" y="-46" width="8" height="40" rx="2" fill="#f7c948" stroke="${K}" stroke-width="2"/><path d="M-4 -6 L0 4 L4 -6Z" fill="#f3d9b1" stroke="${K}" stroke-width="2"/><rect x="-4" y="-50" width="8" height="6" rx="2" fill="#e8503a" stroke="${K}" stroke-width="2"/></g></g></g>`,
+  write: () => `<g class="book"><path d="M30 132 L18 226 M80 132 L92 226 M55 132 V218" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/><rect x="10" y="34" width="90" height="100" rx="6" fill="#fff8e6" stroke="${K}" stroke-width="3"/><rect x="40" y="28" width="30" height="10" rx="3" fill="#b9bfba" stroke="${K}" stroke-width="2.5"/><path d="M18 34v100" stroke="#e8503a" stroke-width="2"/>
+    ${[0, 1, 2, 3].map(i => `<path class="ln ln${i}" d="M26 ${58 + i * 18}h${[60, 50, 64, 44][i]}" stroke="#7a8a96" stroke-width="3.5" stroke-linecap="round" pathLength="1"/>`).join('')}</g>`,
   calc: () => `<g class="rcpt"><rect x="22" y="40" width="64" height="120" fill="#fff" stroke="${K}" stroke-width="2"/><path d="M30 60h40M30 76h48M30 92h30M30 108h44M30 124h36M30 140h46" stroke="#b9bfba" stroke-width="3"/></g>
     <g class="calc"><rect x="10" y="140" width="88" height="88" rx="10" fill="#4b5b67" stroke="${K}" stroke-width="2.5"/><rect x="20" y="150" width="68" height="20" rx="3" fill="#cfe7c8"/><text class="num" x="84" y="166" text-anchor="end" font-size="14" font-family="monospace" fill="${K}">1,250</text>
     ${[0, 1, 2].map(r => [0, 1, 2, 3].map(c => `<rect class="k k${(r * 4 + c) % 5}" x="${20 + c * 17}" y="${178 + r * 15}" width="13" height="11" rx="2" fill="#e8ece9"/>`).join('')).join('')}</g>`,
@@ -437,8 +441,7 @@ const SCENE = {
     <g class="rk"><g class="flame"><path d="M168 232q12 30 24 0q-12 10 -24 0Z" fill="#f7a23a" stroke="${K}" stroke-width="1.5"/><path d="M176 232q4 14 8 0Z" fill="#fde07a"/></g>
     <path d="M140 214h108l-12 22h-84Z" fill="#dfe6ea" stroke="${K}" stroke-width="2.5"/><circle cx="194" cy="224" r="6" fill="#9fd0ec" stroke="${K}" stroke-width="2"/><path d="M140 214l-16 22h16M248 214l16 22h-16" fill="#e8503a" stroke="${K}" stroke-width="2"/></g>`,
   detective: () => `<rect x="10" y="40" width="80" height="176" fill="#fff" stroke="${K}" stroke-width="2"/><text x="50" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="${K}" font-family="Anuphan,sans-serif">ใบเสร็จ</text>
-    ${[0, 1, 2, 3, 4, 5, 6].map(i => `<path class="ln ln${i}" d="M20 ${82 + i * 18}h${34 + (i * 13) % 24}" stroke="#b9bfba" stroke-width="3"/><path d="M76 ${82 + i * 18}h6" stroke="#b9bfba" stroke-width="3"/>`).join('')}
-    <g class="glass"><circle cx="52" cy="92" r="22" fill="rgba(159,208,236,.35)" stroke="${K}" stroke-width="4"/><path d="M68 108l26 26" stroke="#7a5230" stroke-width="8" stroke-linecap="round"/></g>`,
+    ${[0, 1, 2, 3, 4, 5, 6].map(i => `<path class="ln ln${i}" d="M20 ${82 + i * 18}h${34 + (i * 13) % 24}" stroke="#b9bfba" stroke-width="3"/><path d="M76 ${82 + i * 18}h6" stroke="#b9bfba" stroke-width="3"/>`).join('')}`,
   magic: () => `<g class="pop"><g transform="translate(60 146)"><g class="cv">${DRAW.key(14)}</g></g></g>
     <path d="M22 168h76l-8 52H30Z" fill="#2d3236" stroke="${K}" stroke-width="2.5"/><ellipse cx="60" cy="168" rx="46" ry="9" fill="#3d4449" stroke="${K}" stroke-width="2.5"/><rect x="28" y="194" width="64" height="8" fill="#b23a48"/>
     <g class="spark">${[[30, 120], [96, 110], [62, 96], [20, 150]].map(([x, y], i) => `<path class="sp sp${i}" d="M${x} ${y - 7}v14M${x - 7} ${y}h14" stroke="#e9b544" stroke-width="2.5" stroke-linecap="round"/>`).join('')}</g>`,
@@ -449,7 +452,7 @@ const SCENE = {
   astro: () => `<g class="stars">${[[20, 30], [70, 80], [40, 170], [300, 40], [290, 190], [110, 20], [16, 220]].map(([x, y], i) => `<path class="st st${i % 3}" d="M${x} ${y - 6}l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2Z" fill="#e9b544"/>`).join('')}</g>`
 };
 const OVER = {   // วาดทับแมว (พิกัดฉาก)
-  astro: () => `<g class="helm"><circle cx="200" cy="92" r="54" fill="rgba(200,230,250,.28)" stroke="${K}" stroke-width="3"/><path d="M168 66q16 -16 36 -14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/></g>`
+  astro: () => ''
 };
 
 function html(pose, o) {
@@ -458,7 +461,7 @@ function html(pose, o) {
   const acc = o.acc === undefined ? season() : o.acc, fest = pose === 'astro' || pose === 'police' ? '' : pose === 'newyear' ? 'newyear' : acc;
   const catX = pose === 'friends' ? 140 : 100;
   const cat = pose === 'police' ? catSVG({ face: 'cop', hat: POL_CAP, held: POL_BATON })
-    : catSVG({ inArm: IN_ARM[pose] ? IN_ARM[pose]() : '', hat: fest && HAT[fest] ? HAT[fest]() : '', held: fest && HELD[fest] ? HELD[fest]() : '' });
+    : catSVG({ inArm: IN_ARM[pose] ? IN_ARM[pose]() : '', hat: pose === 'astro' ? HELM : fest && HAT[fest] ? HAT[fest]() : '', held: pose === 'sleep' ? T_ART.blanket : fest && HELD[fest] ? HELD[fest]() : '', noCoin: pose === 'sleep' });
   const say = o.say || (fest && FEST_SAY[fest] && !o.small && Math.random() < 0.5 ? FEST_SAY[fest] : SAY[pose][0]);
   return `<div class="mkc p-${pose}${o.small ? ' sm' : ''}${o.xs ? ' xs' : ''}${fest ? ' f-' + fest : ''}"${o.calm ? ' data-calm="1" aria-hidden="true"' : ' role="status"'} data-pose="${pose}" data-fest="${fest || ''}" data-t0="${Date.now()}">
   <svg viewBox="0 0 320 244" aria-hidden="true" focusable="false"><defs><filter id="mkb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs>
@@ -927,7 +930,7 @@ const CSS = `
 @keyframes mkcBreathe{50%{transform:scale(1.012,.988)}}
 .mkc .arm{transform-box:view-box;transform-origin:100px 152px;animation:mkcArm 1.2s ease-in-out infinite}
 @keyframes mkcArm{0%,100%{transform:rotate(0)}50%{transform:rotate(-7deg)}}
-.mkc .paw{transform-origin:50% 100%;animation:mkcBeckon 1.2s ease-in-out infinite}
+.mkc .paw{transform-origin:50% 100%}   /* ไม่พับอุ้งมือ (เจ้าของตัดสิน 9 ธ.ค. 2569: พับแล้วดูยับ) แกว่งทั้งแขนอย่างเดียว */
 @keyframes mkcBeckon{0%,100%{transform:none}40%,52%{transform:scaleY(.64) skewX(-4deg)}}
 .mkc .head{transform-origin:50% 100%;animation:mkcHead 2.4s ease-in-out infinite}
 @keyframes mkcHead{50%{transform:rotate(2deg) translateY(1px)}}
@@ -1005,8 +1008,8 @@ const CSS = `
 @keyframes mkcToss{0%{transform:translate(0,0);opacity:0}10%{opacity:1}50%{transform:translate(-30px,-40px)}85%{transform:translate(-60px,70px);opacity:1}100%{transform:translate(-60px,80px);opacity:0}}
 /* เครื่องคิดเลข */
 .p-write .ln{stroke-dasharray:1;stroke-dashoffset:1}.p-write .ln0{animation:mkcWr0 3s linear infinite}@keyframes mkcWr0{0%,0%{stroke-dashoffset:1;opacity:1}13%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}.p-write .ln1{animation:mkcWr1 3s linear infinite}@keyframes mkcWr1{0%,15%{stroke-dashoffset:1;opacity:1}28%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}.p-write .ln2{animation:mkcWr2 3s linear infinite}@keyframes mkcWr2{0%,30%{stroke-dashoffset:1;opacity:1}43%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}.p-write .ln3{animation:mkcWr3 3s linear infinite}@keyframes mkcWr3{0%,45%{stroke-dashoffset:1;opacity:1}58%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}.p-write .ln4{animation:mkcWr4 3s linear infinite}@keyframes mkcWr4{0%,60%{stroke-dashoffset:1;opacity:1}73%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
-.p-write .pen{animation:mkcPen 3s linear infinite}@keyframes mkcPen{0%{transform:translate(32px,132px)}13%{transform:translate(92px,132px)}15%{transform:translate(32px,150px)}28%{transform:translate(84px,150px)}30%{transform:translate(32px,168px)}43%{transform:translate(96px,168px)}45%{transform:translate(32px,186px)}58%{transform:translate(76px,186px)}60%{transform:translate(32px,204px)}73%{transform:translate(88px,204px)}90%{transform:translate(88px,204px)}100%{transform:translate(32px,132px)}}
-@media (prefers-reduced-motion:reduce){.p-write .ln{animation:none!important;stroke-dashoffset:0}.p-write .pen{animation:none;transform:translate(76px,200px)}}
+.p-write .arm{animation:mkcScrib .9s ease-in-out infinite}@keyframes mkcScrib{0%,100%{transform:translate(0,0)}25%{transform:translate(-3px,1.5px)}50%{transform:translate(1px,-1px)}75%{transform:translate(-2px,2px)}}
+@media (prefers-reduced-motion:reduce){.p-write .ln{animation:none!important;stroke-dashoffset:0}.p-write .arm{animation:none}}
 .p-calc .arm,.p-calc .paw{animation-duration:.5s}
 .p-calc .k{animation:mkcKey .8s steps(1) infinite}
 .p-calc .k1{animation-delay:.16s}.p-calc .k2{animation-delay:.32s}.p-calc .k3{animation-delay:.48s}.p-calc .k4{animation-delay:.64s}
@@ -1024,8 +1027,8 @@ const CSS = `
 .p-rocket .trail .t2{animation-delay:.4s}.p-rocket .trail .t3{animation-delay:.8s}
 @keyframes mkcTrail{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(30px)}}
 /* นักสืบ */
-.p-detective .glass{animation:mkcScan 3.5s ease-in-out infinite}
-@keyframes mkcScan{0%{transform:translate(0,0)}25%{transform:translate(14px,36px)}50%{transform:translate(-4px,72px)}75%{transform:translate(16px,104px)}100%{transform:translate(0,0)}}
+.p-detective .arm{animation:mkcScan 3.5s ease-in-out infinite}
+@keyframes mkcScan{0%,100%{transform:rotate(0)}30%{transform:rotate(-7deg)}60%{transform:rotate(-14deg)}80%{transform:rotate(-5deg)}}
 .p-detective .ln{animation:mkcLn 3.5s infinite}
 ${[0, 1, 2, 3, 4, 5, 6].map(i => `.p-detective .ln${i}{animation-delay:${(i * 0.5).toFixed(1)}s}`).join('')}
 @keyframes mkcLn{0%,12%{stroke:#e9b544}20%{stroke:#b9bfba}}
@@ -1056,7 +1059,7 @@ ${[0, 1, 2, 3, 4, 5, 6].map(i => `.p-detective .ln${i}{animation-delay:${(i * 0.
 @keyframes mkcZ{0%{opacity:0;transform:translate(0,10px)}30%{opacity:1}100%{opacity:0;transform:translate(14px,-20px)}}
 .p-sleep.s2 .eyeS,.p-sleep.s3 .eyeS,.p-sleep.s2 .zz,.p-sleep.s3 .zz{display:none}.p-sleep.s2 .eyeC{display:inline}
 /* อวกาศ */
-.p-astro .cat,.p-astro .helm{animation:mkcFloat 4s ease-in-out infinite}
+.p-astro .cat{animation:mkcFloat 4s ease-in-out infinite}
 @keyframes mkcFloat{50%{transform:translateY(-12px) rotate(-3deg)}}
 .p-astro .st{transform-origin:50% 50%;animation:mkcTw 1.5s ease-in-out infinite}
 .p-astro .st1{animation-delay:.5s}.p-astro .st2{animation-delay:1s}
@@ -1370,7 +1373,156 @@ ${[0, 1, 2, 3, 4, 5, 6].map(i => `.p-detective .ln${i}{animation-delay:${(i * 0.
 const st = document.createElement('style'); st.id = 'mkcCss'; st.textContent = CSS;
 (document.head || document.documentElement).appendChild(st);
 
+/* 🏮 ร้านแมวกวัก (หน้ารอโหลดเว็บหาร hk.html · CSS อยู่ใน hk.html `.p-shop`) — MKCat.shop(ท่า, {small, k})
+   เรายืนหน้าร้านแบบแผงลอย: หลังคากระเบื้อง ผ้าม่านโนเรนห้อยจากคาน แมวนั่งหลังเคาน์เตอร์ไม้ (ช่วงล่างหลบหลังเคาน์เตอร์)
+   ด้านหลังมีหน้าต่างเปิด มองเห็นฟ้าข้างนอก (กลางวัน/เย็น/กลางคืนตามเวลาเครื่อง · เทศกาลเปลี่ยนวิวนอกหน้าต่าง)
+   แมวกวัก → เหรียญลอยมาจากไกลๆ นอกหน้าต่าง (เล็กแล้วใหญ่ขึ้น) โค้งผ่านข้างมือที่กวัก ตกลงโหลแก้วบนเคาน์เตอร์ · โหลเต็มขึ้นทีละชั้น = ความคืบหน้า
+   ข้อความหมุนเขียนบนกระดานชอล์กที่ห้อยจากขอบเคาน์เตอร์ (.say เดิม → setInterval ของ .mkc หมุนให้เหมือนเดิม)
+   k: a/f = ชาร้อนบนเคาน์เตอร์ (f = 2 ถ้วย) · b = ป้าย "กองกลาง" ที่โหล · c = เครื่องคิดเลข + ใบเสร็จ · small = เฉพาะมุมเคาน์เตอร์ (ไม่มีหลังคา/โนเรน)
+   ทดสอบ: window.MKCAT_TOD = 'day'|'dusk'|'night' (เหมือน MKCAT_FEST) */
+const SHOP_NIGHT = { newyear: 1, loy: 1, halloween: 1, santa: 1 }, SHOP_DUSK = { valentine: 1, angpao: 1 }, SHOP_DAY = { water: 1, father: 1, mother: 1, kinje: 1, bday: 1 };
+const SHOP_SKY = {
+  day: ['#79bde9', '#a9d6f2', '#dcf0fa'], dusk: ['#6f74c0', '#ef9b7b', '#ffd690'], night: ['#151b47', '#262a63', '#3f3c7c'],
+  snow: ['#22345f', '#3d5688', '#7088b4'], pink: ['#a98ad6', '#f3a3c0', '#ffdcc8'], gold: ['#8fcdef', '#c9e6f2', '#fff0c2'], cream: ['#f2d36b', '#f8e6a6', '#fff7dc'],
+  purple: ['#1f163a', '#3b2a5c', '#6a4a7f'], river: ['#0f1738', '#1f2b62', '#33427d']
+};
+function shop(pose, o) {
+  o = o || {};
+  const k = o.k || 'a', small = !!o.small, id = 'mks' + (++MKID);
+  const fest = o.acc === undefined ? season() : o.acc;
+  const h = new Date().getHours(), sleepy = pose === 'sleep' || ((h >= 22 || h < 5) && !window.MKCAT_TOD);   // 😴 ดึกแล้ว แมวง่วง (เจ้าของตัดสิน 9 ธ.ค. 2569)
+  let tod = window.MKCAT_TOD || (h >= 6 && h < 16 ? 'day' : h >= 16 && h < 19 ? 'dusk' : 'night');
+  if (SHOP_NIGHT[fest]) tod = 'night'; else if (SHOP_DUSK[fest]) tod = 'dusk'; else if (SHOP_DAY[fest]) tod = 'day';
+  const sky = SHOP_SKY[{ santa: 'snow', valentine: 'pink', father: 'gold', kinje: 'cream', halloween: 'purple', loy: 'river' }[fest] || tod];
+  const say = o.say || (SAY[pose] || SAY.wave)[0];
+  const r1 = (n, a, b) => +(a + ((Math.sin(n * 12.9898) * 43758.5453) % 1 + 1) % 1 * (b - a)).toFixed(1);   // สุ่มแบบตายตัว (ภาพเหมือนกันทุกครั้ง)
+  /* ---------- นอกหน้าต่าง (ช่องใน x 40..158 · y 110..226) ---------- */
+  const W0 = 40, W1 = 158, T0 = 110, B0 = 226;
+  const night = tod === 'night';
+  const skyline = (() => {
+    const c = night ? '#252a5a' : tod === 'dusk' ? '#9a7393' : fest === 'santa' ? '#2c3f66' : '#a6c0d2', lit = '#ffd77a';
+    const hs = `M40 226 V206 H52 V200 H63 V208 L70 196 L74 186 L77 196 L83 192 L86 178 L89 192 L95 196 L98 186 L102 196 L108 208 V202 H120 V196 H131 V204 H140 V198 H150 V206 H158 V226Z`;
+    const win = night ? [[44, 212], [56, 206], [112, 208], [124, 202], [135, 210], [146, 204], [56, 214], [124, 212]].map(([x, y], i) => `<rect class="sh-tw t${i % 3}" x="${x}" y="${y}" width="3" height="3.5" fill="${lit}"/>`).join('') : '';
+    const snow = fest === 'santa' ? `<path d="M40 206 H52 M52 200 H63 M108 202 H120 M120 196 H131 M140 198 H150 M150 206 H158" stroke="#eef4fb" stroke-width="2.4" stroke-linecap="round"/><path d="M83 192 L86 178 L89 192" fill="none" stroke="#eef4fb" stroke-width="1.6"/>` : '';
+    return `<path d="${hs}" fill="${c}"/>${snow}${win}`;
+  })();
+  const cloud = (x, y, s, c, cls) => `<g class="sh-cl ${cls || ''}"><g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><ellipse rx="16" ry="6"/><ellipse cx="-7" cy="-4" rx="8" ry="6"/><ellipse cx="5" cy="-6" rx="9" ry="7.5"/></g></g>`;
+  const stars = n => Array.from({ length: n }, (_, i) => `<circle class="sh-tw t${i % 3}" cx="${r1(i + 1, 44, 154)}" cy="${r1(i + 40, 114, 180)}" r="${i % 3 ? .9 : 1.4}" fill="#fff6d8"/>`).join('');
+  const lineBirds = love => `<path d="M38 150 Q98 168 160 146" fill="none" stroke="${night ? '#0d1030' : '#3b3a4a'}" stroke-opacity=".55" stroke-width="1"/>
+    ${(love ? [[86, 161, -1], [94, 161.6, 1]] : [[74, 159.4, 1], [100, 161.6, 1]]).map(([x, y, f], i) => `<g class="sh-bird b${i}"><g transform="translate(${x} ${y}) scale(${f} 1)" fill="${love ? '#7a3b5b' : '#3b3a4a'}"><ellipse cx="0" cy="-3.4" rx="4" ry="3"/><circle cx="3.4" cy="-6.4" r="2.3"/><path d="M5.4 -6.8 L7.6 -6.2 L5.4 -5.4Z M-3 -2.6 L-8.4 0.4 L-2.6 -0.6Z"/><path d="M-.6 -.6 V1 M1.4 -.6 V1" stroke="${love ? '#7a3b5b' : '#3b3a4a'}" stroke-width=".7"/></g></g>`).join('')}
+    ${love ? `<g class="sh-hb"><path transform="translate(89.5 151) scale(.32)" d="M0 10s-13-7.6-16.4-15.6C-19-11.4-15-17-9-17c4 0 6.6 2.4 9 5.6 2.4-3.2 5-5.6 9-5.6 6 0 10 5.6 7.4 11.6C13 2.4 0 10 0 10z" fill="#e8436a"/></g>` : ''}`;
+  const sunMoon = tod === 'day' ? `<circle cx="150" cy="122" r="15" fill="#fff6c8" opacity=".45"/><circle cx="150" cy="122" r="8" fill="#fff3b0"/>`
+    : tod === 'dusk' ? `<circle cx="76" cy="198" r="22" fill="#ffe2a0" opacity=".45"/><circle cx="76" cy="198" r="12" fill="#ffd36b"/>`
+    : `<circle cx="144" cy="124" r="15" fill="#fff4c9" opacity=".18"/><path d="M144 114 a10 10 0 1 0 8 16 a8 8 0 1 1 -8 -16Z" fill="#fff1c0"/>`;
+  const fall = (n, draw, x0, x1, cls) => Array.from({ length: n }, (_, i) => `<g class="${cls} d${i % 5}" style="--x:${r1(i + 7, -10, 10)}px"><g transform="translate(${r1(i + 3, x0, x1)} ${r1(i + 9, 100, 140)})">${draw(i)}</g></g>`).join('');
+  const flake = i => `<circle r="${i % 2 ? 1.6 : 2.4}" fill="#fff"/>`;
+  const coinS = () => `<circle r="3.4" fill="#f2bd4b" stroke="#8a5a12" stroke-width=".9"/><path d="M-1.4 -1.6 v3.2" stroke="#8a5a12" stroke-width=".8"/>`;
+  const petal = (c) => () => `<path d="M0 -2.6 C2 -1.8 2 1.8 0 2.6 C-2 1.8 -2 -1.8 0 -2.6Z" fill="${c}"/>`;
+  const FEST = {
+    '': () => (night ? stars(9) : cloud(70, 130, 1, tod === 'dusk' ? '#ffd8c6' : '#fff', 'c1') + cloud(132, 154, .7, tod === 'dusk' ? '#f7c3b8' : '#f4fbff', 'c2')) + (night ? '' : lineBirds()),
+    payday: () => FEST[''](),
+    santa: () => `${stars(5)}<g fill="#20304f">${[[52, 226, 22], [68, 226, 16], [112, 226, 26]].map(([x, y, hh]) => `<path d="M${x} ${y - hh} L${x + 9} ${y - 6} H${x + 4} L${x + 11} ${y} H${x - 11} L${x - 4} ${y - 6} H${x - 9}Z"/><path d="M${x} ${y - hh} L${x + 4} ${y - hh + 8} M${x} ${y - hh} L${x - 4} ${y - hh + 8}" stroke="#eef4fb" stroke-width="2" stroke-linecap="round"/>`).join('')}</g>
+      ${[[112, 206, '#ff6f61'], [108, 213, '#ffd23f'], [116, 215, '#7fd1ff'], [112, 220, '#ff6f61']].map(([x, y, c], i) => `<circle class="sh-tw t${i % 3}" cx="${x}" cy="${y}" r="1.5" fill="${c}"/>`).join('')}`,
+    newyear: () => `${stars(6)}${[[56, 150, '#ff6f91', 0], [98, 128, '#f7c948', -.8], [80, 172, '#7fd1ff', -1.6]].map(([x, y, c, dl]) => `<g class="sh-fw" style="--dl:${dl}s"><path class="sh-tr" d="M${x} ${y + 6} V${226}" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2 4"/>
+      <g class="sh-bu"><g transform="translate(${x} ${y})">${Array.from({ length: 12 }, (_, i) => `<circle cx="${(Math.cos(i * Math.PI / 6) * 13).toFixed(1)}" cy="${(Math.sin(i * Math.PI / 6) * 13).toFixed(1)}" r="1.7" fill="${c}"/><circle cx="${(Math.cos(i * Math.PI / 6 + .26) * 7).toFixed(1)}" cy="${(Math.sin(i * Math.PI / 6 + .26) * 7).toFixed(1)}" r="1.1" fill="#fff6d8"/>`).join('')}</g></g></g>`).join('')}`,
+    father: () => FEST[''](),
+    valentine: () => `${cloud(64, 132, .9, '#ffe3ec', 'c1')}${lineBirds(true)}${fall(5, petal('#e8436a'), 44, 120, 'sh-pt')}`,
+    angpao: () => `${cloud(120, 150, .8, '#ffd8c6', 'c2')}<g class="sh-br"><path d="M38 116 C58 120 74 128 86 142 M58 120 C60 128 64 134 70 138 M72 128 C80 126 88 128 94 130" fill="none" stroke="#5a3a2a" stroke-width="3" stroke-linecap="round"/>
+      ${[[86, 142], [70, 138], [94, 130], [58, 121], [48, 118], [78, 132]].map(([x, y], i) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map(a => `<ellipse cy="-2.6" rx="1.9" ry="2.6" fill="${i % 2 ? '#f3a6b8' : '#ec7f98'}" transform="rotate(${a})"/>`).join('')}<circle r="1.1" fill="#f7c948"/></g>`).join('')}</g>${fall(4, petal('#f3a6b8'), 60, 120, 'sh-pt')}`,
+    water: () => `<path d="M48 226 A62 62 0 0 1 154 200" fill="none" stroke="url(#${id}rb)" stroke-width="7" opacity=".55"/>${cloud(72, 128, .8, '#fff', 'c1')}
+      ${[0, 1, 2, 3, 4, 5].map(i => `<g class="sh-wd w${i % 2} d${i}"><circle cx="${i % 2 ? 150 : 48}" cy="226" r="${i % 3 ? 2.2 : 3}" fill="#bfe6ff" stroke="#3b8fc8" stroke-width=".8"/></g>`).join('')}`,
+    mother: () => `${cloud(70, 128, .9, '#fff', 'c1')}<g><path d="M40 226 C40 196 58 186 74 190 C86 180 104 188 106 204 C112 206 116 216 116 226Z" fill="#4f9a5a"/>
+      ${[[52, 204], [62, 196], [74, 200], [86, 194], [96, 204], [70, 214], [104, 214], [84, 210], [56, 216]].map(([x, y]) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map(a => `<ellipse cy="-2.2" rx="1.3" ry="2.3" fill="#fffef6" transform="rotate(${a})"/>`).join('')}</g>`).join('')}</g>
+      ${[0, 1].map(i => `<g class="sh-bf f${i}"><g transform="translate(${i ? 120 : 96} ${i ? 150 : 168})"><g class="sh-wg"><path d="M0 0 C-5 -6 -9 -2 -6 2 C-8 5 -3 6 0 1Z M0 0 C5 -6 9 -2 6 2 C8 5 3 6 0 1Z" fill="${i ? '#f7c948' : '#f39ab4'}" stroke="#5a3a2a" stroke-width=".6"/></g></g></g>`).join('')}`,
+    kinje: () => `${cloud(64, 132, .8, '#fff', 'c1')}${[[108, 124, 1], [62, 170, .6]].map(([x, y, s], i) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 V98" stroke="#6b4a2a" stroke-width="2.4"/><g class="sh-fl f${i}"><path d="M1 2 H-26 Q-30 22 -26 44 L-13 38 L1 44Z" fill="#f7d23e" stroke="#c8321f" stroke-width="2.2" stroke-linejoin="round"/><text x="-12.5" y="28" text-anchor="middle" font-size="14" font-weight="800" fill="#c8321f" font-family="Anuphan,sans-serif">เจ</text></g></g>`).join('')}`,
+    halloween: () => `${stars(5)}<circle cx="90" cy="140" r="26" fill="#fff0b8" opacity=".16"/><circle cx="90" cy="140" r="17" fill="#ffe9a8"/><circle cx="84" cy="135" r="3" fill="#f2d68a"/><circle cx="95" cy="146" r="2.2" fill="#f2d68a"/>
+      <path d="M40 226 C46 206 46 192 42 178 M44 196 C52 190 56 182 58 174 M43 186 C38 182 36 176 36 170 M58 174 C62 172 64 168 64 164" fill="none" stroke="#1a1230" stroke-width="3.4" stroke-linecap="round"/>
+      <g class="sh-wt"><g transform="translate(150 132)"><path d="M-16 4 L10 -1" stroke="#1a1230" stroke-width="1.6" stroke-linecap="round"/><path d="M10 -1 L17 -4 L16 1 L19 2 L11 1Z" fill="#1a1230"/><path d="M-6 2 C-8 -3 -6 -7 -2 -7 L-3 -11 L0 -8 L2 -11 L2 -6 C4 -4 4 0 2 2Z M-6 2 C-9 4 -12 6 -15 5" fill="#1a1230" stroke="#1a1230" stroke-width="1.2" stroke-linejoin="round"/><path d="M-4 -10 L-1 -18 L3 -10Z" fill="#1a1230"/></g></g>`,
+    loy: () => `${stars(7)}<circle cx="84" cy="130" r="22" fill="#fff4cf" opacity=".16"/><circle cx="84" cy="130" r="13" fill="#fff4cf"/>
+      <path d="M40 196 H52 V192 H60 V195 L66 186 L72 195 V192 H86 V196 H112 V191 H124 V196 H158 V200 H40Z" fill="#141a3c"/><rect x="40" y="199" width="118" height="27" fill="#1b2a5e"/>
+      <g class="sh-sh">${[[84, 205, 14], [80, 211, 10], [86, 217, 7], [83, 222, 12]].map(([x, y, w]) => `<path d="M${x - w / 2} ${y} h${w}" stroke="#fff1c0" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/>`).join('')}</g>
+      ${[[40, 209, 0], [40, 217, 1], [40, 206, 2]].map(([x, y, i]) => `<g class="sh-kt k${i}"><g transform="translate(${x} ${y})"><circle cy="-2" r="7" fill="#ffc65a" opacity=".22"/><path d="M-7 0 C-6 4 6 4 7 0Z" fill="#5f9c43"/><path d="M-6 0 L-4 -4 L-2 0 L0 -5 L2 0 L4 -4 L6 0Z" fill="#8bc34a"/><rect x="-.8" y="-8" width="1.6" height="4" fill="#fff4d6"/><path class="sh-fm" d="M0 -8 q-2 -2.6 0 -5 q2 2.4 0 5Z" fill="#ffb02e"/></g></g>`).join('')}`,
+    bday: () => `${cloud(64, 130, .8, '#fff', 'c1')}${[[70, '#ff6f91', 0], [100, '#7fd1ff', 1], [128, '#f7c948', 2]].map(([x, c, i]) => `<g class="sh-bl l${i}"><g transform="translate(${x} 236)"><path d="M0 9 q-3 10 1 20" fill="none" stroke="#8d949a" stroke-width=".8"/><path d="M-1.6 9 h3.2 l-1.6 -2.2Z" fill="${c}"/><ellipse rx="6.4" ry="8" fill="${c}"/><ellipse cx="-2.2" cy="-3" rx="1.4" ry="2.4" fill="#fff" opacity=".55"/></g></g>`).join('')}`
+  };
+  const rain = fest === 'payday' ? fall(7, coinS, 46, 154, 'sh-cr') : fest === 'santa' ? fall(12, flake, 42, 156, 'sh-sn') : '';
+  const outside = `<rect x="${W0}" y="${T0}" width="${W1 - W0}" height="${B0 - T0}" fill="url(#${id}sk)"/>${fest === 'loy' || fest === 'halloween' ? '' : sunMoon}${(FEST[fest] || FEST[''])()}${fest === 'loy' ? '' : skyline}${rain}`;
+  /* ของบนขอบหน้าต่าง (ในห้อง ทับกรอบล่าง) */
+  const sill = fest === 'santa' ? `<path d="M34 227 C40 221 56 222 62 225 C74 220 92 221 104 224 C120 220 140 221 176 226Z" fill="#f4f8fc" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/>`
+    : fest === 'father' ? `<g transform="translate(-22 0)"><path d="M124 228 l2 -12 h34 l2 12Z" fill="#a8743d" stroke="${K}" stroke-width="2" stroke-linejoin="round"/>${[[132, 182], [143, 172], [154, 186]].map(([x, y]) => `<path d="M${x} 216 C${x - 1} 204 ${x} 194 ${x} ${y + 8}" fill="none" stroke="#2f8a43" stroke-width="2.2"/><path d="M${x} 212 C${x - 8} 208 ${x - 9} 200 ${x - 7} 196 C${x - 2} 200 ${x} 206 ${x} 212Z" fill="#3fa65a"/><g transform="translate(${x} ${y})">${[-60, -20, 20, 60].map(a => `<path d="M0 6 C-4 2 -4 -6 0 -9 C4 -6 4 2 0 6Z" fill="#f7d23e" stroke="#c99a1e" stroke-width=".8" transform="rotate(${a} 0 6)"/>`).join('')}<circle cy="5" r="2" fill="#e08a1e"/></g>`).join('')}</g>`
+    : fest === 'halloween' ? `<g transform="translate(114 220)"><circle r="14" fill="#ff9a3c" opacity=".22" class="sh-glow"/><path d="M-11 0 C-11 -9 -4 -11 0 -10 C4 -11 11 -9 11 0 C11 6 5 8 0 8 C-5 8 -11 6 -11 0Z" fill="#f08a24" stroke="${K}" stroke-width="2"/><path d="M0 -10 v-4" stroke="#4f7a2a" stroke-width="2.2" stroke-linecap="round"/><path class="sh-glow" d="M-6 -2 l2.5 -3.4 2.5 3.4Z M1 -2 l2.5 -3.4 2.5 3.4Z M-6 3 q6 4 12 0 l-2 2 -2 -1.4 -2 1.6 -2 -1.6 -2 1.4Z" fill="#ffd34a"/></g>`
+    : fest === 'angpao' ? `<g transform="translate(99 112)"><path d="M0 0 V4" stroke="#b9821f" stroke-width="1"/><g transform="translate(0 13) rotate(45)"><rect x="-8" y="-8" width="16" height="16" fill="#d32a2a" stroke="#8e1515" stroke-width="1"/></g><text x="0" y="17.6" text-anchor="middle" font-size="12" font-weight="700" fill="#f7c948" font-family="serif">福</text></g>` : '';
+  /* ---------- ห้อง ---------- */
+  const lantern = `<g class="sh-lan"><path d="M300 86 V100" stroke="${K}" stroke-width="1.6"/><g><rect x="291" y="99" width="18" height="5" rx="1.5" fill="#2a2420" stroke="${K}" stroke-width="1.6"/>
+    <path d="M290 104 C280 112 280 134 290 142 H310 C320 134 320 112 310 104Z" fill="#e2493a" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/>
+    <path class="sh-lit" d="M291 106 C284 113 284 133 291 140 H309 C316 133 316 113 309 106Z" fill="#ffb15a" opacity=".55"/>
+    <path d="M285 112 H315 M283.5 120 H316.5 M283.5 128 H316.5 M285 136 H315" stroke="#a52a1e" stroke-width="1.1" opacity=".6"/>
+    <text x="300" y="127" text-anchor="middle" font-size="13" font-weight="800" fill="#2a2420" font-family="Anuphan,sans-serif">฿</text>
+    <rect x="291" y="142" width="18" height="5" rx="1.5" fill="#2a2420" stroke="${K}" stroke-width="1.6"/><path d="M300 147 V154" stroke="#c94a3a" stroke-width="2"/></g></g>`;
+  const shelf = `<g><path d="M254 198 H330" stroke="${K}" stroke-width="7" stroke-linecap="round"/><path d="M254 198 H330" class="sh-wd2" stroke="#b07a45" stroke-width="4" stroke-linecap="round"/>
+    <path d="M262 202 v9 l6 -9 M322 202 v9 l-6 -9" fill="none" stroke="${K}" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M262 172 h20 v-3 h-20Z" fill="#c9a26b" stroke="${K}" stroke-width="1.6"/><path d="M261 174 h22 a2 2 0 0 1 2 2 v18 a3 3 0 0 1 -3 3 h-20 a3 3 0 0 1 -3 -3 v-18 a2 2 0 0 1 2 -2Z" fill="rgba(222,240,248,.55)" stroke="${K}" stroke-width="1.8"/>
+    ${[[266, 192, '#ff6f91'], [272, 191, '#7fd1ff'], [278, 192, '#f7c948'], [269, 186, '#3fbf5a'], [276, 185, '#ff6f91'], [272, 180, '#f7c948']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="2.8" fill="${c}"/>`).join('')}<path d="M264 178 v12" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+    <rect x="290" y="170" width="13" height="25" rx="2" fill="#c94a3a" stroke="${K}" stroke-width="1.8"/><rect x="290" y="178" width="13" height="7" fill="#f2d68a"/><rect x="306" y="179" width="12" height="16" rx="2" fill="#4a7fb0" stroke="${K}" stroke-width="1.8"/><rect x="306" y="176" width="12" height="4" rx="1" fill="#2f5a82" stroke="${K}" stroke-width="1.4"/>
+    <path d="M322 195 l1.5 -9 h7 l1.5 9Z" fill="#c07a45" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/><path d="M326.5 186 C324 180 324 176 322 173 M326.5 186 C328 179 331 177 332 175" fill="none" stroke="#3fa65a" stroke-width="2" stroke-linecap="round"/></g>`;
+  const blind = `<g><rect x="36" y="104" width="126" height="8" rx="4" fill="#d9b77a" stroke="${K}" stroke-width="1.8"/><path d="M44 104 v8 M58 104 v8 M72 104 v8 M86 104 v8 M100 104 v8 M114 104 v8 M128 104 v8 M142 104 v8 M156 104 v8" stroke="#a8843f" stroke-width=".9"/>
+    <path d="M58 112 v6 M140 112 v6" stroke="#c94a3a" stroke-width="1.6" stroke-linecap="round"/></g>`;
+  const windowG = `<g clip-path="url(#${id}w)">${outside}<rect class="sh-dimw" x="${W0}" y="${T0}" width="${W1 - W0}" height="${B0 - T0}" fill="#0b0d1c" opacity="0"/></g>
+    <path d="M34 104 H164 V232 H34Z M${W0} ${T0} V${B0} H${W1} V${T0}Z" fill="#8a5a2f" fill-rule="evenodd" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M${W0} ${T0} H${W1} M${W0} ${T0} V${B0}" stroke="#5b3a1d" stroke-width="2" opacity=".6"/>${blind}
+    <path d="M28 230 H170 V237 H28Z" fill="#a46c3a" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/>${sill}`;
+  /* ---------- แมว (ช่วงล่างหลบหลังเคาน์เตอร์ · มือขวาถือเหรียญวางที่ขอบ) ---------- */
+  const cat = catSVG({ hat: fest && HAT[fest] ? HAT[fest]() : '' });
+  /* ---------- โหลแก้ว: เหรียญในโหลเพิ่มทีละชั้นทุกรอบ (ชั้น 1–2 มีอยู่แล้ว ภาพแรกไม่โล่ง) ---------- */
+  const JAR = 'M52 226 C52 232 46 234 44 240 C42 250 42 282 44 290 C45 295 49 297 54 297 H86 C91 297 95 295 96 290 C98 282 98 250 96 240 C94 234 88 232 88 226Z';
+  const rows = Array.from({ length: 10 }, (_, i) => { const y = 291 - i * 5.4, off = i % 2 ? 4 : -2;
+    return `<g class="sh-row r${i + 1}">${[-13, 1, 15].map((dx, j) => `<ellipse cx="${70 + dx + off - (j === 2 && i < 2 ? 2 : 0)}" cy="${y + (j === 1 ? .8 : 0)}" rx="9" ry="3.6" fill="${(i + j) % 3 ? '#e9b544' : '#f2c65a'}" stroke="#8a5a12" stroke-width="1.2"/>`).join('')}</g>`; }).join('');
+  const label = k === 'b' ? `<g><rect x="50" y="242" width="40" height="15" rx="2" fill="#fff6dc" stroke="${K}" stroke-width="1.4"/><text x="70" y="253.2" text-anchor="middle" font-size="9.6" font-weight="700" fill="#7a4a12" font-family="Anuphan,sans-serif">กองกลาง</text></g>` : '';
+  const jarBack = `<path d="${JAR}" fill="#dff0f7" fill-opacity=".38"/><g clip-path="url(#${id}j)">${rows}</g>`;
+  const jarFront = `<path d="${JAR}" fill="none" stroke="${K}" stroke-width="2.6" stroke-linejoin="round"/><path d="M48 246 C46 258 46 276 48 286" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/><path d="M90 244 C91 250 91 256 90.5 260" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+    <ellipse cx="70" cy="226" rx="18.5" ry="4" fill="none" stroke="${K}" stroke-width="2.6"/><path d="M54 226 a16 3 0 0 0 32 0" fill="none" stroke="#fff" stroke-width="1.3" opacity=".7"/>${label}`;
+  /* ---------- เหรียญที่บินเข้ามา (.fall > g = ของสุ่มเดิมของ mkcat ทำงานต่อ: บางรอบเป็นแบงก์/เพชร) ---------- */
+  const fly = `<g class="fall"><g class="sh-fly" data-r="11"><g transform="translate(60 132)"><g class="cv">${DRAW.coin(11)}</g></g></g></g>`;
+  /* ---------- ของบนเคาน์เตอร์ด้านขวา ---------- */
+  const cup = (x, s) => `<g transform="translate(${x} 297) scale(${s})"><ellipse cy="-1" rx="15" ry="3.4" fill="#e9e3d6" stroke="${K}" stroke-width="1.8"/><path d="M-10 -4 C-10 -16 10 -16 10 -4 C10 -2 -10 -2 -10 -4Z" fill="#f6f1e6" stroke="${K}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M-9.4 -11 C-4 -9 4 -9 9.4 -11" fill="none" stroke="#3f7a4a" stroke-width="2.2"/><ellipse cy="-14" rx="9" ry="2" fill="#a4733a" stroke="${K}" stroke-width="1.6"/>
+    <g class="sh-stm"><path d="M-3 -18 C-6 -24 0 -27 -3 -33" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M3 -18 C0 -24 6 -27 3 -34" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g></g>`;
+  const calc = `<g transform="translate(-10 0)"><path d="M300 296 L296 262 L326 258 L332 294Z" fill="#fff" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/><path d="M301 268 L320 265.6 M302 275 L324 272.4 M303 282 L316 280.6" stroke="#b9bfba" stroke-width="2"/>
+    <g transform="rotate(-4 318 282)"><rect x="296" y="268" width="44" height="30" rx="4" fill="#4b5b67" stroke="${K}" stroke-width="2"/><rect x="300" y="271" width="36" height="8" rx="1.5" fill="#cfe7c8"/><text x="334" y="277.6" text-anchor="end" font-size="7" font-family="monospace" fill="${K}">1,250</text>
+    ${[0, 1].map(r => [0, 1, 2, 3].map(c => `<rect x="${301 + c * 9}" y="${282 + r * 7}" width="6.4" height="4.6" rx="1" fill="${c === 3 && r === 1 ? '#f2a03a' : '#e8ece9'}"/>`).join('')).join('')}</g></g>`;
+  const items = k === 'c' ? calc : k === 'f' ? cup(306, .95) + cup(334, .8) : cup(318, 1);
+  const counter = `<path class="sh-ctop" d="M4 296 L14 288 H346 L356 296Z" fill="#c98e55" stroke="${K}" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 291 H346" stroke="#e2b07a" stroke-width="1.6" opacity=".7"/>
+    <rect class="sh-clip" x="2" y="296" width="356" height="12" rx="2" fill="#a46c3a" stroke="${K}" stroke-width="2.6"/>
+    <rect class="sh-cfr" x="8" y="308" width="344" height="${small ? 40 : 122}" fill="#8f5e34" stroke="${K}" stroke-width="2.6"/>
+    <path d="${Array.from({ length: 7 }, (_, i) => `M${57 + i * 49} 310 V${small ? 348 : 418}`).join(' ')}" stroke="#6e4526" stroke-width="2"/>${small ? '' : `<rect x="8" y="418" width="344" height="12" fill="#6e4526" stroke="${K}" stroke-width="2.6"/>`}
+`;
+  /* ---------- หน้าร้าน: เสา หลังคา คาน โนเรน ---------- */
+  const tiles = Array.from({ length: 3 }, (_, r) => { const y = 9 + r * 8, x0 = 22 - r * 7.3, x1 = 338 + r * 7.3, n = Math.round((x1 - x0) / 16); let d = `M${x0} ${y}`; for (let i = 0; i < n; i++) d += ` q${((x1 - x0) / n / 2).toFixed(2)} 6 ${((x1 - x0) / n).toFixed(2)} 0`; return d; }).join(' ');
+  const roof = `<path d="M0 32 L22 4 H338 L360 32Z" fill="#b4553c" stroke="${K}" stroke-width="2.6" stroke-linejoin="round"/><path d="${tiles}" fill="none" stroke="#7d3424" stroke-width="1.6"/><rect x="18" y="1" width="324" height="5" rx="2.5" fill="#8f3b28" stroke="${K}" stroke-width="2"/>
+    <rect x="4" y="31" width="352" height="13" fill="#7a4a24" stroke="${K}" stroke-width="2.6"/><path d="M8 37 H352" stroke="#9a6638" stroke-width="1.4"/>`;
+  const posts = `<rect x="12" y="44" width="16" height="252" fill="#6e4526" stroke="${K}" stroke-width="2.6"/><rect x="332" y="44" width="16" height="252" fill="#6e4526" stroke="${K}" stroke-width="2.6"/><path d="M16 50 V292 M336 50 V292" stroke="#8c5a32" stroke-width="2"/>`;
+  const panel = (x, i) => `<g class="sh-np n${i}"><path d="M${x} 44 H${x + 74} V86 Q${x + 37} 89 ${x} 86Z" fill="#2f4a7a" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><path d="M${x + 1} 80 Q${x + 37} 83 ${x + 73} 80" stroke="#f3ead6" stroke-width="1.6" fill="none" opacity=".85"/>
+    ${i === 1 || i === 2 ? `<g clip-path="url(#${id}n${i})"><circle cx="180" cy="63" r="14" fill="#f3ead6"/><ellipse cx="180" cy="67.5" rx="5.6" ry="4.6" fill="#2f4a7a"/>${[[172.6, 61], [177, 56.6], [183, 56.6], [187.4, 61]].map(([cx, cy]) => `<ellipse cx="${cx}" cy="${cy}" rx="2.3" ry="2.8" fill="#2f4a7a"/>`).join('')}</g>` : ''}</g>`;
+  const noren = `<g class="sh-nor">${[28, 104, 180, 256].map((x, i) => panel(x === 180 ? 181 : x, i)).join('')}</g>`;
+  /* ---------- defs ---------- */
+  const defs = `<defs><linearGradient id="${id}sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".6" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient>
+    <radialGradient id="${id}gl" cx="300" cy="122" r="150" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".55"/><stop offset=".55" stop-color="#ffcf7a" stop-opacity=".14"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${id}rb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff6f61"/><stop offset=".25" stop-color="#ffd23f"/><stop offset=".5" stop-color="#5fd17a"/><stop offset=".75" stop-color="#5aa9e6"/><stop offset="1" stop-color="#b57edc"/></linearGradient>
+    <clipPath id="${id}w"><rect x="${W0}" y="${T0}" width="${W1 - W0}" height="${B0 - T0}"/></clipPath><clipPath id="${id}j"><path d="${JAR}"/></clipPath>
+    <clipPath id="${id}n1"><rect x="104" y="40" width="74" height="50"/></clipPath><clipPath id="${id}n2"><rect x="181" y="40" width="74" height="50"/></clipPath></defs>`;
+  const vb = small ? '24 92 332 256' : '0 0 360 440';
+  const svg = `<svg viewBox="${vb}" aria-hidden="true" focusable="false">${defs}
+  ${small ? '' : '<ellipse cx="180" cy="434" rx="176" ry="6" fill="rgba(60,40,20,.18)"/>'}
+  <rect class="sh-wall" x="${small ? 20 : 28}" y="${small ? 88 : 44}" width="${small ? 340 : 304}" height="${small ? 210 : 254}" fill="#f2dfbb"/><rect x="${small ? 20 : 28}" y="${small ? 88 : 44}" width="${small ? 340 : 304}" height="${small ? 210 : 254}" fill="url(#${id}gl)" class="sh-glow2"/>
+  <path class="sh-rail" d="M${small ? 20 : 28} 252 H${small ? 360 : 332}" stroke="#d2b98d" stroke-width="3"/>
+  ${windowG}${shelf}${small ? '' : lantern}
+  <g transform="translate(122 119) scale(.76)"><g class="cat">${cat}</g></g>${sleepy ? `<g class="zz" font-family="Anuphan,sans-serif" font-weight="700" fill="${K}"><text class="z z1" x="222" y="146" font-size="15">Z</text><text class="z z2" x="233" y="133" font-size="12">z</text><text class="z z3" x="242" y="122" font-size="9">z</text></g>` : ''}
+  ${counter}${jarBack}${fly}${jarFront}${items}
+  ${small ? '' : posts + noren + roof}
+  </svg>`;
+  return `<div class="mkc p-shop${sleepy ? ' sleepy' : ''} k-${k}${small ? ' sm' : ''}${fest ? ' f-' + fest : ''} tod-${tod}" role="status" data-pose="${pose}" data-fest="${fest || ''}" data-fit="1" data-t0="${Date.now()}"><div class="shop-st">${svg}<div class="say"><span>${say}</span></div></div></div>`;
+}
 /* แมวตัวเดียวพร้อมของเทศกาล (ไม่มีฉาก/ของสุ่ม) · ใช้ในป้ายงาน eventbg.js */
 const festCat = f => catSVG({ hat: f && HAT[f] ? HAT[f]() : '', held: f && HELD[f] ? HELD[f]() : '' });
-window.MKCat = { html: (p, o) => html(pick(p, o), o), raw: html, festCat, transform, finish, mood, tier, piggyBank, party: nyParty, police, loot: { draw, lootSVG, DRAW, LOOT, RATE, dance, beat, DANCE }, pick, ding, rain, overlay, saving, season, soundOn, catSVG };
+window.MKCat = { html: (p, o) => html(pick(p, o), o), raw: html, festCat, transform, finish, mood, tier, piggyBank, party: nyParty, police, loot: { draw, lootSVG, DRAW, LOOT, RATE, dance, beat, DANCE }, pick, ding, rain, overlay, saving, season, soundOn, catSVG,
+  shop: (p, o) => { let q = pick(p, o); if (q === 'astro' || !SAY[q]) q = p; return shop(q, o); } };
 })();

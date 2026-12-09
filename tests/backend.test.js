@@ -339,6 +339,18 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   ok(/โอนเกินมา ฿50/.test(out) && /gov\|/.test(out) && run('grpBill_')(b2.id).members[0].st==='ok','สลิปเกิน 50 = ติ๊กครบ + การ์ดปุ่มโอนคืน/เก็บไว้');
 }
 
+// ❌ คนจ่ายก่อนตีกลับการแจ้งจ่าย: แถวกลับเป็นยังไม่จ่าย + เหตุผลขึ้นให้เจ้าของแถว + สลิปเดิมถูกจำไว้
+{ run('for(const k in __B) delete __B[k]');
+  const jo={uid:'Ujo',disp:'จอ'};
+  let b=run('grpBill_')(run('hkCreate_')(me,grp,{title:'ตีกลับ',totalS:20000,mode:'equal',payerShareS:10000,members:[{uid:'Ujo',amtS:10000}]}).bill.id);
+  const m=b.members[0]; m.slipHash='hrej1'; m.slipRef='REJ0001'; run('grpSetSt_')(b,[m],'told');
+  b=run('grpBill_')(b.id);
+  let r=run('hkOk_')(me,b,{k:b.members[0].k,reject:'fake'});
+  b=run('grpBill_')(b.id);
+  ok(b.members[0].st==='wait' && b.members[0].rej.w==='fake' && !b.members[0].slipHash && b.members[0].rejSlips[0].h==='hrej1','ตีกลับ = ยังไม่จ่าย + จำสลิปที่ไม่ผ่าน');
+  const v=run('hkView_')(b,jo); ok(v.mine[0].rej==='fake','เจ้าของแถวเห็นเหตุผลที่ถูกตีกลับ');
+  let bad=false; try{ run('hkOk_')(me,run('grpBill_')(b.id),{k:b.members[0].k,reject:'fake'}); }catch(e){ bad=true; } ok(bad,'แถวที่ยังไม่แจ้งจ่าย ตีกลับซ้ำไม่ได้');
+}
 // ภาพหัวขยับ: #29/#32/#20/#25 ใช้ oa2a-*.png + animated · ใบอื่นภาพนิ่ง
 {
   const a = ctx.oa2Hero_('32'), b = ctx.oa2Hero_('11');
