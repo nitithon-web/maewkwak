@@ -378,6 +378,7 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   ok(['24','26','30','30-1','30-2','30-3','30-4','6','6-1','5','5-1','5-2','5-3','5-4','4','4-1'].every(k => { const h = ctx.oa2Hero_(k); return h.animated === true && h.url.indexOf('oa2a-' + k + '.png') > 0; }), 'ชุด 5–6 (#24 #26 #30 #6 #5 #4) = APNG animated');
   ok(['40','40-1','40-2','40-3','40-4','40-5','34','34-1','34-2'].every(k => { const h = ctx.oa2Hero_(k); return h.animated === true && h.url.indexOf('oa2a-' + k + '.png') > 0; }), 'ชุด 7 (#40 #34) = APNG animated');
   ok(['2','3','8','22','16','19','37','31','33','39','38','38-1'].every(k => { const h = ctx.oa2Hero_(k); return h.animated === true && h.url.indexOf('oa2a-' + k + '.png') > 0; }), 'ชุด 8 (การ์ดเจอไม่บ่อย) = APNG animated');
+  ok(ctx.oa2Hero_('18').animated === true && ctx.oa2Hero_('18').url.indexOf('oa2a-18.png') > 0, '#18 สรุปแจ้งปัญหา = APNG animated');
 }
 
 // ✋ คนจ่ายก่อนเลือกยืนยันสลิปเองทุกใบ: สลิปผ่านการตรวจก็ยังเป็นแจ้งจ่าย (told) + ป้ายแมวดูสลิปแล้ว · ยอดไม่ตรงก็ไม่จดจ่ายบางส่วนแทน
