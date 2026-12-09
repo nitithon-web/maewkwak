@@ -467,7 +467,7 @@ const OA_ID = '@912spdex';
 const oaT_ = (text, o) => Object.assign({ type: 'text', text: String(text), wrap: true, color: OA_C.ink, size: 'sm' }, o || {});
 const oaBtn_ = (label, action, primary) => ({ type: 'button', style: primary ? 'primary' : 'secondary', color: primary ? OA_C.ink : undefined, height: 'md', action: Object.assign({ label: label }, action) });
 /** การ์ดขั้นตอน 1 2 3 (เพิ่มเข้ากลุ่ม · ต้อนรับ) */
-const oaHero_ = k => k ? { type: 'image', url: HK_WEB + 'oa-' + k + '.png?v=2', size: 'full', aspectRatio: '1040:540', aspectMode: 'cover' } : undefined;   // ภาพหัวการ์ด (แมวลายเส้นเดิม)
+const oaHero_ = k => k ? { type: 'image', url: HK_WEB + 'oa-' + k + '.png?v=3', size: 'full', aspectRatio: '1040:540', aspectMode: 'cover' } : undefined;   // ภาพหัวการ์ด (แมวลายเส้นเดิม)
 function oaStepsFlex_(alt, title, sub, steps, note, buttons, hero) {
   return { type: 'flex', altText: alt, contents: { type: 'bubble', size: 'mega', hero: oaHero_(hero),
     body: { type: 'box', layout: 'vertical', spacing: 'md', paddingAll: '20px', contents: [
@@ -582,10 +582,10 @@ const OA_TH = {
   receipt: { bg: '#fbfaf7', ink: '#1c1f1c', mut: '#5f645e', soft: '#f0eee8', line: '#d8d4ca', acc: '#3a3f39', kickInk: '#ffffff', btn: '#1c1f1c', btnInk: '#ffffff', out: '#c0392b', in: '#2f7d46', warn: '#a3530f', head: '#1c1f1c' },
   mint: { bg: '#ffffff', ink: '#1c1f1c', mut: '#5f645e', soft: '#eaf7f1', line: '#d4eee2', acc: '#1f9d6b', kickBg: '#eaf7f1', kickInk: '#1f7a54', btn: '#1f9d6b', btnInk: '#ffffff', out: '#c0392b', in: '#2f7d46', warn: '#a3530f', head: '#1c1f1c' }
 };
-const OA2_V = 1;   // เปลี่ยนเลขเมื่อวาดภาพหัวใหม่ (LINE แคชรูปตาม URL)
+const OA2_V = 2;   // เปลี่ยนเลขเมื่อวาดภาพหัวใหม่ (LINE แคชรูปตาม URL)
 function oaCard_(o) {
   const t = OA_TH[o.theme] || OA_TH.paper;
-  const T = (text, x) => Object.assign({ type: 'text', text: String(text == null ? '' : text), wrap: true, color: t.ink, size: 'sm' }, x || {});
+  const T = (text, x) => Object.assign({ type: 'text', text: String(text == null || text === '' ? ' ' : text).slice(0, 2000), wrap: true, color: t.ink, size: 'sm' }, x || {});
   const tone = k => ({ out: t.out, in: t.in, mute: t.mut, warn: t.warn, ink: t.ink })[k] || t.ink;
   const soft = (contents, x) => Object.assign({ type: 'box', layout: 'vertical', backgroundColor: t.soft, cornerRadius: '12px', paddingAll: '10px', contents: contents }, t.border ? { borderWidth: '2px', borderColor: t.border } : {}, x || {});
   const blk = b => {

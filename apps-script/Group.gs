@@ -351,7 +351,7 @@ function grpOnFlex_(gid, st, admin) {
     btns: [{ label: 'เปิดหาร', action: { type: 'message', text: 'เปิดหาร' } }] });
   const tok = grpEnsureTok_(gid);
   return oaCard_({ theme: 'mint', hero: '21', alt: 'เปิดหารในกลุ่มนี้แล้ว', kicker: 'เปิดหารแล้ว', title: '✅ เปิดหารในกลุ่มนี้แล้ว',
-    sub: (admin ? admin + 'เป็นแอดมินกลุ่ม · ' : '') + 'ทุกคนแตะ "✋ ฉันอยู่ในกลุ่มนี้" ชื่อจะขึ้นตอนหาร · ส่งรูปสลิปในกลุ่มได้ แมวตรวจแล้วติ๊กให้เอง',
+    sub: (admin ? admin + ' เป็นแอดมินกลุ่ม · ' : '') + 'ทุกคนแตะ "✋ ฉันอยู่ในกลุ่มนี้" ชื่อจะขึ้นตอนหาร · ส่งรูปสลิปในกลุ่มได้ แมวตรวจแล้วติ๊กให้เอง',
     body: [{ t: 'chips', r: ['หาร', 'ค้าง', 'ทวง', 'สรุปกลุ่ม'].map(t => ({ label: t, action: { type: 'message', text: t } })) }],
     btns: [join, { label: 'สร้างบิลใหม่', action: { type: 'uri', uri: hkUrl_(tok, '', 'v=new') } }] });
 }
