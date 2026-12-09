@@ -585,7 +585,7 @@ const OA_TH = {
 const OA2_V = 2;   // เปลี่ยนเลขเมื่อวาดภาพหัวใหม่ (LINE แคชรูปตาม URL)
 // ภาพหัวแบบขยับ (APNG ≤300KB · ไฟล์ oa2a-<เลข>.png · LINE ต้องมี animated:true) · ไม่อยู่ในรายการ = ภาพนิ่ง oa2-
 const OA2_ANIM = { '29': 1, '29-1': 1, '32': 1, '20': 1, '25': 1 };
-const OA2_AV = 1;
+const OA2_AV = 2;
 function oa2Hero_(k) {
   const a = OA2_ANIM[k];
   const h = { type: 'image', url: HK_WEB + (a ? 'oa2a-' : 'oa2-') + k + '.png?v=' + (a ? OA2_AV : OA2_V), size: 'full', aspectRatio: '15:8', aspectMode: 'cover' };
