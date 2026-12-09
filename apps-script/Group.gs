@@ -1801,9 +1801,9 @@ function poolEqualSplit_(pool, totalS) {
     members: pool.members.map(m => ({ uid: m.uid, amtS: each })) };
 }
 /** การ์ดกองกลางในกลุ่ม: ยอดรวมอย่างเดียว (ยอดของแต่ละคนดูในหน้ากอง) · spent = บิลที่เพิ่งจ่าย · how = 'แก้' */
-function poolFlex_(pool, spent, how, rows) {   // #34 ตึกบล็อกต่อกัน: ภาพหัวตามเหตุการณ์ (สถานะ / จ่ายจากกอง / ปิดกอง)
+function poolFlex_(pool, spent, how, rows) {   // #34 กองชิปบนโต๊ะสักหลาด: ภาพหัวตามเหตุการณ์ (สถานะ / จ่ายจากกอง / ปิดกอง)
   const m = poolFlex0_(pool, spent, how, rows);
-  m.contents.hero = { type: 'image', url: HK_WEB + 'oa2-34' + (pool.status === 'closed' ? '-2' : spent ? '-1' : '') + '.png?v=' + OA2_V, size: 'full', aspectRatio: '15:8', aspectMode: 'cover' };
+  m.contents.hero = oa2Hero_('34' + (pool.status === 'closed' ? '-2' : spent ? '-1' : ''));
   return m;
 }
 function poolFlex0_(pool, spent, how, rows) {

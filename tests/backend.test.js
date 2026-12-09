@@ -376,6 +376,7 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   ok(!b.animated && /oa2-11\.png/.test(b.url), 'ภาพหัวนิ่ง #11 ไม่มี animated');
   ok(['28','28-1','28-2','10','10-1','36'].every(k => { const h = ctx.oa2Hero_(k); return h.animated === true && h.url.indexOf('oa2a-' + k + '.png') > 0; }), 'ชุด 4 (#28 #10 #36) = APNG animated');
   ok(['24','26','30','30-1','30-2','30-3','30-4','6','6-1','5','5-1','5-2','5-3','5-4','4','4-1'].every(k => { const h = ctx.oa2Hero_(k); return h.animated === true && h.url.indexOf('oa2a-' + k + '.png') > 0; }), 'ชุด 5–6 (#24 #26 #30 #6 #5 #4) = APNG animated');
+  ok(['40','40-1','40-2','40-3','40-4','40-5','34','34-1','34-2'].every(k => { const h = ctx.oa2Hero_(k); return h.animated === true && h.url.indexOf('oa2a-' + k + '.png') > 0; }), 'ชุด 7 (#40 #34) = APNG animated');
 }
 
 // ✋ คนจ่ายก่อนเลือกยืนยันสลิปเองทุกใบ: สลิปผ่านการตรวจก็ยังเป็นแจ้งจ่าย (told) + ป้ายแมวดูสลิปแล้ว · ยอดไม่ตรงก็ไม่จดจ่ายบางส่วนแทน
