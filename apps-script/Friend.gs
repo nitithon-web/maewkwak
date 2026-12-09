@@ -583,6 +583,15 @@ const OA_TH = {
   mint: { bg: '#ffffff', ink: '#1c1f1c', mut: '#5f645e', soft: '#eaf7f1', line: '#d4eee2', acc: '#1f9d6b', kickBg: '#eaf7f1', kickInk: '#1f7a54', btn: '#1f9d6b', btnInk: '#ffffff', out: '#c0392b', in: '#2f7d46', warn: '#a3530f', head: '#1c1f1c' }
 };
 const OA2_V = 2;   // เปลี่ยนเลขเมื่อวาดภาพหัวใหม่ (LINE แคชรูปตาม URL)
+// ภาพหัวแบบขยับ (APNG ≤300KB · ไฟล์ oa2a-<เลข>.png · LINE ต้องมี animated:true) · ไม่อยู่ในรายการ = ภาพนิ่ง oa2-
+const OA2_ANIM = { '29': 1, '29-1': 1, '32': 1, '20': 1, '25': 1 };
+const OA2_AV = 1;
+function oa2Hero_(k) {
+  const a = OA2_ANIM[k];
+  const h = { type: 'image', url: HK_WEB + (a ? 'oa2a-' : 'oa2-') + k + '.png?v=' + (a ? OA2_AV : OA2_V), size: 'full', aspectRatio: '15:8', aspectMode: 'cover' };
+  if (a) h.animated = true;
+  return h;
+}
 function oaCard_(o) {
   const t = OA_TH[o.theme] || OA_TH.paper;
   const T = (text, x) => Object.assign({ type: 'text', text: String(text == null || text === '' ? ' ' : text).slice(0, 2000), wrap: true, color: t.ink, size: 'sm' }, x || {});
@@ -618,7 +627,7 @@ function oaCard_(o) {
   const body = [kick, T(o.title, { size: 'lg', weight: 'bold', color: t.head, margin: kick ? 'sm' : undefined }), o.sub ? T(o.sub, { size: 'xs', color: t.mut, margin: 'xs' }) : null]
     .concat((o.body || []).filter(b => b && (!Array.isArray(b.r) || b.r.length)).map(blk)).filter(Boolean);
   const bubble = { type: 'bubble', size: 'mega',
-    hero: o.hero ? { type: 'image', url: HK_WEB + 'oa2-' + o.hero + '.png?v=' + OA2_V, size: 'full', aspectRatio: '15:8', aspectMode: 'cover' } : undefined,
+    hero: o.hero ? oa2Hero_(o.hero) : undefined,
     body: Object.assign({ type: 'box', layout: 'vertical', paddingAll: '16px', backgroundColor: t.bg, contents: body }, t.top ? { borderWidth: '0px' } : {}),
     footer: btns.length ? { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '12px', paddingTop: '4px', backgroundColor: t.bg, contents: btns } : undefined,
     styles: t.top ? { body: { separator: true, separatorColor: t.top } } : undefined };

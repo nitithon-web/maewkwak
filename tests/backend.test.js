@@ -235,9 +235,9 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
 // 25) 💬 แจ้งปัญหา / เสนอแนะ: บันทึก + การ์ดขอบคุณ + จำกัด 5/วัน + สรุป 20:00 + แก้แล้วแจ้งกลับครั้งเดียว
 { run(`var __FB=[], __PUSH=[], __OWN=[];
   var __fbSh={appendRow:r=>__FB.push(r.slice()),getLastRow:()=>__FB.length+1,setFrozenRows(){},getRange:(r,c,nr,nc)=>({setNumberFormat(){return this},
-    getValues:()=>__FB.map(x=>x.slice(0,nc)),setValue:v=>{__FB[r-2][c-1]=v;}})};
+    getValues:()=>__FB.map(x=>x.slice(0,nc)),getValue:()=>r===1?'dup':(__FB[r-2]||[])[c-1],setValue:v=>{ if(r>1) __FB[r-2][c-1]=v; }})};
   ss_=()=>({getSheetByName:n=>n==='Feedback'&&__FB.length?__fbSh:null,insertSheet:()=>{__FB.length=0;return {appendRow(){},setFrozenRows(){},getRange:()=>({setNumberFormat(){}})};}});
-  fbSheet_=()=>__fbSh; line_=(p,b)=>__PUSH.push(b); push_=t=>__OWN.push(t); pushCard_=m=>__OWN.push(JSON.stringify(m)); pushFunOk_=()=>true; var __GS=[]; gachaStat_=(u,i)=>__GS.push([u,i]);`);
+  fbSheet_=()=>__fbSh; line_=(p,b)=>__PUSH.push(b); push_=t=>__OWN.push(t); pushCard_=m=>__OWN.push(JSON.stringify(m)); pushFunOk_=()=>true; var __GS=[], __GT=[]; gachaStat_=(u,i)=>__GS.push([u,i]); gachaGrant_=(u,n,w)=>__GT.push([u,n,w]);`);
   const save=run('fbSave_'), who={src:'web',uid:'Ujo1234567890',name:'จอ'};
   const r=save({kind:'bug',text:'  กดจ่ายแล้วค้าง  ',page:'hk',cv:'v185',errs:['e1','e2','e3','e4']},who);
   const row=run('__FB')[0];
@@ -264,7 +264,16 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   const pn=run('__PUSH').length; set({id:ideaRow[0],status:'doing',tell:true}); set({id:ideaRow[0],status:'doing',tell:true});
   ok(run('__PUSH').length===pn+1 && /เข้าชิงรางวัลเหมียวเบล/.test(run('__PUSH')[pn].altText||run('__PUSH')[pn].messages[0].altText),'อนุมัติไอเดีย = การ์ดเข้าชิงเหมียวเบล ส่งครั้งเดียว');
   ok(!/เข้าชิง/.test(run('__PUSH')[1].messages[0].altText),'ตอนส่งไอเดีย = ขอบคุณอย่างเดียว ยังไม่เข้าชิง');
-  set({id:ideaRow[0],status:'done'}); ok(run('__GS')[1][1].meowbel===1,'ทำตามไอเดีย = ภารกิจรางวัลเหมียวเบล');
+  ok(run('__GS')[1][1].meowbel===1 && run('__GT').length===2 && run('__GT')[0][1]===1 && run('__GT')[1][1]===2,'แก้แล้ว = ตั๋ว 1 · อนุมัติไอเดีย = ตั๋ว 2 + ภารกิจทันที');
+  ok(/ตั๋วสุ่มการ์ดแมว 2 ใบ/.test(JSON.stringify(run('__PUSH')[pn])),'การ์ดเข้าชิงบอกรางวัล');
+  const pd=run('__PUSH').length; set({id:ideaRow[0],status:'done',tell:true}); ok(run('__GT').length===2 && run('__GS').length===2 && run('__PUSH').length===pd+1 && !/ตั๋วสุ่มการ์ดแมว/.test(JSON.stringify(run('__PUSH')[pd])),'ไอเดียทำเสร็จ = การ์ดแจ้งข่าว ไม่ให้รางวัลซ้ำ');
+  // 🔁 เรื่องซ้ำ: แจ้งก่อนต้นทางเสร็จ = เดินตามต้นทาง ได้รางวัล · แจ้งหลังต้นทางเสร็จ = ไม่ทำ ไม่มีรางวัล
+  const bugs=run('__FB').filter(x=>x[5]!=='idea'&&x[0]!==id), d1=bugs[0][0], d2=bugs[1][0];
+  run("__FB.forEach(x=>{ if(x[0]==='"+d1+"') x[1]='2026-12-01T09:00:00'; })");
+  const o2=bugs[2][0]; set({id:o2,status:'doing'}); set({id:d1,dup:o2}); ok(run('__FB').find(x=>x[0]===d1)[12]==='doing' && run('__FB').find(x=>x[0]===d1)[19]===o2,'ผูกเรื่องซ้ำ = สถานะตามต้นทาง');
+  const g0=run('__GT').length; set({id:o2,status:'done'}); ok(run('__FB').find(x=>x[0]===d1)[12]==='done' && run('__GT').length===g0+2,'ต้นทางแก้แล้ว = เรื่องซ้ำได้รางวัลด้วย');
+  run("__FB.forEach(x=>{ if(x[0]==='"+d2+"') x[1]='2099-01-01T09:00:00'; })");
+  const g1=run('__GT').length, rr=set({id:d2,dup:o2}); ok(rr.dupLate && run('__FB').find(x=>x[0]===d2)[12]==='skip' && run('__GT').length===g1,'แจ้งซ้ำหลังต้นทางเสร็จ = ไม่ทำ ไม่มีรางวัล');
   const mine=run('fbMine_')('Ujo1234567890').mine; ok(mine.length===5 && mine.find(x=>x.id===id).status==='done' && mine.find(x=>x.id===id).note==='แก้ใน v186' && !mine.some(x=>x.text==='เจ้าของลอง'),'เรื่องที่ฉันแจ้ง: เห็นเฉพาะของตัวเอง พร้อมสถานะ/สิ่งที่แก้');
   const L=run('fbList_')(); ok(L[0].text==='เจ้าของลอง' && L[0].canTell===false && L.find(x=>x.id===id).told,'รายการในหน้าผู้ดูแล: ใหม่สุดก่อน เจ้าของแจ้งกลับไม่ได้');
 }
@@ -328,4 +337,27 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   const b2=run('grpBill_')(run('hkCreate_')(me,grp,{title:'ลาบ28',totalS:20000,mode:'equal',payerShareS:10000,members:[{uid:'Uam',amtS:10000}]}).bill.id);
   out=send(150);
   ok(/โอนเกินมา ฿50/.test(out) && /gov\|/.test(out) && run('grpBill_')(b2.id).members[0].st==='ok','สลิปเกิน 50 = ติ๊กครบ + การ์ดปุ่มโอนคืน/เก็บไว้');
+}
+
+// ภาพหัวขยับ: #29/#32/#20/#25 ใช้ oa2a-*.png + animated · ใบอื่นภาพนิ่ง
+{
+  const a = ctx.oa2Hero_('32'), b = ctx.oa2Hero_('11');
+  ok(a.animated === true && /oa2a-32\.png/.test(a.url), 'ภาพหัวขยับ #32 = APNG animated');
+  ok(!b.animated && /oa2-11\.png/.test(b.url), 'ภาพหัวนิ่ง #11 ไม่มี animated');
+}
+
+// ✋ คนจ่ายก่อนเลือกยืนยันสลิปเองทุกใบ: สลิปผ่านการตรวจก็ยังเป็นแจ้งจ่าย (told) + ป้ายแมวดูสลิปแล้ว · ยอดไม่ตรงก็ไม่จดจ่ายบางส่วนแทน
+{ run('for(const k in __B) delete __B[k]'); run(`(()=>{ const C={G1:{seen:{Uowner:'นิติ',Uam:'แอม'},name:'แก๊ง'}}; grpCfg_=()=>C; grpCfgSave_=()=>{}; hkFolder_=()=>({createFile:()=>({getId:()=>'F'+Math.random()})}); })()`);
+  const keepMan = run('hkManual_'); run("hkManual_=u=>u==='Uowner'");
+  const am={uid:'Uam',disp:'แอม'};
+  const mk=t=>run('grpBill_')(run('hkCreate_')(me,grp,{title:t,totalS:60000,mode:'equal',payerShareS:30000,members:[{uid:'Uam',amtS:30000}]}).bill.id);
+  const slip=(a,ref)=>({kind:'slip',amount:a,date:'2026-12-03',ref:ref,bank:'SCB',payee:'นิติ',payer:'แอม'});
+  let b=mk('ยืนยันเอง1'), r=run('hkPaid_')(am,b,{slip:'x',__bytes:Buffer.from('m1'),__hash:'hm1',__slip:slip(300,'RMAN00001')});
+  b=run('grpBill_')(b.id);
+  ok(!r.auto && b.members[0].st==='told' && b.members[0].auto && /รอ/.test(r.why),'โหมดยืนยันเอง: สลิปถูกต้องก็ยังรอคนจ่ายก่อนกด ✓');
+  ok(/แจ้งจ่ายแล้ว/.test(JSON.stringify(r.msg)) && !/ตรวจสลิปแล้ว/.test(JSON.stringify(r.msg)),'การ์ดในกลุ่ม = ตราน้ำเงิน แจ้งจ่ายแล้ว');
+  let b2=mk('ยืนยันเอง2'); r=run('hkPaid_')(am,b2,{slip:'x',__bytes:Buffer.from('m2'),__hash:'hm2',__slip:slip(250,'RMAN00002')});
+  b2=run('grpBill_')(b2.id);
+  ok(!r.part && b2.members[0].st==='told' && b2.members[0].slipAmt===25000 && !(b2.part||{}).Uam,'ยอดสลิปไม่ตรง: ไม่จดจ่ายบางส่วนแทน เก็บยอดที่อ่านได้ไว้ให้คนจ่ายก่อนดู');
+  ctx.hkManual_ = keepMan;
 }

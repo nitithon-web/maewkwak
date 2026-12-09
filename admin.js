@@ -61,9 +61,9 @@ function fbBtns(x) {
   const b = (fs, t, tell, pri) => `<button type="button" class="mini${pri ? ' pri' : ''}" data-fs="${fs}"${tell ? ' data-tell="1"' : ''}>${t}</button>`;
   const idea = x.kind === 'idea', T = x.canTell;
   if (x.status === 'new' || x.status === 'skip') return idea
-    ? (T ? b('doing', '✅ อนุมัติ · ส่งการ์ดเข้าชิง', 1, 1) : '') + b('doing', T ? 'อนุมัติ · ไม่ส่งการ์ด' : 'อนุมัติ') + (x.status === 'new' ? b('skip', 'ไม่ทำ') : '')
+    ? (T ? b('doing', '✅ อนุมัติ · ส่งการ์ด + ตั๋ว 2 ใบ', 1, 1) : '') + b('doing', T ? 'อนุมัติ · ไม่ส่งการ์ด' : 'อนุมัติ') + (x.status === 'new' ? b('skip', 'ไม่ทำ') : '')
     : b('doing', '🛠 จะแก้', 0, 1) + (x.status === 'new' ? b('skip', 'ไม่แก้') : '');
-  if (x.status === 'doing') return (T ? b('done', idea ? '🏅 ทำแล้ว · มอบรางวัลเหมียวเบล' : '✅ แก้แล้ว · ส่งการ์ดบอกเขา', 1, 1) : '') + b('done', T ? (idea ? 'ทำแล้ว · ไม่ส่งการ์ด' : 'แก้แล้ว · ไม่ส่งการ์ด') : (idea ? 'ทำแล้ว' : 'แก้แล้ว')) + b('skip', idea ? 'ไม่ทำแล้ว' : 'ไม่แก้แล้ว');
+  if (x.status === 'doing') return (T ? b('done', idea ? '🏅 ทำแล้ว · ส่งการ์ดแจ้งข่าว' : '✅ แก้แล้ว · ส่งการ์ด + ตั๋ว 1 ใบ', 1, 1) : '') + b('done', T ? (idea ? 'ทำแล้ว · ไม่ส่งการ์ด' : 'แก้แล้ว · ไม่ส่งการ์ด') : (idea ? 'ทำแล้ว' : 'แก้แล้ว')) + b('skip', idea ? 'ไม่ทำแล้ว' : 'ไม่แก้แล้ว');
   if (x.status === 'done' && T && !x.told) return b('done', idea ? '🏅 ส่งการ์ดเหมียวเบลตอนนี้' : '✅ ส่งการ์ดบอกเขาตอนนี้', 1, 1);
   return '';
 }
@@ -78,7 +78,8 @@ function fbSec() {
     ${x.img ? `<p><a href="${esc(x.img)}" target="_blank" rel="noopener">📎 ดูภาพที่แนบ</a></p>` : ''}
     <label class="ad-f">บันทึกของคุณ <input data-fb-note value="${esc(x.note || '')}" maxlength="500" placeholder="เช่น แก้ใน v186"></label>
     <div class="ad-btns">${fbBtns(x)}<button type="button" class="mini" data-fs="">บันทึกโน้ต</button></div>
-    ${x.told || x.rw || x.nom ? `<p class="st-mute">${[x.nom ? '📜 ส่งการ์ดเข้าชิงแล้ว' : '', x.rw ? '🎁 ให้รางวัลภารกิจแล้ว' : '', x.told ? '✓ ส่งการ์ดแก้แล้ว/รางวัลแล้ว' : ''].filter(Boolean).join(' · ')}</p>` : ''}
+    ${(() => { const o = L.filter(y => y.id !== x.id && (y.kind === 'idea') === (x.kind === 'idea') && !y.dup); return o.length ? `<div class="ad-btns"><select data-fb-dup aria-label="เรื่องต้นทาง"><option value="">${x.dup ? '— เลิกผูกเรื่องซ้ำ —' : '🔁 ซ้ำกับเรื่อง…'}</option>${o.map(y => `<option value="${esc(y.id)}"${y.id === x.dup ? ' selected' : ''}>${esc(y.id)} · ${esc(y.text.slice(0, 40))}</option>`).join('')}</select><button type="button" class="mini" data-fbdup="">ตั้งเรื่องซ้ำ</button></div><p class="st-mute">เรื่องซ้ำที่แจ้งก่อนต้นทางเสร็จ = ได้รางวัลและการ์ดเหมือนต้นทาง · แจ้งหลังต้นทางเสร็จแล้ว = ไม่ทำ</p>` : ''; })()}
+    ${x.dup ? `<p class="st-mute">🔁 ซ้ำกับ ${esc(x.dup)}</p>` : ''}${x.told || x.rw || x.nom ? `<p class="st-mute">${[x.nom ? '📜 ส่งการ์ดเข้าชิงแล้ว' : '', x.rw ? '🎁 ให้รางวัลภารกิจแล้ว' : '', x.told ? '✓ ส่งการ์ดแก้แล้ว/รางวัลแล้ว' : ''].filter(Boolean).join(' · ')}</p>` : ''}
   </details>`;
   return `<section class="ad-sec" id="fb"><h2>💬 แจ้งปัญหา / เสนอแนะ</h2>
     <p class="st-mute">${open.length ? 'รอดู ' + open.length + ' เรื่อง' : 'ไม่มีเรื่องค้าง'} · สรุปส่งทาง LINE วันละครั้งตอน 20:00 (วันไหนไม่มีเรื่องจะไม่ส่ง) · กด "แก้แล้ว" = คนแจ้งได้รางวัลภารกิจ (ตั๋วสุ่ม/ฉายา) อัตโนมัติ เรื่องละครั้ง · ไม่ทำ = ไม่ได้</p>
@@ -177,6 +178,12 @@ function draw() {
     b.disabled = true; const m = document.getElementById('fbMsg'); if (m) m.textContent = '🤖 AI กำลังอ่านเรื่องที่แจ้ง… (ราว 10–30 วินาที)';
     try { D = await api('money_fb_ai', { all: b.dataset.fbai === 'all' }); draw(); const f = document.getElementById('fb'); if (f) f.scrollIntoView(); }
     catch (e) { if (m) m.textContent = 'ไม่สำเร็จ: ' + e.message; b.disabled = false; }
+  });
+  document.querySelectorAll('.fb-i [data-fbdup]').forEach(b => b.onclick = async () => {
+    const box = b.closest('.fb-i'), id = box.dataset.fb, dup = box.querySelector('[data-fb-dup]').value, tell = !!dup && await askOk('ถ้าต้นทางอนุมัติ/แก้แล้ว ส่งการ์ดให้คนแจ้งเรื่องนี้ด้วยไหม?', { ok: 'ส่งการ์ด', cancel: 'ไม่ส่ง' });
+    b.disabled = true;
+    try { D = await api('money_admin_set', { fb: { id, dup, tell } }); draw(); if (D.fbTold) uiAlert('ส่งการ์ดให้เขาแล้ว'); else if (D.fbLate) uiAlert('ต้นทางทำเสร็จก่อนเรื่องนี้แจ้งเข้ามา = ตั้งเป็นไม่ทำ (ไม่มีรางวัล)'); }
+    catch (e) { uiAlert(e.message); b.disabled = false; }
   });
   document.querySelectorAll('.fb-i [data-fs]').forEach(b => b.onclick = async () => {
     const box = b.closest('.fb-i'), id = box.dataset.fb, tell = !!b.dataset.tell;

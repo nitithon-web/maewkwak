@@ -1241,6 +1241,14 @@ function partsView(b) {
     return `<div class="item"><span class="pl-ic" aria-hidden="true">${c ? c[1] : '🧾'}</span><div class="mid"><div class="nm">${esc(pt.name)}</div><div class="lbl">${[ct, !b.isPayer && pt.units ? pt.units + ' ' + esc(pt.unit) : ''].filter(Boolean).join(' · ') || (c ? esc(c[2]) : '')}</div></div><div class="amt">${baht(b.isPayer ? pt.totalS : pt.mineS)}</div></div>`; }).join('')}</div>`;
   return (b.fx ? `<div class="lbl">💱 ยอดเดิม ${esc(fxTxt(b.fx, b.fx.origS))}</div>` : '') + (b.calc && b.calc.rateS ? `<div class="lbl">🧮 ${calcTxt(Object.assign({}, b.calc, { unit: b.calc.unit || b.unit }))}</div>` : '');
 }
+/** ✋ โหมดยืนยันเอง: แมวอ่านสลิปให้ดูประกอบ (เห็นเฉพาะคนจ่ายก่อน) */
+function slipHint(x) {
+  const r = x.rows.find(r => r.auto);
+  if (!r) return 'แจ้งจ่ายแล้ว · เช็กยอดในแอปธนาคารก่อนกด';
+  const amt = x.rows.reduce((s, q) => Math.max(s, q.slipAmt || 0), 0);
+  if (amt && amt !== x.sumS) return '🔍 แมวอ่านสลิปได้ ' + baht(amt) + ' (ต้องจ่าย ' + baht(x.sumS) + ') · เช็กเงินเข้าก่อนกด ✓';
+  return '🔍 แมวดูสลิปแล้ว ยอด ชื่อ วันที่ตรง · เช็กเงินเข้าแล้วกด ✓';
+}
 function drawTrack() {
   const b = view.bill;
   $('#ttl').textContent = b.title;
@@ -1248,7 +1256,7 @@ function drawTrack() {
   const total = gs.reduce((s, x) => s + x.sumS, 0), got = gs.reduce((s, x) => s + (x.st === 'ok' ? x.sumS : Math.min(x.sumS, (b.part || {})[x.k] || 0)), 0);   // 💸 จ่ายมาบางส่วนนับด้วย
   const row = x => `<div class="item">
     <div class="mid"><div class="nm">${esc(x.name)} <span class="num h">${baht(x.sumS)}</span></div>
-      <div class="lbl">${x.extra.length ? 'รวมของ' + esc(x.extra.join(', ')) + ' · ' : ''}${x.st === 'ok' ? (x.rows.some(r => r.auto) ? '🔍 แมวกวักตรวจสลิปแล้ว · เงินไม่เข้า แตะ ✓ เพื่อยกเลิก' : 'ยืนยันแล้ว') : x.st === 'told' ? (x.rows.some(r => r.via === 'cash') ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : 'แจ้งจ่ายแล้ว · เช็กยอดในแอปธนาคารก่อนกด') : ((b.part || {})[x.k] ? '💸 จ่ายมาแล้ว ' + baht(b.part[x.k]) + ' · ขาดอีก ' + baht(Math.max(0, x.sumS - b.part[x.k])) : x.rows.find(r => r.defer && r.defer >= todayTH()) ? '🙏 ขอเลื่อนจ่ายถึง ' + esc(thDate(x.rows.find(r => r.defer && r.defer >= todayTH()).defer)) : 'ยังไม่จ่าย')}
+      <div class="lbl">${x.extra.length ? 'รวมของ' + esc(x.extra.join(', ')) + ' · ' : ''}${x.st === 'ok' ? (x.rows.some(r => r.auto) ? '🔍 แมวกวักตรวจสลิปแล้ว · เงินไม่เข้า แตะ ✓ เพื่อยกเลิก' : 'ยืนยันแล้ว') : x.st === 'told' ? (x.rows.some(r => r.via === 'cash') ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : slipHint(x)) : ((b.part || {})[x.k] ? '💸 จ่ายมาแล้ว ' + baht(b.part[x.k]) + ' · ขาดอีก ' + baht(Math.max(0, x.sumS - b.part[x.k])) : x.rows.find(r => r.defer && r.defer >= todayTH()) ? '🙏 ขอเลื่อนจ่ายถึง ' + esc(thDate(x.rows.find(r => r.defer && r.defer >= todayTH()).defer)) : 'ยังไม่จ่าย')}
       ${x.slip ? ` · <button type="button" class="lnk" data-slip="${esc(x.k)}" style="padding:0;font-size:12.5px">ดูสลิป</button>` : ''}</div></div>
     ${x.st === 'ok' ? `<button type="button" class="pill ok" data-undo="${esc(x.k)}" style="border:0;cursor:pointer" aria-label="ยกเลิกการยืนยันของ ${esc(x.name)}">✓ ได้รับแล้ว</button>` : `<button type="button" class="btn sm ${x.st === 'told' ? 'ink' : ''}" data-ok="${esc(x.k)}" data-st="${esc(x.st)}" data-nm="${esc(x.name)}">ยืนยันได้เงิน</button>`}
   </div>`;
@@ -1568,8 +1576,15 @@ function openMe() {
     <label class="field"><span class="lbl">เลขบัญชี</span><input id="mAcct" class="num" type="text" inputmode="numeric" placeholder="xxx-x-xxxxx-x" value="${esc(m.bank ? fmtAcct(m.bank.acct) : '')}"></label>
     <label class="field"><span class="lbl">ชื่อบัญชีที่รับเงิน (ให้เพื่อนเช็กก่อนโอน + แมวกวักใช้ตรวจสลิป)</span><input id="mHolder" type="text" maxlength="60" placeholder="เช่น นาย ก. ใจดี" value="${esc(m.holder || (m.bank ? m.bank.holder : ''))}"></label>
     ${m.bank ? '<button class="lnk" type="button" id="mNoBank" style="align-self:flex-start">ลบบัญชีธนาคาร</button>' : ''}
+    <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">3. ตอนเพื่อนส่งสลิปมา</div>
+    <div role="radiogroup" aria-label="วิธียืนยันสลิป" id="mMan" style="display:grid;gap:6px">
+      <button type="button" class="chip" role="radio" data-man="0" aria-checked="${!m.man}" aria-pressed="${!m.man}" style="text-align:left;padding:10px 12px;border-radius:12px">🤖 <b>ให้แมวตรวจให้</b><br><span class="lbl" style="color:inherit;opacity:.8">สลิปผ่านการตรวจละเอียด = ติ๊กจ่ายแล้วให้เลย (กด ✓ ยกเลิกได้)</span></button>
+      <button type="button" class="chip" role="radio" data-man="1" aria-checked="${!!m.man}" aria-pressed="${!!m.man}" style="text-align:left;padding:10px 12px;border-radius:12px">✋ <b>ยืนยันเองทุกใบ</b><br><span class="lbl" style="color:inherit;opacity:.8">แมวยังอ่านสลิปให้ดูประกอบ แต่รอฉันกด ✓ ทุกครั้ง</span></button>
+    </div>
     <div class="row2"><button class="btn" type="button" id="mX">ปิด</button><button class="btn ink" type="button" id="mOk">บันทึก</button></div>`, d => {
     $('#mX').onclick = () => d.close();
+    let man = !!m.man;
+    document.querySelectorAll('#mMan [data-man]').forEach(b => b.onclick = () => { man = b.dataset.man === '1'; document.querySelectorAll('#mMan [data-man]').forEach(x => { const on = (x.dataset.man === '1') === man; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });
     document.querySelectorAll('#mBanks [data-bank]').forEach(b => b.onclick = () => { pick = b.dataset.bank; document.querySelectorAll('#mBanks [data-bank]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     const nb = $('#mNoBank'); if (nb) nb.onclick = async () => { try { const res = await call('hk_me_set', { acct: '' }); home.me = res.me; d.close(); toast('ลบบัญชีธนาคารแล้ว'); draw(); } catch (e) { toast(e.message); } };
     $('#mQr').onclick = async () => {
@@ -1593,6 +1608,7 @@ function openMe() {
         if (!pick) { toast('เลือกธนาคารก่อนครับ'); return; }
         Object.assign(p, { acct: acct, bank: pick, acctName: holder });
       } else if (!acct && holder !== (m.holder || '')) p.holder = holder;   // ใช้พร้อมเพย์/QR อย่างเดียวก็ใส่ชื่อบัญชีได้
+      if (man !== !!m.man) p.man = man;
       if (!Object.keys(p).length) return d.close();
       try { const res = await call('hk_me_set', p); home.me = res.me; d.close(); toast(res.me.claimed || 'บันทึกแล้ว'); await loadHome(); draw(); }
       catch (e) { toast(e.message); }

@@ -101,7 +101,7 @@ function adminInfo_() {
   return out;
 }
 function adminSet_(b) {
-  if (b.fb) { const r = fbSet_(b.fb); return Object.assign(adminInfo_(), { fbTold: r.told }); }   // 💬 สถานะเรื่องที่แจ้ง
+  if (b.fb) { const r = fbSet_(b.fb); return Object.assign(adminInfo_(), { fbTold: r.told, fbLate: !!r.dupLate }); }   // 💬 สถานะเรื่องที่แจ้ง
   if (b.grant) { const g = gachaAdminGrant_(b.grant); return Object.assign(adminInfo_(), { granted: g }); }   // 🎁 เติมของ (Gacha.gs กันเฟ้อ)
   if (b.aiDay != null) { const n = Math.round(Number(b.aiDay)); if (!(n >= 0 && n <= 100)) throw new Error('จำนวนรูปต่อวันต้องอยู่ระหว่าง 0 ถึง 100'); props.setProperty('HK_AI_DAY', String(n)); }
   if (b.aiRpd != null) { const n = Math.round(Number(b.aiRpd)); if (!(n >= 1 && n <= 1e6)) throw new Error('โควตาต่อวันไม่ถูกต้อง'); props.setProperty('AI_RPD', String(n)); }
@@ -125,7 +125,9 @@ function adminSet_(b) {
  * ติดไปเอง: เวอร์ชัน หน้า เครื่อง error ล่าสุด 3 อัน รหัสบิล (ไม่ส่งรายการเงิน)
  * ผู้แจ้งได้การ์ดขอบคุณทาง LINE ทันที · เจ้าของได้สรุปวันละครั้งตอน 20:00 (ไม่มีเรื่อง = ไม่ส่ง) · แก้แล้วกดในหน้าผู้ดูแล = การ์ดแจ้งกลับผู้แจ้ง */
 const FB_SHEET = 'Feedback';
-const FB_HEAD = ['id', 'at', 'src', 'uid', 'name', 'kind', 'text', 'page', 'cv', 'ua', 'ctx', 'img', 'status', 'note', 'doneAt', 'told', 'rw', 'nom', 'ai'];
+const FB_HEAD = ['id', 'at', 'src', 'uid', 'name', 'kind', 'text', 'page', 'cv', 'ua', 'ctx', 'img', 'status', 'note', 'doneAt', 'told', 'rw', 'nom', 'ai', 'dup'];
+/** 🎁 ตั๋วสุ่มที่ได้ทุกเรื่อง (เจ้าของตัดสิน 9 ธ.ค. 2569): ปัญหา = ตอนแก้แล้ว · ไอเดีย = ตอนอนุมัติ (ทำเสร็จ = การ์ดแจ้งข่าว ไม่ให้ซ้ำ) */
+const FB_TIX = { bug: 1, idea: 2 };
 const FB_ST = { new: 'ใหม่', doing: 'จะแก้ / อนุมัติแล้ว', done: 'แก้แล้ว', skip: 'ไม่ทำ' };
 function fbSheet_() {
   const ss = ss_();
@@ -187,7 +189,7 @@ function fbFlex_(step, kind, text, id, note, name, reward) {
   /* 🎁 กล่องรางวัล (การ์ดแก้แล้ว/ได้รางวัล) → ปุ่มรับที่หน้ากิจกรรม */
   const gift = (bg, fg) => reward ? [{ type: 'box', layout: 'horizontal', margin: 'md', spacing: 'md', paddingAll: '10px', cornerRadius: '10px', backgroundColor: bg, alignItems: 'center', contents: [
     T('🎁', { size: 'xl', flex: 0 }), { type: 'box', layout: 'vertical', flex: 1, contents: [T('รางวัลของคุณ', { size: 'xxs', color: fg, weight: 'bold' }),
-      T(bug ? 'ภารกิจ "แจ้งปัญหาที่แก้แล้ว" +1 · รับตั๋วสุ่มการ์ดแมวได้ที่หน้ากิจกรรม' : 'ภารกิจ "ได้รับรางวัลเหมียวเบล" +1 · รับตั๋วสุ่มการ์ดแมวและฉายาได้ที่หน้ากิจกรรม', { size: 'xs', color: OA_C.ink })] }] }] : [];
+      T(bug ? 'ตั๋วสุ่มการ์ดแมว ' + reward + ' ใบ + ภารกิจ "แจ้งปัญหาที่แก้แล้ว" +1 · กดรับที่หน้ากิจกรรม' : 'ตั๋วสุ่มการ์ดแมว ' + reward + ' ใบ + ภารกิจ "ไอเดียเข้าชิงเหมียวเบล" +1 · กดรับที่หน้ากิจกรรม', { size: 'xs', color: OA_C.ink })] }] }] : [];
   const actUrl = frUrl_('act=1');
   if (bug && !done) {
     alt = 'ขอบคุณที่แจ้งปัญหานะ · แมวกวักได้รับเรื่องแล้ว จะรีบแก้ให้';
@@ -218,11 +220,11 @@ function fbFlex_(step, kind, text, id, note, name, reward) {
       T(l, { size: 'xxs', color: on ? OA_C.ink : '#9a91ab', weight: on ? 'bold' : 'regular', flex: 1 })] });
     body = [hero('fb-idea-nom'), { type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', contents: [
       T('ไอเดียของคุณได้เข้าชิงรางวัลเหมียวเบล 📜', { weight: 'bold', size: 'lg' }),
-      T('คณะกรรมการแมวกวักอนุมัติแล้ว ไอเดียนี้จะถูกนำไปปรับปรุงแมวกวัก ทำเสร็จเมื่อไรจะประกาศผลและมอบรางวัลเหมียวเบล (ตั๋วสุ่มการ์ดแมว + ฉายา) ให้ในแชทนี้ 🏅', { size: 'xs', color: OA_C.mute }),
-      { type: 'box', layout: 'horizontal', margin: 'md', spacing: 'md', contents: [step2('📜 เข้าชิงแล้ว', true, '#8e5bd1'), step2('🏅 ได้รับรางวัล', false, '#e0a63a')] },
+      T('คณะกรรมการแมวกวักอนุมัติแล้ว ไอเดียนี้จะถูกนำไปปรับปรุงแมวกวัก รับรางวัลไปเลยตอนนี้ ทำเสร็จเมื่อไรจะประกาศให้รู้ในแชทนี้ 🏅', { size: 'xs', color: OA_C.mute }),
+      { type: 'box', layout: 'horizontal', margin: 'md', spacing: 'md', contents: [step2('📜 เข้าชิงแล้ว', true, '#8e5bd1'), step2('🏅 ได้ใช้จริง', false, '#e0a63a')] },
       { type: 'box', layout: 'vertical', margin: 'md', paddingAll: '12px', cornerRadius: '10px', backgroundColor: '#f3eefb', spacing: 'xs', contents: [
-        T('ผลงานที่เข้าชิง · ' + id, { size: 'xxs', color: '#6e3fb3', weight: 'bold' }), T('“' + quote + '”', { size: 'sm', maxLines: 4, color: '#2e2540' })] }] }];
-    foot = btn('#1c1f1c');
+        T('ผลงานที่เข้าชิง · ' + id, { size: 'xxs', color: '#6e3fb3', weight: 'bold' }), T('“' + quote + '”', { size: 'sm', maxLines: 4, color: '#2e2540' })] }, ...gift('#fff4d6', '#8a6200')] }];
+    foot = reward ? { type: 'box', layout: 'vertical', paddingAll: '12px', paddingTop: '0px', contents: [{ type: 'button', style: 'primary', color: '#8e5bd1', height: 'md', action: { type: 'uri', label: '🎁 รับรางวัล', uri: actUrl } }] } : btn('#1c1f1c');
   } else if (!done) {
     alt = 'ขอบคุณสำหรับคำแนะนำนะ · แมวกวักได้รับไอเดียแล้ว';
     body = [hero('fb-idea'), { type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', backgroundColor: '#f6fbff', contents: [
@@ -274,37 +276,62 @@ function fbDigest_(force) {
     btns: [{ label: 'ดูทั้งหมด / ตอบกลับ', action: { type: 'uri', uri: HK_WEB + 'admin.html#fb' } }] }));
   return rows.length;
 }
-/** 🛡 หน้าผู้ดูแล: เปลี่ยนสถานะ {id, status, note, tell} · tell = ส่งการ์ดแก้แล้วให้ผู้แจ้ง (ครั้งเดียว) */
-function fbSet_(p) {
-  const sh = fbSheet_(), r = fbRows_().find(x => x.id === String(p.id || ''));
-  if (!r) throw new Error('ไม่พบเรื่องนี้');
-  const st = FB_ST[p.status] ? p.status : r.status;
-  const col = h => FB_HEAD.indexOf(h) + 1;
-  sh.getRange(r.row, col('status')).setValue(st);
-  if (p.note != null) sh.getRange(r.row, col('note')).setValue(fbCut_(p.note, 500));
-  if (st === 'done' && !r.doneAt) sh.getRange(r.row, col('doneAt')).setValue(stamp_());
-  /* 🎁 รางวัล: แก้แล้ว/ทำแล้ว = นับภารกิจ "ช่วยแมวกวัก" (Gacha.gs) ครั้งเดียวต่อเรื่อง · ไม่ทำ = ไม่ได้ */
-  let rewarded = !!r.rw;
-  if (st === 'done' && !r.rw && /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID')) {
-    grpLocked_(null, () => { gachaStat_(r.uid, r.kind === 'idea' ? { meowbel: 1 } : { bugfix: 1 }); return {}; });
-    sh.getRange(r.row, col('rw')).setValue(stamp_());
-    rewarded = true;
-  }
-  let nomTold = false;
-  if (p.tell && st === 'doing' && r.kind === 'idea' && !r.nom && /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID')) {   // 📜 อนุมัติไอเดีย = การ์ดเข้าชิงเหมียวเบล (ครั้งเดียว)
-    LINE_SENDER = null;
-    line_('push', { to: r.uid, messages: [fbFlex_('nom', r.kind, r.text, r.id, '', r.name)] });
-    sh.getRange(r.row, col('nom')).setValue(stamp_());
-    nomTold = true;
-  }
+const fbCan_ = r => /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID');
+/** ให้รางวัลเรื่องนี้ (ครั้งเดียวต่อแถว): ตั๋วสุ่ม + นับภารกิจ "ช่วยแมวกวัก" · คืนจำนวนตั๋วที่ให้ (0 = เคยให้แล้ว/ให้ไม่ได้) */
+function fbReward_(sh, r) {
+  if (r.rw || !fbCan_(r)) return 0;
+  const idea = r.kind === 'idea', n = idea ? FB_TIX.idea : FB_TIX.bug;
+  grpLocked_(null, () => { gachaStat_(r.uid, idea ? { meowbel: 1 } : { bugfix: 1 }); gachaGrant_(r.uid, n, idea ? 'ไอเดียผ่านการอนุมัติ' : 'แจ้งปัญหาที่แก้แล้ว'); return {}; });
+  r.rw = stamp_(); sh.getRange(r.row, FB_HEAD.indexOf('rw') + 1).setValue(r.rw);
+  return n;
+}
+/** เปลี่ยนสถานะ 1 แถว + รางวัล + การ์ด (tell) */
+function fbApply_(sh, r, st, note, tell) {
+  const col = h => FB_HEAD.indexOf(h) + 1, idea = r.kind === 'idea';
+  sh.getRange(r.row, col('status')).setValue(st); r.status = st;
+  if (note != null) { r.note = fbCut_(note, 500); sh.getRange(r.row, col('note')).setValue(r.note); }
+  if (st === 'done' && !r.doneAt) { r.doneAt = stamp_(); sh.getRange(r.row, col('doneAt')).setValue(r.doneAt); }
+  const n = (idea ? st === 'doing' || st === 'done' : st === 'done') ? fbReward_(sh, r) : 0;
   let told = false;
-  if (p.tell && st === 'done' && !r.told && /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID')) {
+  if (tell && fbCan_(r)) {
     LINE_SENDER = null;
-    line_('push', { to: r.uid, messages: [fbFlex_('done', r.kind, r.text, r.id, p.note != null ? p.note : r.note, r.name, rewarded)] });
-    sh.getRange(r.row, col('told')).setValue(stamp_());
-    told = true;
+    if (idea && st === 'doing' && !r.nom) {   // 📜 อนุมัติ = การ์ดเข้าชิงเหมียวเบล + รางวัล
+      line_('push', { to: r.uid, messages: [fbFlex_('nom', r.kind, r.text, r.id, '', r.name, n || (r.rw ? FB_TIX.idea : 0))] });
+      r.nom = stamp_(); sh.getRange(r.row, col('nom')).setValue(r.nom); told = true;
+    } else if (st === 'done' && !r.told) {   // ✅ แก้แล้ว (มีรางวัล) · 🏅 ไอเดียทำแล้ว (แจ้งข่าว · รางวัลให้ไปตอนอนุมัติ)
+      line_('push', { to: r.uid, messages: [fbFlex_('done', r.kind, r.text, r.id, r.note, r.name, idea ? 0 : (n || (r.rw ? FB_TIX.bug : 0)))] });
+      r.told = stamp_(); sh.getRange(r.row, col('told')).setValue(r.told); told = true;
+    }
   }
-  return { told: told || nomTold, rewarded: rewarded };
+  return { told: told, n: n };
+}
+/** 🛡 หน้าผู้ดูแล: เปลี่ยนสถานะ {id, status, note, tell, dup} · tell = ส่งการ์ดให้ผู้แจ้ง (ครั้งเดียวต่อขั้น)
+ * dup = รหัสเรื่องต้นทางที่ซ้ำกัน ('' = เลิกผูก) · เรื่องซ้ำที่แจ้งก่อนต้นทางเสร็จ = ได้รางวัลและการ์ดเหมือนต้นทาง · แจ้งหลังต้นทางเสร็จแล้ว = ไม่ทำ (ไม่มีรางวัล)
+ * ต้นทางเปลี่ยนสถานะ = เรื่องซ้ำทุกเรื่องเปลี่ยนตาม (เจ้าของตัดสิน 9 ธ.ค. 2569) */
+function fbSet_(p) {
+  const sh = fbSheet_(), rows = fbRows_(), r = rows.find(x => x.id === String(p.id || ''));
+  if (!r) throw new Error('ไม่พบเรื่องนี้');
+  if (sh.getRange(1, FB_HEAD.length).getValue() !== FB_HEAD[FB_HEAD.length - 1]) sh.getRange(1, FB_HEAD.length).setValue(FB_HEAD[FB_HEAD.length - 1]);
+  if (p.dup != null) {
+    const o = p.dup ? rows.find(x => x.id === String(p.dup)) : null;
+    if (p.dup && (!o || o.id === r.id)) throw new Error('ไม่พบเรื่องต้นทาง');
+    if (o && (o.kind === 'idea') !== (r.kind === 'idea')) throw new Error('เรื่องต้นทางต้องเป็นประเภทเดียวกัน');
+    if (o && o.dup) throw new Error('เรื่องต้นทางเป็นเรื่องซ้ำอยู่แล้ว เลือก ' + o.dup + ' แทน');
+    r.dup = o ? o.id : ''; sh.getRange(r.row, FB_HEAD.indexOf('dup') + 1).setValue(r.dup);
+    if (o) {
+      const late = o.status === 'done' && o.doneAt && r.at > o.doneAt;
+      if (late) { fbApply_(sh, r, 'skip', 'เรื่องซ้ำกับ ' + o.id + ' ที่ทำเสร็จไปก่อนแล้ว', false); return { told: false, rewarded: false, dupLate: true }; }
+      const res = o.status === 'new' ? { told: false, n: 0 } : fbApply_(sh, r, o.status, p.note != null ? p.note : o.note, !!p.tell);
+      return { told: res.told, rewarded: !!r.rw };
+    }
+  }
+  const st = FB_ST[p.status] ? p.status : r.status;
+  const res = fbApply_(sh, r, st, p.note, !!p.tell);
+  let told = res.told, dups = 0;
+  if (p.status && st !== 'new') rows.filter(d => d.dup === r.id && d.id !== r.id && d.status !== 'skip').forEach(d => {   // 🔁 เรื่องซ้ำเดินตามต้นทาง
+    const x = fbApply_(sh, d, st, p.note != null ? p.note : null, !!p.tell); dups++; told = told || x.told;
+  });
+  return { told: told, rewarded: !!r.rw, dups: dups };
 }
 /** 📋 เรื่องที่ฉันแจ้ง (ผู้แจ้งเห็นสถานะสดในแผ่นแจ้งปัญหา · ไม่ใช้โควตา LINE) */
 function fbMine_(uid) {
@@ -348,5 +375,5 @@ function fbTriage_(all) {
 }
 function fbList_() {
   return fbRows_().reverse().slice(0, 80).map(r => ({ id: r.id, at: r.at, src: r.src, name: r.name, kind: r.kind, text: r.text, page: r.page, cv: r.cv, ua: r.ua, errs: r.ctx.errs || [], bill: r.ctx.bill || '',
-    img: r.img ? 'https://drive.google.com/file/d/' + r.img + '/view' : '', status: r.status || 'new', note: r.note, doneAt: r.doneAt, told: !!r.told, rw: !!r.rw, nom: !!r.nom, ai: r.ai, canTell: /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID') }));
+    img: r.img ? 'https://drive.google.com/file/d/' + r.img + '/view' : '', status: r.status || 'new', note: r.note, doneAt: r.doneAt, told: !!r.told, rw: !!r.rw, nom: !!r.nom, dup: r.dup || '', ai: r.ai, canTell: /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID') }));
 }
