@@ -289,15 +289,21 @@
     @keyframes shLit { from { opacity: .4; } to { opacity: .72; } }
     /* เหรียญ: ไกลนอกหน้าต่าง (เล็ก) → ใกล้ขึ้นโค้งผ่านข้างมือที่กวัก → ตกลงปากโหล → จมลงในกองเหรียญ · 2.4 วิ = กวัก 2 ที */
     .p-shop .sh-fly { transform-origin: 50% 50%; opacity: 0; animation: shFly 2.4s infinite; }
-    @keyframes shFly {
-      0% { opacity: 0; transform: translate(0, 0) scale(.26); animation-timing-function: ease-out; }
-      10% { opacity: 1; }
-      30% { transform: translate(18px, -8px) scale(.55); animation-timing-function: ease-in-out; }
-      52% { transform: translate(32px, 18px) scale(.82); animation-timing-function: ease-in; }
-      66% { opacity: 1; transform: translate(12px, 70px) scale(1); animation-timing-function: linear; }
-      76% { opacity: 1; transform: translate(10px, 104px) scale(1); }
-      84%, 100% { opacity: 0; transform: translate(10px, 124px) scale(1); }
+    @keyframes shFly {   /* 🪙 ลูกค้าหงายอุ้งมือวางเหรียญบนนิ้ว แล้วเอียงมือ เหรียญไถลลงปากโหล */
+      0%, 47.9% { opacity: 0; transform: translate(0, 0); }
+      48% { opacity: 1; transform: translate(0, 0); animation-timing-function: ease-in; }
+      58% { opacity: 1; transform: translate(6px, 24px); animation-timing-function: linear; }
+      70% { opacity: 1; transform: translate(9px, 58px); }
+      80% { opacity: 1; transform: translate(10px, 84px); }
+      86%, 100% { opacity: 0; transform: translate(10px, 92px); }
     }
+    .p-shop .sh-cust { animation: shCust 2.4s ease-in-out infinite; }
+    @keyframes shCust { 0% { transform: translateX(-120px); } 28% { transform: translateX(0); } 38% { transform: translate(0, 3px); } 50% { transform: translateX(0); } 82%, 100% { transform: translateX(-120px); } }
+    .p-shop .sh-hold { animation: shHold 2.4s linear infinite; }
+    @keyframes shHold { 0%, 47.9% { opacity: 1; } 48%, 100% { opacity: 0; } }
+    .p-shop .sh-palm { transform-box: view-box; transform-origin: 32px 202px; animation: shPalm 2.4s ease-in-out infinite; }
+    @keyframes shPalm { 0%, 34% { transform: rotate(0); } 46% { transform: rotate(24deg); } 56% { transform: rotate(24deg); } 70%, 100% { transform: rotate(0); } }
+    @media (prefers-reduced-motion: reduce) { .p-shop .sh-cust, .p-shop .sh-hold, .p-shop .sh-palm { animation: none; } }
     .p-shop .sh-row { opacity: 0; animation: shRow .35s ease-out forwards; }
     .p-shop .sh-row.r1, .p-shop .sh-row.r2 { opacity: 1; animation: none; }
     .p-shop .r3 { animation-delay: 1.92s; } .p-shop .r4 { animation-delay: 4.32s; } .p-shop .r5 { animation-delay: 6.72s; } .p-shop .r6 { animation-delay: 9.12s; } .p-shop .r7 { animation-delay: 11.52s; } .p-shop .r8 { animation-delay: 13.92s; } .p-shop .r9 { animation-delay: 16.32s; } .p-shop .r10 { animation-delay: 18.72s; }
@@ -333,6 +339,7 @@
     @keyframes shFly1 { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(18px, -14px); } 50% { transform: translate(34px, -4px); } 75% { transform: translate(14px, 8px); } }
     @keyframes shFly2 { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(-20px, 10px); } 60% { transform: translate(-6px, 24px); } 80% { transform: translate(8px, 8px); } }
     .p-shop .sh-fl { transform-origin: 100% 0; animation: shFlag 1.5s ease-in-out infinite alternate; } .p-shop .sh-fl.f1 { animation-delay: -.6s; }
+    .p-shop .sh-kj .sh-fl { transform-box: fill-box; transform-origin: 50% 0; animation: shKj 3.2s ease-in-out infinite alternate; } @keyframes shKj { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }   /* ธงเจในร้าน แกว่งเบาๆ ตามลม */
     @keyframes shFlag { from { transform: skewY(3deg) scaleX(1); } to { transform: skewY(-4deg) scaleX(.9); } }
     .p-shop .sh-br { transform-origin: 0 0; animation: shBr 4.4s ease-in-out infinite alternate; }
     @keyframes shBr { from { transform: rotate(-2deg); } to { transform: rotate(2.5deg); } }
@@ -524,13 +531,13 @@
   </header>
   <main id="app"><div class="ld a" role="status" data-k="a" data-t0=""><div class="cat"><img src="jod.png?v=3" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>แมวกวักกำลังนับเหรียญ…</span></div></div></main>
   <script>try{var f=new URLSearchParams(location.search).get("fest");if(/^(payday|santa|newyear|father|valentine|angpao|water|mother|kinje|halloween|loy|bday|none)$/.test(f||""))window.MKCAT_FEST=f==="none"?"":f;}catch(e){}</script>
-  <script src="mkcat.js?v=188"></script>
+  <script src="mkcat.js?v=189"></script>
   <script>(function(){var l=document.querySelector('#app .ld');if(l&&window.MKCat)l.outerHTML='<div class="mkc-wrap shopw">'+(MKCat.shop?MKCat.shop('wave',{k:'a'}):MKCat.html('wave'))+'</div>';})();</script>
   <div class="foot hide" id="foot"><div id="footIn"></div></div>
   <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
   <input type="file" id="file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="qrcode.js?v=188"></script>
-  <script src="hk.js?v=188"></script>
+  <script src="qrcode.js?v=189"></script>
+  <script src="hk.js?v=189"></script>
 </body>
 </html>
