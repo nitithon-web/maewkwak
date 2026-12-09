@@ -584,7 +584,8 @@ const OA_TH = {
 };
 const OA2_V = 2;   // เปลี่ยนเลขเมื่อวาดภาพหัวใหม่ (LINE แคชรูปตาม URL)
 // ภาพหัวแบบขยับ (APNG ≤300KB · ไฟล์ oa2a-<เลข>.png · LINE ต้องมี animated:true) · ไม่อยู่ในรายการ = ภาพนิ่ง oa2-
-const OA2_ANIM = { '29': 1, '29-1': 1, '32': 1, '20': 1, '25': 1, '9': 1, '9-1': 1, '1': 1, '23': 1, '28': 1, '28-1': 1, '28-2': 1, '10': 1, '10-1': 1, '36': 1 };
+const OA2_ANIM = { '29': 1, '29-1': 1, '32': 1, '20': 1, '25': 1, '9': 1, '9-1': 1, '1': 1, '23': 1, '28': 1, '28-1': 1, '28-2': 1, '10': 1, '10-1': 1, '36': 1,
+  '24': 1, '26': 1, '30': 1, '30-1': 1, '30-2': 1, '30-3': 1, '30-4': 1, '6': 1, '6-1': 1, '5': 1, '5-1': 1, '5-2': 1, '5-3': 1, '5-4': 1, '4': 1, '4-1': 1 };
 const OA2_AV = 2;
 function oa2Hero_(k) {
   const a = OA2_ANIM[k];
@@ -655,14 +656,14 @@ function frNotifyCard_(uid, msg) {
   try { line_('push', { to: uid, messages: [msg] }); CacheService.getScriptCache().remove('quota'); } catch (e) { console.warn('frNotifyCard: ' + e); }
 }
 
-/** 🤝 คำขอเป็นเพื่อน / รับแล้ว (#4 ด้ายแดงผูกอุ้งเท้า) */
+/** 🤝 คำขอเป็นเพื่อน / รับแล้ว (#4 แจ้งเตือนเด้งบนโทรศัพท์) */
 function frReqCard_(name, accepted) {
   return accepted ? oaCard_({ theme: 'peach', hero: '4-1', alt: name + ' รับเป็นเพื่อนแล้ว', kicker: 'ผูกมิตรแล้ว', title: name + ' รับเป็นเพื่อนแล้ว 🎉', sub: 'ตอนนี้จดยืม-คืน แจ้งคืน และยืนยัน เห็นตรงกันทั้งสองฝั่ง',
       body: [{ t: 'chips', r: ['ยืม-คืน', 'ดูการ์ดแมว', 'แข่งตู้เกม'] }], btns: [{ label: 'เปิดหน้าเพื่อน', action: { type: 'uri', uri: frUrl_('fr=1') } }] })
     : oaCard_({ theme: 'peach', hero: '4', alt: name + ' อยากเป็นเพื่อนกับคุณ', kicker: 'ผูกมิตร', title: name + ' อยากเป็นเพื่อนกับคุณ', sub: 'เป็นเพื่อนแล้วจดยืม-คืนกันได้ ยอดขึ้นทั้งสองฝั่ง ไม่ต้องจำว่าใครติดใคร',
       body: [{ t: 'people', r: [[name, 'รอคุณตอบรับ', 'mute']] }], btns: [{ label: 'เปิดดูแล้วกดรับเป็นเพื่อน', action: { type: 'uri', uri: frUrl_('fr=1') } }] });
 }
-/** 📒 ยืม-คืนกับเพื่อน (#5 ใบยืมบนบอร์ดไม้ก๊อก) · ev: new | told | no | reject | back | share */
+/** 📒 ยืม-คืนกับเพื่อน (#5 สมุดใบยืมคาร์บอน: ต้นฉบับอยู่กับเรา สำเนาส่งให้เพื่อน) · ev: new | told | no | reject | back | share */
 function fdCard_(ev, o) {
   const T = o.title ? ' (' + o.title + ')' : '', B = grpB_(o.amtS || 0), n = o.name, open = [{ label: 'เปิดดูรายการ', action: { type: 'uri', uri: frUrl_('fr=1') } }];
   const base = { theme: 'paper', kicker: 'ยืม-คืน' };

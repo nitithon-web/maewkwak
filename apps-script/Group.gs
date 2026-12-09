@@ -914,7 +914,7 @@ function hkClaimOne_(me, grp, p) {
   try { const pu = b.payer.uid; if (pu && pu !== props.getProperty('LINE_USER_ID')) frNotifyCard_(pu, hkClaimCard_(b, m, me.disp || 'เพื่อน', false)); else push_('✋ ' + (me.disp || 'เพื่อน') + ' บอกว่าแถว "' + m.name + '" ในบิล ' + b.title + ' คือเขา · เปิดหน้าติดตามบิลเพื่อยืนยัน'); } catch (e) {}
   return { claimed: '📨 ส่งคำขอให้ ' + b.payer.name + ' ยืนยันแล้ว ยืนยันแล้วยอดจะขึ้นเป็นของคุณ', home: hkHome_(me, grp) };
 }
-/** ✋ "นี่คือฉัน" (#6 สปอตไลต์ยกมือ): ok=false แจ้งคนจ่ายก่อน · ok=true แจ้งคนขอว่ายอดเป็นของเขาแล้ว */
+/** ✋ "นี่คือฉัน" (#6 แมวโผล่กำแพงใต้ไฟถนน): ok=false แจ้งคนจ่ายก่อน · ok=true แจ้งคนขอว่ายอดเป็นของเขาแล้ว */
 function hkClaimCard_(b, m, who, ok) {
   const url = hkUrl_(grpEnsureTok_(b.gid) || '', b.id);
   return ok ? oaCard_({ theme: 'night', hero: '6-1', alt: 'ยอด ' + grpB_(m.amtS) + ' ในบิล ' + b.title + ' เป็นของคุณแล้ว', kicker: 'ใช่แล้ว!', title: '👌 ยอด ' + grpB_(m.amtS) + ' ในบิล ' + b.title + ' เป็นของคุณแล้ว', sub: b.payer.name + ' ยืนยันแล้ว จ่ายได้เลยในหน้ายอดของฉัน',
