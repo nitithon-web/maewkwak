@@ -2466,7 +2466,7 @@ function grpYearSum_(gid, y, rows) {
 }
 function grpYearFlex_(gid, y, gname, showHall) {   // #36 ตั๋วหนังรอบพิเศษ: ภาพหัวใหม่
   const m = grpYearFlex0_(gid, y, gname, showHall);
-  if (m && m.contents && m.contents.type === 'bubble') m.contents.hero = { type: 'image', url: HK_WEB + 'oa2-36.png?v=' + OA2_V, size: 'full', aspectRatio: '15:8', aspectMode: 'cover' };
+  if (m && m.contents && m.contents.type === 'bubble') m.contents.hero = oa2Hero_('36');
   return m;
 }
 function grpYearFlex0_(gid, y, gname, showHall) {

@@ -179,7 +179,8 @@ function fbFlex_(step, kind, text, id, note, name, reward) {
   const bug = kind !== 'idea', done = step === 'done', nom = step === 'nom' && !bug;
   const quote = (s => s.length > 120 ? s.slice(0, 118) + '…' : s)(String(text || '').replace(/\s+/g, ' ').trim());
   const T = (t, o) => Object.assign({ type: 'text', text: String(t), wrap: true, size: 'sm', color: OA_C.ink }, o || {});
-  const hero = f => ({ type: 'image', url: HK_WEB + f + '.png?v=5', size: 'full', aspectRatio: '1040:540', aspectMode: 'cover' });
+  const FB_ANIM = { 'fb-bug-done': 1 };   // ภาพหัวขยับ fba-*.png (APNG 1024×532)
+  const hero = f => FB_ANIM[f] ? { type: 'image', url: HK_WEB + 'fba-' + f.slice(3) + '.png?v=' + FB_ANIM[f], size: 'full', aspectRatio: '1040:540', aspectMode: 'cover', animated: true } : ({ type: 'image', url: HK_WEB + f + '.png?v=5', size: 'full', aspectRatio: '1040:540', aspectMode: 'cover' });
   const btn = (c, label) => ({ type: 'box', layout: 'vertical', paddingAll: '12px', paddingTop: '0px', contents: [{ type: 'button', style: 'primary', color: c, height: 'md', action: { type: 'uri', label: label || 'เปิดแมวกวัก', uri: frUrl_('') } }] });
   /* ติดตามสถานะ 2 ขั้นในการ์ด (เจ้าของตัดสิน: ไม่มี "กำลังแก้" ในการ์ด LINE · ในแอป/เว็บ เรื่องที่ฉันแจ้ง ยังมีครบ 3) */
   const track = n => ({ type: 'box', layout: 'horizontal', alignItems: 'center', spacing: 'xs', margin: 'md', contents: ['ได้รับเรื่อง', 'แก้เสร็จ'].map((l, i) => ({ type: 'box', layout: 'vertical', flex: 1, spacing: 'xs', alignItems: 'center', contents: [

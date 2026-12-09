@@ -344,6 +344,7 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   const a = ctx.oa2Hero_('32'), b = ctx.oa2Hero_('11');
   ok(a.animated === true && /oa2a-32\.png/.test(a.url), 'ภาพหัวขยับ #32 = APNG animated');
   ok(!b.animated && /oa2-11\.png/.test(b.url), 'ภาพหัวนิ่ง #11 ไม่มี animated');
+  ok(['28','28-1','28-2','10','10-1','36'].every(k => { const h = ctx.oa2Hero_(k); return h.animated === true && h.url.indexOf('oa2a-' + k + '.png') > 0; }), 'ชุด 4 (#28 #10 #36) = APNG animated');
 }
 
 // ✋ คนจ่ายก่อนเลือกยืนยันสลิปเองทุกใบ: สลิปผ่านการตรวจก็ยังเป็นแจ้งจ่าย (told) + ป้ายแมวดูสลิปแล้ว · ยอดไม่ตรงก็ไม่จดจ่ายบางส่วนแทน
