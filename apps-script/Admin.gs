@@ -84,6 +84,20 @@ function adminInfo_() {
     const bills = grpRows_().filter(b => b.status !== 'void' && String(b.date || '').slice(0, 7) === ym);
     out.bills = { month: bills.length, monthS: bills.reduce((s, b) => s + (b.totalS || 0), 0), waitPeople: bills.reduce((s, b) => s + b.members.filter(m => m.st === 'wait').length, 0) };
   } catch (e) { out.bills = null; }
+  // 📨 โควตา LINE รายประเภท + รายกลุ่ม (PUSH_USE) · หน้า "กลุ่ม LINE" ดูว่ากลุ่มไหนใช้ เปลืองอะไร
+  try {
+    const pu = pushUseGet_(); let prev = {}; try { prev = JSON.parse(P.PUSH_USE_PREV || '{}') || {}; } catch (e) {}
+    const size = (() => { try { return JSON.parse(P.GRP_SIZE || '{}') || {}; } catch (e) { return {}; } })(), pend = grpPendQ_(), cfg = grpCfg_(), all = grpRows_('all');
+    const day = Utilities.formatDate(new Date(), TZ, 'd'), dim = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+    out.push = { ym: pu.ym, t: pu.t || 0, k: pu.k || {}, prevT: prev.t || 0, prevYm: prev.ym || '', fc: Math.round((pu.t || 0) / Math.max(1, Number(day)) * dim), big: Number(P.GRP_BIG) || 8, perDay: P.GRP_PUSH_DAY == null || P.GRP_PUSH_DAY === '' ? 2 : Number(P.GRP_PUSH_DAY) };
+    out.groups = Object.keys(cfg).map(gid => {
+      const g = cfg[gid], bs = all.filter(b => b.gid === gid && !b.kind && b.status !== 'void'), last = bs.map(b => String(b.date || '')).sort().pop() || '';
+      const u = (pu.g || {})[gid] || { n: 0, c: 0 };
+      return { gid: gid, name: g.name || '(ไม่มีชื่อ)', on: !!g.on, n: (size[gid] || [])[0] || Object.keys(g.seen || {}).length, seen: Object.keys(g.seen || {}).length,
+        month: bs.filter(b => String(b.date || '').slice(0, 7) === ym).length, open: bs.filter(b => b.status === 'open').length, last: last,
+        msgs: u.n, pushes: u.c, pend: (pend[gid] || []).length, push: g.push !== false, recs: all.filter(r => r.kind === 'grec' && r.gid === gid && r.on && !r.deleted).length };
+    }).sort((a, b) => b.msgs - a.msgs || (b.on - a.on) || String(b.last).localeCompare(String(a.last)));
+  } catch (e) { out.push = null; out.groups = []; console.warn('adminPush: ' + e); }
   let use = {};
   try { use = JSON.parse(P.AI_USE || '{}'); } catch (e) {}
   const h = out.status.ai && out.status.ai.health || {};
@@ -107,6 +121,11 @@ function adminSet_(b) {
   if (b.aiRpd != null) { const n = Math.round(Number(b.aiRpd)); if (!(n >= 1 && n <= 1e6)) throw new Error('โควตาต่อวันไม่ถูกต้อง'); props.setProperty('AI_RPD', String(n)); }
   if (b.aiReserve != null) { const n = Math.round(Number(b.aiReserve)); if (!(n >= 0 && n <= 1e6)) throw new Error('จำนวนที่กันไว้ไม่ถูกต้อง'); props.setProperty('AI_RESERVE', String(n)); }
   if (b.frNotify != null) props.setProperty('FR_NOTIFY', b.frNotify ? '1' : '0');
+  if (b.grpBig != null) { const n = Math.round(Number(b.grpBig)); if (!(n >= 2 && n <= 500)) throw new Error('จำนวนคนต้องอยู่ระหว่าง 2–500'); props.setProperty('GRP_BIG', String(n)); }
+  if (b.grpPushDay != null) { const n = Math.round(Number(b.grpPushDay)); if (!(n >= 0 && n <= 20)) throw new Error('จำนวนครั้งต้องอยู่ระหว่าง 0–20'); props.setProperty('GRP_PUSH_DAY', String(n || 0)); }
+  if (b.grp) {   // 📨 ตั้งรายกลุ่ม {gid, push: bool} · ปิดส่งเอง = ทุกอย่างรอตอบกลับตอนมีคนพิมพ์ในกลุ่ม
+    grpLocked_(null, () => { const c = grpCfg_(), g = c[String(b.grp.gid || '')]; if (!g) throw new Error('ไม่พบกลุ่มนี้'); if (b.grp.push === false) g.push = false; else delete g.push; grpCfgSave_(c); return {}; });
+  }
   if (b.user) {   // ตั้งค่ารายคน {uid, lim: null|n, off: bool, logout: bool}
     const uid = String(b.user.uid || '');
     if (!/^U\w{3,40}$/.test(uid) || uid === props.getProperty('LINE_USER_ID')) throw new Error('ผู้ใช้ไม่ถูกต้อง');
@@ -169,7 +188,7 @@ function fbSave_(b, who) {
   const owner = props.getProperty('LINE_USER_ID');
   let thanked = false;
   if (who.uid && who.uid !== owner && pushFunOk_()) {   // 💌 การ์ดขอบคุณ (โควตาใกล้เต็ม = ขึ้นแค่ในหน้าเว็บ/แอป)
-    try { LINE_SENDER = null; line_('push', { to: who.uid, messages: [fbFlex_('ack', kind, text, id, '', who.name)] }); thanked = true; } catch (e) { console.warn('fb ack: ' + e); }
+    try { LINE_SENDER = null; PUSH_KIND = 'feedback'; line_('push', { to: who.uid, messages: [fbFlex_('ack', kind, text, id, '', who.name)] }); thanked = true; } catch (e) { console.warn('fb ack: ' + e); }
   }
   return { id: id, kind: kind, thanked: thanked };
 }
@@ -297,10 +316,10 @@ function fbApply_(sh, r, st, note, tell) {
   if (tell && fbCan_(r)) {
     LINE_SENDER = null;
     if (idea && st === 'doing' && !r.nom) {   // 📜 อนุมัติ = การ์ดเข้าชิงเหมียวเบล + รางวัล
-      line_('push', { to: r.uid, messages: [fbFlex_('nom', r.kind, r.text, r.id, '', r.name, n || (r.rw ? FB_TIX.idea : 0))] });
+      PUSH_KIND = 'feedback'; line_('push', { to: r.uid, messages: [fbFlex_('nom', r.kind, r.text, r.id, '', r.name, n || (r.rw ? FB_TIX.idea : 0))] });
       r.nom = stamp_(); sh.getRange(r.row, col('nom')).setValue(r.nom); told = true;
     } else if (st === 'done' && !r.told) {   // ✅ แก้แล้ว (มีรางวัล) · 🏅 ไอเดียทำแล้ว (แจ้งข่าว · รางวัลให้ไปตอนอนุมัติ)
-      line_('push', { to: r.uid, messages: [fbFlex_('done', r.kind, r.text, r.id, r.note, r.name, idea ? 0 : (n || (r.rw ? FB_TIX.bug : 0)))] });
+      PUSH_KIND = 'feedback'; line_('push', { to: r.uid, messages: [fbFlex_('done', r.kind, r.text, r.id, r.note, r.name, idea ? 0 : (n || (r.rw ? FB_TIX.bug : 0)))] });
       r.told = stamp_(); sh.getRange(r.row, col('told')).setValue(r.told); told = true;
     }
   }

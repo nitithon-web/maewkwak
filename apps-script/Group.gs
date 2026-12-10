@@ -471,7 +471,9 @@ function grpHandle_(ev) {
   if (Object.keys(learn).length) { try { grpLocked_(null, () => grpLearn_(gid, learn)); } catch (e) {} }
   if (!text || (!GRP_CMD.test(text) && !tagBot)) {   // คุยกันทั่วไป = ไม่ยุ่ง
     // 📣 วันนี้มีทวงรอส่งในกลุ่มนี้ → ตอบกลับข้อความนี้แทน push (reply ไม่นับโควตา)
-    if (ev.replyToken && grpNagTake_(gid)) { try { const n = grpAutoNag_(gid); if (n) grpReplyMsgs_(ev.replyToken, n.slice(0, 2)); } catch (e) { console.warn('nag reply: ' + e); } }
+    if (ev.replyToken) {   // 📨 + ข้อความที่รอส่งในกลุ่มนี้ (กลุ่มใหญ่/ครบโควตาวัน) → ตอบกลับพร้อมกันทีเดียว
+      try { const n = grpNagTake_(gid) ? grpAutoNag_(gid) || [] : [], p = grpPendTake_(gid), all = n.slice(0, 2).concat(p).slice(0, 5); if (all.length) grpReplyMsgs_(ev.replyToken, all); } catch (e) { console.warn('nag reply: ' + e); }
+    }
     return;
   }
 
@@ -737,8 +739,7 @@ function grpPodiumPush_(b, force) {
   const capOk = () => { const c = CacheService.getScriptCache(), k = 'pod:' + b.gid.slice(-12) + todayStr_(), n = Number(c.get(k) || 0); if (n >= 6) return false; c.put(k, String(n + 1), 86400); return true; };
   if (PODIUM_DEFER && !force) { PODIUM_OUT = grpPodiumFlex_(b, rank, grpHall_(b.gid), cfg.name || '', cfg.hall === true); return; }
   if (!pushFunOk_() || !capOk()) return;   // 📨 โควตาใกล้เต็ม = ไม่ push การ์ดรางวัล (ยังส่งผ่านแชทตอนกดในเว็บได้)
-  LINE_SENDER = HK_SENDER;
-  try { line_('push', { to: b.gid, messages: [grpPodiumFlex_(b, rank, grpHall_(b.gid), cfg.name || '', cfg.hall === true)] }); } finally { LINE_SENDER = null; }
+  grpPush_(b.gid, [grpPodiumFlex_(b, rank, grpHall_(b.gid), cfg.name || '', cfg.hall === true)], 'podium');
 }
 /** เวลาโอนจากผลอ่านสลิป (date YYYY-MM-DD + time HH:MM) → 'YYYY-MM-DDTHH:MM:00' หรือ '' */
 function hkSlipTime_(o) {
@@ -1881,8 +1882,7 @@ function grpRecurring_() {
       if (s.calc) b.calc = s.calc;
       try { b.owe = grpOweCreate_(b); } catch (e) { console.warn('grpOwe: ' + e); }
       grpSave_(b);
-      LINE_SENDER = HK_SENDER;
-      line_('push', { to: x.gid, messages: [hkCardFlex_(b, '🔁 บิลประจำเดือน')] });
+      grpPush_(x.gid, [hkCardFlex_(b, '🔁 บิลประจำเดือน')], 'rec');   // 📨 กลุ่มใหญ่ = รอตอบกลับ
     } catch (e) { console.warn('grpRec ' + x.id + ': ' + e); }
   });
   LINE_SENDER = null;
@@ -2789,7 +2789,7 @@ function hkSlipQTo_(me, grp, body) {
   const r = grpSlipRun_(e.g, e.u, e.n, e.a, e.h, e.o, p.u, e.f, null, true);
   e.done = { to: i, res: r.res, at: Date.now() }; q[id] = e; grpSlipQSave_(q);
   const msgs = r.msgs.slice(0, 5).map(oaUriOnly_);
-  if (msgs.length && !body.inChat) { try { line_('push', { to: e.g, messages: msgs }); } catch (er) { console.warn('slipq push: ' + er); } }
+  if (msgs.length && !body.inChat) { try { grpPush_(e.g, msgs, 'slip'); } catch (er) { console.warn('slipq push: ' + er); } }
   return { res: r.res, why: r.why || '', to: i, payer: p.n, leftS: r.leftS || 0, overS: r.overS || 0, msgs: body.inChat ? msgs : [] };
 }
 
@@ -2855,8 +2855,7 @@ function grpYearly_() {
     if (!g.on || g.year === false || !pushFunOk_()) return;   // 📨 โควตาใกล้เต็ม = งดสรุปปี (พิมพ์ "สรุปปี" เองได้)
     try {
       if (grpYearSum_(gid, y, rows).n < 3) return;
-      LINE_SENDER = HK_SENDER;
-      line_('push', { to: gid, messages: [grpYearFlex_(gid, y, g.name || '', g.hall === true)] });
+      grpPush_(gid, [grpYearFlex_(gid, y, g.name || '', g.hall === true)], 'year');
     } catch (e) { console.warn('grpYearly ' + gid + ': ' + e); }
   });
   LINE_SENDER = null;
@@ -2865,6 +2864,47 @@ function grpYearly_() {
 /* ===================== ทวงอัตโนมัติ 09:00 (ระดับตามวันที่ค้าง) ===================== */
 /* 📣 ทวงอัตโนมัติแบบประหยัดโควตา: 09:00 ทำรายการกลุ่มที่ต้องทวงไว้ → มีคนพิมพ์ในกลุ่มวันนั้น = ตอบกลับ (ฟรี)
  * ค้างนาน (ระดับ 3) ส่งทันที · 18:00 กลุ่มที่ยังเงียบอยู่ = push ตามเดิม (ทวงไม่หาย แค่ช้าลงในกลุ่มที่เงียบ) */
+/* ===================== 📨 ส่งเข้ากลุ่มแบบประหยัดโควตา (เจ้าของสั่ง 10 ธ.ค. 2569) =====================
+ * push เข้ากลุ่มนับตามจำนวนคน (กลุ่ม 20 คน = 20 ข้อความ) → grpPush_ ส่งเองเฉพาะกลุ่มเล็ก (≤ GRP_BIG คน ค่าเริ่ม 8)
+ * และไม่เกิน GRP_PUSH_DAY ครั้ง/กลุ่ม/วัน (ค่าเริ่ม 2) · กลุ่มใหญ่ / เกินโควตาวัน / โควตาเดือน ≥95% / เจ้าของปิดในหน้าผู้ดูแล (g.push === false)
+ * = เก็บเข้าคิว GRP_PENDQ แล้วตอบกลับตอนมีคนพิมพ์ในกลุ่ม (reply ฟรี) · คิวละ ≤4 ข้อความ เก็บ 3 วัน */
+function grpPushWhy_(gid) {   // '' = ส่งเองได้ · อื่น = เหตุผลที่ต้องรอตอบกลับ
+  const g = grpCfg_()[gid] || {};
+  if (g.push === false) return 'ปิดส่งเอง';
+  if (Number(props.getProperty('QUOTA_PCT')) >= 0.95) return 'โควตาเดือนใกล้เต็ม';
+  if (grpSize_(gid) > (Number(props.getProperty('GRP_BIG')) || 8)) return 'กลุ่มใหญ่';
+  const c = CacheService.getScriptCache(), n = Number(c.get('gpd:' + gid.slice(-16) + todayStr_()) || 0);
+  const pd = props.getProperty('GRP_PUSH_DAY');
+  if (n >= (pd == null || pd === '' ? 2 : Number(pd))) return 'ครบโควตาวันนี้';
+  return '';
+}
+function grpPush_(gid, msgs, kind) {
+  msgs = [].concat(msgs).filter(Boolean).slice(0, 5);
+  if (!msgs.length) return false;
+  if (grpPushWhy_(gid)) { grpPendAdd_(gid, msgs, kind); return false; }
+  const c = CacheService.getScriptCache(), k = 'gpd:' + gid.slice(-16) + todayStr_();
+  c.put(k, String(Number(c.get(k) || 0) + 1), 86400);
+  LINE_SENDER = HK_SENDER; PUSH_KIND = kind || 'group';
+  try { line_('push', { to: gid, messages: msgs }); } finally { LINE_SENDER = null; }
+  CacheService.getScriptCache().remove('quota');
+  return true;
+}
+function grpPendQ_() { try { return JSON.parse(props.getProperty('GRP_PENDQ') || '{}') || {}; } catch (e) { return {}; } }
+function grpPendAdd_(gid, msgs, kind) {
+  const q = grpPendQ_(), today = todayStr_();
+  Object.keys(q).forEach(g => { q[g] = (q[g] || []).filter(x => daysBetween_(x.d, today) <= 3); if (!q[g].length) delete q[g]; });
+  q[gid] = (q[gid] || []).filter(x => !(kind && x.k === kind && kind !== 'rec')).concat(msgs.map(m => ({ m: m, k: kind || '', d: today }))).slice(-4);   // ประเภทเดิม (ยกเว้นบิลประจำ) = เอาฉบับใหม่
+  const js = JSON.stringify(q);
+  if (js.length > 60000) { console.warn('GRP_PENDQ ใหญ่เกิน ทิ้งคิวเก่า'); props.setProperty('GRP_PENDQ', JSON.stringify({ [gid]: q[gid] })); return; }
+  props.setProperty('GRP_PENDQ', js);
+}
+function grpPendTake_(gid) {
+  const q = grpPendQ_(); if (!q[gid]) return [];
+  const out = q[gid].filter(x => daysBetween_(x.d, todayStr_()) <= 3).map(x => x.m);
+  delete q[gid]; props.setProperty('GRP_PENDQ', JSON.stringify(q));
+  return out;
+}
+
 function grpNagQ_() { try { return JSON.parse(props.getProperty('GRP_NAGQ') || '{}'); } catch (e) { return {}; } }
 function grpNagTake_(gid) {
   const q = grpNagQ_(), today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
@@ -2873,10 +2913,10 @@ function grpNagTake_(gid) {
   return true;
 }
 function grpNagPush_(gid) {
+  if (grpPushWhy_(gid)) return false;   // 📨 กลุ่มใหญ่ / ครบโควตาวัน = รอตอบกลับ (09:00 วันถัดไปเข้าคิวใหม่เอง · ทวงฉบับสดเสมอ)
   const msgs = grpAutoNag_(gid);
-  if (!msgs) return;
-  LINE_SENDER = HK_SENDER;
-  try { line_('push', { to: gid, messages: msgs.slice(0, 2) }); } finally { LINE_SENDER = null; }
+  if (!msgs) return false;
+  return grpPush_(gid, msgs.slice(0, 2), 'nag');
 }
 function grpDaily_() {
   const now = new Date(), ymd = Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), hr = Number(Utilities.formatDate(now, TZ, 'H'));
@@ -2898,7 +2938,7 @@ function grpDaily_() {
     try {
       const lv = grpNagTop_(gid);
       if (!lv) return;
-      if (lv >= 3) { grpNagPush_(gid); pushed++; } else q[gid] = ymd;
+      if (lv >= 3 && grpNagPush_(gid)) pushed++; else q[gid] = ymd;
     } catch (e) { console.warn('grpDaily ' + gid + ': ' + e); }
   });
   props.setProperty('GRP_NAGQ', JSON.stringify(q));

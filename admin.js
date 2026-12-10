@@ -90,6 +90,27 @@ function fbSec() {
   </section>`;
 }
 let D = null;
+/* 📨 กลุ่ม LINE: ใครใช้ กลุ่มไหนกินโควตา · ปิดส่งเองรายกลุ่ม */
+const PK = { nag: 'ทวงในกลุ่ม', podium: 'การ์ดจ่ายครบ', rec: 'บิลประจำในกลุ่ม', slip: 'ผลสลิป', year: 'สรุปปี', group: 'อื่นๆ ในกลุ่ม', friend: 'แจ้งเตือนเพื่อน', feedback: 'การ์ดแจ้งปัญหา', owner: 'ถึงคุณ', user: 'ถึงผู้ใช้อื่น' };
+function grpSec() {
+  const P = D.push, G = D.groups || [];
+  if (!P) return '';
+  const ks = Object.keys(P.k || {}).sort((a, b) => P.k[b] - P.k[a]);
+  const gRow = g => `<details class="ad-u gq${g.on ? '' : ' off'}" data-gid="${esc(g.gid)}"><summary><span><b>${esc(g.name)}</b> <small>${n(g.n)} คน${g.on ? '' : ' · ปิดหาร'}</small></span><small>${n(g.msgs)} ข้อความ</small></summary>
+    <div class="ad-li"><span>บิลเดือนนี้ / ยังเปิด</span><small>${n(g.month)} / ${n(g.open)}</small></div>
+    <div class="ad-li"><span>บิลประจำในกลุ่ม</span><small>${n(g.recs)}</small></div>
+    <div class="ad-li"><span>ส่งเองเดือนนี้</span><small>${n(g.pushes)} ครั้ง = ${n(g.msgs)} ข้อความ</small></div>
+    <div class="ad-li"><span>รอตอบกลับในกลุ่ม</span><small>${n(g.pend)} ข้อความ</small></div>
+    <div class="ad-li"><span>บิลล่าสุด</span><small>${g.last ? thd(g.last) : '-'}</small></div>
+    <label class="ad-f ad-chk"><input type="checkbox" data-gpush ${g.push ? 'checked' : ''}> ส่งเข้ากลุ่มเองได้ (ปิด = รอตอบกลับตอนมีคนพิมพ์ในกลุ่ม ไม่กินโควตา)</label></details>`;
+  return `<section class="ad-sec" id="grp"><h2>กลุ่ม LINE และโควตาข้อความ</h2>
+    <div class="ad-kpis">${kpi(n(P.t), 'ข้อความเดือนนี้', 'คาดสิ้นเดือน ~' + n(P.fc))}${kpi(n(G.filter(g => g.on).length), 'กลุ่มเปิดหาร', 'ทั้งหมด ' + n(G.length))}${kpi(n(G.filter(g => g.on && g.n > P.big).length), 'กลุ่มใหญ่', 'เกิน ' + P.big + ' คน = ไม่ส่งเอง')}${P.prevYm ? kpi(n(P.prevT), 'เดือนก่อน', esc(P.prevYm)) : ''}</div>
+    ${ks.length ? `<details class="ad-more" open><summary>ใช้ไปกับอะไร (เดือนนี้)</summary>${ks.map(k => `<div class="ad-li"><span>${esc(PK[k] || k)}</span><small>${n(P.k[k])}</small></div>`).join('')}</details>` : '<p class="st-mute">เดือนนี้ยังไม่ได้ส่งข้อความเอง</p>'}
+    ${G.length ? `<p class="st-mute">เรียงตามข้อความที่ใช้ · ส่งเข้ากลุ่ม 1 ครั้งนับตามจำนวนคนในกลุ่ม · ตอบกลับในแชทไม่นับ</p><div class="ad-users">${G.map(gRow).join('')}</div>` : '<p class="st-mute">ยังไม่มีกลุ่ม</p>'}
+    <label class="ad-f">กลุ่มที่มีคนเกินเท่านี้ ไม่ส่งเข้ากลุ่มเอง (รอตอบกลับ) <input id="sBig" type="number" min="2" max="500" inputmode="numeric" value="${P.big}"></label>
+    <label class="ad-f">กลุ่มเล็กส่งเองได้ไม่เกิน (ครั้ง/กลุ่ม/วัน · 0 = ไม่ส่งเองเลย) <input id="sPd" type="number" min="0" max="20" inputmode="numeric" value="${P.perDay}"></label>
+    <div class="ad-btns"><button type="button" class="mini pri" id="sGrp">บันทึก</button></div></section>`;
+}
 async function load() {
   $('#adSub').textContent = 'เห็นเฉพาะคุณ · กำลังโหลด…';
   try { D = await api('money_admin'); draw(); }
@@ -100,7 +121,7 @@ function draw() {
   $('#adSub').textContent = 'เห็นเฉพาะคุณ · หลังบ้านเวอร์ชัน ' + (S.ver || '-') + ' · ข้อมูล ' + String(S.now || '').replace('T', ' ').slice(11, 16);
   const tickBad = !S.lastTick || Date.now() - new Date(String(S.lastTick).replace(' ', 'T')) > 3600e3;
   const aiP = A.rpd ? Math.round(A.callsToday / A.rpd * 100) : 0;
-  $('#ad').innerHTML = `${fbSec()}
+  $('#ad').innerHTML = `${fbSec()}${grpSec()}
   <section class="ad-sec"><h2>ผู้ใช้</h2>
     <div class="ad-kpis">${kpi(n(U.total), 'ทั้งหมด', 'เคยเปิดเว็บหรือแอป')}${kpi(n(U.today), 'วันนี้')}${kpi(n(U.d7), '7 วัน')}${kpi(n(U.d30), '30 วัน')}</div>
     ${(U.list || []).length ? `<p class="st-mute">แตะชื่อเพื่อตั้ง AI รายคน ระงับ หรือให้ออกจากระบบ</p><div class="ad-users">${U.list.map(userRow).join('')}</div>${grantLog()}` : '<p class="st-mute">ยังไม่มีเพื่อนเข้าใช้ ตัวเลขจะขึ้นเมื่อมีคนเปิดเว็บหรือแอป</p>'}
@@ -159,7 +180,7 @@ function draw() {
     } catch (e) { msg.textContent = 'ไม่สำเร็จ: ' + e.message; }
     finally { b.disabled = false; }
   });
-  document.querySelectorAll('.ad-u:not(.fb-i)').forEach(d => {
+  document.querySelectorAll('.ad-u:not(.fb-i):not(.gq)').forEach(d => {
     const uid = d.dataset.uid;
     d.querySelector('[data-u="lim"]').onchange = e => userSet(uid, { lim: e.target.value === '' ? null : Number(e.target.value) }, e.target);
     d.querySelector('[data-u="logout"]').onclick = e => userSet(uid, { logout: true }, e.target);
@@ -195,6 +216,16 @@ function draw() {
       const n = document.querySelector(`.fb-i[data-fb="${id}"]`); if (n) n.open = true;
     } catch (e) { uiAlert(e.message); b.disabled = false; }
   });
+  document.querySelectorAll('[data-gpush]').forEach(c => c.onchange = async () => {
+    const gid = c.closest('[data-gid]').dataset.gid; c.disabled = true;
+    try { D = await api('money_admin_set', { grp: { gid, push: c.checked } }); draw(); const x = document.querySelector(`[data-gid="${gid}"]`); if (x) x.open = true; }
+    catch (e) { uiAlert(e.message); c.checked = !c.checked; c.disabled = false; }
+  });
+  if ($('#sGrp')) $('#sGrp').onclick = async e => {
+    e.target.disabled = true;
+    try { D = await api('money_admin_set', { grpBig: Number($('#sBig').value), grpPushDay: Number($('#sPd').value) }); draw(); uiAlert('บันทึกแล้ว'); }
+    catch (x) { uiAlert(x.message); e.target.disabled = false; }
+  };
   $('#sSave').onclick = async e => {
     e.target.disabled = true;
     try { D = await api('money_admin_set', { aiDay: Number($('#sDay').value), aiRpd: Number($('#sRpd').value), aiReserve: Number($('#sRes').value), frNotify: $('#sNot').checked }); draw(); $('#adMsg') && ($('#adMsg').textContent = 'บันทึกตั้งค่าแล้ว'); }

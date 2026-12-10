@@ -489,7 +489,45 @@ function line_(path, payload) {
     payload: JSON.stringify(payload),
     muteHttpExceptions: true,
   });
-  if (res.getResponseCode() !== 200) console.error('LINE ' + path + ': ' + res.getContentText());
+  if (res.getResponseCode() !== 200) { console.error('LINE ' + path + ': ' + res.getContentText()); PUSH_KIND = ''; return; }
+  if (path === 'push' && payload && payload.to) { try { const to = String(payload.to), grp = /^[CR]/.test(to); pushUse_(PUSH_KIND || (grp ? 'group' : to === props.getProperty('LINE_USER_ID') ? 'owner' : 'user'), grp ? to : '', grp ? grpSize_(to) : 1); } catch (e) { console.warn('pushUse: ' + e); } }
+  PUSH_KIND = '';
+}
+
+/* ===================== 📨 นับข้อความ push (โควตา LINE OA) ===================== */
+/* LINE นับ push ตามจำนวนผู้รับ: เข้ากลุ่ม 20 คน = 20 ข้อความ · ตอบแชท (reply) / ส่งผ่าน liff = ฟรี
+ * prop PUSH_USE = {ym, k:{ประเภท: ข้อความ}, g:{gid: {n: ข้อความ, c: ครั้ง}}, t: รวม} · เดือนก่อนเก็บใน PUSH_USE_PREV (หน้าผู้ดูแล) */
+let PUSH_KIND = '';   // ป้ายประเภทของ push ถัดไป (ตั้งก่อนเรียก line_ · ไม่ตั้ง = group/user)
+function pushUseGet_() {
+  let u = {}; try { u = JSON.parse(props.getProperty('PUSH_USE') || '{}') || {}; } catch (e) { }
+  const ym = Utilities.formatDate(new Date(), TZ, 'yyyy-MM');
+  if (u.ym !== ym) { if (u.ym) props.setProperty('PUSH_USE_PREV', JSON.stringify(u)); u = { ym: ym, k: {}, g: {}, t: 0 }; }
+  return u;
+}
+function pushUse_(kind, gid, n) {
+  n = Math.max(1, Math.round(Number(n) || 1));
+  const l = LockService.getScriptLock(), mine = !l.hasLock() && l.tryLock(3000);   // ถือล็อกอยู่แล้ว (ในคำขอ) = เขียนได้เลย
+  try {
+    const u = pushUseGet_();
+    u.k[kind] = (u.k[kind] || 0) + n; u.t = (u.t || 0) + n;
+    if (gid) { const x = u.g[gid] = u.g[gid] || { n: 0, c: 0 }; x.n += n; x.c++; }
+    props.setProperty('PUSH_USE', JSON.stringify(u));
+  } finally { if (mine) l.releaseLock(); }
+}
+/** จำนวนคนในกลุ่ม/ห้อง (ถาม LINE ฟรี · จำไว้ 6 ชม. + prop GRP_SIZE) · ถามไม่ได้ = จำนวนชื่อที่บอทเคยเห็น */
+function grpSize_(gid) {
+  const c = CacheService.getScriptCache(), ck = 'gsz:' + String(gid).slice(-20), hit = c.get(ck);
+  if (hit) return Number(hit);
+  let n = 0;
+  try {
+    const res = UrlFetchApp.fetch('https://api.line.me/v2/bot/' + (/^R/.test(gid) ? 'room' : 'group') + '/' + gid + '/members/count', { headers: { Authorization: 'Bearer ' + props.getProperty('LINE_TOKEN') }, muteHttpExceptions: true });
+    if (res.getResponseCode() === 200) n = Number(JSON.parse(res.getContentText()).count) || 0;
+  } catch (e) { }
+  let m = {}; try { m = JSON.parse(props.getProperty('GRP_SIZE') || '{}') || {}; } catch (e) { }
+  if (n) { if (!m[gid] || m[gid][0] !== n) { m[gid] = [n, todayStr_()]; props.setProperty('GRP_SIZE', JSON.stringify(m)); } }
+  else n = (m[gid] && m[gid][0]) || Object.keys(((grpCfg_()[gid] || {}).seen) || {}).length || 10;
+  c.put(ck, String(n), 21600);
+  return n;
 }
 
 /** 📨 โควตาข้อความ LINE เดือนนี้เกิน 80% = งด push ประเภทสนุก (การ์ดรางวัล สรุปปี) เก็บไว้ให้ทวง/แจ้งเตือนสำคัญ */

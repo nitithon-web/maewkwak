@@ -626,3 +626,12 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
 { run("grpCfg_=()=>({G1:{seen:{Uowner:'นิติ',Ujo:'จอ',Uam:'แอม'},name:'แก๊ง'}})"); const r0=run('hkCreate_')({uid:'Uowner',disp:'นิติ'},{gid:'G1',g:{}},{title:'นอกบิล',totalS:20000,mode:'custom',payerShareS:10000,members:[{uid:'Ujo',amtS:10000}]}); const r={bill:{id:Object.values(B).find(b=>b.title==='นอกบิล').id}};
   let err=''; try{ run('hkPaid_')({uid:'Uam',disp:'แอม'},run('grpBill_')(r.bill.id),{for:['Ujo']}); }catch(e){ err=e.message; }
   ok(/ไม่ได้อยู่ในบิล/.test(err) && run('grpBill_')(r.bill.id).members[0].st==='wait','คนนอกบิลจ่ายเผื่อไม่ได้'); }
+// 📨 ส่งเข้ากลุ่มแบบประหยัดโควตา: กลุ่มใหญ่ = รอตอบกลับ · กลุ่มเล็กไม่เกินวันละ 2 ครั้ง · นับข้อความตามจำนวนคน
+{ const sent=[]; ctx.__SENT=sent; run("grpCfg_=()=>({G1:{seen:{},name:'แก๊ง',on:true},G2:{seen:{},name:'เล็ก',on:true}}); line_=(p,x)=>{ __SENT.push([p,x.to]); }; grpSize_=g=>g==='G1'?20:5;");
+  for(const k in cache) delete cache[k]; delete store.GRP_PENDQ;
+  ok(run('grpPush_')('G1',[{type:'text',text:'บิลประจำ'}],'rec')===false && sent.length===0,'กลุ่ม 20 คน: ไม่ส่งเอง');
+  ok(run('grpPendQ_')().G1.length===1,'กลุ่ม 20 คน: เก็บเข้าคิวรอตอบกลับ');
+  ok(run('grpPush_')('G2',[{type:'text',text:'a'}],'nag')&&run('grpPush_')('G2',[{type:'text',text:'b'}],'nag')&&!run('grpPush_')('G2',[{type:'text',text:'c'}],'podium'),'กลุ่มเล็ก: ส่งเองได้วันละ 2 ครั้ง ครั้งที่ 3 รอตอบกลับ');
+  ok(run('grpPendTake_')('G1').length===1 && !run('grpPendQ_')().G1,'มีคนพิมพ์ในกลุ่ม = ดึงข้อความที่รอออกไปตอบ');
+  delete store.PUSH_USE; run('pushUse_')('nag','G1',20); run('pushUse_')('friend','',1); const u=JSON.parse(store.PUSH_USE);
+  ok(u.t===21 && u.g.G1.n===20 && u.k.nag===20 && u.k.friend===1,'นับข้อความ: กลุ่ม 20 คน = 20 · รายคน = 1'); }

@@ -389,7 +389,7 @@ function frNotify_(uid, text) {
   if (g >= 120) { try { clientErr_({ page: 'Friend.gs', msg: 'frNotify เกินเพดานรายวัน' }, 'server'); } catch (e) {} return; }
   c.put(gk, String(g + 1), 86400);
   try {
-    line_('push', { to: uid, messages: [{ type: 'text', text: '🐱 ' + String(text).slice(0, 900), quickReply: { items: [{ type: 'action', action: { type: 'uri', label: 'เปิดดู', uri: frUrl_('fr=1') } }] } }] });
+    PUSH_KIND = 'friend'; line_('push', { to: uid, messages: [{ type: 'text', text: '🐱 ' + String(text).slice(0, 900), quickReply: { items: [{ type: 'action', action: { type: 'uri', label: 'เปิดดู', uri: frUrl_('fr=1') } }] } }] });
     CacheService.getScriptCache().remove('quota');
   } catch (e) { console.warn('frNotify: ' + e); }
 }
@@ -655,7 +655,7 @@ function frNotifyCard_(uid, msg) {
   const gk = 'frnAll:' + todayStr_(), g = Number(c.get(gk) || 0);
   if (g >= 120) { try { clientErr_({ page: 'Friend.gs', msg: 'frNotify เกินเพดานรายวัน' }, 'server'); } catch (e) {} return; }
   c.put(gk, String(g + 1), 86400);
-  try { line_('push', { to: uid, messages: [msg] }); CacheService.getScriptCache().remove('quota'); } catch (e) { console.warn('frNotifyCard: ' + e); }
+  try { PUSH_KIND = 'friend'; line_('push', { to: uid, messages: [msg] }); CacheService.getScriptCache().remove('quota'); } catch (e) { console.warn('frNotifyCard: ' + e); }
 }
 
 /** 🤝 คำขอเป็นเพื่อน / รับแล้ว (#4 แจ้งเตือนเด้งบนโทรศัพท์) */
