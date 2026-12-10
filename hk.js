@@ -46,6 +46,20 @@ async function copyText(t, msg) { try { await navigator.clipboard.writeText(t); 
 
 let Q = new URLSearchParams(location.search);
 let IDT = '', LIFF = false, G = '', HKEY = '';
+/* 🐞 error ในเว็บ → หลังบ้าน (แท็บ ErrLog · hk_err) ไม่เกิน 5 ครั้งต่อการเปิดหน้า · ไม่ส่งข้อมูลเงิน แค่ข้อความ+ไฟล์+บรรทัด (เดิมเว็บพังที่เครื่องเพื่อนแล้วเราไม่รู้) */
+(() => {
+  let n = 0; const seen = {}, F = window.fetch.bind(window);
+  const send = (msg, src) => {
+    msg = String(msg || '').slice(0, 300);
+    if (!msg || /^Script error\.?$|ResizeObserver loop/.test(msg)) return;   // error ข้ามโดเมน (liff sdk) ไม่มีรายละเอียดให้แก้
+    try { const L = JSON.parse(sessionStorage.getItem('mk:errs') || '[]'); L.push(msg.slice(0, 200)); sessionStorage.setItem('mk:errs', JSON.stringify(L.slice(-3))); } catch (e) { }   // 💬 ติดไปกับแจ้งปัญหา
+    if (seen[msg] || n >= 5 || !navigator.onLine) return; seen[msg] = 1; n++;
+    const v = (document.querySelector('script[src*="hk.js"]') || {}).src || '';
+    F(window.HK_API || API_URL, { method: 'POST', body: JSON.stringify({ action: 'hk_err', idt: IDT, msg, src: String(src || '').slice(0, 200), page: 'hk' + (location.search.match(/[?&](b|p|sq|act)=/) ? ':' + RegExp.$1 : ''), cv: (v.match(/v=(\d+)/) || [])[1] || '', ua: navigator.userAgent.slice(0, 120) }), redirect: 'follow' }).catch(() => { });
+  };
+  window.addEventListener('error', e => { if (e && e.message) send(e.message, (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno); });
+  window.addEventListener('unhandledrejection', e => { const r = e && e.reason; send('promise: ' + (r && r.message || r), r && r.stack && String(r.stack).split('\n')[1]); });
+})();
 const LIFF_ID = '2012774388-IyXrJ3Zn';   // ไอดีแอปเล็ก (ไม่ใช่ความลับ) · ใส่ไว้ตรงนี้ ไม่ต้องถามหลังบ้านก่อน = เปิดเร็วขึ้น 1 รอบ
 let home = null, view = null, stack = [];
 

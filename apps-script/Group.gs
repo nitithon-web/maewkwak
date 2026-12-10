@@ -1110,6 +1110,23 @@ function oweSyncGroup_(docs) {
     list.forEach(m => { m.owePay = m.owePay || 'app'; if (!m.via) m.via = 'app'; });
     grpSetSt_(b, list, 'ok');
   });
+  // ↩️ ลบ/แก้รายการรับคืนในแอปจนยังค้างอยู่ → แถวที่ติ๊กเพราะแอป (owePay 'app') กลับเป็นยังไม่จ่าย (เดิมบิลในกลุ่มยังขึ้นได้เงินแล้ว)
+  (docs || []).filter(d => d.kind === 'debt' && d.gbill && d.dir === 'they' && d.status !== 'void' && oweLeftS_(d) > 0).forEach(d => {
+    const b = grpBill_(d.gbill); if (!b || !b.owe || !b.owe.debts || b.status === 'void') return;
+    // ติ๊กเพราะได้เงินในกลุ่ม แต่ระบบใส่ยอดแค่ส่วนที่เหลือตอนนั้น (มีรายการคืนในแอปอยู่ก่อน) → เติมยอดที่ระบบใส่ให้ครบ (ในกลุ่มยืนยันว่าได้เงินครบแล้ว)
+    const sys = b.members.find(m => b.owe.debts[m.k] === d.id && m.st === 'ok' && m.owePay && m.owePay !== 'app');
+    const sp = sys && (d.payments || []).find(x => x.id === sys.owePay);
+    if (sp) { sp.amount = Math.round((Number(sp.amount) || 0) * 100 + oweLeftS_(d)) / 100; d.status = 'done'; oweSave_([d]); return; }
+    const list = b.members.filter(m => b.owe.debts[m.k] === d.id && m.st === 'ok' && m.owePay === 'app');
+    if (!list.length) return;
+    list.forEach(m => { delete m.owePay; if (m.via === 'app') delete m.via; });
+    grpSetSt_(b, list, 'wait');
+  });
+}
+/** 🛡 แถวที่ติ๊กเพราะเจ้าของจดรับคืนในแอป: ยกเลิก/ตีกลับในเว็บไม่ได้ (ไม่งั้นบิลว่ายังไม่จ่าย แต่แอปว่าคืนครบ) */
+function grpAppPaidGuard_(list) {
+  const x = list.find(m => m.st === 'ok' && m.owePay === 'app');
+  if (x) throw new Error('จดรับคืนจาก ' + (x.by ? x.by.name : x.name) + ' ในแอปแมวกวักไว้แล้ว ถ้ายังไม่ได้เงินจริง ลบรายการรับคืนในแอป (ค้างกัน) แล้วบิลนี้จะกลับเป็นยังไม่จ่ายเอง');
 }
 let GRP_CARRY = null;
 const HK_EDIT_KEEP = ['paidAt', 'slipTime', 'via', 'slipHash', 'slipRef', 'slipRefP', 'auto', 'slipAmt', 'slipWant', 'slipWhy', 'slipFrom', 'rej', 'rejSlips', 'defer', 'deferAt', 'tk', 'netAmt', 'byPay'];
@@ -1248,6 +1265,12 @@ function hkGroup_(tok, uid) {
 function hkApi_(body) {
   // 🔐 ช่องที่ขึ้นต้น __ เป็นของที่หลังบ้านคำนวณเอง (ผลอ่านสลิป ฯลฯ) → ทิ้งของที่ส่งมาจากเครื่อง (เดิมปลอมผลตรวจสลิปได้)
   Object.keys(body || {}).forEach(k => { if (/^__/.test(k)) delete body[k]; });
+  if (String(body.action) === 'hk_err') {   // 🐞 error จากเว็บหารในกลุ่ม → ErrLog (นอกล็อก) · ยังไม่ได้ล็อกอิน LINE ก็ส่งได้ แต่รวมกันไม่เกิน 100/วัน · ล็อกอินแล้ว ≤20/คน/วัน
+    let who = 'w:?';
+    try { if (body.idt) who = 'w:' + hkAuth_(body.idt, body.iat).uid.slice(-6); } catch (e) { }
+    if (aiTake_(who === 'w:?' ? 'cew:' + todayStr_() : 'ce:' + who + todayStr_(), who === 'w:?' ? 100 : 20)) clientErr_(body, who);
+    return {};
+  }
   const me = hkAuth_(body.idt, body.iat);
   const a = String(body.action);
   adminSeen_(me.uid);   // 🛡 วันล่าสุดที่เปิดเว็บ (หน้าผู้ดูแล)
@@ -1695,7 +1718,7 @@ function hkCreate_(me, grp, p, old) {
   try {
     b.owe = grpOweCreate_(b); delete b.oweErr;
     // แก้บิล: คนที่จ่าย/ยืนยันไว้แล้วยังนับว่าจ่ายแล้ว (เดิมกลับมาเป็นค้างใหม่ทั้งหมด)
-    if (old && b.owe && b.owe.debts) { grpOweCarry_(b); b.members.forEach(m => { delete m.owePay; const close = b.owe.mine ? m.st !== 'wait' : m.st === 'ok'; if (close) grpOwePay_(b, m); }); }
+    if (old && b.owe && b.owe.debts) { grpOweCarry_(b); b.members.forEach(m => { delete m.owePay; const close = b.owe.mine ? m.st !== 'wait' : m.st === 'ok'; if (close) { grpOwePay_(b, m); if (!m.owePay) m.owePay = 'app'; } }); }   // ปิดไปแล้วด้วยรายการคืนที่จดเองในแอป = จำว่าเป็นของแอป (กันยกเลิกในเว็บแล้วสองฝั่งไม่ตรง)
   } catch (e) { b.oweErr = String(e && e.message || e).slice(0, 200); console.error('grpOwe: ' + (e.stack || e)); try { clientErr_({ page: 'Group.gs', msg: 'grpOwe ' + b.oweErr, src: b.id }, 'server'); } catch (x) {} }
   grpSave_(b);
   if (!old && !pool) { try { grpCreditApply_(b); } catch (e) { console.warn('credit: ' + e); } }   // 🐷 เงินที่โอนเกินบิลก่อน หักให้เลย
@@ -2307,6 +2330,7 @@ function hkOk_(me, b, p) {
   const ks = Array.isArray(p.ks) && !p.reject && !p.undo ? p.ks.slice(0, 40).map(String) : [String(p.k || '')];   // ✓ ยืนยันหลายคนทีเดียว (ปุ่ม "ยืนยันทุกคนที่สลิปผ่าน")
   const list = b.members.filter(m => ks.includes(m.k) || ks.includes('r:' + grpResp_(m)));
   if (!list.length) throw new Error('ไม่พบแถวนี้');
+  if (p.reject || p.undo) grpAppPaidGuard_(list);
   if (p.reject) return hkReject_(me, b, list, String(p.reject));
   if (!p.undo) list.forEach(m => { if (m.slipFrom) { try { hkSndLearn_(grpResp_(m), m.slipFrom, b.gid); } catch (e) { console.warn('snd: ' + e); } delete m.slipFrom; } });   // 🧾 คนรับยืนยันแล้ว = ชื่อในสลิปเป็นของคนนี้ ครั้งหน้าแมวติ๊กให้
   if (p.undo) {   // ↩️ คนจ่ายก่อนกดยกเลิก "ได้รับแล้ว" = กลับเป็น "แจ้งจ่ายแล้ว" (คงเวลาแจ้งจ่าย) · ไม่เคยแจ้ง (กดยืนยันให้เอง) = ยังไม่จ่าย

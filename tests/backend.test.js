@@ -609,3 +609,16 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   ok(!u5.okMsg && run('globalThis.__PUSH.length') === 1, 'กดนอกแชท = แมว push เข้ากลุ่มให้');
   ok(/hkTell_\(b\.gid, body, grpText_\('🗑 '/.test(src), 'ลบบิล = บอกกลุ่มว่าไม่ต้องจ่าย');
 }
+// 🐞 เว็บหารในกลุ่มส่ง error ได้ (ไม่ต้องล็อกอิน · จำกัดจำนวน)
+{ const got=[]; ctx.__CE=got; run('clientErr_=(b,w)=>{__CE.push([w,b.msg]);return {};}');
+  run('hkApi_')({action:'hk_err',msg:'boom',page:'hk'}); ok(got.length===1&&got[0][0]==='w:?'&&got[0][1]==='boom','เว็บ: error ถูกส่งเข้า ErrLog แม้ยังไม่ล็อกอิน');
+  for(let i=0;i<150;i++) run('hkApi_')({action:'hk_err',msg:'x'+i}); ok(got.length===100,'เว็บ: error แบบไม่ล็อกอิน ไม่เกิน 100/วัน ('+got.length+')'); }
+// ↩️ จดรับคืนในแอปแล้ว: เว็บยกเลิก/ตีกลับไม่ได้ · ลบรายการรับคืนในแอป = แถวกลับเป็นยังไม่จ่าย
+{ run("grpCfg_=()=>({G1:{seen:{Uowner:'นิติ',Ujo:'จอ'},name:'แก๊ง'}})"); const me2={uid:'Uowner',disp:'นิติ'}; const r=run('hkCreate_')(me2,{gid:'G1',g:{}},{title:'ชาบูแอป',totalS:20000,mode:'custom',payerShareS:10000,members:[{uid:'Ujo',amtS:10000}]});
+  run('hkView_=()=>({})');
+  let b=run('grpBill_')(r.bill.id); const d=O.find(x=>x.id===b.owe.debts.Ujo); d.payments=[{id:'pa',date:'2026-12-03',amount:100}]; d.status='done'; run('oweSave_')([d]); run('oweSyncGroup_')([d]);
+  b=run('grpBill_')(r.bill.id); ok(b.members[0].st==='ok'&&b.members[0].owePay==='app','แอปจดรับคืนครบ = บิลติ๊กได้เงินแล้ว');
+  let err=''; try{ run('hkOk_')(me2,b,{k:'Ujo',undo:1}); }catch(e){ err=e.message; } ok(/จดรับคืน/.test(err),'เว็บยกเลิกได้เงินไม่ได้ ถ้าจดรับคืนในแอปแล้ว');
+  err=''; try{ run('hkOk_')(me2,run('grpBill_')(r.bill.id),{k:'Ujo',reject:'none'}); }catch(e){ err=e.message; } ok(/จดรับคืน/.test(err),'เว็บตีกลับไม่ได้ ถ้าจดรับคืนในแอปแล้ว');
+  const d2=O.find(x=>x.id===d.id); d2.payments=[]; d2.status='open'; run('oweSave_')([d2]); run('oweSyncGroup_')([d2]);
+  ok(run('grpBill_')(r.bill.id).members[0].st==='wait','ลบรายการรับคืนในแอป = บิลกลับเป็นยังไม่จ่าย'); }
