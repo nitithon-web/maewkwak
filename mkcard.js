@@ -497,7 +497,8 @@ function capBall(look, u) {
    ${look.flaw === 'glint' ? `<g class="glint"><path d="M20 -15 l1.3 3.3 3.3 1.3 -3.3 1.3 -1.3 3.3 -1.3 -3.3 -3.3 -1.3 3.3 -1.3Z" fill="#fff0b3" stroke="#d9b04a" stroke-width=".6"/></g>` : ''}
    <g class="crk" fill="none" stroke="#f6c443" stroke-width="2.4" stroke-linecap="round"><path d="M-30 -4 l6 -8 4 5 6 -9 M8 -6 l5 -7 5 6 6 -8"/></g></svg>`;
 }
-const capLooks = list => list.map((r, i) => { const q = parse(r.id).t, disg = q >= 2 && Math.random() < 0.25; return { col: CAP_COLS[(i * 7 + Math.floor(Math.random() * 6)) % 6], gold: q >= 2 && !disg, disg, flaw: disg ? ['seam', 'glint', 'paw'][Math.floor(Math.random() * 3)] : '' }; });
+const PITY_TXT = { e: 'การันตี Epic+', l: 'การันตี Legend+', m: 'การันตี Mythic' };
+const capLooks = list => list.map((r, i) => { const q = parse(r.id).t, disg = q >= 2 && !r.pity && Math.random() < 0.25; return { col: CAP_COLS[(i * 7 + Math.floor(Math.random() * 6)) % 6], gold: q >= 2 && !disg, disg, flaw: disg ? ['seam', 'glint', 'paw'][Math.floor(Math.random() * 3)] : '' }; });
 
 function spin(el, result, opt) {
   opt = opt || {};
@@ -507,7 +508,7 @@ function spin(el, result, opt) {
   const best = list.reduce((a, r) => (parse(r.id).t > parse(a.id).t ? r : a), list[0]);
   const c = parse(best.id), k = c.k, t = c.t, I = info(best.id), u = 'mkg' + (++UID), tk = Math.max(0, +opt.tickets || 0);
   const looks = capLooks(list);   // หน้าตาแคปซูล (สุ่มในเครื่อง ไม่เกี่ยวกับผลสุ่มการ์ด)
-  if (opt.disg != null) looks.forEach((L, i) => { const d = Array.isArray(opt.disg) ? opt.disg[i] : opt.disg; if (parse(list[i].id).t >= 2) { L.disg = !!d; L.gold = !L.disg; L.flaw = L.disg ? (typeof d === 'string' ? d : 'seam') : ''; } });   // ทดสอบ: true | 'seam'|'glint'|'paw' | [ต่อลูก]
+  if (opt.disg != null) looks.forEach((L, i) => { const d = Array.isArray(opt.disg) ? opt.disg[i] : opt.disg; if (parse(list[i].id).t >= 2 && !list[i].pity) { L.disg = !!d; L.gold = !L.disg; L.flaw = L.disg ? (typeof d === 'string' ? d : 'seam') : ''; } });   // ทดสอบ: true | 'seam'|'glint'|'paw' | [ต่อลูก]
   const bestI = list.indexOf(best);
   const hint = multi ? looks.some(L => L.gold) : looks[0].gold;   // ก่อนแตะ: Epic ขึ้นไปเป็นลูกทองเรืองเหมือนกันหมด (ยกเว้นลูกหลอก) · Normal/Rare เป็นพลาสติกสี
   const againN = multi ? (tk >= list.length ? list.length : tk >= 1 ? 1 : 0) : (tk >= 1 ? 1 : 0);
@@ -520,7 +521,7 @@ function spin(el, result, opt) {
       <div class="mkg-tier">${'★'.repeat(TIERS[t].stars)} ${TIERS[t].en.toUpperCase()} · ${TIERS[t].th}</div>
       <div class="mkg-name">${esc(I.name)} <span>· ${esc(I.variant)}</span></div>${!isNew ? `<div class="mkg-sub">ใบซ้ำแลกเป็นแต้มได้ ${TIERS[t].pt} แต้ม</div>` : ''}`;
   const cards = multi
-    ? `<div class="mkg-multi">${list.map((r, i) => { const q = parse(r.id), L = looks[i]; return `<button type="button" class="mkg-mc t-${q.k}${L.gold ? ' hint' : ''}" data-i="${i}" style="--rot:${Math.round(Math.random() * 40 - 20)}deg;--dy:${Math.round(Math.random() * 6 - 3)}px" aria-label="แคปซูลที่ ${i + 1} แตะเพื่อเปิด"><span class="mkg-ballw"><span class="mkg-ballr">${capBall(L, u + 'b' + i)}</span></span><span class="mkg-flip"><span class="mkg-front">${card(r.id, { size: 's' })}</span></span>${r.isNew ? '<b class="mkg-new">ใหม่</b>' : ''}</button>`; }).join('')}</div>`
+    ? `<div class="mkg-multi">${list.map((r, i) => { const q = parse(r.id), L = looks[i]; return `<button type="button" class="mkg-mc t-${q.k}${L.gold ? ' hint' : ''}" data-i="${i}"${PITY_TXT[r.pity] ? ' data-pity="1"' : ''} style="--rot:${Math.round(Math.random() * 40 - 20)}deg;--dy:${Math.round(Math.random() * 6 - 3)}px" aria-label="แคปซูลที่ ${i + 1}${PITY_TXT[r.pity] ? ' ' + PITY_TXT[r.pity] : ''} แตะเพื่อเปิด"><span class="mkg-ballw"><span class="mkg-ballr">${capBall(L, u + 'b' + i)}</span></span><span class="mkg-flip"><span class="mkg-front">${card(r.id, { size: 's' })}</span></span>${PITY_TXT[r.pity] ? `<b class="mkg-pity" style="--pd:${i * 120 + 2700}ms" aria-hidden="true">${PITY_TXT[r.pity]}</b>` : ''}${r.isNew ? '<b class="mkg-new">ใหม่</b>' : ''}</button>`; }).join('')}</div>`
     : `<div class="mkg-cw"><div class="mkg-flip">${BACK}<div class="mkg-front">${card(best.id, { size: 'l' })}</div></div></div>`;
   host.insertAdjacentHTML('beforeend', `<div class="mkg t-${k}${ov ? ' ov' : ''}${multi ? ' multi' : ''}${hint ? ' hint' : ''}" tabindex="-1" role="group" aria-label="กาชาแมวกวัก">
     <div class="mkg-bg"></div><div class="mkg-dim"></div>
@@ -530,7 +531,7 @@ function spin(el, result, opt) {
     <div class="mkg-ring"></div><div class="mkg-flash"></div>
     ${cards}
     <div class="mkg-parts">${t >= 2 ? Array.from({ length: t === 4 ? 16 : 9 }, (_, i) => `<i style="--x:${(Math.cos(i * 2.4) * (36 + (i % 3) * 8)).toFixed(0)}vmin;--y:${(Math.sin(i * 2.4) * (30 + (i % 4) * 7)).toFixed(0)}vmin;animation-delay:${(i % 5) * .25}s"></i>`).join('') : ''}</div>
-    <div class="mkg-tap" aria-hidden="true">แตะเพื่อเปิด</div>
+    <div class="mkg-tap" aria-hidden="true">แตะเพื่อเปิด</div>${!multi && PITY_TXT[best.pity] ? `<div class="mkg-ptag">🎫 ${PITY_TXT[best.pity]}</div>` : ''}
     <div class="mkg-info" aria-live="polite">${infoHtml}</div>
     ${multi ? `<div class="mkg-gb"><span class="mkg-left" aria-live="polite">แตะแคปซูลลูกไหนก็ได้เพื่อเปิด</span><button type="button" class="mk-btn gold mkg-openall">เปิดทั้งหมด</button></div>` : ''}
     <div class="mkg-btns">${againN ? `<button type="button" class="mk-btn gold mkg-again" data-n="${againN}">🎰 หมุนอีก${againN > 1 ? ' ×' + againN : ''} (เหลือตั๋ว ${tk} ใบ)</button>` : ''}<button type="button" class="mk-btn ${againN ? 'ghost' : 'gold'} mkg-album">📖 ดูสมุดสะสม</button>${ov || opt.onClose ? `<button type="button" class="mk-btn ghost mkg-close">ปิด</button>` : ''}</div>
@@ -1232,7 +1233,7 @@ function activity(el, o) {
     const before = A;
     const r = await api('pull', body); if (!r) return;
     setA(r);
-    const pulls = (r.pulls || []).filter(p => parse(p && p.id)).map(p => ({ id: p.id, isNew: !!p.isNew, count: cnt(p.id) }));
+    const pulls = (r.pulls || []).filter(p => parse(p && p.id)).map(p => ({ id: p.id, isNew: !!p.isNew, count: cnt(p.id), pity: p.pity || '' }));
     if (!pulls.length) { draw(); toast('ไม่ได้การ์ด ลองใหม่อีกครั้ง', 'bad'); return; }
     const act = await spin(null, pulls.length > 1 ? pulls : pulls[0], { tickets: +A.t || 0 });
     if (act === 'again') { const n = pulls.length > 1 && (+A.t || 0) >= pulls.length ? pulls.length : 1; draw(); return pull({ n }); }
@@ -1643,6 +1644,19 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkg-mc.t-e.shown,.mkg.end .mkg-mc.t-e{filter:drop-shadow(0 0 8px rgba(164,107,255,.8))}
 .mkg.end .mkg-multi{visibility:visible;opacity:1!important}
 .mkg.end .mkg-mc,.mkg.grid .mkg-mc{opacity:1}.mkg.end .mkg-mc{transform:none!important}.mkg.end .mkg-mc .mkg-flip{transform:none!important}
+/* 🎫 แคปซูลการันตี */
+.mkg-pity{position:absolute;left:50%;top:-22px;transform:translateX(-50%);z-index:4;white-space:nowrap;font:700 10.5px/1 Anuphan,sans-serif;color:#3a2200;background:linear-gradient(180deg,#fff1b0,#f6c443);border:1.5px solid #8a5a00;border-radius:6px;padding:4px 6px 3px;box-shadow:0 2px 6px rgba(0,0,0,.4);pointer-events:none;opacity:0;animation:mkPtIn .35s var(--pd,0ms) cubic-bezier(.2,1.5,.4,1) forwards}
+.mkg-pity::after{content:'';position:absolute;left:50%;bottom:-6px;width:8px;height:8px;margin-left:-4px;background:#f6c443;border-right:1.5px solid #8a5a00;border-bottom:1.5px solid #8a5a00;transform:rotate(45deg)}
+@keyframes mkPtIn{from{opacity:0;transform:translate(-50%,6px) scale(.6)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.mkg.grid .mkg-mc[data-pity] .mkg-ballr{outline:2px dashed rgba(255,226,122,.9);outline-offset:4px;border-radius:50%}
+.mkg-mc.shown .mkg-pity,.mkg.end .mkg-pity{opacity:1;animation:mkPtOut .5s 2.6s ease-in forwards}
+@keyframes mkPtOut{to{opacity:0;transform:translate(-50%,-8px)}}
+.mkg-ptag{position:absolute;left:50%;top:calc(41% + 92px);transform:translateX(-50%);z-index:7;white-space:nowrap;font:700 15px/1 Anuphan,sans-serif;color:#3a2200;background:linear-gradient(180deg,#fff1b0,#f6c443);border:2px solid #8a5a00;border-radius:999px;padding:7px 14px 6px;box-shadow:0 0 18px rgba(255,200,60,.6);opacity:0;transition:opacity .3s;pointer-events:none}
+.mkg.waiting .mkg-ptag,.mkg.open:not(.end) .mkg-ptag{opacity:1}.mkg.popped:not(.end) .mkg-ptag{opacity:0}
+.mkg.end .mkg-ptag{top:calc(41% - min(250px,62vw,calc((var(--sh, 640px) - 330px) * .714)) * .7 - 40px);opacity:1;animation:mkPtOut2 .6s 2.8s ease-in forwards}
+@keyframes mkPtOut2{to{opacity:0}}
+@media (max-width:360px){.mkg-pity{font-size:9.5px;padding:3px 4px 2px;top:-19px}}
+@media (prefers-reduced-motion: reduce){.mkg-pity{opacity:1;animation:none}.mkg-mc.shown .mkg-pity,.mkg.end .mkg-pity,.mkg.end .mkg-ptag{animation:none}}
 /* 🟡 แคปซูลกาชาปอง (×10 + ลูกเดี่ยว) */
 .mkg-mc .mkg-flip{transform:none;opacity:0}.mkg-mc.shown .mkg-flip,.mkg.end .mkg-mc .mkg-flip{opacity:1}
 .mkg-mc.hint:not(.shown)::before{display:none}

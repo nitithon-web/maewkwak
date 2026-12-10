@@ -1254,7 +1254,12 @@ function poolDash(P) {
 function poolPig(P) {
   if (!window.MKCat || !MKCat.piggyBank) return '';
   const full = Math.max(P.planS || 0, P.inS || 0), cash = Math.max(0, P.leftS || 0), r = full > 0 ? cash / full : 0;
-  return `<div class="sec pl-pig">${MKCat.piggyBank(r, { w: 230, label: `เงินในกองตอนนี้ ${baht(cash)}${full ? ' จาก ' + baht(full) : ''}` })}</div>`;
+  // 🫙 กระปุกใส: จำยอดเหลือที่เห็นล่าสุดต่อกอง → เปิดครั้งถัดไปเล่นเงินบินออก (จ่าย) / หล่นเข้า (เติม) ตามส่วนต่าง
+  const key = 'hk:poolLeft:' + P.id; let prev = null;
+  try { const v = localStorage.getItem(key); if (v != null && v !== '' && !isNaN(+v)) prev = +v; } catch (e) { }
+  const h = MKCat.piggyBank(r, { w: 300, leftS: cash, fullS: full, prevS: prev, label: `เหลือในกอง ${baht(cash)}${full ? ' จาก ' + baht(full) : ''}` });
+  try { localStorage.setItem(key, String(cash)); } catch (e) { }
+  return `<div class="sec pl-pig">${h}</div>`;
 }
 async function openPool(id, root) {
   $('#app').innerHTML = loader('b', true);
@@ -1758,7 +1763,7 @@ async function gachaAfterPay(b) {
     for (;;) {
       const r = await gcall('pull', { n: n });
       if (!r.ok) { toast(r.error || 'หมุนไม่สำเร็จ'); return; }
-      const res = r.pulls.map(x => ({ id: x.id, isNew: x.isNew, count: r.album.c[x.id] || 1 }));
+      const res = r.pulls.map(x => ({ id: x.id, isNew: x.isNew, count: r.album.c[x.id] || 1, pity: x.pity || '' }));
       const nx = await MKCard.spin(null, res.length > 1 ? res : res[0], { tickets: r.album.t });
       if (nx === 'album') { show({ name: 'act', tab: 'album' }); return; }
       if (nx !== 'again' || !r.album.t) return;

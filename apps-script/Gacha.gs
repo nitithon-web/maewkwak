@@ -57,7 +57,8 @@ function gachaChance_(uid, key, rnd) {
 /** สุ่ม 1 ใบ (แก้ st ในที่) · rnd = ฟังก์ชันสุ่ม 0..1 (ทดสอบ) */
 function gachaRoll_(st, rnd, floor) {
   rnd = rnd || Math.random;
-  let pool = GACHA_TIERS;
+  let pool = GACHA_TIERS, pity = '';   // pity = ลูกนี้มาจากการันตี (ใบการันตี หรือครบรอบการันตี) → หน้าเว็บติดป้าย "การันตี" และไม่ทำเป็นลูกหลอก
+  if (floor) pity = floor; else if (st.pl + 1 >= GACHA_PITY_L) pity = 'l'; else if (st.pe + 1 >= GACHA_PITY_E) pity = 'e';
   if (floor === 'm') pool = GACHA_TIERS.filter(x => x.k === 'm');
   else if (floor === 'l' || (!floor && st.pl + 1 >= GACHA_PITY_L)) pool = GACHA_TIERS.filter(x => x.k === 'm' || x.k === 'l');
   else if (floor === 'e' || st.pe + 1 >= GACHA_PITY_E) pool = GACHA_TIERS.filter(x => x.k === 'm' || x.k === 'l' || x.k === 'e');
@@ -74,7 +75,7 @@ function gachaRoll_(st, rnd, floor) {
   st.s = st.s || {};
   if (tier.k === 'm') st.s.mythic = (st.s.mythic || 0) + 1;
   if (!isNew) st.s.dupes = (st.s.dupes || 0) + 1;
-  return { id: id, pose: pose, tier: tier.k, isNew: isNew };
+  return { id: id, pose: pose, tier: tier.k, isNew: isNew, pity: pity };
 }
 
 function gachaView_(r, extra) {
