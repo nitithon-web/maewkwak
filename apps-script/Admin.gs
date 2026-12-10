@@ -191,7 +191,7 @@ function fbFlex_(step, kind, text, id, note, name, reward) {
   const gift = (bg, fg) => reward ? [{ type: 'box', layout: 'horizontal', margin: 'md', spacing: 'md', paddingAll: '10px', cornerRadius: '10px', backgroundColor: bg, alignItems: 'center', contents: [
     T('🎁', { size: 'xl', flex: 0 }), { type: 'box', layout: 'vertical', flex: 1, contents: [T('รางวัลของคุณ', { size: 'xxs', color: fg, weight: 'bold' }),
       T(bug ? 'ตั๋วสุ่มการ์ดแมว ' + reward + ' ใบ + ภารกิจ "แจ้งปัญหาที่แก้แล้ว" +1 · กดรับที่หน้ากิจกรรม' : 'ตั๋วสุ่มการ์ดแมว ' + reward + ' ใบ + ภารกิจ "ไอเดียเข้าชิงเหมียวเบล" +1 · กดรับที่หน้ากิจกรรม', { size: 'xs', color: OA_C.ink })] }] }] : [];
-  const actUrl = frUrl_('act=1');
+  const actUrl = HK_WEB + 'activity.html';   // 🎁 กิจกรรมอยู่ในแอป (10 ธ.ค. 2569 · เว็บหารในกลุ่มไม่มีหน้ากิจกรรมแล้ว)
   if (bug && !done) {
     alt = 'ขอบคุณที่แจ้งปัญหานะ · แมวกวักได้รับเรื่องแล้ว จะรีบแก้ให้';
     body = [hero('fb-bug'), { type: 'box', layout: 'vertical', paddingAll: '16px', spacing: 'sm', contents: [

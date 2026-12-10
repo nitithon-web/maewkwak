@@ -439,7 +439,7 @@ function drawSlipQ() {
 function quickTiles() {
   const f = home.fr || {}, fr = f.req ? '🤝 ' + f.req + ' คำขอ' : f.pend ? '📨 ' + f.pend : f.wait ? 'รอยืนยัน ' + f.wait : f.getS || f.oweS ? baht((f.getS || 0) - (f.oweS || 0)) : f.n ? f.n + ' คน' : 'ชวนเพื่อน';
   const t = (id, ic, nm, sub, dot) => `<button type="button" class="qt qt-${id}" id="${id}"><span class="qi" aria-hidden="true">${ICO(IC[ic], 22)}</span><b>${nm}</b><small>${esc(sub)}</small>${dot ? '<i class="qd" aria-label="มีเรื่องใหม่"></i>' : ''}</button>`;
-  return `<div class="qtiles">${t('frGo', 'friends', 'เพื่อน', fr, f.req || f.pend || f.wait)}${home.group ? t('gSum', 'chart', 'สรุปกลุ่ม', 'เดือนนี้') : ''}${ACT_OK ? t('actGo', 'gift', 'กิจกรรม', 'การ์ดแมว') : ''}${t('appGo', 'book', 'แอปจดเงิน', 'ของฉัน')}</div>`;
+  return `<div class="qtiles">${t('frGo', 'friends', 'เพื่อน', fr, f.req || f.pend || f.wait)}${home.group ? t('gSum', 'chart', 'สรุปกลุ่ม', 'เดือนนี้') : ''}${t('appGo', 'book', 'แอปแมวกวัก', 'จดเงิน · การ์ดแมว')}</div>`;
 }
 /* 🪙 เงินที่โอนเกิน: คนโอนเกินเลือก ขอคืน / เก็บไว้หักบิลหน้า / ไม่ต้องคืน · ขอคืน = คนได้เงินโอนคืนแล้วกดแจ้ง → คนโอนเกินกดได้คืน */
 function overLine(x) {
@@ -491,8 +491,7 @@ function drawHome() {
   const np = $('#newPool'); if (np) np.onclick = () => { ps = { name: '', each: '', my: '', equal: true, people: ((home.group && home.group.members) || []).map(m => ({ uid: m.uid, name: m.name, on: false, inS: '' })) }; show({ name: 'poolNew' }); };
   const sp = $('#setPay'); if (sp) sp.onclick = () => openMe();
   const fe = $('#frGo'); if (fe) fe.onclick = () => openFriends();
-  const ac = $('#actGo'); if (ac) ac.onclick = () => show({ name: 'act' });
-  const ag = $('#appGo'); if (ag) ag.onclick = () => { const u = location.origin + location.pathname.replace(/hk\.html$/, '') + 'money.html'; if (LIFF && liff.openWindow) liff.openWindow({ url: u, external: true }); else location.href = u; };
+  const ag = $('#appGo'); if (ag) ag.onclick = () => openApp('money.html');
   foot(home.group ? '<button class="btn ink" type="button" id="newBill">สร้างบิลใหม่ (ฉันจ่ายก่อน)</button>' : '<div class="lbl" style="text-align:center">สร้างบิลได้จากในกลุ่ม: พิมพ์ หาร แล้วกดสร้างบิลใหม่</div>');
   const nb = $('#newBill'); if (nb) nb.onclick = () => openCreate();
   $('#app').insertAdjacentHTML('beforeend', fbLink());
@@ -1724,67 +1723,32 @@ async function markPaid(b2) {
     toast(d.part ? '💸 ' + d.why + ' · โอนส่วนที่ขาดแล้วแนบสลิปมาได้เลย' : d.over ? 'จ่ายครบแล้ว 🪙 โอนเกินมา ' + baht(d.over) + ' เลือกได้เลยว่าจะขอคืน เก็บไว้หักบิลหน้า หรือไม่ต้องคืน' : d.auto ? 'แมวกวักตรวจสลิปละเอียดแล้ว ติ๊กจ่ายให้เรียบร้อย' : d.why ? d.why + ' · แจ้ง ' + view.bill.payer + ' ให้ยืนยันแทน' : 'แจ้ง ' + view.bill.payer + ' แล้ว');
     loadHome().catch(() => {});
     drawPay();
-    if (d.ticket) { const b0 = view.bill; setTimeout(() => actLib().then(() => gachaAfterPay(b0)).catch(() => {}), 900); }   // รอแผ่นบันทึกปิดก่อน ไม่ให้แมวซ้อนสองตัว
+    if (d.ticket) setTimeout(() => toast('🎟 ได้ตั๋วสุ่มการ์ดแมว · ไปหมุนได้ในแอปแมวกวัก', { low: true }), 2800);   // 🎁 กิจกรรมย้ายไปอยู่ในแอป (10 ธ.ค. 2569) · เว็บได้ตั๋วเหมือนเดิม
   } catch (e) { toast(e.message); busy(btn, false); }
 }
 
-/* ===================== 🎁 กิจกรรม (การ์ดแมวสะสม · mkcard.js + หลังบ้าน Gacha.gs) ===================== */
-/* ⚡ mkcard.js + eventbg.js (~280 KB) โหลดเฉพาะตอนเข้ากิจกรรม/ได้ตั๋ว ไม่ถ่วงตอนเปิดเว็บในไลน์ และไม่เปลืองเน็ตคนที่ไม่ได้ใช้ */
-let ACT_OK = true, actP = null;
-function actLib() {
-  if (window.MKCard && window.MKEventBg) return Promise.resolve();
-  if (actP) return actP;
-  const me = document.querySelector('script[src*="hk.js"]'), v = me ? (me.getAttribute('src').split('?')[1] || '') : '';
-  const one = f => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = f + (v ? '?' + v : ''); sc.onload = ok; sc.onerror = () => no(new Error('โหลด ' + f + ' ไม่สำเร็จ')); document.head.appendChild(sc); });
-  actP = (window.MKCard ? Promise.resolve() : one('mkcard.js')).then(() => window.MKEventBg ? null : one('eventbg.js'))
-    .catch(e => { actP = null; throw e; });
-  return actP;
-}
-const gcall = (op, b) => call('hk_gacha', Object.assign({ op: op }, b || {})).catch(e => ({ ok: false, error: e.message }));
+/* ===================== 🎁 กิจกรรม → ย้ายไปอยู่ในแอป (เจ้าของตัดสิน 10 ธ.ค. 2569) =====================
+   เว็บทำหน้าที่หารในกลุ่มอย่างเดียว · ตั๋วยังได้จากเว็บเหมือนเดิม (จ่ายบิล · เจอของ 1%) แต่หมุน/สะสมการ์ด/ภารกิจ/ฉายา/เช็กอิน อยู่ใน activity.html
+   ลิงก์เก่า ?act=1 และการ์ด LINE เดิม = หน้าบอกทาง + ปุ่มเปิดในแอป */
+const APP_BASE = location.origin + location.pathname.replace(/hk\.html$/, '');
+function openApp(page) { const u = APP_BASE + (page || 'money.html'); if (LIFF && liff.openWindow) liff.openWindow({ url: u, external: true }); else location.href = u; }
 function drawAct() {
   $('#ttl').textContent = 'กิจกรรม';
-  if (!window.MKCard || !window.MKEventBg) {   // ยังไม่ได้โหลด → แมวมายากลรอ แล้ววาดใหม่
-    $('#app').innerHTML = window.MKCat ? '<div class="mkc-wrap">' + MKCat.html('magic') + '</div>' : '<div class="sec msg">กำลังโหลด…</div>';
-    actLib().then(() => { if (view && view.name === 'act') drawAct(); }).catch(() => { if (view && view.name === 'act') $('#app').innerHTML = '<div class="sec msg">โหลดหน้ากิจกรรมไม่สำเร็จ ลองเปิดใหม่อีกครั้ง</div>'; });
-    return;
-  }
-  $('#app').innerHTML = (window.MKCat ? '<div id="actLd" class="mkc-wrap">' + MKCat.html('magic') + '</div>' : '') + '<div id="actBox" hidden></div>';
-  let first = true;   // 🎩 แมวมายากลรอโหลด จนข้อมูลกิจกรรมมาครั้งแรก (แมวกำลังโชว์ของ = แตะเพื่อเข้า)
-  const call1 = async (op, b) => { const r = await gcall(op, b); if (first) { first = false; const ld = $('#actLd'), show = () => { if (ld) ld.remove(); const bx = $('#actBox'); if (bx) bx.hidden = false; }; if (ld && MKCat.finish) MKCat.finish(ld, show); else show(); } return r; };
-  MKCard.activity($('#actBox'), { call: call1, heading: false, tab: view && view.tab, event: { compact: true, dark: false, bleedTop: 14 }, name: (home.me && (home.me.nick || home.me.name)) || '' });
+  $('#app').innerHTML = `<div class="sec moved" style="padding:16px 16px 18px">${window.MKCat ? '<div style="display:flex;justify-content:center">' + MKCat.html('wave', { small: true, calm: true, say: 'ไปหมุนการ์ดในแอปกัน' }) + '</div>' : ''}
+    <h2 style="font-size:19px;margin:6px 0 4px;text-align:center">กิจกรรมย้ายไปอยู่ในแอปแล้ว</h2>
+    <p class="lbl" style="text-align:center;margin:0 0 14px">การ์ดแมว ตั๋ว ภารกิจ และฉายาของคุณอยู่ครบ เข้าแอปด้วย LINE บัญชีเดิมก็เจอเลย</p>
+    <button class="btn ink" type="button" id="mvApp" style="width:100%">${ICO(IC.gift, 18)}เปิดกิจกรรมในแอป</button>
+    <button class="btn" type="button" id="mvHome" style="width:100%;margin-top:8px">กลับหน้าหารกัน</button></div>`;
+  $('#mvApp').onclick = () => openApp('activity.html');
+  $('#mvHome').onclick = () => { const u = new URL(location.href); u.searchParams.delete('act'); history.replaceState(null, '', u.href); show('home', true); };
 }
-/** จ่ายบิลแล้วได้ตั๋ว → แมวขอบคุณ → หมุนกาชาปอง (หมุนต่อได้ / ไปสมุดสะสม) */
-async function gachaAfterPay(b) {
-  try {
-    const a = await gcall('album');
-    const go = await MKCard.thanks(null, { name: (home.me && (home.me.nick || home.me.name)) || '', amount: b && (b.sumS || b.dueS) ? (b.sumS || b.dueS) / 100 : 0, tickets: a.album ? a.album.t : 1 });
-    if (go !== 'spin') return;
-    let n = 1;
-    for (;;) {
-      const r = await gcall('pull', { n: n });
-      if (!r.ok) { toast(r.error || 'หมุนไม่สำเร็จ'); return; }
-      const res = r.pulls.map(x => ({ id: x.id, isNew: x.isNew, count: r.album.c[x.id] || 1, pity: x.pity || '' }));
-      const nx = await MKCard.spin(null, res.length > 1 ? res : res[0], { tickets: r.album.t });
-      if (nx === 'album') { show({ name: 'act', tab: 'album' }); return; }
-      if (nx !== 'again' || !r.album.t) return;
-      n = res.length > 1 && r.album.t >= 10 ? 10 : 1;
-    }
-  } catch (e) { console.warn(e); }
-}
-/* เช็กอินอัตโนมัติวันละครั้งตอนเปิดเว็บ · เจอของ 1% ในหน้ารอโหลด = รับรางวัล (ถี่ผิดปกติ = แมวตำรวจ) */
+/* 🍀 เจอของ 1% ในหน้ารอโหลด = ได้ตั๋ว (ถี่ผิดปกติ = แมวตำรวจ) · ไม่มีเช็กอินรายวันในเว็บแล้ว (อยู่ในแอป) */
 function gachaBoot() {
-  const t = new Date(), today = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
-  let seen = ''; try { seen = localStorage.getItem('hk:checkin') || ''; } catch (e) {}
-  if (seen !== today) setTimeout(async () => {
-    const r = await gcall('daily');
-    if (!r.ok) return;
-    try { localStorage.setItem('hk:checkin', today); } catch (e) {}
-    const dy = r && r.daily; if (dy) { const m = [dy.got ? 'ลุ้นได้ตั๋ว 1 ใบ' : '', dy.special ? dy.special.name + ' +' + dy.special.t + ' ตั๋ว' : '', dy.monthly ? 'ประทับครบ ' + dy.monthly.n + ' วันเดือนนี้ ' + (dy.monthly.rw.g ? '+ใบการันตี Epic' : '+' + dy.monthly.rw.t + ' ตั๋ว') : ''].filter(Boolean); if (m.length) toast('📅 เช็กอินวันนี้ · ' + m.join(' · ') + ' 🎟', { low: true }); }
-  }, 2000);
   document.addEventListener('mk:lucky', async () => {
-    const r = await gcall('lucky'), x = r.ok && r.lucky;
+    let r; try { r = await call('hk_gacha', { op: 'lucky' }); } catch (e) { return; }
+    const x = r && r.ok && r.lucky;
     if (!x) return;
-    if (x.suspect && window.MKCat && MKCat.police) MKCat.police(x.msg); else if (x.msg) toast(x.msg);
+    if (x.suspect && window.MKCat && MKCat.police) MKCat.police(x.msg); else if (x.msg) toast(x.msg + ' · ใช้ตั๋วได้ในแอปแมวกวัก');
   });
 }
 

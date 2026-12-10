@@ -163,7 +163,7 @@
     .pl-bar{display:flex;flex-direction:column;gap:4px}
     .pl-ic{flex:none;width:28px;text-align:center;font-size:18px}
     @media (prefers-reduced-motion: reduce){.pl-sw .sw,.pl-sw .sw::after{transition:none}}
-      .qtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+      .qtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; margin: 10px 0; }   /* 3 ช่อง (มีกลุ่ม) / 2 ช่อง เต็มแถวพอดี */
     .qt { all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); text-align: center; min-height: 76px; }
     .qt .qi { font-size: 22px; } .qt b { font-size: 13px; } .qt small { font-size: 11px; color: var(--mute); overflow-wrap: anywhere; line-height: 1.2; }
     .qt .qd { position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad, #dc2626); }
@@ -548,13 +548,13 @@
   </header>
   <main id="app"><div class="ld a" role="status" data-k="a" data-t0=""><div class="cat"><img src="jod.png?v=3" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>แมวกวักกำลังนับเหรียญ…</span></div></div></main>
   <script>try{var f=new URLSearchParams(location.search).get("fest");if(/^(payday|santa|newyear|father|valentine|angpao|water|mother|kinje|halloween|loy|bday|none)$/.test(f||""))window.MKCAT_FEST=f==="none"?"":f;}catch(e){}</script>
-  <script src="mkcat.js?v=191"></script>
+  <script src="mkcat.js?v=192"></script>
   <script>(function(){var l=document.querySelector('#app .ld');if(l&&window.MKCat)l.outerHTML='<div class="mkc-wrap shopw">'+(MKCat.shop?MKCat.shop('wave',{k:'a'}):MKCat.html('wave'))+'</div>';})();</script>
   <div class="foot hide" id="foot"><div id="footIn"></div></div>
   <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
   <input type="file" id="file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="qrcode.js?v=191"></script>
-  <script src="hk.js?v=191"></script>
+  <script src="qrcode.js?v=192"></script>
+  <script src="hk.js?v=192"></script>
 </body>
 </html>

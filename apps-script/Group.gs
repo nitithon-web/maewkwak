@@ -1236,7 +1236,9 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_qrimg':  return hkQrImg_(me, hkGet_(body.b, grp));
       case 'hk_rcptimg': return hkRcptImg_(me, hkGet_(body.b, grp));
       case 'hk_me_set': return { me: hkMeSet_(me, body, grp) };
-      case 'hk_gacha':  return gachaApi_(me.uid, String(body.op || ''), body);   // 🎰 การ์ดแมวสะสม (Gacha.gs)
+      case 'hk_gacha':   // 🎰 เว็บได้ตั๋วจากของ 1% เท่านั้น · หมุน/สะสม/ภารกิจ/เช็กอิน อยู่ในแอป (10 ธ.ค. 2569)
+        if (String(body.op || '') !== 'lucky') return { ok: false, error: 'กิจกรรมย้ายไปอยู่ในแอปแมวกวักแล้ว เปิดแอปแล้วเข้าด้วย LINE บัญชีเดิมได้เลย' };
+        return gachaApi_(me.uid, 'lucky', body);
       case 'hk_fr':     return frRoute_(String(body.op || ''), me, body);   // 👥 เพื่อน + 🔗 ค้างกันที่ลิงก์ (Friend.gs)
       case 'hk_card':   { const b = hkGet_(body.b, grp); if (b.payer.uid !== me.uid) throw new Error('เฉพาะคนจ่ายก่อน'); return { msg: hkCardFlex_(b, 'บิล') }; }
       default: throw new Error('unknown action');
