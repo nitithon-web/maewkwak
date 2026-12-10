@@ -622,3 +622,7 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   err=''; try{ run('hkOk_')(me2,run('grpBill_')(r.bill.id),{k:'Ujo',reject:'none'}); }catch(e){ err=e.message; } ok(/จดรับคืน/.test(err),'เว็บตีกลับไม่ได้ ถ้าจดรับคืนในแอปแล้ว');
   const d2=O.find(x=>x.id===d.id); d2.payments=[]; d2.status='open'; run('oweSave_')([d2]); run('oweSyncGroup_')([d2]);
   ok(run('grpBill_')(r.bill.id).members[0].st==='wait','ลบรายการรับคืนในแอป = บิลกลับเป็นยังไม่จ่าย'); }
+// 🔐 คนนอกบิลกดจ่ายเผื่อแถวคนอื่นไม่ได้
+{ run("grpCfg_=()=>({G1:{seen:{Uowner:'นิติ',Ujo:'จอ',Uam:'แอม'},name:'แก๊ง'}})"); const r0=run('hkCreate_')({uid:'Uowner',disp:'นิติ'},{gid:'G1',g:{}},{title:'นอกบิล',totalS:20000,mode:'custom',payerShareS:10000,members:[{uid:'Ujo',amtS:10000}]}); const r={bill:{id:Object.values(B).find(b=>b.title==='นอกบิล').id}};
+  let err=''; try{ run('hkPaid_')({uid:'Uam',disp:'แอม'},run('grpBill_')(r.bill.id),{for:['Ujo']}); }catch(e){ err=e.message; }
+  ok(/ไม่ได้อยู่ในบิล/.test(err) && run('grpBill_')(r.bill.id).members[0].st==='wait','คนนอกบิลจ่ายเผื่อไม่ได้'); }

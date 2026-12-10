@@ -2273,6 +2273,7 @@ function hkPaid_(me, b, p) {
   // 🤝 จ่ายเผื่อเพื่อนในบิล (คนละ 100 โอน 200 รวมของอ๊อก): แถวที่ยังไม่จ่ายและยังไม่มีใครจ่ายแทน → ย้ายมาเป็นของเรา (byPay = ยกเลิกแจ้งจ่ายแล้วคืนเจ้าของ)
   const cover = Array.isArray(p.for) ? p.for.map(String).slice(0, 30) : [];
   if (cover.length) {
+    if (!grpMine_(b, me.uid, '').length) throw new Error('คุณไม่ได้อยู่ในบิลนี้ ให้ ' + b.payer.name + ' ตั้ง "ใครจ่ายแทน" ในบิลแทน');   // 🔐 คนนอกบิลรับจ่ายแทนแถวของคนอื่นไม่ได้
     if (b.hideOthers) throw new Error(b.payer.name + ' ซ่อนยอดของคนอื่นไว้ จ่ายเผื่อในเว็บไม่ได้ ให้ ' + b.payer.name + ' ตั้ง "ใครจ่ายแทน" ในบิลแทน');
     const add = b.members.filter(m => cover.indexOf(m.k) > -1 && m.st === 'wait' && !m.by && m.uid !== me.uid);
     if (add.length !== cover.length) throw new Error('บางคนแจ้งจ่ายแล้ว หรือมีคนจ่ายแทนอยู่แล้ว ลองโหลดใหม่');

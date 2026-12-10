@@ -85,7 +85,8 @@ function moneyMorning_() {
   const q = quota_();
   const warn = q && q.limit && q.used >= q.limit * 0.8 ? quotaText_(q) : '';
   const msg = [money, owe, warn].filter(Boolean).join('\n\n');
-  if (!msg) return;
+  // 📨 ส่งเฉพาะวันที่มีเรื่องต้องทำ (เจ้าของเลือก 10 ธ.ค. 2569): มีแค่ "จดรายการประจำให้แล้ว" = ไม่ส่ง (ดูในแอปได้) · โควตาใกล้เต็มอย่างเดียวไม่ส่ง (quotaWatch_ เตือนแยกแล้ว)
+  if (!msg || !owe && String(money).split('\n\n').every(x => !x || /^🔁 จดรายการประจำให้แล้ว/.test(x))) return;
   // #14 กาแฟกับหนังสือพิมพ์ · เนื้อความเดิม แบ่งเป็นหัวข้อ
   const parts = [money, owe, warn].filter(Boolean).map(x => { const l = String(x).split('\n'); return { h: l[0], b: l.slice(1).join('\n') }; });
   pushCard_(oaCard_({ theme: 'paper', hero: '14', alt: msg.slice(0, 380), kicker: 'สรุปเช้า ' + fmt_(todayStr_(), ''), title: 'อรุณสวัสดิ์ ☕ วันนี้มีเรื่องนี้',

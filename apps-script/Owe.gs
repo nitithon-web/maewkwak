@@ -251,7 +251,7 @@ function owePostback_(ev, p) {
 /** สรุปตอนเช้า: ยอดที่ถึง/เลยวันนัดคืน */
 function oweDueLine_() {
   const today = todayStr_();
-  const due = oweAll_().filter(d => d.kind === 'debt' && d.due && d.due <= today && oweLeftS_(d) > 0)
+  const due = oweAll_().filter(d => d.kind === 'debt' && d.due && d.due <= today && oweLeftS_(d) > 0 && daysBetween_(d.due, today) % 7 === 0)   // 📨 วันนัด + ทุก 7 วันหลังเลยนัด (เดิมเตือนทุกวัน = สรุปเช้าส่งทุกวัน เปลืองโควตา LINE)
     .sort((a, b) => String(a.due).localeCompare(String(b.due)));
   if (!due.length) return '';
   return '🤝 ถึงวันนัดคืน\n' + due.slice(0, 8).map(d => '• ' + (d.dir === 'they' ? d.person + ' ค้างเรา ' : 'เราค้าง ' + d.person + ' ') + oweB_(oweLeftS_(d)) +
