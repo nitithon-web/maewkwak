@@ -1474,6 +1474,19 @@ function sndLine(r, who) {
   if (!r || !(r.sndG || []).length) return '';
   return `<div class="lbl" style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center">🧾 แมวจำชื่อในสลิปของ ${esc(who)}: ${r.sndG.map(n => `<span style="white-space:nowrap">${esc(n)} <button type="button" class="lnk" data-snddel="${esc(r.uid)}" data-n="${esc(n)}" aria-label="ลบชื่อ ${esc(n)} ที่แมวจำไว้" style="padding:0 6px;min-height:32px;font-size:13px;color:var(--red,#c94a3a)">✕</button></span>`).join('')}</div>`;
 }
+document.addEventListener('click', async e => {   // ✍️ คนจ่ายก่อนใส่ชื่อจริงตามบัญชีให้เพื่อน
+  const t = e.target.closest && e.target.closest('[data-sndadd]'); if (!t || !view.bill) return;
+  const n = await askText('ชื่อตามบัญชีธนาคารของ ' + t.dataset.who + ' (ตามที่ขึ้นในสลิป เช่น นางสาว ชุติกาญจน์ ส.)', '');
+  if (!n || !n.trim()) return;
+  try { const d = await call('hk_snd_add', { b: view.bill.id, k: t.dataset.sndadd, n: n.trim() }); toast('🧾 จำแล้ว: ' + d.name); view.bill = d.bill; drawTrack(); }
+  catch (er) { toast(er.message); }
+});
+document.addEventListener('click', async e => {   // 🧾 จำชื่อจากสลิปที่ส่งมาก่อน
+  const t = e.target.closest && e.target.closest('[data-sndslip]'); if (!t || !view.bill) return;
+  busy(t, true);
+  try { const d = await call('hk_snd_slip', { b: view.bill.id, k: t.dataset.sndslip }); toast('🧾 จำแล้ว: ' + d.name); view.bill = d.bill; drawTrack(); }
+  catch (er) { toast(er.message); busy(t, false); }
+});
 document.addEventListener('click', async e => {
   const t = e.target.closest && e.target.closest('[data-snddel]'); if (!t) return;
   const n = t.dataset.n, u = t.dataset.snddel;
@@ -1516,7 +1529,7 @@ function drawTrack() {
     ${avatar(x.name)}<div class="mid"><div class="nm">${esc(x.name)} <span class="num h">${baht(x.sumS)}</span></div>
       <div class="lbl">${x.extra.length ? 'รวมของ' + esc(x.extra.join(', ')) + ' · ' : ''}${x.st === 'ok' ? (x.rows.some(r => r.auto) ? `🔍 แมวกวักตรวจสลิปแล้ว · เงินไม่เข้า? <button type="button" class="lnk" data-rej="${esc(x.k)}" data-nm="${esc(x.name)}" data-s="${x.sumS}" style="padding:0;font-size:12.5px;color:var(--red,#c94a3a)">แจ้งไม่ผ่าน</button>` : 'ยืนยันแล้ว') : x.st === 'told' ? (x.rows.some(r => r.via === 'cash') ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : slipHint(x)) : ((b.part || {})[x.k] ? '💸 จ่ายมาแล้ว ' + baht(b.part[x.k]) + ' · ขาดอีก ' + baht(Math.max(0, x.sumS - b.part[x.k])) : x.rows.some(r => r.rej) ? '↩ ตีกลับแล้ว · ' + esc(REJ_TXT[x.rows.find(r => r.rej).rej] || '') + ' · รอแจ้งจ่ายใหม่' : x.rows.find(r => r.defer && r.defer >= todayTH()) ? '🙏 ขอเลื่อนจ่ายถึง ' + esc(thDate(x.rows.find(r => r.defer && r.defer >= todayTH()).defer)) : 'ยังไม่จ่าย')}
       ${x.slip ? ` · <button type="button" class="lnk" data-slip="${esc(x.k)}" style="padding:0;font-size:12.5px">ดูสลิป</button>` : ''}</div>
-      ${sndLine(x.rows.find(r => (r.sndG || []).length), x.name)}</div>
+      ${sndLine(x.rows.find(r => (r.sndG || []).length), x.name) || (b.isPayer && x.st === 'ok' && x.rows.some(r => r.uid) ? (x.slip ? `<button type="button" class="lnk" data-sndslip="${esc((x.rows.find(r => r.slip) || x.rows[0]).k)}" style="padding:0;min-height:36px;font-size:13px">🧾 ให้แมวจำชื่อจากสลิปนี้</button> · ` : '') + `<button type="button" class="lnk" data-sndadd="${esc(x.rows[0].k)}" data-who="${esc(x.name)}" style="padding:0;min-height:36px;font-size:13px">✍️ ใส่ชื่อจริง</button>` : '')}</div>
     ${x.st === 'ok' ? `<button type="button" class="pill ok" data-undo="${esc(x.k)}" style="border:0;cursor:pointer" aria-label="ยกเลิกการยืนยันของ ${esc(x.name)}">✓ ได้รับแล้ว</button>` : `<span class="tk-act"><button type="button" class="btn sm ${x.st === 'told' ? 'ink' : ''}" data-ok="${esc(x.k)}" data-st="${esc(x.st)}" data-nm="${esc(x.name)}">ยืนยันได้เงิน</button>${x.st === 'told' ? `<button type="button" class="lnk tk-rej" data-rej="${esc(x.k)}" data-nm="${esc(x.name)}" data-s="${x.sumS}">ไม่ผ่าน</button>` : ''}</span>`}
   </div>`;
   $('#app').innerHTML = `

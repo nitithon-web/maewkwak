@@ -565,3 +565,15 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   bad = ''; try { run('hkPodiumFix_')({ uid: 'Up' }, b, { times: { b: '2099-01-01T00:00' } }); } catch (e) { bad = e.message; }
   ok(/ไม่เกินตอนนี้/.test(bad), 'ใส่เวลาในอนาคตไม่ได้');
 }
+// ✍️ คนจ่ายก่อนใส่ชื่อจริงให้เพื่อนในบิล (ไม่มีสลิปในระบบ) = จำในกลุ่มนี้ · คนอื่นใส่ไม่ได้
+{
+  run(`globalThis.__U = { Ubew: { uid: 'Ubew', name: 'พี่บิว', snd: hkSndParse_('') } }; hkUsers_=()=>globalThis.__U; hkUser_=u=>globalThis.__U[u]||{uid:u,snd:hkSndParse_('')}; hkUserSave_=(u,p)=>{globalThis.__U[u]=Object.assign({uid:u},globalThis.__U[u]||{},p);return globalThis.__U[u];};`);
+  run(`globalThis.__B.sa1 = { id: 'sa1', gid: 'G1', title: 'ค่าคอร์ท', status: 'done', payer: { uid: 'Up', name: 'EZP' }, members: [{ k: 'w', uid: 'Ubew', name: 'พี่บิว', st: 'ok', amtS: 6000 }] }; hkView_=b=>({id:b.id});`);
+  let bad = ''; try { ctx.hkApi_ ? 0 : 0; } catch (e) {}
+  const api = (uid, body) => { try { return run('(me,grp,body)=>{ switch(body.action){' + src.slice(src.indexOf("case 'hk_snd_add': {"), src.indexOf("case 'hk_snd_slip': {")) + '} }')({ uid: uid }, { gid: 'G1' }, body); } catch (e) { return { err: e.message }; } };
+  run('hkGet_=(id)=>globalThis.__B[id]');
+  { const i = src.indexOf('function hkSndLearn_('); let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && !--d) break; } run(src.slice(i, j + 1)); }
+  const r = api('Up', { action: 'hk_snd_add', b: 'sa1', k: 'w', n: 'นางสาว ชุติกาญจน์ ส.' });
+  ok(r.ok && run('globalThis.__U.Ubew.snd.by.G1[0]') === 'นางสาว ชุติกาญจน์ ส.', 'คนจ่ายก่อนใส่ชื่อจริงให้พี่บิว = แมวจำในกลุ่มนี้');
+  ok(/เฉพาะ/.test(api('Ux', { action: 'hk_snd_add', b: 'sa1', k: 'w', n: 'ชื่ออื่น' }).err || ''), 'คนอื่นใส่ชื่อให้ไม่ได้');
+}

@@ -1256,6 +1256,13 @@ function hkApi_(body) {
   if (a === 'hk_feedback_mine') return fbMine_(me.uid);   // 📋 เรื่องที่ฉันแจ้ง (อ่านอย่างเดียว นอกล็อก)
   if (a === 'hk_feedback') { const u0 = hkUsers_()[me.uid] || {}; return fbSave_(body, { src: 'web', uid: me.uid, name: u0.nick || me.name || u0.name || '', grp: body.g ? '1' : '' }); }   // 💬 แจ้งปัญหา นอกล็อก (appendRow)    // 💱 ดึงเรตวันนี้ (กดเอง) นอกล็อก
   const grp = body.g ? hkGroup_(body.g, me.uid) : null;
+  if (a === 'hk_snd_slip') {   // 🧾 คนจ่ายก่อนกด "จำชื่อจากสลิป" (สลิปที่ส่งมาก่อนระบบจำชื่อ) · อ่าน AI นอกล็อก
+    const b0 = hkGet_(body.b, grp), m0 = b0.members.find(m => m.k === String(body.k || ''));
+    if (b0.payer.uid !== me.uid) throw new Error('ทำได้เฉพาะ ' + b0.payer.name + ' (คนจ่ายก่อน)');
+    if (!m0 || !m0.slip) throw new Error('แถวนี้ไม่มีสลิป');
+    if (!aiTake_('hks:' + me.uid.slice(-16) + todayStr_(), 20)) throw new Error('วันนี้อ่านสลิปครบโควตาแล้ว ลองพรุ่งนี้');
+    body.__slip = hkSlipRead_(DriveApp.getFileById(m0.slip).getBlob().getBytes());
+  }
   if (a === 'hk_paid' && body.slip) {   // 🧾 อ่านสลิปนอกล็อก แล้วตัดสินในล็อก
     // 🔐 เช็กก่อนเรียก AI: ต้องเป็นคนในบิลที่ยังค้าง + ไม่เกินวันละ 20 สลิปต่อคน (เดิมใครก็ส่งรูปให้ AI อ่านได้ไม่จำกัด)
     const b0 = hkGet_(body.b, grp);
@@ -1337,6 +1344,24 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_rcptimg': return hkRcptImg_(me, hkGet_(body.b, grp));
       case 'hk_me_set': return { me: hkMeSet_(me, body, grp) };
       case 'hk_snd_del': return hkSndDel_(me, grp, body);
+      case 'hk_snd_add': {   // ✍️ คนจ่ายก่อนใส่ชื่อจริงตามบัญชีให้เพื่อนในบิล (ไม่มีสลิปในระบบ · เท่ากับกดยืนยันสลิปที่เห็นเอง) · จำเฉพาะกลุ่มนี้
+        const b = hkGet_(body.b, grp), m = b.members.find(x => x.k === String(body.k || '')), name = hkSndClean_(body.n);
+        if (!m || b.payer.uid !== me.uid) throw new Error('ทำได้เฉพาะ ' + b.payer.name + ' (คนจ่ายก่อน)');
+        if (!grpResp_(m)) throw new Error('แถวนี้ยังไม่ได้ผูกกับบัญชี LINE ของเพื่อน');
+        if (name.length < 2) throw new Error('ใส่ชื่อตามบัญชีธนาคาร เช่น นางสาว ชุติกาญจน์ ส.');
+        hkSndLearn_(grpResp_(m), name, b.gid);
+        return { ok: true, name: name, bill: hkView_(b, me) };
+      }
+      case 'hk_snd_slip': {   // จำชื่อผู้โอนจากสลิปเดิม (+ เวลาโอน ถ้ายังไม่มี)
+        const b = hkGet_(body.b, grp), m = b.members.find(x => x.k === String(body.k || '')), o = body.__slip || {};
+        if (!m || b.payer.uid !== me.uid) throw new Error('ไม่พบแถวนี้');
+        const who = grpResp_(m), name = String(o.payer || '').trim();
+        if (!who) throw new Error('แถวนี้ยังไม่ได้ผูกกับบัญชี LINE ของเพื่อน');
+        if (!name) throw new Error('แมวอ่านชื่อผู้โอนในสลิปนี้ไม่ออก');
+        hkSndLearn_(who, name, b.gid);
+        if (!m.slipTime) { const t = hkSlipTime_(o); if (t) { m.slipTime = t; grpSave_(b); } }
+        return { ok: true, name: name, bill: hkView_(b, me) };
+      }
       case 'hk_gacha':   // 🎰 เว็บได้ตั๋วจากของ 1% เท่านั้น · หมุน/สะสม/ภารกิจ/เช็กอิน อยู่ในแอป (10 ธ.ค. 2569)
         if (String(body.op || '') !== 'lucky') return { ok: false, error: 'กิจกรรมย้ายไปอยู่ในแอปแมวกวักแล้ว เปิดแอปแล้วเข้าด้วย LINE บัญชีเดิมได้เลย' };
         return gachaApi_(me.uid, 'lucky', body);
