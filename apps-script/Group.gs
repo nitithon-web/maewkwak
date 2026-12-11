@@ -355,12 +355,15 @@ function hkCardFlex_(b, label) {
       { type: 'text', text: s[0], size: 'xs', color: s[1], align: 'end', flex: 3 }] };
   });
   // #24 โพยแปะโต๊ะ · ไม่โชว์ยอดของใคร (ยอดรวมโชว์เฉพาะบิลที่ไม่ได้ซ่อนยอด)
-  const ppl = Object.keys(resp).slice(0, 12).map(k => { const r = resp[k], st = r.st; return [r.name + (r.extra.length ? ' + ' + r.extra.join(', ') : ''), st.every(x => x === 'ok') ? 'ได้รับแล้ว ✓' : st.every(x => x !== 'wait') ? 'จ่ายแล้ว' : 'ยังไม่จ่าย', st.every(x => x !== 'wait') ? 'in' : 'warn']; });
+  // 💬 การ์ดในแชทแก้ทีหลังไม่ได้ (LINE ไม่ให้แก้ข้อความที่ส่งแล้ว) → ไม่เขียน "ยังไม่จ่าย" ที่จะค้างผิด · ยังไม่จ่าย = โชว์ยอด (หรือ "รอจ่าย" ถ้าซ่อนยอด) จ่ายแล้วค่อยโชว์สถานะ + บอกเวลาที่ส่ง (เจ้าของถาม 11 ธ.ค. 2569)
+  b.members.forEach(m => { const k = grpResp_(m) || m.k; if (resp[k]) resp[k].amtS = (resp[k].amtS || 0) + (m.amtS || 0); });
+  const ppl = Object.keys(resp).slice(0, 12).map(k => { const r = resp[k], st = r.st; return [r.name + (r.extra.length ? ' + ' + r.extra.join(', ') : ''), st.every(x => x === 'ok') ? 'ได้รับแล้ว ✓' : st.every(x => x !== 'wait') ? 'แจ้งจ่ายแล้ว' : (b.hideOthers ? 'รอจ่าย' : grpB_(r.amtS || 0)), st.every(x => x !== 'wait') ? 'in' : 'warn']; });
+  const anyPaid = Object.keys(resp).some(k => resp[k].st.some(x => x !== 'wait'));
   const more = Object.keys(resp).length - ppl.length;
   const extra = [b.parts ? cut_(b.parts.map(pt => pt.name).join(' + '), 120) : '', b.fx ? '💱 ' + b.fx.code + ' ' + (b.fx.origS / 100).toLocaleString('en-US') + ' · 1 ' + b.fx.code + ' = ' + b.fx.rate + ' บาท' : ''].filter(Boolean).join('\n');
   return oaCard_({ theme: rec ? 'shop' : quick ? 'peach' : 'paper', hero: rec ? '25' : quick ? '26' : '24', alt: (label || 'บิล') + ': ' + cut_(b.title, 40) + ' · ' + b.payer.name + ' จ่ายก่อน', kicker: rec ? 'กุ๊กกู! ถึงรอบ' : quick ? 'แบ่งเสร็จใน 1 วิ' : label || 'บิล',
     title: (b.title || 'หารกัน') + (b.hideOthers ? '' : ' ' + grpB_(b.totalS)), sub: b.payer.name + ' จ่ายก่อน · ' + Object.keys(resp).length + ' คน · ' + (b.hideOthers ? 'ยอดของแต่ละคนดูได้เฉพาะตัวเอง' : 'แตะดูยอดของฉัน'),
-    body: [...(extra ? [{ t: 'note', x: extra }] : []), ppl.length ? { t: 'people', r: ppl } : { t: 'note', x: 'ไม่มีใครต้องจ่าย' }, ...(more > 0 ? [{ t: 'note', x: 'และอีก ' + more + ' คน' }] : [])],
+    body: [...(extra ? [{ t: 'note', x: extra }] : []), ppl.length ? { t: 'people', r: ppl } : { t: 'note', x: 'ไม่มีใครต้องจ่าย' }, ...(more > 0 ? [{ t: 'note', x: 'และอีก ' + more + ' คน' }] : []), ...(ppl.length ? [{ t: 'note', x: (anyPaid ? 'สถานะ ณ ' + Utilities.formatDate(new Date(), TZ, 'HH:mm') + ' น. · ' : '') + 'ใครจ่ายแล้วล่าสุด กด "ดูยอดและสแกนจ่าย"' }] : [])],
     btns: [{ label: 'ดูยอดและสแกนจ่าย', action: { type: 'uri', uri: hkUrl_(tok, b.id) } }, { label: '✅ ฉันจ่ายแล้ว', action: { type: 'postback', data: 'gpaid', displayText: '✅ ฉันจ่ายแล้ว' } }] });
 }
 
