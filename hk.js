@@ -1798,7 +1798,12 @@ function openMe() {
     <label class="field"><span class="lbl">เลขบัญชี</span><input id="mAcct" class="num" type="text" inputmode="numeric" placeholder="xxx-x-xxxxx-x" value="${esc(m.bank ? fmtAcct(m.bank.acct) : '')}"></label>
     <label class="field"><span class="lbl">ชื่อบัญชีที่รับเงิน (ให้เพื่อนเช็กก่อนโอน + แมวกวักใช้ตรวจสลิป)</span><input id="mHolder" type="text" maxlength="60" placeholder="เช่น นาย ก. ใจดี" value="${esc(m.holder || (m.bank ? m.bank.holder : ''))}"></label>
     ${m.bank ? '<button class="lnk" type="button" id="mNoBank" style="align-self:flex-start">ลบบัญชีธนาคาร</button>' : ''}
-    <label class="field"><span class="lbl">ชื่อบัญชีที่ฉันใช้โอน (ชื่อจริงตามสลิป · ให้แมวติ๊กสลิปของฉันได้เอง · หลายชื่อคั่นด้วย , · เปลี่ยนได้ทุก 30 วัน)</span><input id="mSnd" type="text" maxlength="200" placeholder="เช่น ติณณภพ ใจดี, TINNAPOP J" value="${esc((m.snd || []).join(', '))}" ${m.sndNext ? 'readonly' : ''}>${m.sndNext ? `<span class="lbl">เปลี่ยนได้อีกครั้ง ${esc(m.sndNext)}</span>` : ''}</label>
+    ${(() => { const sp = t => { const i = String(t || '').indexOf(' '); return i < 0 ? [t || '', ''] : [t.slice(0, i), t.slice(i + 1)]; }, th = sp((m.snd || [])[0]), en = sp((m.snd || [])[1]), ro = m.sndNext ? 'readonly' : '';
+      const f = (id, lab, v, ph, im) => `<label class="field" style="flex:1;min-width:0"><span class="lbl">${lab}</span><input id="${id}" type="text" maxlength="30" ${im} placeholder="${ph}" value="${esc(v)}" ${ro}></label>`;
+      return `<div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">ชื่อบัญชีที่ฉันใช้โอน</div><div class="lbl" style="margin-top:-4px">ชื่อจริงตามสลิป ให้แมวติ๊กสลิปของฉันได้เอง · เปลี่ยนได้ทุก 30 วัน</div>
+      <div style="display:flex;gap:8px">${f('mThF', 'ชื่อ (ไทย)', th[0], 'ติณณภพ', 'lang="th"')}${f('mThL', 'นามสกุล (ไทย)', th[1], 'ใจดี', 'lang="th"')}</div>
+      <div style="display:flex;gap:8px">${f('mEnF', 'ชื่อ (อังกฤษ)', en[0], 'Tinnapop', 'lang="en" autocapitalize="words"')}${f('mEnL', 'นามสกุล (อังกฤษ)', en[1], 'Jaidee', 'lang="en" autocapitalize="words"')}</div>
+      ${m.sndNext ? `<div class="lbl">เปลี่ยนได้อีกครั้ง ${esc(m.sndNext)}</div>` : ''}`; })()}
     <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">3. ตอนเพื่อนส่งสลิปมา</div>
     <div role="radiogroup" aria-label="วิธียืนยันสลิป" id="mMan" style="display:grid;gap:6px">
       <button type="button" class="chip" role="radio" data-man="0" aria-checked="${!m.man}" aria-pressed="${!m.man}" style="text-align:left;padding:10px 12px;border-radius:12px">🤖 <b>ให้แมวตรวจให้</b><br><span class="lbl" style="color:inherit;opacity:.8">สลิปผ่านการตรวจละเอียด = ติ๊กจ่ายแล้วให้เลย (กด ✓ ยกเลิกได้)</span></button>
@@ -1835,7 +1840,8 @@ function openMe() {
         Object.assign(p, { acct: acct, bank: pick, acctName: holder });
       } else if (!acct && holder !== (m.holder || '')) p.holder = holder;   // ใช้พร้อมเพย์/QR อย่างเดียวก็ใส่ชื่อบัญชีได้
       if (man !== !!m.man) p.man = man;
-      const snd = $('#mSnd').value.trim(); if (snd !== (m.snd || []).join(', ')) p.snd = snd;   // 🧾 ชื่อบัญชีที่ใช้โอน
+      const sv = id => $(id).value.trim().replace(/\s+/g, ' '), snd = { thF: sv('#mThF'), thL: sv('#mThL'), enF: sv('#mEnF'), enL: sv('#mEnL') };   // 🧾 ชื่อบัญชีที่ใช้โอน ไทย + อังกฤษ
+      if ([[snd.thF, snd.thL].filter(Boolean).join(' '), [snd.enF, snd.enL].filter(Boolean).join(' ')].join('|') !== [(m.snd || [])[0] || '', (m.snd || [])[1] || ''].join('|')) p.snd = snd;
       if (!Object.keys(p).length) return d.close();
       try { const res = await call('hk_me_set', p); home.me = res.me; d.close(); toast(res.me.claimed || 'บันทึกแล้ว'); await loadHome(); draw(); }
       catch (e) { toast(e.message); }

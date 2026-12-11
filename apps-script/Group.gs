@@ -1413,16 +1413,21 @@ function hkMeSet_(me, p, grp) {
     if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} }
     patch.qrFile = f.getId(); patch.qr = ''; patch.pp = '';
   }
-  if (p.snd != null) {   // 🧾 ชื่อบัญชีที่ใช้โอน (ชื่อจริงตามสลิป) ใส่ได้หลายชื่อ คั่นด้วย , · เปลี่ยนได้ทุก 30 วัน · ห้ามซ้ำชื่อที่คนอื่นใช้
-    const list = String(p.snd).split(/[,\n]/).map(hkSndClean_).filter(x => x.length >= 2).slice(0, 6), snd = hkUser_(me.uid).snd || hkSndParse_('');
-    if (list.join(',') !== (snd.s || []).join(',')) {
+  if (p.snd != null) {   // 🧾 ชื่อบัญชีที่ใช้โอน (ชื่อจริงตามสลิป) = ชื่อ+สกุล ไทย 1 ชุด + อังกฤษ 1 ชุด (เจ้าของตัดสิน 11 ธ.ค. 2569) · s = [ไทย, อังกฤษ]
+    const q = typeof p.snd === 'object' ? p.snd : {}, two = (f, l) => hkSndClean_([f, l].map(x => String(x || '').trim()).filter(Boolean).join(' '));
+    const th = two(q.thF, q.thL), en = two(q.enF, q.enL);
+    if (th && /[A-Za-z]/.test(th)) throw new Error('ชื่อ-สกุลภาษาไทย ใส่เป็นตัวอักษรไทย');
+    if (en && !/^[A-Za-z][A-Za-z .'-]*$/.test(en)) throw new Error('ชื่อ-สกุลภาษาอังกฤษ ใส่เป็นตัว A–Z');
+    if ((q.thF && !q.thL) || (q.enF && !q.enL)) throw new Error('ใส่นามสกุลด้วย (ให้แมวแยกคนชื่อซ้ำได้)');
+    const list = [th, en].map(x => x.length >= 2 ? x : ''), snd = hkUser_(me.uid).snd || hkSndParse_('');
+    if (list.join(',') !== [(snd.s || [])[0] || '', (snd.s || [])[1] || ''].join(',')) {
       if (snd.at && daysBetween_(snd.at, todayStr_()) < HK_SND_DAYS) throw new Error('ชื่อบัญชีที่ใช้โอนเปลี่ยนได้อีกครั้งวันที่ ' + addDays_(snd.at, HK_SND_DAYS) + ' (กันเอาชื่อคนอื่นมาใส่)');
       const all = hkUsers_();
-      list.forEach(n => {
+      list.filter(Boolean).forEach(n => {
         const hit = Object.keys(all).find(k => k !== me.uid && [all[k].acctName].concat((all[k].snd || {}).s || [], ...Object.values((all[k].snd || {}).by || {})).some(x => x && hkSameName_(x, n)));
         if (hit) throw new Error('ชื่อ "' + n + '" มีคนอื่นใช้แล้ว · ถ้าเป็นชื่อของคุณจริง ให้คนรับเงินกด ✓ ยืนยันสลิปแทน แมวจะจำเอง');
       });
-      patch.snd = Object.assign({}, snd, { s: list, at: list.length ? todayStr_() : snd.at });
+      patch.snd = Object.assign({}, snd, { s: list, at: list.some(Boolean) ? todayStr_() : snd.at });
     }
   }
   if (p.acct != null) {   // 🏦 บัญชีธนาคาร (แยกจาก QR/พร้อมเพย์ มีพร้อมกันได้)

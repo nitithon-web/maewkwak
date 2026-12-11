@@ -423,11 +423,19 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   ok(run('hkSlipVerdict_')(slip, null, '2026-12-03', 'h1', pay, run('hkSenderOf_')('Ujo', 'จอ', 'Uowner', bG2)).from, 'กลุ่มที่ยังไม่จำ = เก็บชื่อในสลิปไว้ให้ยืนยัน');
   // ชื่อที่ใส่เอง: ห้ามซ้ำคนอื่น + เปลี่ยนได้ทุก 30 วัน
   run('globalThis.__U.Uben.snd = hkSndParse_("")');
-  let err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: 'ติณณภพ สมใจ' }, {}); } catch (e) { err = e.message; }
+  let err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: { thF: 'ติณณภพ', thL: 'สมใจ' } }, {}); } catch (e) { err = e.message; }
   ok(/มีคนอื่นใช้แล้ว/.test(err), 'ใส่ชื่อจริงของเพื่อนเป็นชื่อตัวเองไม่ได้');
   run('globalThis.__U.Uben.snd = {s:["เบญจ ใจดี"], at:"2026-11-20", by:{}}');
-  err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: 'เบญจมาศ ใจดี' }, {}); } catch (e) { err = e.message; }
-  ok(/เปลี่ยนได้อีกครั้ง/.test(err), 'เปลี่ยนชื่อที่ใส่เองได้ทุก 30 วัน')
+  err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: { thF: 'เบญจมาศ', thL: 'ใจดี' } }, {}); } catch (e) { err = e.message; }
+  ok(/เปลี่ยนได้อีกครั้ง/.test(err), 'เปลี่ยนชื่อที่ใส่เองได้ทุก 30 วัน');
+  run('globalThis.__U.Uben.snd = hkSndParse_("")');
+  err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: { thF: 'เบญจ' } }, {}); } catch (e) { err = e.message; }
+  ok(/นามสกุล/.test(err), 'ต้องใส่นามสกุลด้วย');
+  err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: { enF: 'เบญ', enL: 'ใจ' } }, {}); } catch (e) { err = e.message; }
+  ok(/A–Z/.test(err), 'ช่องอังกฤษต้องเป็นตัว A–Z');
+  run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: { thF: 'สมใจ', thL: 'รักดี', enF: 'Somjai', enL: 'Rakdee' } }, {});
+  ok(run('JSON.stringify(globalThis.__U.Uben.snd.s)') === '["สมใจ รักดี","Somjai Rakdee"]', 'บันทึกชื่อไทย+อังกฤษ');
+  ok(run('hkNameHit_')(run('hkSenderOf_')('Uben', 'เบน', 'Uowner', { gid: 'G9', members: [] }).names, 'MR. SOMJAI R'), 'สลิปชื่ออังกฤษตรงกับที่ใส่')
 }
 // 🛡 ตั๋วกันปั่น: ≥฿20 ต่อคน · คู่เดียวกัน (ไป+กลับ) ≤3 ใบ/วัน · host นับตอนบิลจบ ≥2 คนจ่ายจริง
 {
