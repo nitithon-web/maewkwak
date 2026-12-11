@@ -1022,16 +1022,30 @@ function closedPig(o, c) {
   const rnd = rngOf(B(left) + rows.length * 17), AV = ['#f08c5a', '#5aa9e6', '#3fbf5a', '#b57edc', '#e0a43a', '#ff6f91', '#46b4a6', '#8a8f98'];
   const hash = s => Array.from(String(s)).reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7);
   const ini = s => { const a = Array.from(String(s || '?').replace(/^[เแโใไ\s]+/, '')); return a[0] || '?'; };
-  /* ชิ้นแก้ว: เริ่มที่ตำแหน่งบนตัวหมู → กระเด็นลงพื้น */
-  const SH = [[-30, -118, -34, 3, -70], [6, -124, 98, 1, 110], [40, -112, 84, 4, -40], [64, -96, 62, 2, 150], [-62, -100, 10, 4, -120], [20, -100, -8, 2, 70], [52, -84, 106, 3, -160], [-12, -108, 34, 4, 40]];
-  const shards = SH.map(([sx, sy, fx, fy, rot], i) => { const w = 6 + (i % 3) * 2.5, pts = `0 ${-w} ${w * .8} ${w * .5} ${-w * .7} ${w * .6}`;
-    return `<g transform="translate(${fx} ${fy})"><g class="gx-sh" style="--sx:${sx - fx}px;--sy:${sy - fy}px;--sr:${-rot}deg;animation-delay:${(1.15 + i * .02).toFixed(2)}s"><polygon points="${pts}" transform="rotate(${rot})" fill="#f8d3dd" fill-opacity=".7" ${P.ln} stroke-width="1.6" stroke-linejoin="round"/></g></g>`; }).join('');
-  const bowl = `<path d="M-89 -56 A90 62 0 0 0 89 -56 L80 -70 L66 -58 L52 -76 L36 -60 L20 -72 L4 -57 L-12 -74 L-28 -59 L-40 -70 Z" fill="url(#${id}g)"/>
-      <path d="M-89 -56 A90 62 0 0 0 89 -56" fill="none" ${P.ln} stroke-width="4.5"/><path d="M89 -56 L80 -70 L66 -58 L52 -76 L36 -60 L20 -72 L4 -57 L-12 -74 L-28 -59 L-40 -70" fill="none" ${P.ln} stroke-width="2.4" stroke-linejoin="round"/>
+  /* ชิ้นแก้ว (วาดใหม่ v197 · เจ้าของ: ชิ้นหัวเดิมดูเป็นปลา): เศษโค้งชิ้นใหญ่ตามผิวกระปุก ขอบมีแสงสะท้อน · เริ่มที่ตัวหมู → กระเด็นลงพื้น */
+  const GL = `fill="url(#${id}g)"`, HL = 'fill="none" stroke="#fff" stroke-linecap="round" opacity=".75"';
+  const curved = [   // [จุดเริ่มบนตัวหมู x,y · ตกที่ x,y · หมุน · path ชิ้นโค้ง · เส้นแสง]
+    [30, -120, -8, 10, 176, 'M-26 -6 Q0 -20 28 -8 L20 2 L6 -6 L-6 4 Z', 'M-18 -8 Q0 -16 18 -9'],
+    [-6, -122, 64, 7, -4, 'M-22 -4 Q-2 -16 22 -6 L12 4 L-2 -2 L-14 5 Z', 'M-14 -6 Q-2 -12 12 -7'],
+    [70, -90, 98, 6, 70, 'M-12 -14 Q4 -2 6 16 L-4 12 L-6 2 L-14 0 Z', 'M-8 -9 Q2 0 3 10']
+  ];
+  const shards = curved.map(([sx, sy, fx, fy, rot, d, hl], i) => `<g transform="translate(${fx} ${fy})"><g class="gx-sh" style="--sx:${sx - fx}px;--sy:${sy - fy}px;--sr:${-rot}deg;animation-delay:${(1.15 + i * .03).toFixed(2)}s"><g transform="rotate(${rot}) scale(.78)"><path d="${d}" ${GL}/><path d="${d}" fill="#f8d3dd" fill-opacity=".35" ${P.ln} stroke-width="2.6" stroke-linejoin="round"/><path d="${hl}" ${HL} stroke-width="2.4"/></g></g></g>`).join('')
+    + [[12, -110, 30, 8, 3.2], [-20, -112, -40, 9, 2.6], [46, -104, 82, 10, 2.8], [58, -110, 120, 2, 2.2]].map(([sx, sy, fx, fy, r], i) => `<g transform="translate(${fx} ${fy})"><g class="gx-sh" style="--sx:${sx - fx}px;--sy:${sy - fy}px;--sr:0deg;animation-delay:${(1.18 + i * .03).toFixed(2)}s"><path d="M0 ${-r * 1.6} L${r} 0 L0 ${r * 1.6} L${-r} 0Z" fill="#fff" stroke="#f3b6c6" stroke-width="1"/></g></g>`).join('');
+  /* ก้นกระปุกยังยืนบนขา ขอบบนแตกเป็นคลื่นใหญ่ (ซ้ายถูกชิ้นหัวบังบางส่วน) */
+  const rim = 'M89 -56 L76 -76 L60 -62 L42 -84 L22 -64 L2 -80 L-18 -62 L-36 -78 L-52 -64 L-70 -74';
+  const bowl = `<path d="M-89 -56 A90 62 0 0 0 89 -56 ${rim.replace(/^M89 -56 /, 'L')} L-89 -56 Z" ${GL}/>
+      <path d="M-89 -56 A90 62 0 0 0 89 -56" fill="none" ${P.ln} stroke-width="4.5"/><path d="${rim} L-89 -56" fill="none" ${P.ln} stroke-width="2.6" stroke-linejoin="round"/>
       <path d="M-60 -30 q22 18 60 20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/>`;
-  /* หัวหมู (จมูก ตา หู) หักออกมาเป็นชิ้นใหญ่ ตกอยู่ข้างหน้า */
-  const head = `<g transform="translate(-12 34) rotate(-34 -80 -66)"><g class="gx-hd" style="animation-delay:1.15s">
-      <path d="M-44 -117 C-66 -112 -84 -96 -88 -72 C-90 -52 -80 -34 -64 -24 L-62 -40 L-56 -58 L-48 -66 L-54 -84 L-46 -98Z" fill="#fbe3ea" fill-opacity=".85" ${P.ln} stroke-width="3" stroke-linejoin="round"/>${P.earL}${P.face}</g></g>`;
+  /* ชิ้นหัว = เปลือกโค้งด้านซ้ายทั้งชิ้น (หน้า ตา จมูก หูสองข้างยังติดอยู่) ล้มไปข้างหน้าเล็กน้อย ยังตั้งตรงพอให้เห็นหน้าหมู */
+  const capD = 'M-34 -120 A90 62 0 0 0 -50 -12 L-40 -26 L-52 -42 L-36 -58 L-48 -74 L-32 -92 L-44 -106 Z';
+  const earR2 = P.earR.replace('M-22 -120 l4 -28 l20 22Z', 'M-36 -118 l6 -26 l16 22Z');
+  const head = `<g transform="translate(-14 14) rotate(-6 -60 -20) scale(.84)"><g class="gx-hd" style="animation-delay:1.15s">
+      <path d="${capD}" ${GL}/><path d="${capD}" fill="#fbe3ea" fill-opacity=".55"/>${earR2}${P.earL}
+      <path d="${capD}" fill="none" ${P.ln} stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M-62 -102 q-12 8 -18 22" ${HL} stroke-width="4"/>${P.face}</g></g>`;
+  /* ชิ้นหลังที่มีหางติดอยู่ ล้มอยู่ด้านขวา */
+  const backD = 'M50 -112 A90 62 0 0 1 90 -62 L78 -66 L74 -80 L62 -78 L60 -94 Z';
+  const back = `<g transform="translate(36 82) rotate(64 70 -80) scale(.62)"><g class="gx-sh" style="--sx:-40px;--sy:-70px;--sr:-26deg;animation-delay:1.17s"><path d="${backD}" ${GL}/><path d="${backD}" fill="#f8d3dd" fill-opacity=".3" ${P.ln} stroke-width="3.2" stroke-linejoin="round"/><path d="M60 -104 q16 10 24 26" ${HL} stroke-width="3"/>${P.tail.replace('M86 -70', 'M88 -68')}</g></g>`;
   const cx = i => i % 2 ? W / 2 + 4 : 8, cy = i => Y0 + Math.floor(i / 2) * (CH + GAP), CW = W / 2 - 12;
   let tot = 0;
   const chips = show.map((m, i) => { const x = cx(i), y = cy(i), a = +m.amtS || 0, col = AV[hash(m.name) % AV.length];
@@ -1051,7 +1065,7 @@ function closedPig(o, c) {
   const whole = smash ? `<g class="gx-whole">${P.glass(pileOf(B(left), c.r).svg)}${crack}</g>` : '';
   const svg = `<defs>${P.defs}</defs>
     <ellipse class="sh" cx="${PX}" cy="${PY + 3}" rx="${(96 * G).toFixed(1)}" ry="6.5" fill="rgba(0,0,0,.12)"/>
-    <g transform="translate(${PX} ${PY})"><g class="gp-k" style="--k:${G}">${whole}<g class="gx-brk">${P.legs}${bowl}${shards}${head}</g>${ham}</g></g>${chips}`;
+    <g transform="translate(${PX} ${PY})"><g class="gp-k" style="--k:${G}">${whole}<g class="gx-brk"><g transform="translate(26 4) scale(.86)">${P.legs}${P.tail.replace('M86 -70', 'M86 -52')}${bowl}</g>${shards}${head}</g>${ham}</g></g>${chips}`;
   const lbl = o.label != null ? o.label : 'ปิดกองแล้ว';
   const out = miniWrap('pglass', svg, `0 -26 ${W} ${H + 26}`, Object.assign({}, o, { label: lbl, after: lbl ? `<span class="pb-lbl">${escA(lbl)}</span>` : '' }));
   return out.replace('class="mkc mk-mini k-pglass', `data-sum="${tot}" data-mode="close" class="mkc mk-mini k-pglass ${id} m-close${smash ? ' smash' : ''}`);

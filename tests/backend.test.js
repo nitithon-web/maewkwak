@@ -340,13 +340,16 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
 }
 
 // 🧾 สลิปที่ดูไม่ออกว่าโอนให้ใคร (ค้าง 2 คน ชื่อผู้รับไม่ตรงใคร): เก็บไว้ + ปุ่มเปิดเว็บ · คนอื่นกด = ปุ่มนี้สำหรับ X · คนส่งเลือก = ตรวจกับบิลคนนั้น
-{ run('for(const k in __B) delete __B[k]'); run("delete __store_dummy"); run(`hkFolder_=()=>({createFile:()=>({getId:()=>'FQ'})}); DriveApp={getFileById:()=>({getBlob:()=>({getBytes:()=>[1,2,3]})})}; Utilities.base64Encode=()=>'AAA'; grpEnsureTok_=()=>'TOK'; oaUriOnly_=m=>m;`);
+{ run('for(const k in __B) delete __B[k]'); run("delete __store_dummy");
+  run(`globalThis.__SQ=[['id','data','at']]; { const _gt = grpTab_; grpTab_ = (n, h) => n !== 'SlipQ' ? _gt(n, h) : ({ getLastRow: () => __SQ.length,
+    getRange: (r, c, n2, m) => ({ getValues: () => __SQ.slice(r - 1, r - 1 + n2).map(x => x.slice(0, m)), clearContent() { __SQ.length = 1; return this; }, setNumberFormat() { return this; }, setValues(v) { v.forEach((x, i) => { __SQ[r - 1 + i] = x; }); return this; } }) }); } SLIPQ_MEMO = null;`);
+  run(`hkFolder_=()=>({createFile:()=>({getId:()=>'FQ'})}); DriveApp={getFileById:()=>({getBlob:()=>({getBytes:()=>[1,2,3]})})}; Utilities.base64Encode=()=>'AAA'; grpEnsureTok_=()=>'TOK'; oaUriOnly_=m=>m;`);
   const jo={uid:'Ujo',disp:'จอ'}, am={uid:'Uam',disp:'แอม'};
   const b1=run('grpBill_')(run('hkCreate_')(me,grp,{title:'ข้าวQ',totalS:60000,mode:'equal',payerShareS:30000,members:[{uid:'Uam',amtS:30000}]}).bill.id);
   const b2=run('grpBill_')(run('hkCreate_')(jo,grp,{title:'หนังQ',totalS:40000,mode:'equal',payerShareS:20000,members:[{uid:'Uam',amtS:20000}]}).bill.id);
   run(`hkSlipRead_=()=>({kind:'slip',amount:300,date:'2026-12-03',ref:'RQQQ00001',bank:'SCB',payee:'ใครไม่รู้',payer:'แอม'})`);
   run(`grpSlipImage_({replyToken:'t',message:{id:'m'}},'G1','Uam',{})`);
-  const out=run('__R').slice(-1)[0], q=JSON.parse(store.SLIPQ||'{}'), id=Object.keys(q)[0];
+  const out=run('__R').slice(-1)[0], q=(run('SLIPQ_MEMO=null'),run('grpSlipQ_')()), id=Object.keys(q)[0];
   ok(id && /sq=/.test(out) && /โอนให้ นิติ/.test(out) && /โอนให้ จอ/.test(out) && q[id].u==='Uam','ค้าง 2 คน ดูไม่ออก = เก็บสลิป + ปุ่ม "โอนให้ X" ทุกคนที่ค้าง');
   const vj=run('hkSlipQView_')(jo,grp,{sq:id}); ok(vj.st==='notyou' && vj.who==='แอม' && !vj.thumb,'คนอื่นเปิด = ปุ่มนี้สำหรับแอม (ไม่เห็นรูปสลิป)');
   let bad=''; try{ run('hkSlipQTo_')(jo,grp,{sq:id,to:0}); }catch(e){ bad=e.message; } ok(/ปุ่มนี้สำหรับ แอม/.test(bad),'คนอื่นยืนยันแทนไม่ได้');
@@ -453,4 +456,47 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   run('gachaHostDone_')(hb); ok(!run('globalThis.__ST.length'), 'บิลจบแต่จ่ายจริง ≥฿20 แค่คนเดียว = ไม่นับเปิดบิล');
   hb.members[1].amtS = 2500; run('gachaHostDone_')(hb); run('gachaHostDone_')(hb);
   ok(run('globalThis.__ST.length') === 1, 'บิลจบ ≥2 คนจ่ายจริง = นับเปิดบิลครั้งเดียว');
+}
+// 🗂 ที่พักสลิปเก็บในแท็บ SlipQ: 50 ใบไม่หาย (เดิม Script Property เต็มที่ ~13)
+{
+  run('SLIPQ_MEMO=null'); const q = run('grpSlipQ_')();
+  for (let i = 0; i < 50; i++) q['s' + i] = { g: 'G1', u: 'U' + i, a: 100, o: { payer: 'ชื่อยาวพอสมควร นามสกุลยาวพอสมควร', payee: 'ผู้รับเงินชื่อยาวพอสมควร' }, p: ['นิติ', 'จอ'], at: Date.now() };
+  run('grpSlipQSave_')(q); run('SLIPQ_MEMO=null');
+  ok(Object.keys(run('grpSlipQ_')()).length >= 50, 'ที่พักสลิป 50 ใบ ยังอยู่ครบ');
+}
+// 🔁 ID token หมดอายุ → ใช้ access token ของ LIFF (ต้องเป็นของช่องเรา)
+{
+  run(`props.setProperty('LIFF_CHANNEL','2012774388'); globalThis.__AT = '2012774388';
+    CacheService = { getScriptCache: () => ({ get: () => null, put() {} }) };
+    Utilities.computeDigest = () => [1,2,3]; Utilities.base64EncodeWebSafe = () => 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG'; Utilities.DigestAlgorithm = { SHA_256: 1 };
+    UrlFetchApp = { fetch: (u) => /verify\\?access_token/.test(u) ? { getResponseCode: () => 200, getContentText: () => JSON.stringify({ client_id: globalThis.__AT, expires_in: 3600 }) }
+      : /v2\\/profile/.test(u) ? { getResponseCode: () => 200, getContentText: () => JSON.stringify({ userId: 'U' + 'a'.repeat(32), displayName: 'จอ' }) }
+      : { getResponseCode: () => 400, getContentText: () => '{}' } };`);
+  const at = 'eyJhbGciOiJIUzI1NiJ9.accesstokenvalue';
+  ok(run('hkAuth_')('expiredidtoken', at).uid === 'U' + 'a'.repeat(32), 'ID token หมดอายุ + access token ของช่องเรา = เข้าได้');
+  run('globalThis.__AT = "9999999999"'); let bad = '';
+  try { run('hkAuth_')('expiredidtoken', at); } catch (e) { bad = e.message; }
+  ok(/หมดอายุ/.test(bad), 'access token ของช่องอื่น = ไม่รับ');
+  bad = ''; try { run('hkAuth_')('expiredidtoken', ''); } catch (e) { bad = e.message; }
+  ok(/หมดอายุ/.test(bad), 'ไม่มี access token = บอกให้เปิดใหม่');
+}
+// 🧾 ลบชื่อที่แมวจำ: เจ้าตัว/แอดมิน/คนจ่ายก่อนของบิล · คนอื่นลบไม่ได้
+{
+  run(`globalThis.__U = { Ujo: { uid: 'Ujo', snd: { s: [], at: '', by: { G1: ['ติณณภพ สมใจ'] } } } };
+    hkUsers_=()=>globalThis.__U; hkUser_=u=>globalThis.__U[u]||{uid:u}; hkUserSave_=(u,p)=>{globalThis.__U[u]=Object.assign({uid:u},globalThis.__U[u]||{},p); return globalThis.__U[u];};`);
+  const g = { gid: 'G1', g: {} };
+  let bad = ''; try { run('hkSndDel_')({ uid: 'Uben' }, g, { u: 'Ujo', n: 'ติณณภพ สมใจ' }); } catch (e) { bad = e.message; }
+  ok(/ลบได้เฉพาะ/.test(bad), 'คนอื่นลบชื่อที่แมวจำไม่ได้');
+  run('hkSndDel_')({ uid: 'Ujo' }, g, { u: 'Ujo', n: 'ติณณภพ สมใจ' });
+  ok(!run('globalThis.__U.Ujo.snd.by.G1'), 'เจ้าตัวลบชื่อที่แมวจำได้');
+  run(`globalThis.__U.Ujo.snd.by.G1 = ['ติณณภพ สมใจ']`);
+  run('hkSndDel_')({ uid: 'Uadm' }, { gid: 'G1', g: { admin: 'Uadm' } }, { u: 'Ujo', n: 'ติณณภพ สมใจ' });
+  ok(!run('globalThis.__U.Ujo.snd.by.G1'), 'แอดมินกลุ่มลบได้');
+}
+// 🍀 รางวัลดวงดี: ต้องมีจ่ายบิลจริงที่ยืนยันแล้วใน 7 วัน
+{
+  const fn = n => { const i = src.indexOf('function ' + n + '('); let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && !--d) break; } return src.slice(i, j + 1); };
+  run(fn('gachaLucky_') + '; lnkSave_=()=>{}; gachaGrant_=(u,n,w,r)=>{r.d.t=(r.d.t||0)+n;};');
+  const r1 = { d: {} }; ok(run('gachaLucky_')('Ux', r1).reward === 0, 'ไม่เคยจ่ายบิลจริง = เจอของ 1% แต่ไม่ได้ตั๋ว');
+  const r2 = { d: { lp: run('todayStr_()') } }; ok(run('gachaLucky_')('Uy', r2).reward > 0, 'จ่ายบิลจริงในสัปดาห์ = ได้รางวัลดวงดี');
 }

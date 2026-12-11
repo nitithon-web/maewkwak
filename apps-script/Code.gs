@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 70;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 71;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า
@@ -84,7 +84,7 @@ function doGet() {
 /** ⚡ เปิดชีตครั้งเดียวต่อคำขอ (เดิมเปิดใหม่ 8–9 ครั้งต่อคำขอ) */
 let SS_MEMO = null;
 /** ล้างค่าที่จำไว้ (เรียกหลังได้ล็อก) */
-function memoReset_() { GRP_MEMO = null; LNK_MEMO = null; GRP_ARC_MEMO = null; }
+function memoReset_() { GRP_MEMO = null; LNK_MEMO = null; GRP_ARC_MEMO = null; SLIPQ_MEMO = null; }
 function ss_() { if (!SS_MEMO) { const id = props.getProperty('SHEET_ID'); SS_MEMO = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet(); } return SS_MEMO; }
 
 function webhookOk_(e) {

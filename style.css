@@ -2671,3 +2671,9 @@ small.up { color: var(--out, #dc2626); } small.down { color: var(--in, #15803d);
 .fb-v.v-ทำเลย { background: #fde7d9; color: #8a3a12; } .fb-v.v-ควรทำ { background: #fff1c7; color: #6b4b00; } .fb-v.v-ไม่ต้องทำ { background: #eceae4; color: #6b6f69; }
 .fb-sum { padding: 12px 14px; border-radius: 14px; background: var(--sunken); margin: 8px 0; }
 .fb-sum p { margin: 4px 0; }
+/* 📱 จอแคบ ≤360px: การ์ดโปรไฟล์ในหน้า ฉัน ปุ่มแก้ลงไปบรรทัดล่าง ไม่บีบชื่อ (v197) */
+@media (max-width: 360px) {
+  .me-pf { grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+  .me-pf > .ui-mini { grid-column: 1 / -1; justify-self: stretch; text-align: center; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  .me-av { width: 52px; height: 52px; font-size: 26px; }
+}

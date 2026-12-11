@@ -1,16 +1,18 @@
-/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v196)
+/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v197)
  * เปิดจากเครื่องทันที (ไม่รอเน็ต) · ติดตั้งเวอร์ชันใหม่เบื้องหลัง: ดึงทุกไฟล์สด แล้วเช็กลายนิ้วมือ (SHA-1) ต้องตรงชุดทุกไฟล์ ไม่ตรง = ไม่ติดตั้ง (กันไฟล์เก่า/ใหม่ปนกัน)
  * ติดตั้งเสร็จแล้วรอ (หน้าแอปขึ้นแถบ "มีเวอร์ชันใหม่" → แตะ = ข้อความ skip) · hk.html/hk.js (แอปเล็กใน LINE) ใช้เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง
  * ไฟล์นี้สร้างด้วย build_sw.py (อย่าแก้ HASH เอง) */
-const VER = '196';
+const VER = '197';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
  "bgpat.css": "07587d6af1c5",
- "money.html": "f71d3f8bf016",
- "split.html": "bb6735b393c9",
- "vault.html": "363894791c2f",
- "hk.html": "17b7e3ee9b53",
- "hk.js": "56904273cfad",
+ "money.html": "13b8a4328c29",
+ "split.html": "2754d8680ba8",
+ "vault.html": "713e31713fa7",
+ "hk.html": "0edf64d75835",
+ "hk.js": "84c39a31f312",
+ "hkhead.js": "6ca89cd3309a",
+ "hkld.js": "0fe207cc1780",
  "jod.png": "71ef6400d87f",
  "jod-flex.png": "1910a4299331",
  "jod-cheer.png": "fca26bd56cc5",
@@ -25,7 +27,7 @@ const HASH = {
  "jod-snail.png": "86deaff59ef6",
  "jod-sloth.png": "b3ee213a8729",
  "manifest.json": "9972460c302f",
- "style.css": "6ba2e2b29c0b",
+ "style.css": "0291992ad66a",
  "hub.js": "a2d8156b8e02",
  "mcore.js": "aa73c9da74d3",
  "money.js": "c1b756bcc20d",
@@ -33,17 +35,17 @@ const HASH = {
  "scat.js": "e948cb655edc",
  "qrcode.js": "e84be42f244b",
  "vault.js": "252c48c22962",
- "admin.html": "fbf36efe4b5c",
+ "admin.html": "28890e2b656f",
  "admin.js": "79a2f4e9a3f6",
  "acct.js": "09c14cfbde1d",
- "mkcat.js": "3564a5bd7256",
+ "mkcat.js": "6b5d2f42d05e",
  "mkcard.js": "540ec3d88a9b",
  "mkcast.js": "dfcc80bf7e79",
  "mkgame.js": "1214e354c320",
  "eventbg.js": "173a56d4ccc8",
- "activity.html": "74f03a0ed305",
+ "activity.html": "c748410932e3",
  "activity.js": "5fa0072e1bcf",
- "me.html": "8fc678ef02c7",
+ "me.html": "328461694bf5",
  "me.js": "4b63e6dfab20",
  "mkscene.js": "5bd0bc909d5c",
  "mextra.js": "bc438925d2af",
@@ -122,6 +124,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.searchParams.has('sw') || url.searchParams.has('fix')) return;
   // hk.html ดึงเน็ตก่อน → ไฟล์ที่ hk.html เรียก (mkcat qrcode mkcard eventbg ...) ต้องเน็ตก่อนด้วย ไม่งั้น hk.js ใหม่ทำงานกับ mkcat เก่า
   let fromHk = false; try { fromHk = /\/hk\.html$/.test(new URL(e.request.referrer || 'about:blank').pathname); } catch (er) {}
+  // ⚡ ไฟล์ที่ hk.html เรียกพร้อม ?v= ตรงกับรุ่นของตัวเก็บไฟล์นี้ = ไฟล์ในแคชคือรุ่นเดียวกันพอดี (ตรวจ SHA-1 ตอนติดตั้งแล้ว) → ใช้ในเครื่องทันที ไม่ต้องรอเน็ต (v197)
+  if (fromHk && url.searchParams.get('v') === VER) { e.respondWith(caches.open(CACHE).then(c => c.match(keyOf(e.request))).then(hit => hit || timed(e.request, 3000))); return; }
   if (NET_FIRST.test(url.pathname) || fromHk) { e.respondWith(timed(e.request, 3000)); return; }
   e.respondWith(caches.open(CACHE).then(c => c.match(keyOf(e.request))).then(hit => hit || fetch(e.request)));
 });

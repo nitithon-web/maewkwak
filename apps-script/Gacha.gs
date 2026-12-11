@@ -293,6 +293,8 @@ function gachaLucky_(uid, r) {
     lnkSave_(r);
     return { suspect: true, msg: 'ดวงดีหรือโกงกันแน่เนี่ย? ถ้าโกง แมวตำรวจจับนะ 🚓', reward: 0 };
   }
+  // 🛡 ของ 1% สุ่มในเครื่อง (ปลอมได้) → ให้รางวัลเฉพาะคนที่มีจ่ายบิลจริงที่ยืนยันแล้ว ≥฿20 ใน 7 วัน (BACKEND 71)
+  if (!(r.d.lp && daysBetween_(r.d.lp, today) < 7)) { lnkSave_(r); return { suspect: false, reward: 0, msg: 'ดวงดีมาก! 🍀 แต่รางวัลดวงดีให้เฉพาะคนที่จ่ายบิลในกลุ่มภายใน 7 วันนะ' }; }
   if ((r.d.day || {}).lucky === today) { lnkSave_(r); return { suspect: false, reward: 0, msg: 'วันนี้รับรางวัลดวงดีไปแล้ว พรุ่งนี้มาลุ้นใหม่' }; }
   r.d.day = Object.assign({}, r.d.day, { lucky: today });
   s.lucky = (s.lucky || 0) + 1;
@@ -352,6 +354,7 @@ function gachaPayEvent_(b, list) {
     b.members.filter(x => grpResp_(x) === uid).forEach(x => { x.tk = 1; });
     const q = r.d.pr = r.d.pr && r.d.pr.d === day0 ? r.d.pr : { d: day0, m: {} }; q.m[b.payer.uid] = (q.m[b.payer.uid] || 0) + 1;
     const ms = grpPayMs_(b, m), day = 864e5;
+    r.d.lp = day0;   // 🍀 จ่ายบิลจริง (ผ่านเกณฑ์กันปั่น) ล่าสุด → ใช้เป็นเงื่อนไขรางวัลดวงดี
     const s = r.d.s = r.d.s || {};
     s.pay = (s.pay || 0) + 1;
     if (ms >= 0 && ms < 36e5) s.pay1h = (s.pay1h || 0) + 1;

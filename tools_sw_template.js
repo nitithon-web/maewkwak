@@ -74,6 +74,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.searchParams.has('sw') || url.searchParams.has('fix')) return;
   // hk.html ดึงเน็ตก่อน → ไฟล์ที่ hk.html เรียก (mkcat qrcode mkcard eventbg ...) ต้องเน็ตก่อนด้วย ไม่งั้น hk.js ใหม่ทำงานกับ mkcat เก่า
   let fromHk = false; try { fromHk = /\/hk\.html$/.test(new URL(e.request.referrer || 'about:blank').pathname); } catch (er) {}
+  // ⚡ ไฟล์ที่ hk.html เรียกพร้อม ?v= ตรงกับรุ่นของตัวเก็บไฟล์นี้ = ไฟล์ในแคชคือรุ่นเดียวกันพอดี (ตรวจ SHA-1 ตอนติดตั้งแล้ว) → ใช้ในเครื่องทันที ไม่ต้องรอเน็ต (v197)
+  if (fromHk && url.searchParams.get('v') === VER) { e.respondWith(caches.open(CACHE).then(c => c.match(keyOf(e.request))).then(hit => hit || timed(e.request, 3000))); return; }
   if (NET_FIRST.test(url.pathname) || fromHk) { e.respondWith(timed(e.request, 3000)); return; }
   e.respondWith(caches.open(CACHE).then(c => c.match(keyOf(e.request))).then(hit => hit || fetch(e.request)));
 });

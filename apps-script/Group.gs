@@ -1124,7 +1124,7 @@ function grpOweVoid_(b, edit) {
 
 /* ===================== แอปเล็ก (LIFF) API: hk_* ===================== */
 /** ตรวจ ID token กับ LINE → {uid, name} */
-function hkAuth_(idt) {
+function hkAuth_(idt, at) {
   idt = String(idt || '');
   if (/^dev:/.test(idt)) {   // 🧪 โหมดทดสอบนอกไลน์: ใช้ได้เฉพาะไอดีปลอมที่สั้นกว่าของจริง (ของจริง U+32 ตัว = สวมรอยคนจริงไม่ได้) และปิดเองใน 24 ชม.
     if (!hkDevOn_() || !/^dev:U[0-9a-f]{4,16}$/.test(idt)) throw new Error('โหมดทดสอบปิดอยู่');
@@ -1138,7 +1138,11 @@ function hkAuth_(idt) {
   const ch = props.getProperty('LIFF_CHANNEL');
   if (!ch) throw new Error('ยังไม่ได้ตั้งค่าแอปหารกัน');
   const res = UrlFetchApp.fetch('https://api.line.me/oauth2/v2.1/verify', { method: 'post', payload: { id_token: idt, client_id: ch }, muteHttpExceptions: true });
-  if (res.getResponseCode() !== 200) throw new Error('เข้าสู่ระบบ LINE หมดอายุ ปิดแล้วเปิดใหม่อีกครั้ง');
+  if (res.getResponseCode() !== 200) {   // 🔁 ID token หมดอายุ (เปิดเว็บค้างเกิน ~1 ชม.) → ใช้ access token ของ LIFF แทน (อยู่ได้จนปิดหน้าต่าง LINE)
+    const u2 = at ? hkAuthAt_(String(at), ch) : null;
+    if (u2) return u2;
+    throw new Error('เข้าสู่ระบบ LINE หมดอายุ ปิดแล้วเปิดใหม่อีกครั้ง');
+  }
   const j = JSON.parse(res.getContentText());
   const u = { uid: String(j.sub), name: String(j.name || '').slice(0, 40) };
   const ttl = Math.floor((Number(j.exp) * 1000 - Date.now()) / 1000) - 60;
@@ -1146,6 +1150,25 @@ function hkAuth_(idt) {
   return u;
 }
 
+/** access token ของ LIFF → {uid, name} · ต้องออกให้ช่อง LIFF ของเราเท่านั้น (client_id ตรง) · แคชตามอายุที่เหลือ ≤50 นาที */
+function hkAuthAt_(at, ch) {
+  if (!/^[A-Za-z0-9._~+\/=-]{20,400}$/.test(at)) return null;
+  const cache = CacheService.getScriptCache();
+  const key = 'iat:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, at)).slice(0, 40);
+  const hit = cache.get(key); if (hit) return JSON.parse(hit);
+  const v = UrlFetchApp.fetch('https://api.line.me/oauth2/v2.1/verify?access_token=' + encodeURIComponent(at), { muteHttpExceptions: true });
+  if (v.getResponseCode() !== 200) return null;
+  const j = JSON.parse(v.getContentText());
+  if (String(j.client_id) !== String(ch) || !(Number(j.expires_in) > 0)) return null;
+  const p = UrlFetchApp.fetch('https://api.line.me/v2/profile', { headers: { Authorization: 'Bearer ' + at }, muteHttpExceptions: true });
+  if (p.getResponseCode() !== 200) return null;
+  const pr = JSON.parse(p.getContentText());
+  if (!/^U[0-9a-f]{32}$/.test(String(pr.userId || ''))) return null;
+  const u = { uid: String(pr.userId), name: String(pr.displayName || '').slice(0, 40) };
+  const ttl = Math.min(3000, Number(j.expires_in) - 60);
+  if (ttl > 60) cache.put(key, JSON.stringify(u), ttl);
+  return u;
+}
 /** 🧪 HK_DEV=1 เปิดได้ครั้งละไม่เกิน 24 ชม. (จำเวลาเปิดใน HK_DEV_SINCE แล้วปิดเอง กันลืมเปิดค้าง) */
 function hkDevOn_() {
   if (props.getProperty('HK_DEV') !== '1') return false;
@@ -1179,7 +1202,7 @@ function hkGroup_(tok, uid) {
 function hkApi_(body) {
   // 🔐 ช่องที่ขึ้นต้น __ เป็นของที่หลังบ้านคำนวณเอง (ผลอ่านสลิป ฯลฯ) → ทิ้งของที่ส่งมาจากเครื่อง (เดิมปลอมผลตรวจสลิปได้)
   Object.keys(body || {}).forEach(k => { if (/^__/.test(k)) delete body[k]; });
-  const me = hkAuth_(body.idt);
+  const me = hkAuth_(body.idt, body.iat);
   const a = String(body.action);
   adminSeen_(me.uid);   // 🛡 วันล่าสุดที่เปิดเว็บ (หน้าผู้ดูแล)
   if (a === 'hk_read') return hkRead_(me, body);   // AI ช้า: นอกล็อก
@@ -1265,6 +1288,7 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_qrimg':  return hkQrImg_(me, hkGet_(body.b, grp));
       case 'hk_rcptimg': return hkRcptImg_(me, hkGet_(body.b, grp));
       case 'hk_me_set': return { me: hkMeSet_(me, body, grp) };
+      case 'hk_snd_del': return hkSndDel_(me, grp, body);
       case 'hk_gacha':   // 🎰 เว็บได้ตั๋วจากของ 1% เท่านั้น · หมุน/สะสม/ภารกิจ/เช็กอิน อยู่ในแอป (10 ธ.ค. 2569)
         if (String(body.op || '') !== 'lucky') return { ok: false, error: 'กิจกรรมย้ายไปอยู่ในแอปแมวกวักแล้ว เปิดแอปแล้วเข้าด้วย LINE บัญชีเดิมได้เลย' };
         return gachaApi_(me.uid, 'lucky', body);
@@ -1274,6 +1298,19 @@ function hkRoute_(a, me, grp, body) {
     }
 }
 
+/** 🧾 ลบชื่อคนโอนที่แมวจำผิด (ในกลุ่มนี้) · ทำได้: เจ้าตัว / แอดมินกลุ่ม / เจ้าของระบบ / คนจ่ายก่อนของบิลที่คนนั้นอยู่ (ส่ง b มา) */
+function hkSndDel_(me, grp, p) {
+  if (!grp) throw new Error('เปิดจากในกลุ่มครับ');
+  const u = String(p.u || ''), n = String(p.n || '');
+  let can = u === me.uid || grpAdmin_(grp.g, me.uid, props.getProperty('LINE_USER_ID'));
+  if (!can && p.b) { const b = hkGet_(p.b, grp); can = b.payer.uid === me.uid && b.members.some(m => grpResp_(m) === u); }
+  if (!can) throw new Error('ลบได้เฉพาะเจ้าตัว แอดมินกลุ่ม หรือคนจ่ายก่อนของบิลนี้');
+  const snd = hkUser_(u).snd || hkSndParse_(''), cur = snd.by[grp.gid] || [];
+  if (!cur.includes(n)) return { ok: true, gone: true };
+  const by = Object.assign({}, snd.by); by[grp.gid] = cur.filter(x => x !== n); if (!by[grp.gid].length) delete by[grp.gid];
+  hkUserSave_(u, { snd: Object.assign({}, snd, { by: by }) });
+  return { ok: true, left: by[grp.gid] || [] };
+}
 function hkGet_(id, grp) {
   const b = grpBill_(String(id || ''));
   if (!b || b.status === 'void') throw new Error('ไม่พบบิลนี้ หรือบิลถูกลบไปแล้ว');
@@ -1287,7 +1324,7 @@ function hkView_(b, me) {
   const mine = isPayer ? [] : grpMine_(b, me.uid, '');
   if (!isPayer && !mine.length) throw new Error('คุณไม่ได้อยู่ในบิลนี้');
   const g = grpCfg_()[b.gid] || {};
-  const row = m => ({ rej: m.rej && m.st === 'wait' ? m.rej.w : '', k: m.k, uid: m.uid || '', name: m.name, claimReq: isPayer && m.claimReq ? m.claimReq.name || 'เพื่อน' : '', out: !!m.out, by: m.by ? m.by.name : '', byUid: m.by ? m.by.uid : '', byMe: !!(m.by && m.by.uid === me.uid), amtS: m.amtS, units: m.units || 0, items: m.items || [], st: m.st, at: m.at || '', defer: m.st === 'wait' ? m.defer || '' : '', slip: !!m.slip, auto: !!m.auto, slipAmt: isPayer ? m.slipAmt || 0 : 0, slipWant: isPayer ? m.slipWant || 0 : 0, slipWhy: isPayer ? m.slipWhy || '' : '', slipFrom: isPayer ? m.slipFrom || '' : '', via: m.via || '' });
+  const row = m => ({ rej: m.rej && m.st === 'wait' ? m.rej.w : '', k: m.k, uid: m.uid || '', name: m.name, claimReq: isPayer && m.claimReq ? m.claimReq.name || 'เพื่อน' : '', out: !!m.out, by: m.by ? m.by.name : '', byUid: m.by ? m.by.uid : '', byMe: !!(m.by && m.by.uid === me.uid), amtS: m.amtS, units: m.units || 0, items: m.items || [], st: m.st, at: m.at || '', defer: m.st === 'wait' ? m.defer || '' : '', slip: !!m.slip, auto: !!m.auto, slipAmt: isPayer ? m.slipAmt || 0 : 0, slipWant: isPayer ? m.slipWant || 0 : 0, slipWhy: isPayer ? m.slipWhy || '' : '', slipFrom: isPayer ? m.slipFrom || '' : '', nameMiss: !isPayer && grpResp_(m) === me.uid && !!m.slipFrom, sndG: isPayer && grpResp_(m) ? ((hkUser_(grpResp_(m)) || {}).snd || { by: {} }).by[b.gid] || [] : [], via: m.via || '' });
   const v = { id: b.id, title: b.title, date: b.date, mode: b.mode || 'equal', unit: b.unit || 'ชม.', status: b.status, group: g.name || '', payer: b.payer.name, isPayer: isPayer, created: b.created, totalS: b.totalS,
     cat: b.cat || '', rcpt: !!b.rcpt, selfUnits: !!b.selfUnits, hideOthers: !!b.hideOthers, canUnits: hkUnitsOpen_(b) && !isPayer && mine.some(m => !m.by), calc: b.calc || null, fx: b.fx || null };
   if (b.parts) v.parts = isPayer ? b.parts : b.parts.map(pt => ({ name: pt.name, cat: pt.cat, mode: pt.mode, unit: pt.unit, rateS: pt.rateS, qty: pt.qty,
@@ -1361,7 +1398,7 @@ function hkHome_(me, grp) {
     if (u === me.uid) over.push({ id: b.id, title: b.title, mine: true, with: b.payer.name, s: o.st === 'refund' ? o.rs : o.s, st: o.st, rst: o.rst || '', creditS: o.st === 'keep' ? grpCreditOf_(b.gid, b.payer.uid, u) : 0 });
     else if (b.payer.uid === me.uid) over.push({ id: b.id, title: b.title, mine: false, with: o.name || 'เพื่อน', s: o.st === 'refund' ? o.rs : o.s, st: o.st, rst: o.rst || '', creditS: o.st === 'keep' ? grpCreditOf_(b.gid, b.payer.uid, u) : 0 });
   }));
-  const res = { me: hkMeView_(me), owe: owe.sort(by), get: get.sort(by), over: over };
+  const res = { me: hkMeView_(me, grp), owe: owe.sort(by), get: get.sort(by), over: over };
   try { res.fr = frBrief_(me.uid); } catch (e) { console.warn('frBrief: ' + e); }
   if (grp) {
     const seen = grp.g.seen || {};
@@ -1376,11 +1413,11 @@ function hkHome_(me, grp) {
   return res;
 }
 
-function hkMeView_(me) {
+function hkMeView_(me, grp) {
   const u = hkUser_(me.uid), owner = me.uid === props.getProperty('LINE_USER_ID');
   let pp = u.pp;
   if (!pp && owner && !u.qr && !u.qrFile && !u.acct) { try { pp = moneyCfg_().pp || ''; } catch (e) {} }
-  return { name: me.name, nick: u.nick || '', holder: u.acctName || '', man: !!u.man, snd: (u.snd || {}).s || [], sndNext: (u.snd || {}).at && daysBetween_((u.snd || {}).at, todayStr_()) < HK_SND_DAYS ? addDays_(u.snd.at, HK_SND_DAYS) : '', disp: u.nick || me.name || me.disp, pp: pp ? grpMask_(pp) : '', ppSet: !!pp, qr: !!u.qr, qrImg: !!u.qrFile,
+  return { uid: me.uid, name: me.name, nick: u.nick || '', holder: u.acctName || '', man: !!u.man, snd: (u.snd || {}).s || [], sndG: grp ? ((u.snd || {}).by || {})[grp.gid] || [] : [], sndNext: (u.snd || {}).at && daysBetween_((u.snd || {}).at, todayStr_()) < HK_SND_DAYS ? addDays_(u.snd.at, HK_SND_DAYS) : '', disp: u.nick || me.name || me.disp, pp: pp ? grpMask_(pp) : '', ppSet: !!pp, qr: !!u.qr, qrImg: !!u.qrFile,
     bank: u.acct ? { code: u.bank || 'other', name: HK_BANKS[u.bank] || 'ธนาคาร', acct: u.acct, holder: u.acctName || '' } : null };
 }
 
@@ -1441,7 +1478,7 @@ function hkMeSet_(me, p, grp) {
   if (p.man != null) patch.man = p.man ? '1' : '';   // 🤖/✋ ให้แมวตรวจสลิปให้ หรือยืนยันเองทุกใบ
   hkUserSave_(me.uid, patch);
   if (grp && patch.nick) claim = hkClaim_(grp.gid, me.uid, '', '');   // ตั้งชื่อเล่นเอง = ไม่ผูกแถวของคนอื่นอัตโนมัติ (ใช้ ✋ นี่คือฉัน แทน)
-  return Object.assign(hkMeView_(me), { claimed: claim.replace(/^\n/, '') });
+  return Object.assign(hkMeView_(me, grp), { claimed: claim.replace(/^\n/, '') });
 }
 function hkCrcOk_(s) {
   const body = s.slice(0, -4), want = s.slice(-4).toUpperCase();
@@ -2153,8 +2190,8 @@ function hkDefer_(me, b, p) {
 function hkOk_(me, b, p) {
   if (b.payer.uid !== me.uid) throw new Error('ยืนยันได้เฉพาะคนจ่ายก่อน');
   if (b.poolRole === 'in' && poolGet_(b.pool).status !== 'open') throw new Error('ปิดกองแล้ว แก้ยอดลงกองไม่ได้');
-  const k = String(p.k || '');
-  const list = b.members.filter(m => m.k === k || ('r:' + grpResp_(m)) === k);
+  const ks = Array.isArray(p.ks) && !p.reject && !p.undo ? p.ks.slice(0, 40).map(String) : [String(p.k || '')];   // ✓ ยืนยันหลายคนทีเดียว (ปุ่ม "ยืนยันทุกคนที่สลิปผ่าน")
+  const list = b.members.filter(m => ks.includes(m.k) || ks.includes('r:' + grpResp_(m)));
   if (!list.length) throw new Error('ไม่พบแถวนี้');
   if (p.reject) return hkReject_(me, b, list, String(p.reject));
   if (!p.undo) list.forEach(m => { if (m.slipFrom) { try { hkSndLearn_(grpResp_(m), m.slipFrom, b.gid); } catch (e) { console.warn('snd: ' + e); } delete m.slipFrom; } });   // 🧾 คนรับยืนยันแล้ว = ชื่อในสลิปเป็นของคนนี้ ครั้งหน้าแมวติ๊กให้
@@ -2475,18 +2512,26 @@ function grpOverCard_(b, uid, r) {
 /* ===================== 🧾 สลิปที่ดูไม่ออกว่าโอนให้ใคร (#30-3 · เจ้าของตัดสิน 9 ธ.ค. 2569) =====================
  * ค้างหลายคนแล้วแมวอ่านชื่อผู้รับไม่ออก = เก็บสลิปไว้ 3 วัน (Script Property SLIPQ) + ปุ่ม "โอนให้ X" เปิดเว็บ (?sq=<id>&to=<ลำดับ>)
  * เว็บ: คนส่งสลิปยืนยันผู้รับ → ตรวจสลิปกับบิลของคนนั้นตามปกติ (hk_slipq_to) · คนอื่นกด = หน้า "ปุ่มนี้สำหรับ X" (ไม่ส่งอะไรในกลุ่ม) */
-const SLIPQ_DAYS = 3, SLIPQ_MAX = 40;
+const SLIPQ_DAYS = 3, SLIPQ_MAX = 300, SLIPQ_TAB = 'SlipQ';   // 🗂 เก็บในแท็บของชีต (เดิม Script Property เต็มที่ ~13 ใบ = สลิปหายเงียบ · BACKEND 71)
+let SLIPQ_MEMO = null;
 function grpSlipQ_() {
-  let q = {};
-  try { q = JSON.parse(props.getProperty('SLIPQ') || '{}') || {}; } catch (e) { q = {}; }
+  if (SLIPQ_MEMO) return SLIPQ_MEMO;
+  const q = {}, sh = grpTab_(SLIPQ_TAB, ['id', 'data', 'at']), last = sh.getLastRow();
+  if (last >= 2) sh.getRange(2, 1, last - 1, 3).getValues().forEach(r => { if (!r[0]) return; try { q[r[0]] = JSON.parse(r[1]); } catch (e) {} });
+  const old = props.getProperty('SLIPQ');   // ย้ายของเดิมครั้งเดียว
+  if (old) { try { Object.assign(q, JSON.parse(old) || {}); } catch (e) {} }
   const cut = Date.now() - SLIPQ_DAYS * 864e5;
-  Object.keys(q).forEach(k => { if (!(q[k].at > cut)) delete q[k]; });
-  return q;
+  Object.keys(q).forEach(k => { if (!(q[k] && q[k].at > cut)) delete q[k]; });
+  if (old) { grpSlipQSave_(q); props.deleteProperty('SLIPQ'); }
+  return (SLIPQ_MEMO = q);
 }
 function grpSlipQSave_(q) {
   const ks = Object.keys(q).sort((x, y) => q[y].at - q[x].at);
   ks.slice(SLIPQ_MAX).forEach(k => delete q[k]);
-  props.setProperty('SLIPQ', JSON.stringify(q));
+  const sh = grpTab_(SLIPQ_TAB, ['id', 'data', 'at']), last = sh.getLastRow(), rows = Object.keys(q).map(k => [k, JSON.stringify(q[k]), String(q[k].at || '')]);
+  if (last >= 2) sh.getRange(2, 1, last - 1, 3).clearContent();
+  if (rows.length) sh.getRange(2, 1, rows.length, 3).setNumberFormat('@').setValues(rows);
+  SLIPQ_MEMO = q;
 }
 /** ส่วนของผลอ่านสลิปที่ต้องใช้ตรวจทีหลัง */
 function grpSlipLite_(o) { const r = {}; ['kind', 'amount', 'date', 'ref', 'bank', 'payee', 'payer'].forEach(k => { if (o[k] != null) r[k] = String(o[k]).slice(0, 80); }); return r; }

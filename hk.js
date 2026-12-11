@@ -39,7 +39,7 @@ const BANKS = [['kbank', 'กสิกรไทย', 'KB', '#1b8a3a'], ['scb', '
   ['lhb', 'แลนด์ แอนด์ เฮ้าส์', 'LH', '#5f6368'], ['tisco', 'ทิสโก้', 'TISCO', '#12549f'], ['icbc', 'ไอซีบีซี', 'ICBC', '#c40d1e'], ['other', 'อื่นๆ', '฿', '#5f645e']];
 const bankOf = c => BANKS.find(b => b[0] === c) || BANKS[BANKS.length - 1];
 /** ป้ายธนาคาร: ถ้ามีไฟล์ banks/<รหัส>.png (เจ้าของใส่เอง) จะโชว์รูปนั้นทับ ไม่มี = วงกลมสี+ตัวย่อ */
-const bankBadge = (c, size) => { const b = bankOf(c), z = size || 36; return `<span aria-hidden="true" style="position:relative;width:${z}px;height:${z}px;border-radius:50%;background:${b[3]};color:${b[4] || '#fff'};display:inline-grid;place-items:center;flex:none;overflow:hidden;font:700 ${Math.round(z * (b[2].length > 3 ? 0.26 : 0.32))}px Anuphan,sans-serif;letter-spacing:-.2px">${b[2]}${BANK_IMG[b[0]] ? `<img src="banks/${b[0]}.png" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff">` : ''}</span>`; };
+const bankBadge = (c, size) => { const b = bankOf(c), z = size || 36; return `<span aria-hidden="true" style="position:relative;width:${z}px;height:${z}px;border-radius:50%;background:${b[3]};color:${b[4] || '#fff'};display:inline-grid;place-items:center;flex:none;overflow:hidden;font:700 ${Math.round(z * (b[2].length > 3 ? 0.26 : 0.32))}px Anuphan,sans-serif;letter-spacing:-.2px">${b[2]}${BANK_IMG[b[0]] ? `<img src="banks/${b[0]}.png" alt="" data-rmerr style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff">` : ''}</span>`; };
 const BANK_IMG = {};   // ใส่รหัสธนาคารที่มีไฟล์ banks/<รหัส>.png จริง เช่น { kbank: 1 } (ยังไม่มี = ไม่เรียกไฟล์ ไม่เกิด 404 ทุกครั้งที่วาดป้าย)
 const fmtAcct = a => String(a).length === 10 ? a.replace(/^(\d{3})(\d)(\d{5})(\d)$/, '$1-$2-$3-$4') : a;
 async function copyText(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg || 'คัดลอกแล้ว'); } catch (e) { (await askText('คัดลอกจากช่องนี้', t)); } }
@@ -165,6 +165,8 @@ setInterval(() => document.querySelectorAll('.ld').forEach(el => {
 
 /* ---------- ต่อระบบ ---------- */
 const HK_SAVE = /^hk_(slipq_to|create|edit|paid|ok|claim|claim_ok|void|settle|settle_ok|refund|rec_set|defer|me_set|pool_new|pool_add|pool_ok|pool_close|pool_cancel|units|over)$/;
+/** 🔁 access token ของ LIFF (สำรองตอน ID token หมดอายุ ~1 ชม. · หลังบ้านตรวจกับ LINE ว่าเป็นของช่องเรา) */
+function hkAt() { try { return LIFF && liff.getAccessToken ? liff.getAccessToken() || '' : ''; } catch (e) { return ''; } }
 async function call(action, payload, tries) {
   // ✍️ คำสั่งบันทึก = หน้าแมวจดบันทึก "กำลังบันทึก… รอสักครู่" (เฉพาะที่ช้ากว่า 250ms · ครั้งแรกเท่านั้น ไม่ซ้อนตอนลองใหม่)
   const frSend = action === 'hk_fr' && /^(share|unshare|new|pay|ok|forgive|reject|ack|add|accept|decline|del)$/.test((payload || {}).op || '');
@@ -175,7 +177,7 @@ async function call(action, payload, tries) {
   // 🩹 ข้อความภาษาไทยเสมอ (เดิมขึ้น "Unexpected token '<'" / "Failed to fetch") · หมดเวลา 25 วิ · ระบบไม่ว่าง = ลองใหม่เอง 2 ครั้ง
   const ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 25000) : 0;
   let res, d;
-  try { res = await fetch(window.HK_API || API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, idt: IDT, g: G }, payload || {})), redirect: 'follow', signal: ac ? ac.signal : undefined }); }
+  try { res = await fetch(window.HK_API || API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, idt: IDT, iat: hkAt(), g: G }, payload || {})), redirect: 'follow', signal: ac ? ac.signal : undefined }); }
   catch (e) { clearTimeout(tm); throw new Error(e && e.name === 'AbortError' ? 'ระบบตอบช้าเกินไป ลองใหม่อีกครั้ง' : 'เน็ตหลุด ตรวจสัญญาณแล้วลองใหม่'); }
   try { d = await res.json(); } catch (e) { d = null; } finally { clearTimeout(tm); }
   if (!d || d.busy) {
@@ -1252,7 +1254,6 @@ function poolDash(P) {
 /** 🐷 กระปุกกองกลาง: ขนาดหมู = เงินที่อยู่ในกองตอนนี้ (ลงแล้ว − ใช้ไป) เทียบกับกองเต็ม (ยอดที่ตั้งไว้ให้ลง หรือยอดที่ลงจริงถ้ามากกว่า) */
 function poolPig(P) {
   if (!window.MKCat || !MKCat.piggyBank) return '';
-  if (P.status !== 'open' && !window.HK_PIG_SMASH) return '';   // 🔨 ฉากหมูแตกรอวาดใหม่ (ยังไม่เปิดใช้ · ทดสอบได้ใน test.html)
   const full = Math.max(P.planS || 0, P.inS || 0), cash = Math.max(0, P.leftS || 0), r = full > 0 ? cash / full : 0;
   /* 🫙 กระปุกใส · จำบิลที่เห็นแล้ว + ยอดเหลือต่อกอง (LS hk:poolSeen:<id>) → เปิดครั้งถัดไป บิลใหม่ = เงินไหลออกไปที่ไอคอนบิล + ใบเสร็จ · ยอดเพิ่ม = เงินหล่นเข้าช่อง
      ปิดกองแล้ว = หมูแตก กองเงินแยกไปที่แต่ละคน · ค้อนทุบเล่นครั้งเดียวต่อเครื่อง (LS hk:poolSmash:<id>) */
@@ -1468,6 +1469,22 @@ function slipHint(x) {
   if (amt && amt !== x.sumS) return '🔍 แมวอ่านสลิปได้ ' + baht(amt) + ' (ต้องจ่าย ' + baht(x.sumS) + ') · เช็กเงินเข้าก่อนกด ✓';
   return '🔍 แมวดูสลิปแล้ว ยอด ชื่อ วันที่ตรง · เช็กเงินเข้าแล้วกด ✓';
 }
+/** 🧾 ชื่อจริงที่แมวจำไว้ในกลุ่มนี้ + ✕ ลบ (จำผิด) */
+function sndLine(r, who) {
+  if (!r || !(r.sndG || []).length) return '';
+  return `<div class="lbl" style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center">🧾 แมวจำชื่อในสลิปของ ${esc(who)}: ${r.sndG.map(n => `<span style="white-space:nowrap">${esc(n)} <button type="button" class="lnk" data-snddel="${esc(r.uid)}" data-n="${esc(n)}" aria-label="ลบชื่อ ${esc(n)} ที่แมวจำไว้" style="padding:0 6px;min-height:32px;font-size:13px;color:var(--red,#c94a3a)">✕</button></span>`).join('')}</div>`;
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest && e.target.closest('[data-snddel]'); if (!t) return;
+  const n = t.dataset.n, u = t.dataset.snddel;
+  if (!(await askOk('ลบชื่อ "' + n + '" ที่แมวจำไว้?\nครั้งหน้าสลิปที่ใช้ชื่อนี้จะต้องกดยืนยันเองอีกครั้ง', { ok: 'ลบชื่อ', danger: true }))) return;
+  try {
+    await call('hk_snd_del', { u: u, n: n, b: view.bill && view.bill.id });
+    toast('ลบชื่อ ' + n + ' แล้ว');
+    if (view.name === 'track' && view.bill) { const d = await call('hk_bill', { b: view.bill.id }); view.bill = d.bill; drawTrack(); }
+    else { t.closest('span') && t.closest('span').remove(); if (home && home.me) home.me.sndG = (home.me.sndG || []).filter(x => x !== n); }
+  } catch (er) { toast(er.message); }
+});
 function drawTrack() {
   const b = view.bill;
   $('#ttl').textContent = b.title;
@@ -1476,7 +1493,8 @@ function drawTrack() {
   const row = x => `<div class="item">
     ${avatar(x.name)}<div class="mid"><div class="nm">${esc(x.name)} <span class="num h">${baht(x.sumS)}</span></div>
       <div class="lbl">${x.extra.length ? 'รวมของ' + esc(x.extra.join(', ')) + ' · ' : ''}${x.st === 'ok' ? (x.rows.some(r => r.auto) ? `🔍 แมวกวักตรวจสลิปแล้ว · เงินไม่เข้า? <button type="button" class="lnk" data-rej="${esc(x.k)}" data-nm="${esc(x.name)}" data-s="${x.sumS}" style="padding:0;font-size:12.5px;color:var(--red,#c94a3a)">แจ้งไม่ผ่าน</button>` : 'ยืนยันแล้ว') : x.st === 'told' ? (x.rows.some(r => r.via === 'cash') ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : slipHint(x)) : ((b.part || {})[x.k] ? '💸 จ่ายมาแล้ว ' + baht(b.part[x.k]) + ' · ขาดอีก ' + baht(Math.max(0, x.sumS - b.part[x.k])) : x.rows.some(r => r.rej) ? '↩ ตีกลับแล้ว · ' + esc(REJ_TXT[x.rows.find(r => r.rej).rej] || '') + ' · รอแจ้งจ่ายใหม่' : x.rows.find(r => r.defer && r.defer >= todayTH()) ? '🙏 ขอเลื่อนจ่ายถึง ' + esc(thDate(x.rows.find(r => r.defer && r.defer >= todayTH()).defer)) : 'ยังไม่จ่าย')}
-      ${x.slip ? ` · <button type="button" class="lnk" data-slip="${esc(x.k)}" style="padding:0;font-size:12.5px">ดูสลิป</button>` : ''}</div></div>
+      ${x.slip ? ` · <button type="button" class="lnk" data-slip="${esc(x.k)}" style="padding:0;font-size:12.5px">ดูสลิป</button>` : ''}</div>
+      ${sndLine(x.rows.find(r => (r.sndG || []).length), x.name)}</div>
     ${x.st === 'ok' ? `<button type="button" class="pill ok" data-undo="${esc(x.k)}" style="border:0;cursor:pointer" aria-label="ยกเลิกการยืนยันของ ${esc(x.name)}">✓ ได้รับแล้ว</button>` : `<span class="tk-act"><button type="button" class="btn sm ${x.st === 'told' ? 'ink' : ''}" data-ok="${esc(x.k)}" data-st="${esc(x.st)}" data-nm="${esc(x.name)}">ยืนยันได้เงิน</button>${x.st === 'told' ? `<button type="button" class="lnk tk-rej" data-rej="${esc(x.k)}" data-nm="${esc(x.name)}" data-s="${x.sumS}">ไม่ผ่าน</button>` : ''}</span>`}
   </div>`;
   $('#app').innerHTML = `
@@ -1493,12 +1511,20 @@ function drawTrack() {
         let qr = ''; if (txt) { try { qr = `<img alt="QR คืนเงิน ${baht(o.rs)} ให้ ${n}" src="${qrCanvas(txt, 'คืน ' + baht(o.rs), n).toDataURL('image/png')}" style="width:180px;align-self:center">`; } catch (e) {} }
         return `<div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px"><div><b>💸 ต้องโอนคืน ${n} ${baht(o.rs)}</b><div class="lbl">${n} โอนเกินมาแล้วขอเงินส่วนเกินคืน${o.rst === 'told' ? ' · แจ้งว่าโอนคืนแล้ว รอ ' + n + ' ยืนยัน' : ''}</div></div>${qr}${o.rst === 'wait' && pay.bank ? `<div class="lbl">${esc(pay.bank.name)} ${esc(fmtAcct(pay.bank.acct))}</div>` : ''}${o.rst === 'wait' ? `<button type="button" class="btn sm ink" data-ov="${esc(o.k)}" data-op="sent">โอนคืนแล้ว</button>` : ''}</div>`; }
       return `<div class="lbl" style="padding:0 4px">🪙 ${n} โอนเกิน ${baht(o.s)} · ${o.st === 'ask' ? 'รอ ' + n + ' เลือกว่าขอคืน เก็บไว้หักบิลหน้า หรือไม่ต้องคืน' : o.st === 'keep' ? '🐷 เก็บไว้หักบิลหน้า' : o.st === 'gift' ? '🎁 ไม่ต้องคืน' : '✅ คืนแล้ว'}</div>`; }).join('')}
+    ${(() => { const ready = gs.filter(x => x.st === 'told' && x.rows.some(r => r.auto) && !x.rows.some(r => r.slipFrom)); return ready.length >= 2 ? `<button class="btn ink" type="button" id="okAll" data-ks="${esc(ready.map(x => x.k).join('|'))}" style="min-height:48px">✓ ยืนยันทุกคนที่สลิปผ่าน (${ready.length} คน · ${baht(ready.reduce((a, x) => a + x.sumS, 0))})</button>` : ''; })()}
     <div class="sec list"><div class="sec-h">แต่ละคน</div>${gs.map(row).join('') || '<div class="empty">ไม่มีใครต้องจ่าย</div>'}</div>
     <div class="row2"><button class="btn" type="button" id="nag">${ICO(IC.bell, 18)}ทวงในกลุ่ม</button><button class="btn" type="button" id="edit">${ICO(IC.pen, 18)}แก้บิล</button></div>
     <button class="btn" type="button" id="card">${ICO(IC.send, 18)}ส่งการ์ดบิลอีกครั้ง</button>
     <button class="lnk" type="button" id="del" style="color:var(--bad);align-self:center;padding:12px 8px">🗑 ลบบิลนี้</button>
     <div class="lbl" style="padding:0 4px">ทวงในกลุ่มจะแท็กเฉพาะคนที่ยังไม่จ่าย และไม่โชว์ยอดของใคร</div>`;
   const A = $('#app');
+  const oa = $('#okAll'); if (oa) oa.onclick = async () => {   // ✓ ยืนยันหลายคนทีเดียว (เฉพาะที่แมวตรวจสลิปผ่านแล้ว)
+    const ks = oa.dataset.ks.split('|');
+    if (!(await askOk('เช็กว่าเงินเข้าครบแล้ว แล้วยืนยันทั้ง ' + ks.length + ' คน?', { ok: 'ยืนยันทั้งหมด' }))) return;
+    busy(oa, true);
+    try { const bid = view.bill.id, d = await call('hk_ok', { b: bid, ks: ks, inChat: inChat() }); fxBurst(oa, 20); view.bill = d.bill; podiumOut(d, bid); loadHome().catch(() => {}); drawTrack(); }
+    catch (e) { toast(e.message); busy(oa, false); }
+  };
   A.querySelectorAll('[data-ok]').forEach(x => x.onclick = async () => { if (x.dataset.st !== 'told' && !(await askOk(x.dataset.nm + ' ยังไม่ได้แจ้งจ่าย · ได้รับเงินแล้วจริงไหม?'))) return; setOk(x.dataset.ok, false, x); });   // ยังไม่แจ้ง = ถามก่อน (กันกดพลาด)
   A.querySelectorAll('[data-rej]').forEach(x => x.onclick = () => askReject(x.dataset.rej, x.dataset.nm, +x.dataset.s, x));
   A.querySelectorAll('[data-undo]').forEach(x => x.onclick = async () => { if ((await askOk('ยกเลิกการยืนยันว่าได้เงินแล้ว?'))) setOk(x.dataset.undo, true, x); });
@@ -1641,6 +1667,7 @@ function drawPay() {
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="lbl">${esc([b.title, b.group].filter(Boolean).join(' · '))}${b.full ? '' : ' · เห็นเฉพาะยอดของคุณ'}</div><span class="pill soft">คนที่ต้องจ่าย</span></div>
     ${st === 'wait' && (b.mine || []).some(r => r.rej) ? `<div class="err" role="status">↩ ${esc(b.payer)} แจ้งว่า${esc(REJ_TXT[(b.mine.find(r => r.rej) || {}).rej] || 'การจ่ายไม่ผ่าน')} · ลองเช็กการโอนอีกครั้ง แล้วแจ้งจ่ายใหม่ (ถ้าโอนแล้วจริง แนบสลิปตัวจริงหรือคุยกับ ${esc(b.payer)})</div>` : ''}
     ${madBanner(b, st)}
+    ${st === 'told' && (b.mine || b.rows || []).some(r => r.nameMiss) ? `<div class="sec item" role="note" style="gap:10px"><div class="mid"><div class="nm">🧾 แมวยังไม่ติ๊กให้ เพราะชื่อในสลิปไม่ตรงกับชื่อ LINE</div><div class="lbl">รอ ${esc(b.payer)} เช็กแล้วกดยืนยัน · ใส่ชื่อจริงตามบัญชีไว้ ครั้งหน้าแมวติ๊กให้ทันที</div></div><button type="button" class="btn sm" id="goSnd" style="min-height:44px">ใส่ชื่อจริง</button></div>` : ''}
     ${st === 'wait' && b.net ? `<div class="sec item" role="note" style="gap:10px"><div class="mid"><div class="nm">🔁 มีบิลที่ ${esc(b.payer)} ค้างคุณ ${baht(b.net.theyOweS)}</div><div class="lbl">${b.net.netS > 0 ? 'หักกันแล้วโอนแค่ ' + baht(b.net.netS) + ' ได้ (ปิดทุกบิลกับ ' + esc(b.payer) + ' พร้อมกัน)' : b.net.netS < 0 ? 'หักกันแล้วคุณไม่ต้องโอน · ' + esc(b.payer) + ' โอนให้คุณ ' + baht(-b.net.netS) : 'หักกันแล้วพอดี ไม่ต้องโอนสักบาท'}</div></div><button type="button" class="btn sm ink" id="goNet" style="min-height:44px">ไปหน้ารวมยอด</button></div>` : ''}
     ${st === 'wait' ? covBox : ''}
     <div class="sec qrbox">
@@ -1670,6 +1697,7 @@ function drawPay() {
     if (!(await askOk('ยกเลิกการแจ้งจ่าย ' + b.title + '? ' + b.payer + ' จะเห็นว่ายังไม่ได้จ่าย'))) return;
     try { const d = await call('hk_paid', { b: b.id, undo: true }); view.bill = d.bill; toast('ยกเลิกการแจ้งจ่ายแล้ว'); loadHome().catch(() => {}); drawPay(); } catch (e) { toast(e.message); }
   };
+  const gsn = $('#goSnd'); if (gsn) gsn.onclick = () => { openMe(); setTimeout(() => { const f = $('#mThF'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } }, 300); };
   const mb = $('#moreBtn'); if (mb) mb.onclick = () => { view.more = !view.more; const y = scrollY; drawPay(); scrollTo(0, y); };
   if (st === 'wait') {
     foot(`<button class="btn ink" type="button" id="paid">${cash ? 'ฉันจ่ายเงินสดแล้ว' : 'ฉันจ่ายแล้ว'}</button>`);
@@ -1803,7 +1831,8 @@ function openMe() {
       return `<div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">ชื่อบัญชีที่ฉันใช้โอน</div><div class="lbl" style="margin-top:-4px">ชื่อจริงตามสลิป ให้แมวติ๊กสลิปของฉันได้เอง · เปลี่ยนได้ทุก 30 วัน</div>
       <div style="display:flex;gap:8px">${f('mThF', 'ชื่อ (ไทย)', th[0], 'ติณณภพ', 'lang="th"')}${f('mThL', 'นามสกุล (ไทย)', th[1], 'ใจดี', 'lang="th"')}</div>
       <div style="display:flex;gap:8px">${f('mEnF', 'ชื่อ (อังกฤษ)', en[0], 'Tinnapop', 'lang="en" autocapitalize="words"')}${f('mEnL', 'นามสกุล (อังกฤษ)', en[1], 'Jaidee', 'lang="en" autocapitalize="words"')}</div>
-      ${m.sndNext ? `<div class="lbl">เปลี่ยนได้อีกครั้ง ${esc(m.sndNext)}</div>` : ''}`; })()}
+      ${m.sndNext ? `<div class="lbl">เปลี่ยนได้อีกครั้ง ${esc(m.sndNext)}</div>` : ''}
+      ${(m.sndG || []).length ? sndLine({ uid: m.uid || '', sndG: m.sndG }, 'ฉัน (ในกลุ่มนี้)') : ''}`; })()}
     <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">3. ตอนเพื่อนส่งสลิปมา</div>
     <div role="radiogroup" aria-label="วิธียืนยันสลิป" id="mMan" style="display:grid;gap:6px">
       <button type="button" class="chip" role="radio" data-man="0" aria-checked="${!m.man}" aria-pressed="${!m.man}" style="text-align:left;padding:10px 12px;border-radius:12px">🤖 <b>ให้แมวตรวจให้</b><br><span class="lbl" style="color:inherit;opacity:.8">สลิปผ่านการตรวจละเอียด = ติ๊กจ่ายแล้วให้เลย (กด ✓ ยกเลิกได้)</span></button>

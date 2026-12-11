@@ -7,11 +7,12 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1c201c" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="icon-192.png">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.line-scdn.net https://*.line-scdn.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https:; frame-src https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet" media="print" id="gfont"><noscript><link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
   <style>
     :root { --bg: #eef0ec; --card: #fff; --line: #d9ddd4; --line2: #e3e6df; --ink: #1c1f1c; --on-ink: #f4f5f1; --mute: #5f645e; --ok: #2f6b3e; --ok-bg: #e3f0e4; --warn: #8a4b1f; --warn-bg: #f4ece2; --bad: #a4462a; --link: #2f5f8a; --soft: #e2e6dd; }
     * { box-sizing: border-box; }
@@ -536,9 +537,12 @@
     @media (prefers-reduced-motion: reduce) { .p-shop .z { opacity: .7; animation: none; } }
     body:has(.p-shop:not(.sm)) #hkband, body:has(.p-shop:not(.sm)) #hkbg { display: none; }   /* หน้าโหลดร้านแมวกวักมีท้องฟ้าในหน้าต่างของตัวเอง = ไม่ซ้อนฉากหัวหน้า (พระจันทร์/พระอาทิตย์สองดวง) */
     .tk-act { display: flex; flex-direction: column; align-items: stretch; gap: 2px; flex: none; }
-    .tk-rej { color: var(--red, #c94a3a) !important; font-size: 13px; padding: 6px 4px !important; text-align: center; min-height: 32px; }
+    .tk-rej { color: var(--red, #c94a3a) !important; font-size: 13px; padding: 6px 4px !important; text-align: center; min-height: 44px; }
+    /* 👆 ปุ่มแตะง่าย ≥44px (v197) */
+    .tab { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+    .lnk.tap { display: inline-flex; align-items: center; min-height: 44px; }
   </style>
-  <script>(function(){try{var t=localStorage.getItem('hk:theme');if(t!=='light'&&t!=='dark')return;for(var i=0;i<document.styleSheets.length;i++){var R=document.styleSheets[i].cssRules;for(var j=0;j<R.length;j++){var r=R[j];if(r.media&&/prefers-color-scheme:\s*dark/.test(r.media.mediaText)){r._o=r.media.mediaText;r.media.mediaText=t==='dark'?'all':'not all';}}}document.documentElement.style.colorScheme=t;}catch(e){}})();</script>
+  <script src="hkhead.js?v=197"></script>
 </head>
 <body>
   <header class="top">
@@ -547,14 +551,13 @@
     <button class="ib" id="meBtn" type="button" aria-label="ชื่อและช่องทางรับเงินของฉัน"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </header>
   <main id="app"><div class="ld a" role="status" data-k="a" data-t0=""><div class="cat"><img src="jod.png?v=3" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>แมวกวักกำลังนับเหรียญ…</span></div></div></main>
-  <script>try{var f=new URLSearchParams(location.search).get("fest");if(/^(payday|santa|newyear|father|valentine|angpao|water|mother|kinje|halloween|loy|bday|none)$/.test(f||""))window.MKCAT_FEST=f==="none"?"":f;}catch(e){}</script>
-  <script src="mkcat.js?v=196"></script>
-  <script>(function(){var l=document.querySelector('#app .ld');if(l&&window.MKCat)l.outerHTML='<div class="mkc-wrap shopw">'+(MKCat.shop?MKCat.shop('wave',{k:'a'}):MKCat.html('wave'))+'</div>';})();</script>
+  <script src="mkcat.js?v=197"></script>
+  <script src="hkld.js?v=197"></script>
   <div class="foot hide" id="foot"><div id="footIn"></div></div>
   <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
   <input type="file" id="file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="qrcode.js?v=196"></script>
-  <script src="hk.js?v=196"></script>
+  <script src="qrcode.js?v=197"></script>
+  <script src="hk.js?v=197"></script>
 </body>
 </html>
