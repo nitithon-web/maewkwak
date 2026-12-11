@@ -320,8 +320,8 @@ function grpCatMsg_(mood, title, sub) {
         ...(sub ? [{ type: 'text', text: cut_(sub, 300), size: 'xs', color: HK_MUTE, wrap: true }] : [])] }] } } };
 }
 /** ✅ แจ้งจ่ายแล้ว / ตรวจสลิปผ่าน (#29 ตราอุ้งเท้าแมวปั๊มสลิป: หมึกน้ำเงิน แจ้งจ่ายแล้ว รอยืนยัน · หมึกแดง จ่ายแล้ว) */
-function grpPaidMsg_(title, sub) {
-  const ok = /ตรวจสลิป/.test(title);
+function grpPaidMsg_(title, sub, okForce) {
+  const ok = okForce || /ตรวจสลิป/.test(title);
   return oaCard_({ theme: 'pop', hero: ok ? '29-1' : '29', alt: title + (sub ? ' · ' + sub : ''), kicker: ok ? 'จ่ายแล้ว ✓' : 'แจ้งจ่ายแล้ว · รอยืนยัน', title: title, sub: sub || '' });
 }
 /** มาสคอตแมวกวักกล้ามใหญ่: wave = ปกติ, flex = ตอนทวง, cheer = จ่ายครบ */
@@ -2225,7 +2225,15 @@ function hkOk_(me, b, p) {
   if (p.reject) return hkReject_(me, b, list, String(p.reject));
   if (!p.undo) list.forEach(m => { if (m.slipFrom) { try { hkSndLearn_(grpResp_(m), m.slipFrom, b.gid); } catch (e) { console.warn('snd: ' + e); } delete m.slipFrom; } });   // 🧾 คนรับยืนยันแล้ว = ชื่อในสลิปเป็นของคนนี้ ครั้งหน้าแมวติ๊กให้
   grpSetSt_(b, list, p.undo ? 'wait' : 'ok');
-  return { bill: hkView_(b, me) };
+  // ✅ บอกกลุ่มว่ายืนยันแล้ว (เดิมเงียบ = การ์ด "รอยืนยัน" ในแชทค้าง · เจ้าของแจ้ง 11 ธ.ค. 2569) · ในแชท = เว็บส่งเองผ่าน liff (ไม่กินโควตา) · นอกแชท = push
+  let okMsg = null;
+  if (!p.undo && b.status !== 'done') {
+    const names = [...new Set(list.map(m => (m.by && m.by.name) || m.name))].slice(0, 8).join(', ');
+    const left = b.members.filter(m => grpResp_(m) !== b.payer.uid && m.st !== 'ok').length;
+    okMsg = grpPaidMsg_(names + ' จ่ายแล้ว ✓', b.title + ' → ' + b.payer.name + ' ยืนยันได้รับเงินแล้ว' + (left ? ' · เหลืออีก ' + left + ' คน' : ''), true);
+    if (!p.inChat && pushFunOk_()) { try { line_('push', { to: b.gid, messages: [okMsg] }); } catch (e) { console.warn('ok push: ' + e); } okMsg = null; }
+  }
+  return { bill: hkView_(b, me), okMsg: okMsg };
 }
 /** ❌ คนจ่ายก่อนตีกลับการแจ้งจ่าย (เจ้าของสั่ง 9 ธ.ค. 2569): none = ยังไม่ได้รับเงิน · fake = สลิปไม่ถูกต้อง (ยอดขาด/เกิน = ระบบจ่ายบางส่วน/โอนเกินจัดการอยู่แล้ว)
  *  แถวกลับเป็น "ยังไม่จ่าย" · จำสลิปที่ตีกลับไว้ใน m.rejSlips (ใช้ซ้ำไม่ได้) · บอกเพื่อนคนเดียวทาง LINE (ไม่ประกาศในกลุ่ม) · หน้าจ่ายของเพื่อนขึ้นเหตุผล */

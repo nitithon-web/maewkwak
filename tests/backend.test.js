@@ -514,3 +514,15 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   run(`globalThis.__RB.members[0].st='told'; globalThis.__RB.members[0].slipFrom='สมชาย รักดี'`);
   ok(!run('hkSndRecheck_')({ uid: 'Ujo', disp: 'จอ' }).length && run('globalThis.__RB.members[0].st') === 'told', 'ชื่อในสลิปเป็นคนอื่น = ยังไม่ติ๊ก');
 }
+// ✅ คนรับเงินกดยืนยัน = มีการ์ด "จ่ายแล้ว ✓" ส่งเข้ากลุ่ม (ในแชท: เว็บส่งเอง · นอกแชท: push)
+{
+  const fn = n => { const i = src.indexOf('function ' + n + '('); let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && !--d) break; } return src.slice(i, j + 1); };
+  run(fn('hkOk_') + ';' + fn('grpPaidMsg_') + `; globalThis.__PUSH=[]; line_=(p,o)=>globalThis.__PUSH.push(o); hkView_=b=>({id:b.id}); grpSetSt_=(b,l,st)=>l.forEach(m=>m.st=st); hkSndLearn_=()=>{};
+    oaCard_=o=>({card:o.title, sub:o.sub, hero:o.hero}); props.setProperty('QUOTA_PCT','0.1');`);
+  const mk = () => ({ id: 'ok1', gid: 'G1', title: 'ค่าคอร์ท', status: 'open', payer: { uid: 'Up', name: 'EZP' }, members: [{ k: 'a', uid: 'Ua', name: 'จอ', st: 'told' }, { k: 'b', uid: 'Ub', name: 'Tin.', st: 'wait' }] });
+  const r1 = run('hkOk_')({ uid: 'Up' }, mk(), { k: 'a', inChat: true });
+  ok(r1.okMsg && /จอ จ่ายแล้ว/.test(r1.okMsg.card) && r1.okMsg.hero === '29-1' && /เหลืออีก 1 คน/.test(r1.okMsg.sub), 'ยืนยันในแชท = ได้การ์ดจ่ายแล้วให้เว็บส่งเข้ากลุ่ม');
+  const r2 = run('hkOk_')({ uid: 'Up' }, mk(), { k: 'a' });
+  ok(!r2.okMsg && run('globalThis.__PUSH.length') === 1, 'ยืนยันนอกแชท = push การ์ดเข้ากลุ่ม');
+  ok(!run('hkOk_')({ uid: 'Up' }, mk(), { k: 'a', undo: true, inChat: true }).okMsg, 'ยกเลิกยืนยัน = ไม่ส่งการ์ด');
+}
