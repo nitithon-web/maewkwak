@@ -1667,7 +1667,7 @@ function drawPay() {
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="lbl">${esc([b.title, b.group].filter(Boolean).join(' · '))}${b.full ? '' : ' · เห็นเฉพาะยอดของคุณ'}</div><span class="pill soft">คนที่ต้องจ่าย</span></div>
     ${st === 'wait' && (b.mine || []).some(r => r.rej) ? `<div class="err" role="status">↩ ${esc(b.payer)} แจ้งว่า${esc(REJ_TXT[(b.mine.find(r => r.rej) || {}).rej] || 'การจ่ายไม่ผ่าน')} · ลองเช็กการโอนอีกครั้ง แล้วแจ้งจ่ายใหม่ (ถ้าโอนแล้วจริง แนบสลิปตัวจริงหรือคุยกับ ${esc(b.payer)})</div>` : ''}
     ${madBanner(b, st)}
-    ${st === 'told' && (b.mine || b.rows || []).some(r => r.nameMiss) ? `<div class="sec item" role="note" style="gap:10px"><div class="mid"><div class="nm">🧾 แมวยังไม่ติ๊กให้ เพราะชื่อในสลิปไม่ตรงกับชื่อ LINE</div><div class="lbl">รอ ${esc(b.payer)} เช็กแล้วกดยืนยัน · ใส่ชื่อจริงตามบัญชีไว้ ครั้งหน้าแมวติ๊กให้ทันที</div></div><button type="button" class="btn sm" id="goSnd" style="min-height:44px">ใส่ชื่อจริง</button></div>` : ''}
+    ${st === 'told' && (b.mine || b.rows || []).some(r => r.nameMiss) ? `<div class="sec item" role="note" style="gap:10px"><div class="mid"><div class="nm">🧾 แมวยังไม่ติ๊กให้ เพราะชื่อในสลิปไม่ตรงกับชื่อ LINE</div><div class="lbl">ใส่ชื่อจริงตามบัญชีของคุณ แมวจะตรวจสลิปนี้ใหม่ให้ทันที (หรือรอ ${esc(b.payer)} กดยืนยันเอง)</div></div><button type="button" class="btn sm" id="goSnd" style="min-height:44px">ใส่ชื่อจริง</button></div>` : ''}
     ${st === 'wait' && b.net ? `<div class="sec item" role="note" style="gap:10px"><div class="mid"><div class="nm">🔁 มีบิลที่ ${esc(b.payer)} ค้างคุณ ${baht(b.net.theyOweS)}</div><div class="lbl">${b.net.netS > 0 ? 'หักกันแล้วโอนแค่ ' + baht(b.net.netS) + ' ได้ (ปิดทุกบิลกับ ' + esc(b.payer) + ' พร้อมกัน)' : b.net.netS < 0 ? 'หักกันแล้วคุณไม่ต้องโอน · ' + esc(b.payer) + ' โอนให้คุณ ' + baht(-b.net.netS) : 'หักกันแล้วพอดี ไม่ต้องโอนสักบาท'}</div></div><button type="button" class="btn sm ink" id="goNet" style="min-height:44px">ไปหน้ารวมยอด</button></div>` : ''}
     ${st === 'wait' ? covBox : ''}
     <div class="sec qrbox">
@@ -1872,7 +1872,15 @@ function openMe() {
       const sv = id => $(id).value.trim().replace(/\s+/g, ' '), snd = { thF: sv('#mThF'), thL: sv('#mThL'), enF: sv('#mEnF'), enL: sv('#mEnL') };   // 🧾 ชื่อบัญชีที่ใช้โอน ไทย + อังกฤษ
       if ([[snd.thF, snd.thL].filter(Boolean).join(' '), [snd.enF, snd.enL].filter(Boolean).join(' ')].join('|') !== [(m.snd || [])[0] || '', (m.snd || [])[1] || ''].join('|')) p.snd = snd;
       if (!Object.keys(p).length) return d.close();
-      try { const res = await call('hk_me_set', p); home.me = res.me; d.close(); toast(res.me.claimed || 'บันทึกแล้ว'); await loadHome(); draw(); }
+      try {
+        const res = await call('hk_me_set', p); home.me = res.me; d.close();
+        const rc = res.me.rechk || [], okN = rc.filter(x => x.ok).length;   // 🧾 ตรวจสลิปที่ค้างเพราะชื่อซ้ำให้แล้ว
+        toast(res.me.claimed || (rc.length ? '✓ แมวตรวจสลิปใหม่แล้ว · ' + (okN ? 'ติ๊กจ่ายให้ ' + okN + ' บิล' : '') + (rc.length - okN ? (okN ? ' · ' : '') + 'รอ ' + rc.find(x => !x.ok).payer + ' กดยืนยัน ' + (rc.length - okN) + ' บิล' : '') : 'บันทึกแล้ว'));
+        if (okN && window.fxBurst) fxBurst(document.body, 16);
+        await loadHome();
+        if (view.name === 'pay' && view.bill) { try { const d2 = await call('hk_bill', { b: view.bill.id }); view.bill = d2.bill; } catch (e) {} }
+        draw();
+      }
       catch (e) { toast(e.message); }
     };
   });

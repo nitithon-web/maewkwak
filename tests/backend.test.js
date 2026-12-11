@@ -500,3 +500,17 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   const r1 = { d: {} }; ok(run('gachaLucky_')('Ux', r1).reward === 0, 'ไม่เคยจ่ายบิลจริง = เจอของ 1% แต่ไม่ได้ตั๋ว');
   const r2 = { d: { lp: run('todayStr_()') } }; ok(run('gachaLucky_')('Uy', r2).reward > 0, 'จ่ายบิลจริงในสัปดาห์ = ได้รางวัลดวงดี');
 }
+// 🧾 ใส่ชื่อจริงแล้วตรวจสลิปที่ค้างเพราะชื่อซ้ำให้ (ติ๊กเฉพาะที่ชื่อตรง ไม่ชนคนอื่น)
+{
+  const B = { id: 'rb1', gid: 'G1', status: 'open', title: 'ข้าวมันไก่', payer: { uid: 'Upay', name: 'นิติ' },
+    members: [{ k: 'Ujo', uid: 'Ujo', name: 'จอ', st: 'told', slipFrom: 'นาย ติณณภพ ใจดี', slipRefP: 'REFX12345', amtS: 5000 },
+              { k: 'Uben', uid: 'Uben', name: 'เบน', st: 'wait', amtS: 5000 }] };
+  run(`globalThis.__U = { Ujo: { uid: 'Ujo', name: 'จอ', snd: { s: ['ติณณภพ ใจดี'], at: '', by: {} } }, Upay: { uid: 'Upay' }, Uben: { uid: 'Uben', name: 'เบน', snd: { s: [], at: '', by: {} } } };
+    hkUsers_=()=>globalThis.__U; hkUser_=u=>globalThis.__U[u]||{uid:u}; hkManual_=()=>false;
+    globalThis.__RB = ${JSON.stringify(B)}; grpRows_=()=>[globalThis.__RB]; grpSetSt_=(b,l,st)=>l.forEach(m=>{m.st=st;}); grpSave_=()=>{};`);
+  const r = run('hkSndRecheck_')({ uid: 'Ujo', disp: 'จอ' });
+  const m = run('globalThis.__RB.members[0]');
+  ok(r.length === 1 && r[0].ok && m.st === 'ok' && m.slipRef === 'REFX12345' && !m.slipFrom, 'ใส่ชื่อจริงแล้ว สลิปที่ค้างเพราะชื่อ = ติ๊กให้');
+  run(`globalThis.__RB.members[0].st='told'; globalThis.__RB.members[0].slipFrom='สมชาย รักดี'`);
+  ok(!run('hkSndRecheck_')({ uid: 'Ujo', disp: 'จอ' }).length && run('globalThis.__RB.members[0].st') === 'told', 'ชื่อในสลิปเป็นคนอื่น = ยังไม่ติ๊ก');
+}
