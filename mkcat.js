@@ -1018,7 +1018,7 @@ function glassPig(ratio, o) {
 function closedPig(o, c) {
   const { id, P, PX, PY, G, W, left } = c, B = s => Math.floor(s / 100), cl = o.closed || {}, smash = !!cl.smash && !RM();
   const rows = (cl.rows || []).slice(), max = 8, show = rows.length > max ? rows.slice(0, max - 1) : rows, rest = rows.length - show.length;
-  const nRow = Math.ceil((show.length + (rest ? 1 : 0)) / 2), Y0 = 216, CH = 48, GAP = 8, H = Y0 + nRow * (CH + GAP) + 4;
+  const nRow = Math.ceil((show.length + (rest ? 1 : 0)) / 2), Y0 = 228, CH = 48, GAP = 8, H = Y0 + nRow * (CH + GAP) + 4;
   const rnd = rngOf(B(left) + rows.length * 17), AV = ['#f08c5a', '#5aa9e6', '#3fbf5a', '#b57edc', '#e0a43a', '#ff6f91', '#46b4a6', '#8a8f98'];
   const hash = s => Array.from(String(s)).reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7);
   const ini = s => { const a = Array.from(String(s || '?').replace(/^[เแโใไ\s]+/, '')); return a[0] || '?'; };
@@ -1033,7 +1033,7 @@ function closedPig(o, c) {
     + [[12, -110, 30, 8, 3.2], [-20, -112, -40, 9, 2.6], [46, -104, 82, 10, 2.8], [58, -110, 120, 2, 2.2]].map(([sx, sy, fx, fy, r], i) => `<g transform="translate(${fx} ${fy})"><g class="gx-sh" style="--sx:${sx - fx}px;--sy:${sy - fy}px;--sr:0deg;animation-delay:${(1.18 + i * .03).toFixed(2)}s"><path d="M0 ${-r * 1.6} L${r} 0 L0 ${r * 1.6} L${-r} 0Z" fill="#fff" stroke="#f3b6c6" stroke-width="1"/></g></g>`).join('');
   /* ก้นกระปุกยังยืนบนขา ขอบบนแตกเป็นคลื่นใหญ่ (ซ้ายถูกชิ้นหัวบังบางส่วน) */
   const rim = 'M89 -56 L76 -76 L60 -62 L42 -84 L22 -64 L2 -80 L-18 -62 L-36 -78 L-52 -64 L-70 -74';
-  const bowl = `<path d="M-89 -56 A90 62 0 0 0 89 -56 ${rim.replace(/^M89 -56 /, 'L')} L-89 -56 Z" ${GL}/>
+  const bowl = `<path d="M-89 -56 A90 62 0 0 0 89 -56 ${rim.replace(/^M89 -56 /, '')} L-89 -56 Z" ${GL}/>
       <path d="M-89 -56 A90 62 0 0 0 89 -56" fill="none" ${P.ln} stroke-width="4.5"/><path d="${rim} L-89 -56" fill="none" ${P.ln} stroke-width="2.6" stroke-linejoin="round"/>
       <path d="M-60 -30 q22 18 60 20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/>`;
   /* ชิ้นหัว = เปลือกโค้งด้านซ้ายทั้งชิ้น (หน้า ตา จมูก หูสองข้างยังติดอยู่) ล้มไปข้างหน้าเล็กน้อย ยังตั้งตรงพอให้เห็นหน้าหมู */

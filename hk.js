@@ -590,7 +590,7 @@ function drawNet() {
     ${x.bills.length ? `<div class="sec qrbox">
       <div class="lbl">${net > 0 ? 'คุณโอนให้ ' + esc(x.name) + ' ครั้งเดียว' : net < 0 ? esc(x.name) + ' ต้องโอนให้คุณ' : 'หักลบกันพอดี'}</div>
       <div class="due">${baht(Math.abs(net))}</div>
-      <div class="brk"><div><span>คุณค้าง ${esc(x.name)}</span><span class="num">${baht(x.iOweS)}</span></div><div><span>${esc(x.name)} ค้างคุณ</span><span class="num">− ${baht(x.theyOweS)}</span></div></div>
+      <div class="brk">${x.iOweS ? `<div><span>คุณค้าง ${esc(x.name)}</span><span class="num">${baht(x.iOweS)}</span></div>` : ''}${x.theyOweS ? `<div><span>${esc(x.name)} ค้างคุณ</span><span class="num">− ${baht(x.theyOweS)}</span></div>` : ''}</div>
       ${qr ? `<div style="margin-top:10px">${qr}</div><div class="lbl" style="text-align:center">${pay.qr ? 'QR ของ ' : 'พร้อมเพย์ของ '}${esc(x.name)} · ใส่ยอด ${baht(net)} ให้แล้ว</div>` : net > 0 && pay.bank ? `<div class="lbl" style="text-align:center">โอนเข้า ${esc(pay.bank.name)} ${esc(fmtAcct(pay.bank.acct))}${pay.bank.holder ? ' ' + esc(pay.bank.holder) : ''}</div>` : net > 0 ? `<div class="lbl" style="text-align:center">${esc(x.name)} ยังไม่ได้ตั้งช่องทางรับเงิน ถามเจ้าตัวได้เลย</div>` : ''}
     </div>
     <div class="sec list"><div class="sec-h">บิลที่รวมกัน ${x.n} บิล</div>${x.bills.map(row).join('')}</div>
@@ -1189,7 +1189,7 @@ function drawPoolNew() {
       ${add ? '' : `<label class="field" style="flex:1.4"><span class="lbl">ชื่อกอง</span><input id="pName" type="text" maxlength="40" placeholder="เช่น ทริปเขาใหญ่" value="${esc(ps.name)}"></label>`}
       <label class="field" style="flex:1"><span class="lbl">${add ? 'เก็บเพิ่มคนละ (บาท)' : 'ลงคนละ (บาท)'}</span><input id="pEach" class="num" type="text" inputmode="decimal" placeholder="0" value="${esc(ps.each)}"></label>
     </div>
-    ${add ? '' : `<label class="sec" style="padding:12px 14px;display:flex;gap:10px;align-items:center"><span class="mid"><span class="nm">💱 ทริปต่างประเทศ</span><span class="lbl" style="display:block">บิลจากกองใส่ยอดเป็นสกุลนี้ เงินลงกองยังเป็นบาท</span></span><select id="pFx" style="border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;color:inherit;padding:6px 8px"><option value="">บาท</option>${FX.map(x => `<option value="${x[0]}" ${ps.fx && ps.fx.code === x[0] ? 'selected' : ''}>${x[1]} ${x[2]}</option>`).join('')}</select></label>
+    ${add ? '' : `<label class="sec fxrow" style="padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="mid" style="flex:1 1 180px;min-width:0"><span class="nm">💱 ทริปต่างประเทศ</span><span class="lbl" style="display:block">บิลจากกองใส่ยอดเป็นสกุลนี้ เงินลงกองยังเป็นบาท</span></span><select id="pFx" style="flex:0 0 auto;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;color:inherit;padding:6px 8px"><option value="">บาท</option>${FX.map(x => `<option value="${x[0]}" ${ps.fx && ps.fx.code === x[0] ? 'selected' : ''}>${x[1]} ${x[2]}</option>`).join('')}</select></label>
     ${ps.fx ? `<label class="sec field" style="padding:12px 14px"><span class="lbl">เรต 1 ${esc(ps.fx.code)} = กี่บาท</span><input id="pFxRate" class="num" type="text" inputmode="decimal" value="${esc(String(ps.fx.rate))}"></label>` : ''}`}
     ${add ? '' : `<button type="button" class="sec row-btn pl-sw" id="pEq" aria-pressed="${ps.equal}"><span class="sw" aria-hidden="true"></span><span class="mid"><span class="nm">หารเท่ากันทั้งกอง</span><span class="lbl">${ps.equal ? 'ไปด้วยกันทุกที่ ทุกบิลหารเท่ากันทุกคนในกอง เหลือคืนตามที่ลง ขาดเติมเท่ากัน' : 'ปิดอยู่: แต่ละบิลเลือกคนและวิธีหารเองได้ (เช่น มีคนไม่ได้กินบางมื้อ)'}</span></span></button>`}
     <div class="sec list">
@@ -1462,7 +1462,7 @@ function partsView(b) {
 function slipHint(x) {
   const r = x.rows.find(r => r.auto);
   const why = (x.rows.find(r => r.slipWhy) || {}).slipWhy, from = (x.rows.find(r => r.slipFrom) || {}).slipFrom;
-  if (!r && from) return '🧾 สลิปผ่านทุกข้อ ยกเว้นชื่อผู้โอน: ในสลิปเป็น <b>' + esc(from) + '</b> ไม่ตรงกับ ' + esc(x.name) + ' · ถ้าเป็นคนเดียวกัน เช็กเงินเข้าแล้วกด ✓ แมวจะจำชื่อนี้ไว้ ครั้งหน้าในกลุ่มนี้ติ๊กให้เอง';
+  if (!r && from) return '🧾 ชื่อในสลิป <b>' + esc(from) + '</b> ไม่ตรงกับ ' + esc(x.name) + ' (ข้ออื่นผ่านหมด) · ถ้าเป็นคนเดียวกัน เช็กเงินเข้าแล้วกด ✓ แมวจะจำชื่อนี้ในกลุ่มนี้';
   if (!r && why) return '⚠ แมวตรวจสลิปไม่ผ่าน: ' + esc(why) + ' · เช็กยอดในแอปธนาคารก่อนกด ✓';
   if (!r) return 'แจ้งจ่ายแล้ว · เช็กยอดในแอปธนาคารก่อนกด';
   const amt = x.rows.reduce((s, q) => Math.max(s, q.slipAmt || 0), 0);
