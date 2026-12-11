@@ -403,9 +403,29 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   ok(hit(['ติณณภพ สมใจ'], 'นาย ติณณภพ ส***'), 'สลิปซ่อนนามสกุล ยังตรง');
   ok(hit(['Tinnapop Somjai'], 'MR. TINNAPOP S'), 'ชื่ออังกฤษตัวพิมพ์ต่างกัน ยังตรง');
   ok(!hit(['ติณณภพ สมใจ'], 'นาย สมชาย ใจดี'), 'คนละคน ไม่ตรง');
-  const users = {}; run('hkUsers_=()=>__U; hkUser_=u=>__U[u]||{uid:u,snd:[]}; hkUserSave_=(u,p)=>{__U[u]=Object.assign({uid:u,snd:[]},__U[u]||{},p); return __U[u];};'.replace(/__U/g,'globalThis.__U')); run('globalThis.__U={Ujo:{uid:"Ujo",name:"จอ",snd:[]}}');
-  run('hkSndLearn_')('Ujo', 'นาย ติณณภพ สมใจ');
-  const snd = run('hkSenderOf_')('Ujo', 'จอ');
-  ok(snd.names.some(n => /ติณณภพ/.test(n)) && hit(snd.names, 'นาย ติณณภพ สมใจ'), 'ยืนยันแล้วแมวจำชื่อจริง ครั้งหน้าตรง');
-  run('hkSndLearn_')('Ujo', 'ติณณภพ ส.'); ok(run('globalThis.__U.Ujo.snd.length') === 1, 'ชื่อเดิมไม่จำซ้ำ');
+  ok(!hit(['ติณณภพ สมใจ'], 'นาย ธนา สมใจ'), 'นามสกุลเดียวกัน (พี่น้อง) ไม่นับว่าตรง');
+  ok(hit(['ติณณภพ สมใจ'], 'ติณณ***'), 'ชื่อถูกซ่อนท้าย ยังตรง');
+  run(`globalThis.__U={Ujo:{uid:"Ujo",name:"จอ",snd:hkSndParse_('')},Uben:{uid:"Uben",name:"เบน",snd:hkSndParse_('')}};
+    hkUsers_=()=>globalThis.__U; hkUser_=u=>globalThis.__U[u]; hkUserSave_=(u,p)=>{globalThis.__U[u]=Object.assign({uid:u},globalThis.__U[u]||{},p); return globalThis.__U[u];};`);
+  run('hkSndLearn_')('Ujo', 'นาย ติณณภพ สมใจ', 'G1');
+  const bG1 = { gid: 'G1', members: [{ uid: 'Ujo', name: 'จอ' }, { uid: 'Uben', name: 'เบน' }] }, bG2 = { gid: 'G2', members: [{ uid: 'Ujo', name: 'จอ' }] };
+  ok(hit(run('hkSenderOf_')('Ujo', 'จอ', 'Uowner', bG1).names, 'นาย ติณณภพ สมใจ'), 'ยืนยันครั้งเดียว จำทั้งกลุ่ม G1');
+  ok(!hit(run('hkSenderOf_')('Ujo', 'จอ', 'Uowner', bG2).names, 'นาย ติณณภพ สมใจ'), 'กลุ่มอื่น (G2) ยังไม่จำ ต้องยืนยันเอง');
+  run('hkSndLearn_')('Ujo', 'ติณณภพ ส.', 'G1'); ok(run('globalThis.__U.Ujo.snd.by.G1.length') === 1, 'ชื่อเดิมไม่จำซ้ำ');
+  const slip = { kind: 'slip', amount: 250, date: '2026-12-03', ref: 'REF1234567', bank: 'KBANK', payee: 'นิติ', payer: 'นาย ติณณภพ สมใจ' };
+  run('grpArcRows_=()=>[];');
+  const pay = { names: ['นิติ'], label: 'นิติ' };
+  const vBen = run('hkSlipVerdict_')(slip, null, '2026-12-03', 'h1', pay, run('hkSenderOf_')('Uben', 'เบน', 'Uowner', bG1));
+  ok(!vBen.ok, 'เบนเอาสลิปของจอมาแจ้ง = ไม่ติ๊ก');
+  run('globalThis.__U.Uben.snd = {s:["ติณณภพ"], at:"", by:{}}');
+  const vTwin = run('hkSlipVerdict_')(slip, null, '2026-12-03', 'h1', pay, run('hkSenderOf_')('Uben', 'เบน', 'Uowner', bG1));
+  ok(!vTwin.ok && /จอ/.test(vTwin.why), 'ชื่อในสลิปตรงกับเพื่อนอีกคนในบิล = ไม่ติ๊ก');
+  ok(run('hkSlipVerdict_')(slip, null, '2026-12-03', 'h1', pay, run('hkSenderOf_')('Ujo', 'จอ', 'Uowner', bG2)).from, 'กลุ่มที่ยังไม่จำ = เก็บชื่อในสลิปไว้ให้ยืนยัน');
+  // ชื่อที่ใส่เอง: ห้ามซ้ำคนอื่น + เปลี่ยนได้ทุก 30 วัน
+  run('globalThis.__U.Uben.snd = hkSndParse_("")');
+  let err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: 'ติณณภพ สมใจ' }, {}); } catch (e) { err = e.message; }
+  ok(/มีคนอื่นใช้แล้ว/.test(err), 'ใส่ชื่อจริงของเพื่อนเป็นชื่อตัวเองไม่ได้');
+  run('globalThis.__U.Uben.snd = {s:["เบญจ ใจดี"], at:"2026-11-20", by:{}}');
+  err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: 'เบญจมาศ ใจดี' }, {}); } catch (e) { err = e.message; }
+  ok(/เปลี่ยนได้อีกครั้ง/.test(err), 'เปลี่ยนชื่อที่ใส่เองได้ทุก 30 วัน')
 }

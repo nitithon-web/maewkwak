@@ -1461,7 +1461,7 @@ function partsView(b) {
 function slipHint(x) {
   const r = x.rows.find(r => r.auto);
   const why = (x.rows.find(r => r.slipWhy) || {}).slipWhy, from = (x.rows.find(r => r.slipFrom) || {}).slipFrom;
-  if (!r && from) return '🧾 สลิปผ่านทุกข้อ ยกเว้นชื่อผู้โอน: ในสลิปเป็น <b>' + esc(from) + '</b> ไม่ตรงกับ ' + esc(x.name) + ' · ถ้าเป็นคนเดียวกัน เช็กเงินเข้าแล้วกด ✓ แมวจะจำชื่อนี้ไว้ ครั้งหน้าติ๊กให้เอง';
+  if (!r && from) return '🧾 สลิปผ่านทุกข้อ ยกเว้นชื่อผู้โอน: ในสลิปเป็น <b>' + esc(from) + '</b> ไม่ตรงกับ ' + esc(x.name) + ' · ถ้าเป็นคนเดียวกัน เช็กเงินเข้าแล้วกด ✓ แมวจะจำชื่อนี้ไว้ ครั้งหน้าในกลุ่มนี้ติ๊กให้เอง';
   if (!r && why) return '⚠ แมวตรวจสลิปไม่ผ่าน: ' + esc(why) + ' · เช็กยอดในแอปธนาคารก่อนกด ✓';
   if (!r) return 'แจ้งจ่ายแล้ว · เช็กยอดในแอปธนาคารก่อนกด';
   const amt = x.rows.reduce((s, q) => Math.max(s, q.slipAmt || 0), 0);
@@ -1791,7 +1791,7 @@ function openMe() {
     <label class="field"><span class="lbl">เลขบัญชี</span><input id="mAcct" class="num" type="text" inputmode="numeric" placeholder="xxx-x-xxxxx-x" value="${esc(m.bank ? fmtAcct(m.bank.acct) : '')}"></label>
     <label class="field"><span class="lbl">ชื่อบัญชีที่รับเงิน (ให้เพื่อนเช็กก่อนโอน + แมวกวักใช้ตรวจสลิป)</span><input id="mHolder" type="text" maxlength="60" placeholder="เช่น นาย ก. ใจดี" value="${esc(m.holder || (m.bank ? m.bank.holder : ''))}"></label>
     ${m.bank ? '<button class="lnk" type="button" id="mNoBank" style="align-self:flex-start">ลบบัญชีธนาคาร</button>' : ''}
-    <label class="field"><span class="lbl">ชื่อบัญชีที่ฉันใช้โอน (ชื่อจริงตามสลิป · ให้แมวติ๊กสลิปของฉันได้เอง · หลายชื่อคั่นด้วย ,)</span><input id="mSnd" type="text" maxlength="200" placeholder="เช่น ติณณภพ ใจดี, TINNAPOP J" value="${esc((m.snd || []).join(', '))}"></label>
+    <label class="field"><span class="lbl">ชื่อบัญชีที่ฉันใช้โอน (ชื่อจริงตามสลิป · ให้แมวติ๊กสลิปของฉันได้เอง · หลายชื่อคั่นด้วย , · เปลี่ยนได้ทุก 30 วัน)</span><input id="mSnd" type="text" maxlength="200" placeholder="เช่น ติณณภพ ใจดี, TINNAPOP J" value="${esc((m.snd || []).join(', '))}" ${m.sndNext ? 'readonly' : ''}>${m.sndNext ? `<span class="lbl">เปลี่ยนได้อีกครั้ง ${esc(m.sndNext)}</span>` : ''}</label>
     <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">3. ตอนเพื่อนส่งสลิปมา</div>
     <div role="radiogroup" aria-label="วิธียืนยันสลิป" id="mMan" style="display:grid;gap:6px">
       <button type="button" class="chip" role="radio" data-man="0" aria-checked="${!m.man}" aria-pressed="${!m.man}" style="text-align:left;padding:10px 12px;border-radius:12px">🤖 <b>ให้แมวตรวจให้</b><br><span class="lbl" style="color:inherit;opacity:.8">สลิปผ่านการตรวจละเอียด = ติ๊กจ่ายแล้วให้เลย (กด ✓ ยกเลิกได้)</span></button>
