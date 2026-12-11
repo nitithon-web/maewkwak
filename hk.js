@@ -598,7 +598,7 @@ function drawNet() {
     ${x.toldInS ? `<div class="sec item"><div class="mid"><div class="nm">${x.netWaitS > -1 ? esc(x.name) + ' หักลบยอดแล้ว โอนมา ' + baht(x.netWaitS) : esc(x.name) + ' แจ้งโอนมาแล้ว ' + baht(x.toldInS)}</div><div class="lbl">${x.netWaitS > -1 ? 'ยอดบิลรวม ' + baht(x.toldInS) + ' หักกับที่คุณค้างแล้ว · ' : ''}ได้รับเงินแล้ว กดยืนยันทีเดียวทุกบิล</div></div><button class="btn sm ink" type="button" id="netOk">ได้รับแล้ว</button></div>` : ''}`;
   const ok = $('#netOk'); if (ok) ok.onclick = async () => {
     busy(ok, true);
-    try { await call('hk_settle_ok', { with: x.uid }); await loadHome(); toast('ยืนยันแล้ว'); show('home', true); } catch (e) { toast(e.message); busy(ok, false); }
+    try { const d0 = await call('hk_settle_ok', { with: x.uid, inChat: inChat() }); if (d0.msg) postToChat(d0.msg).catch(() => {}); await loadHome(); toast('ยืนยันแล้ว'); show('home', true); } catch (e) { toast(e.message); busy(ok, false); }
   };
   if (!x.bills.length) { $('#foot').classList.add('hide'); return; }
   foot(`${payCanvas ? '<button class="btn" type="button" id="netQr">บันทึกรูป QR</button>' : ''}<button class="btn ink" type="button" id="netGo">${net > 0 ? 'โอน ' + baht(net) + ' แล้ว ปิดยอดทั้งหมด' : net < 0 ? 'ได้รับ ' + baht(-net) + ' แล้ว ปิดยอดทั้งหมด' : 'หักลบกัน ปิดยอดทั้งหมด'}</button>`);
@@ -1322,7 +1322,7 @@ function drawPool() {
   A.querySelectorAll('[data-pok]').forEach(b => b.onclick = async () => {
     if (b.dataset.all && !(await askOk('ได้รับเงินลงกองจากคนนี้ครบแล้ว (เงินสด/โอนแล้วไม่ได้กดแจ้ง)?'))) return;
     busy(b, true);
-    try { reload(await call('hk_pool_ok', { p: P.id, k: b.dataset.pok, all: !!b.dataset.all })); toast('ยืนยันแล้ว'); } catch (e) { toast(e.message); busy(b, false); }
+    try { const d0 = await call('hk_pool_ok', { p: P.id, k: b.dataset.pok, all: !!b.dataset.all, inChat: inChat() }); if (d0.msg) postToChat(d0.msg).catch(() => {}); reload(d0); toast('ยืนยันแล้ว'); } catch (e) { toast(e.message); busy(b, false); }
   });
   A.querySelectorAll('[data-pb]').forEach(b => b.onclick = () => poolBillMenu(P, b.dataset.pb));
   const tp = $('#pTop'); if (tp) tp.onclick = () => openBill(P.topup);
@@ -1377,7 +1377,7 @@ function poolBillMenu(P, id) {
     $('#pbDel').onclick = async () => {
       if (!(await askOk('ลบบิลนี้ออกจากกอง? ยอดของทุกคนจะคิดใหม่'))) return;
       d.close();
-      try { const r = await call('hk_void', { b: id }); view.pool = r.pool; toast('ลบบิลแล้ว'); drawPool(); } catch (e) { toast(e.message); }
+      try { const r = await call('hk_void', { b: id, inChat: inChat() }); if (r.msg) postToChat(r.msg).catch(() => {}); view.pool = r.pool; toast('ลบบิลแล้ว'); drawPool(); } catch (e) { toast(e.message); }
     };
   });
 }
@@ -1580,7 +1580,7 @@ function drawTrack() {
   $('#card').onclick = async () => { try { const d = await call('hk_card', { b: b.id }); const ok = await postToChat(d.msg); toast(ok ? 'ส่งแล้ว' : 'เปิดจากในกลุ่มก่อนจึงส่งได้'); } catch (e) { toast(e.message); } };
   $('#del').onclick = async () => {
     if (!(await askOk('ลบบิล ' + b.title + '?\nถ้ามีคนโอนมาแล้ว ต้องคืนเงินกันเอง'))) return;
-    try { await call('hk_void', { b: b.id }); await loadHome(); toast('ลบบิลแล้ว'); show('home', true); } catch (e) { toast(e.message); }
+    try { const r0 = await call('hk_void', { b: b.id, inChat: inChat() }); if (r0.msg) await postToChat(r0.msg); await loadHome(); toast('ลบบิลแล้ว'); show('home', true); } catch (e) { toast(e.message); }
   };
   const rs = $('#resend'); if (rs) rs.onclick = async () => { const ok = await postToChat(view.unsent); if (ok) { view.unsent = null; drawTrack(); } else toast('ส่งได้เมื่อเปิดจากในกลุ่ม'); };
 }
@@ -1732,7 +1732,7 @@ function drawPay() {
   const dfb = $('#defer'); if (dfb) dfb.onclick = () => askDefer(b);
   const ub = $('#unpaid'); if (ub) ub.onclick = async () => {   // ↩️ กดฉันจ่ายแล้วผิด
     if (!(await askOk('ยกเลิกการแจ้งจ่าย ' + b.title + '? ' + b.payer + ' จะเห็นว่ายังไม่ได้จ่าย'))) return;
-    try { const d = await call('hk_paid', { b: b.id, undo: true }); view.bill = d.bill; toast('ยกเลิกการแจ้งจ่ายแล้ว'); loadHome().catch(() => {}); drawPay(); } catch (e) { toast(e.message); }
+    try { const d = await call('hk_paid', { b: b.id, undo: true, inChat: inChat() }); if (d.msg) postToChat(d.msg).catch(() => {}); view.bill = d.bill; toast('ยกเลิกการแจ้งจ่ายแล้ว'); loadHome().catch(() => {}); drawPay(); } catch (e) { toast(e.message); }
   };
   const gsn = $('#goSnd'); if (gsn) gsn.onclick = () => { openMe(); setTimeout(() => { const f = $('#mThF'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } }, 300); };
   const mb = $('#moreBtn'); if (mb) mb.onclick = () => { view.more = !view.more; const y = scrollY; drawPay(); scrollTo(0, y); };
@@ -1769,7 +1769,7 @@ function drawPay() {
     const us = $('#uSave');
     if (us) us.onclick = async () => {
       busy(us, true);
-      try { const d = await call('hk_units', { b: b.id, units: view.uDraft }); view.bill = d.bill; view.uDraft = null; toast('อัปเดตชั่วโมงแล้ว ยอดของทุกคนคำนวณใหม่'); drawPay(); }
+      try { const d = await call('hk_units', { b: b.id, units: view.uDraft, inChat: inChat() }); if (d.msg) postToChat(d.msg).catch(() => {}); view.bill = d.bill; view.uDraft = null; toast('อัปเดตชั่วโมงแล้ว ยอดของทุกคนคำนวณใหม่'); drawPay(); }
       catch (e) { toast(e.message); busy(us, false); }
     };
   }
@@ -1910,7 +1910,8 @@ function openMe() {
       if ([[snd.thF, snd.thL].filter(Boolean).join(' '), [snd.enF, snd.enL].filter(Boolean).join(' ')].join('|') !== [(m.snd || [])[0] || '', (m.snd || [])[1] || ''].join('|')) p.snd = snd;
       if (!Object.keys(p).length) return d.close();
       try {
-        const res = await call('hk_me_set', p); home.me = res.me; d.close();
+        p.inChat = inChat(); const res = await call('hk_me_set', p); home.me = res.me; d.close();
+        (res.me.rechk || []).forEach(x => { if (x.msg) postToChat(x.msg).catch(() => {}); });
         const rc = res.me.rechk || [], okN = rc.filter(x => x.ok).length;   // 🧾 ตรวจสลิปที่ค้างเพราะชื่อซ้ำให้แล้ว
         toast(res.me.claimed || (rc.length ? '✓ แมวตรวจสลิปใหม่แล้ว · ' + (okN ? 'ติ๊กจ่ายให้ ' + okN + ' บิล' : '') + (rc.length - okN ? (okN ? ' · ' : '') + 'รอ ' + rc.find(x => !x.ok).payer + ' กดยืนยัน ' + (rc.length - okN) + ' บิล' : '') : 'บันทึกแล้ว'));
         if (okN && window.fxBurst) fxBurst(document.body, 16);

@@ -524,7 +524,7 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   ok(r1.okMsg && /จอ จ่ายแล้ว/.test(r1.okMsg.card) && r1.okMsg.hero === '29-1' && /เหลืออีก 1 คน/.test(r1.okMsg.sub), 'ยืนยันในแชท = ได้การ์ดจ่ายแล้วให้เว็บส่งเข้ากลุ่ม');
   const r2 = run('hkOk_')({ uid: 'Up' }, mk(), { k: 'a' });
   ok(!r2.okMsg && run('globalThis.__PUSH.length') === 1, 'ยืนยันนอกแชท = push การ์ดเข้ากลุ่ม');
-  ok(!run('hkOk_')({ uid: 'Up' }, mk(), { k: 'a', undo: true, inChat: true }).okMsg, 'ยกเลิกยืนยัน = ไม่ส่งการ์ด');
+  ok(!/จ่ายแล้ว ✓/.test(JSON.stringify(run('hkOk_')({ uid: 'Up', disp: 'EZP' }, mk(), { k: 'a', undo: true, inChat: true }).okMsg || '')), 'ยกเลิกยืนยัน = ไม่ส่งการ์ด "จ่ายแล้ว ✓" (ส่งข้อความยกเลิกแทน)');
 }
 // ⏱ เวลาจ่ายในโพเดียม = ตอนเขาแจ้งจ่าย ไม่ใช่ตอนคนจ่ายก่อนยืนยัน (แก้บิลแล้วเวลาต้องไม่หาย)
 {
@@ -576,4 +576,36 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   const r = api('Up', { action: 'hk_snd_add', b: 'sa1', k: 'w', n: 'นางสาว ชุติกาญจน์ ส.' });
   ok(r.ok && run('globalThis.__U.Ubew.snd.by.G1[0]') === 'นางสาว ชุติกาญจน์ ส.', 'คนจ่ายก่อนใส่ชื่อจริงให้พี่บิว = แมวจำในกลุ่มนี้');
   ok(/เฉพาะ/.test(api('Ux', { action: 'hk_snd_add', b: 'sa1', k: 'w', n: 'ชื่ออื่น' }).err || ''), 'คนอื่นใส่ชื่อให้ไม่ได้');
+}
+// 📣 ทุกการกดที่เปลี่ยนสถานะเงิน ต้องมีข้อความบอกกลุ่ม (ในแชท = คืนให้เว็บส่ง · นอกแชท = push)
+{
+  const fn = n => { const i = src.indexOf('function ' + n + '('); let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && !--d) break; } return src.slice(i, j + 1); };
+  run(['hkTell_', 'hkSettleOk_', 'hkOk_', 'hkPaid_', 'hkUnits_', 'poolOk_', 'grpSetSt_', 'grpPaidMsg_'].map(fn).join(';') + `;
+    globalThis.__PUSH=[]; line_=(a,o)=>globalThis.__PUSH.push(o); props.setProperty('QUOTA_PCT','0.1'); oaCard_=o=>({card:o.title,sub:o.sub});
+    grpOwePay_=()=>{}; grpOweUnpay_=()=>{}; gachaPayEvent_=()=>[]; grpSave_=()=>{}; grpPodiumPush_=()=>{}; gachaPodium_=()=>{}; gachaHostDone_=()=>{}; hkView_=b=>({id:b.id}); hkSndLearn_=()=>{};
+    grpMine_=(b,uid)=>b.members.filter(m=>m.uid===uid); hkUnitsOpen_=()=>true; hkUnitsRecalc_=b=>{ b.members.forEach(m=>{ m.amtS = (m.units||1)*3000; }); }; stamp_=()=>'2026-12-11T23:00:00';`);
+  const mk = () => ({ id: 'tl', gid: 'G1', title: 'ค่าคอร์ท', status: 'open', payer: { uid: 'Up', name: 'EZP' }, members: [{ k: 'a', uid: 'Ua', name: 'จอ', st: 'told', paidAt: '2026-12-11T00:17:00', via: 'transfer', slip: 'F', amtS: 6000, units: 2 }, { k: 'b', uid: 'Ub', name: 'บิว', st: 'wait', amtS: 6000, units: 2 }] });
+  // ยืนยันแบบหักลบ
+  run('grpNetBills_ = () => [globalThis.__NB]'); run('globalThis.__NB = ' + JSON.stringify(mk()));
+  const s1 = run('hkSettleOk_')({ uid: 'Up', disp: 'EZP' }, { gid: 'G1' }, { with: 'Ua', inChat: true });
+  ok(s1.msg && /จอ จ่ายแล้ว/.test(s1.msg.card), 'ยืนยันแบบหักลบ = มีการ์ดจ่ายแล้วเข้ากลุ่ม');
+  // คนจ่ายก่อนยกเลิกยืนยัน
+  const b2 = mk(); b2.members[0].st = 'ok';
+  const u1 = run('hkOk_')({ uid: 'Up', disp: 'EZP' }, b2, { k: 'a', undo: true, inChat: true });
+  ok(u1.okMsg && /ยกเลิกการยืนยันของ จอ/.test(u1.okMsg.text) && b2.members[0].st === 'told', 'ยกเลิกยืนยัน = บอกกลุ่ม + กลับเป็นแจ้งจ่ายแล้ว');
+  // เพื่อนยกเลิกแจ้งจ่าย
+  const b3 = mk(); const u2 = run('hkPaid_')({ uid: 'Ua', disp: 'จอ' }, b3, { undo: true, inChat: true });
+  ok(u2.msg && /จอ ยกเลิกการแจ้งจ่าย/.test(u2.msg.text), 'เพื่อนยกเลิกแจ้งจ่าย = บอกกลุ่ม');
+  // แก้ชั่วโมง
+  const b4 = mk(); const u3 = run('hkUnits_')({ uid: 'Ub', disp: 'บิว' }, b4, { units: 3, inChat: true });
+  ok(u3.msg && /ยอดใหม่: บิว ฿90/.test(u3.msg.text), 'แก้ชั่วโมง = บอกยอดใหม่ในกลุ่ม');
+  // ลงกองยืนยัน
+  run(`poolView_ = p => ({ id: 'pool' }); grpRows_ = () => [globalThis.__PB]; globalThis.__PB = { id: 'pc1', gid: 'G1', status: 'open', payer: { uid: 'Up' }, members: [{ k: 'a', uid: 'Ua', name: 'จอ', st: 'told', amtS: 10000 }] };`);
+  const u4 = run('poolOk_')({ uid: 'Up', disp: 'EZP' }, { gid: 'G1', name: 'ทริป', status: 'open', holder: { uid: 'Up' }, contribs: ['pc1'] }, { k: 'Ua', inChat: true });
+  ok(u4.msg && /จอ ลงกองแล้ว/.test(u4.msg.card), 'คนถือกองยืนยันลงกอง = บอกกลุ่ม');
+  // นอกแชท = push
+  run('globalThis.__PUSH = []'); const b5 = mk(); b5.members[0].st = 'ok';
+  const u5 = run('hkOk_')({ uid: 'Up', disp: 'EZP' }, b5, { k: 'a', undo: true });
+  ok(!u5.okMsg && run('globalThis.__PUSH.length') === 1, 'กดนอกแชท = แมว push เข้ากลุ่มให้');
+  ok(/hkTell_\(b\.gid, body, grpText_\('🗑 '/.test(src), 'ลบบิล = บอกกลุ่มว่าไม่ต้องจ่าย');
 }

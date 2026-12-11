@@ -1334,8 +1334,10 @@ function hkRoute_(a, me, grp, body) {
         const b = hkGet_(body.b, grp);
         if (b.payer.uid !== me.uid) throw new Error('ลบได้เฉพาะคนจ่ายก่อน');
         poolBillGuard_(b, 'ลบ');
+        const anyPaid = b.members.some(m => m.st !== 'wait');
         hkVoidBill_(b);
-        return b.poolRole ? { done: true, pool: poolView_(poolGet_(b.pool), me) } : { done: true };
+        const msgV = hkTell_(b.gid, body, grpText_('🗑 ' + me.disp + ' ลบบิล "' + b.title + '" แล้ว · ' + (anyPaid ? 'ใครโอนไปแล้ว ' + me.disp + ' จะคืน/ตกลงกันเอง' : 'ไม่ต้องจ่ายบิลนี้')));
+        return b.poolRole ? { done: true, pool: poolView_(poolGet_(b.pool), me), msg: msgV } : { done: true, msg: msgV };
       }
       case 'hk_slip':   return hkSlipGet_(me, hkGet_(body.b, grp), String(body.k || ''));
       case 'hk_slipq':  return hkSlipQView_(me, grp, body);
@@ -1373,7 +1375,7 @@ function hkRoute_(a, me, grp, body) {
 
 /** 🧾 ใส่ชื่อบัญชีที่ใช้โอนแล้ว → สลิปของคนนี้ที่ค้าง "แจ้งจ่ายแล้ว" เพราะชื่อผู้โอนไม่ตรงอย่างเดียว (ผ่านข้ออื่นครบแล้ว) ตรวจชื่อใหม่
    ตรง + ไม่ชนเพื่อนคนอื่นในบิล + เลขอ้างอิงยังไม่ถูกใช้ = ติ๊กให้ (คนจ่ายก่อนตั้ง ✋ ยืนยันเอง = ขึ้นป้ายสลิปดูถูกต้อง รอเขากด) */
-function hkSndRecheck_(me) {
+function hkSndRecheck_(me, p) {
   const out = [], all = grpRows_();
   all.filter(b => b.status === 'open').forEach(b => {
     const mine = (b.members || []).filter(m => grpResp_(m) === me.uid && m.st === 'told' && m.slipFrom && (!m.slipWant || m.slipAmt === m.slipWant));
@@ -1390,7 +1392,7 @@ function hkSndRecheck_(me) {
     if (!done.length) return;
     const man = hkManual_(b.payer.uid);
     if (man) grpSave_(b); else grpSetSt_(b, done, 'ok');
-    out.push({ title: b.title, payer: b.payer.name, ok: !man });
+    out.push({ title: b.title, payer: b.payer.name, ok: !man, msg: man ? null : hkTell_(b.gid, p, grpPaidMsg_(me.disp + ' จ่ายแล้ว ✓', b.title + ' → ' + b.payer.name + ' · แมวตรวจสลิปผ่านหลังใส่ชื่อจริง', true)) });
   });
   return out;
 }
@@ -1576,7 +1578,7 @@ function hkMeSet_(me, p, grp) {
   if (p.man != null) patch.man = p.man ? '1' : '';   // 🤖/✋ ให้แมวตรวจสลิปให้ หรือยืนยันเองทุกใบ
   hkUserSave_(me.uid, patch);
   if (grp && patch.nick) claim = hkClaim_(grp.gid, me.uid, '', '');   // ตั้งชื่อเล่นเอง = ไม่ผูกแถวของคนอื่นอัตโนมัติ (ใช้ ✋ นี่คือฉัน แทน)
-  const rechk = reSnd ? hkSndRecheck_(me) : null;   // 🧾 ใส่ชื่อจริงแล้ว = ตรวจสลิปที่ค้างเพราะชื่อไม่ตรงอีกรอบ
+  const rechk = reSnd ? hkSndRecheck_(me, p) : null;   // 🧾 ใส่ชื่อจริงแล้ว = ตรวจสลิปที่ค้างเพราะชื่อไม่ตรงอีกรอบ
   return Object.assign(hkMeView_(me, grp), { claimed: claim.replace(/^\n/, ''), rechk: rechk });
 }
 function hkCrcOk_(s) {
@@ -1802,17 +1804,25 @@ function hkSettle_(me, grp, p) {
   return { done: true, netS: net, msg: oaCard_({ theme: 'pop', hero: '35', alt: me.disp + ' กับ ' + xName + ' หักลบยอดกันแล้ว', kicker: 'หักกันแล้ว เหลือโอนแค่นี้',
     title: '🔁 ' + me.disp + ' กับ ' + xName + ' หักลบยอดกันแล้ว', sub: line, body: [{ t: 'rows', r: [[me.disp + ' ค้าง ' + xName, grpB_(outS)], [xName + ' ค้าง ' + me.disp, grpB_(inS)], [net ? 'เหลือโอนจริง' : 'เจ๊ากันพอดี', grpB_(Math.abs(net)), net ? 'out' : 'in']] }, { t: 'note', x: 'รวม ' + n + ' บิล' }] }) };
 }
+/** 📣 บอกกลุ่ม (ทุกการกดที่เปลี่ยนสถานะเงิน ต้องมีข้อความในแชท ไม่ให้การ์ดเก่าค้างผิด · ตรวจ 11 ธ.ค. 2569)
+   ในแชท = คืนให้เว็บส่งผ่าน liff (ไม่กินโควตา) · นอกแชท = push (โควตา <80%) */
+function hkTell_(gid, p, msg) {
+  if (!msg || !gid) return null;
+  if (p && p.inChat) return msg;
+  if (pushFunOk_()) { LINE_SENDER = HK_SENDER; try { line_('push', { to: gid, messages: [].concat(msg) }); } catch (e) { console.warn('tell: ' + e); } finally { LINE_SENDER = null; } }
+  return null;
+}
 function hkSettleOk_(me, grp, p) {
   if (!grp) throw new Error('เปิดหน้านี้จากในกลุ่มก่อน');
-  const x = String(p.with || '');
-  let n = 0;
+  const x = String(p.with || ''), titles = [];
+  let n = 0, nm = '';
   grpNetBills_(grp.gid).forEach(b => {
     if (b.payer.uid !== me.uid) return;
     const list = b.members.filter(m => grpResp_(m) === x && m.st === 'told');
-    if (list.length) { grpSetSt_(b, list, 'ok'); n++; }
+    if (list.length) { grpSetSt_(b, list, 'ok'); n++; titles.push(b.title); nm = nm || (list[0].by ? list[0].by.name : list[0].name); }
   });
   if (!n) throw new Error('ไม่มียอดที่รอยืนยัน');
-  return { done: true };
+  return { done: true, msg: hkTell_(grp.gid, p, grpPaidMsg_((nm || 'เพื่อน') + ' จ่ายแล้ว ✓', 'รวมยอด ' + n + ' บิล → ' + me.disp + ' ยืนยันได้รับเงินแล้ว · ' + cut_(titles.join(', '), 80), true)) };
 }
 
 /* ===================== 🔁 บิลประจำเดือนในกลุ่ม =====================
@@ -2112,15 +2122,15 @@ function poolOk_(me, pool, p) {
   if (pool.holder.uid !== me.uid) throw new Error('ยืนยันได้เฉพาะคนถือกอง');
   if (pool.status !== 'open') throw new Error('กองนี้ปิดแล้ว');
   const k = String(p.k || ''), rows = grpRows_();
-  let n = 0;
+  let n = 0, nmP = '';
   pool.contribs.forEach(id => {
     const b = rows.find(x => x.id === id);
     if (!b || b.status === 'void') return;
     const list = b.members.filter(m => (grpResp_(m) || m.k) === k && m.st !== 'ok' && (p.all || m.st === 'told'));
-    if (list.length) { grpSetSt_(b, list, 'ok'); n += list.length; }
+    if (list.length) { grpSetSt_(b, list, 'ok'); n += list.length; nmP = nmP || (list[0].by ? list[0].by.name : list[0].name); }
   });
   if (!n) throw new Error('ไม่มียอดที่รอยืนยัน');
-  return { pool: poolView_(pool, me) };
+  return { pool: poolView_(pool, me), msg: hkTell_(pool.gid, p, grpPaidMsg_((nmP || 'เพื่อน') + ' ลงกองแล้ว ✓', '"' + pool.name + '" → ' + me.disp + ' (คนถือกอง) ยืนยันได้รับเงินแล้ว', true)) };
 }
 function poolClose_(me, pool) {
   if (pool.holder.uid !== me.uid) throw new Error('ปิดกองได้เฉพาะ ' + pool.holder.name + ' (คนถือกอง)');
@@ -2217,11 +2227,13 @@ function hkUnits_(me, b, p) {
   const m = b.members.find(x => x.uid === me.uid && !x.by);
   if (!m) throw new Error('คุณไม่ได้อยู่ในบิลนี้');
   if (Number(m.units) === u) return { bill: hkView_(b, me) };
+  const before = {}; b.members.forEach(x => { before[x.k] = x.amtS; });
   m.units = u;
   hkUnitsRecalc_(b);
   b.edited = stamp_();
   grpSave_(b);
-  return { bill: hkView_(b, me) };
+  const ch = b.members.filter(x => before[x.k] !== x.amtS).map(x => x.name + ' ' + grpB_(x.amtS)).slice(0, 8);
+  return { bill: hkView_(b, me), msg: ch.length ? hkTell_(b.gid, p, grpText_('⏱ ' + me.disp + ' แก้ชั่วโมงเป็น ' + u + ' ชม. ("' + b.title + '") · ยอดใหม่: ' + ch.join(', '))) : null };
 }
 
 /** คนที่ต้องจ่ายกด "ฉันจ่ายแล้ว" · via: transfer (+ สลิป: ยอดตรง/วันที่ใหม่/ไม่เคยใช้ = ยืนยันให้เลย) | cash (รอคนจ่ายก่อนยืนยันว่าได้รับ) */
@@ -2233,7 +2245,7 @@ function hkPaid_(me, b, p) {
     told.forEach(m => { delete m.via; delete m.slip; delete m.slipHash; delete m.slipRef; delete m.auto; delete m.slipAmt; delete m.slipWant; delete m.slipWhy; delete m.slipFrom; delete m.slipRefP; });
     grpSetSt_(b, told, 'wait');
     told.forEach(m => { if (m.byPay) { delete m.by; delete m.byPay; } });   // จ่ายเผื่อที่กดตอนแจ้งจ่าย = คืนให้เจ้าของแถว
-    return { bill: hkView_(b, me), text: me.disp + ' ยกเลิกการแจ้งจ่าย ' + b.title };
+    return { bill: hkView_(b, me), text: me.disp + ' ยกเลิกการแจ้งจ่าย ' + b.title, msg: hkTell_(b.gid, p, grpText_('↩️ ' + me.disp + ' ยกเลิกการแจ้งจ่าย  + b.title +  (ยังไม่ได้จ่าย)')) };
   }
   // 🤝 จ่ายเผื่อเพื่อนในบิล (คนละ 100 โอน 200 รวมของอ๊อก): แถวที่ยังไม่จ่ายและยังไม่มีใครจ่ายแทน → ย้ายมาเป็นของเรา (byPay = ยกเลิกแจ้งจ่ายแล้วคืนเจ้าของ)
   const cover = Array.isArray(p.for) ? p.for.map(String).slice(0, 30) : [];
@@ -2301,6 +2313,8 @@ function hkOk_(me, b, p) {
     const back = list.filter(m => m.paidAt && (m.slip || m.via)), none = list.filter(m => back.indexOf(m) < 0);
     if (back.length) grpSetSt_(b, back, 'told');
     if (none.length) grpSetSt_(b, none, 'wait');
+    const nmU = [...new Set(list.map(m => (m.by && m.by.name) || m.name))].join(', ');
+    return { bill: hkView_(b, me), okMsg: hkTell_(b.gid, p, grpText_('↩️ ' + me.disp + ' ยกเลิกการยืนยันของ ' + nmU + ' ("' + b.title + '") · ' + (back.length ? 'กลับเป็นแจ้งจ่ายแล้ว รอตรวจอีกครั้ง' : 'กลับเป็นยังไม่จ่าย'))) };
   } else grpSetSt_(b, list, 'ok');
   // ✅ บอกกลุ่มว่ายืนยันแล้ว (เดิมเงียบ = การ์ด "รอยืนยัน" ในแชทค้าง · เจ้าของแจ้ง 11 ธ.ค. 2569) · ในแชท = เว็บส่งเองผ่าน liff (ไม่กินโควตา) · นอกแชท = push
   let okMsg = null;
