@@ -1641,6 +1641,7 @@ function drawPay() {
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="lbl">${esc([b.title, b.group].filter(Boolean).join(' · '))}${b.full ? '' : ' · เห็นเฉพาะยอดของคุณ'}</div><span class="pill soft">คนที่ต้องจ่าย</span></div>
     ${st === 'wait' && (b.mine || []).some(r => r.rej) ? `<div class="err" role="status">↩ ${esc(b.payer)} แจ้งว่า${esc(REJ_TXT[(b.mine.find(r => r.rej) || {}).rej] || 'การจ่ายไม่ผ่าน')} · ลองเช็กการโอนอีกครั้ง แล้วแจ้งจ่ายใหม่ (ถ้าโอนแล้วจริง แนบสลิปตัวจริงหรือคุยกับ ${esc(b.payer)})</div>` : ''}
     ${madBanner(b, st)}
+    ${st === 'wait' && b.net ? `<div class="sec item" role="note" style="gap:10px"><div class="mid"><div class="nm">🔁 มีบิลที่ ${esc(b.payer)} ค้างคุณ ${baht(b.net.theyOweS)}</div><div class="lbl">${b.net.netS > 0 ? 'หักกันแล้วโอนแค่ ' + baht(b.net.netS) + ' ได้ (ปิดทุกบิลกับ ' + esc(b.payer) + ' พร้อมกัน)' : b.net.netS < 0 ? 'หักกันแล้วคุณไม่ต้องโอน · ' + esc(b.payer) + ' โอนให้คุณ ' + baht(-b.net.netS) : 'หักกันแล้วพอดี ไม่ต้องโอนสักบาท'}</div></div><button type="button" class="btn sm ink" id="goNet" style="min-height:44px">ไปหน้ารวมยอด</button></div>` : ''}
     ${st === 'wait' ? covBox : ''}
     <div class="sec qrbox">
       ${st !== 'wait' ? '<img src="jod-cheer.png?v=3" alt="" style="width:88px;height:88px;image-rendering:auto">' : ''}
@@ -1674,6 +1675,12 @@ function drawPay() {
     foot(`<button class="btn ink" type="button" id="paid">${cash ? 'ฉันจ่ายเงินสดแล้ว' : 'ฉันจ่ายแล้ว'}</button>`);
     $('#paid').onclick = async () => { if ((await askOk('แจ้ง ' + (b.payer || 'คนจ่ายก่อน') + ' ว่าจ่าย ' + baht(due) + (cash ? ' เป็นเงินสด' : '') + ' แล้ว?' + (cash || slipData ? '' : '\n(แนบสลิปด้วยได้ ระบบตรวจให้อัตโนมัติ)')))) markPaid(); };
     $('#app').querySelectorAll('[data-m]').forEach(t => t.onclick = () => { view.method = t.dataset.m; drawPay(); });
+    const gn = $('#goNet'); if (gn) gn.onclick = async () => {   // 🔁 ไปหน้ารวมยอดกับคนจ่ายก่อน (ดึงหน้าแรกใหม่ถ้ายังไม่มีข้อมูล)
+      const find = () => (home && home.net || []).find(x => x.uid === b.net.uid);
+      let x = find();
+      if (!x) { gn.disabled = true; try { await loadHome(); x = find(); } catch (e) { toast(e.message); } gn.disabled = false; }
+      if (x) show({ name: 'net', x: x }); else toast('เปิดหน้ารวมยอดจากหน้าแรกของกลุ่มได้เลย');
+    };
     const sl = $('#slip'); if (sl) sl.onclick = attachSlip;
     // 🧾 ยังไม่ได้ใส่ชื่อบัญชีที่ใช้โอน + ชื่อ LINE ดูไม่เหมือนชื่อจริง = ชวนใส่ (แมวจะติ๊กสลิปให้ได้เอง)
     if (!cash && home.me && !(home.me.snd || []).length && !(() => { try { return localStorage.getItem('hk:sndAsk'); } catch (e) { return 1; } })() && sl) {

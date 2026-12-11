@@ -1310,6 +1310,10 @@ function hkView_(b, me) {
     v.partS = grpPartS_(b, me.uid); v.creditS = pl.filter(e => e.c).reduce((t, e) => t + e.a, 0); v.over = (b.over || {})[me.uid] ? Object.assign({}, b.over[me.uid], { creditS: grpCreditOf_(b.gid, b.payer.uid, me.uid) }) : null;   // 💸 จ่ายมาแล้วบางส่วน · 🐷 หักจากเงินเกินครั้งก่อน · 🪙 โอนเกิน
     Object.assign(v, { mine: mine.map(row), dueS: grpDueS_(b, me.uid), sumS: grpSum_(mine), others: Object.keys(others).map(n => ({ name: n, st: others[n] })), pay: hkPayInfo_(b.payer.uid) });
   }
+  // 🔁 เขาค้างเราด้วยในกลุ่มนี้ = บอกในหน้าจ่ายว่าหักกันแล้วโอนแค่เท่าไหร่ (ไปหน้ารวมยอด)
+  if (!isPayer && b.status === 'open' && !b.poolRole && !b.kind) {
+    try { const x = grpNet_(b.gid, me.uid, null, g.seen).find(q => q.uid === b.payer.uid); if (x && x.theyOweS > 0 && x.iOweS > 0) v.net = { theyOweS: x.theyOweS, iOweS: x.iOweS, netS: x.netS, uid: x.uid }; } catch (e) { console.warn('net: ' + e); }
+  }
   return v;
 }
 
