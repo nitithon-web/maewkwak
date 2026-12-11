@@ -429,3 +429,20 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: 'เบญจมาศ ใจดี' }, {}); } catch (e) { err = e.message; }
   ok(/เปลี่ยนได้อีกครั้ง/.test(err), 'เปลี่ยนชื่อที่ใส่เองได้ทุก 30 วัน')
 }
+// 🛡 ตั๋วกันปั่น: ≥฿20 ต่อคน · คู่เดียวกัน (ไป+กลับ) ≤3 ใบ/วัน · host นับตอนบิลจบ ≥2 คนจ่ายจริง
+{
+  const fn = n => { const i = src.indexOf('function ' + n + '('); let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && !--d) break; } return src.slice(i, j + 1); };
+  run(fn('gachaPayEvent_') + ';' + fn('gachaHostDone_') + `;
+    globalThis.__G={}; globalThis.__ST=[]; gachaRow_=u=>(globalThis.__G[u]=globalThis.__G[u]||{d:{t:0}}); gachaGrant_=(u,n,w,r)=>{r.d.t+=n;}; gachaStat_=(u,o)=>globalThis.__ST.push([u,o]); grpPayMs_=()=>0;`);
+  const bill = (payer, uid, amtS) => ({ id: 'b' + Math.random(), payer: { uid: payer }, members: [{ uid: uid, amtS: amtS, paidAt: '1' }] });
+  const pe = (b) => run('gachaPayEvent_')(b, b.members);
+  ok(pe(bill('Ua', 'Ub', 1900)).length === 0, 'บิลต่ำกว่า ฿20 ต่อคน = ไม่ได้ตั๋ว');
+  ok(pe(bill('Ua', 'Ub', 2000)).length === 1, 'บิล ฿20 = ได้ตั๋ว');
+  pe(bill('Ub', 'Ua', 2000)); pe(bill('Ua', 'Ub', 2000));
+  ok(pe(bill('Ub', 'Ua', 2000)).length === 0, 'คู่เดิม ไป+กลับ ครบ 3 ใบแล้ววันนี้ = ไม่ได้เพิ่ม');
+  ok(pe(bill('Uc', 'Ub', 2000)).length === 1, 'คู่อื่นยังได้ตั๋ว');
+  const hb = { payer: { uid: 'Ua' }, members: [{ uid: 'Ub', amtS: 2000, st: 'ok' }, { uid: 'Uc', amtS: 500, st: 'ok' }] };
+  run('gachaHostDone_')(hb); ok(!run('globalThis.__ST.length'), 'บิลจบแต่จ่ายจริง ≥฿20 แค่คนเดียว = ไม่นับเปิดบิล');
+  hb.members[1].amtS = 2500; run('gachaHostDone_')(hb); run('gachaHostDone_')(hb);
+  ok(run('globalThis.__ST.length') === 1, 'บิลจบ ≥2 คนจ่ายจริง = นับเปิดบิลครั้งเดียว');
+}

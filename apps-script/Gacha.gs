@@ -327,6 +327,14 @@ function gachaCal_(r) {
 }
 
 /** 💸 มีคนจ่าย (แถว wait → แจ้งจ่าย/ได้เงินแล้ว) · เรียกจาก grpSetSt_ · ตั๋ว 1 ใบต่อคนต่อบิล + สถิติจ่ายไว/ช้า */
+const GACHA_PAY_MIN = 2000, GACHA_PAIR_DAY = 3;   // ฿20 ต่อคน · คู่เดียวกันวันละ 3 ใบ
+/** 🏆 คนจ่ายก่อนได้สถิติ host เมื่อบิลจบ: มีเพื่อนจ่ายจริงและยืนยันแล้ว ≥2 คน คนละ ≥ ฿20 (เดิมนับตอนสร้างบิล = ปั่นได้) */
+function gachaHostDone_(b) {
+  if (b.poolRole || b.hostAt) return;
+  const per = {}; b.members.forEach(m => { const u = grpResp_(m); if (u && u !== b.payer.uid && m.st === 'ok' && m.via !== 'forgive') per[u] = (per[u] || 0) + (m.amtS || 0); });
+  if (Object.values(per).filter(v => v >= GACHA_PAY_MIN).length < 2) return;
+  b.hostAt = stamp_(); gachaStat_(b.payer.uid, { host: 1 });
+}
 function gachaPayEvent_(b, list) {
   if (b.poolRole === 'spend') return [];
   const got = [], seen = {};
@@ -335,9 +343,16 @@ function gachaPayEvent_(b, list) {
     if (!uid || uid === b.payer.uid || seen[uid] || !/^U\w+$/.test(uid)) return;
     seen[uid] = 1;
     if (b.members.some(x => grpResp_(x) === uid && x.tk)) return;   // บิลนี้ได้ตั๋วไปแล้ว
+    // 🛡 กันปั่นตั๋ว (เจ้าของตัดสิน 11 ธ.ค. 2569): ยอดของคนนี้ในบิล ≥ ฿20 · คู่เดียวกัน (ไป+กลับรวมกัน) ≤ 3 ใบ/วัน
+    const myS = b.members.filter(x => grpResp_(x) === uid).reduce((a, x) => a + (x.amtS || 0), 0);
+    if (myS < GACHA_PAY_MIN) return;
+    const day0 = todayStr_(), pr = gachaRow_(b.payer.uid), r = gachaRow_(uid);
+    const cnt = (row, o) => { const q = row.d.pr || {}; return q.d === day0 ? ((q.m || {})[o] || 0) : 0; };
+    if (cnt(r, b.payer.uid) + cnt(pr, uid) >= GACHA_PAIR_DAY) return;
     b.members.filter(x => grpResp_(x) === uid).forEach(x => { x.tk = 1; });
+    const q = r.d.pr = r.d.pr && r.d.pr.d === day0 ? r.d.pr : { d: day0, m: {} }; q.m[b.payer.uid] = (q.m[b.payer.uid] || 0) + 1;
     const ms = grpPayMs_(b, m), day = 864e5;
-    const r = gachaRow_(uid), s = r.d.s = r.d.s || {};
+    const s = r.d.s = r.d.s || {};
     s.pay = (s.pay || 0) + 1;
     if (ms >= 0 && ms < 36e5) s.pay1h = (s.pay1h || 0) + 1;
     if (ms >= 0 && ms < day) { s.streak = (s.streak || 0) + 1; s.streakMax = Math.max(s.streakMax || 0, s.streak); } else s.streak = 0;

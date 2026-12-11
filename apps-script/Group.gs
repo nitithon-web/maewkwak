@@ -641,8 +641,9 @@ function grpSetSt_(b, list, st) {
     if (st === 'wait') delete m.paidAt;
     if (st === 'wait' && b.over && b.over[grpResp_(m)] && b.over[grpResp_(m)].st === 'ask') delete b.over[grpResp_(m)];   // ยกเลิก ✓ = ไม่มีเงินเกินให้เลือกแล้ว
   });
-  if (st !== 'wait') { try { b._tk = gachaPayEvent_(b, list.filter(m => m.paidAt)); } catch (e) { console.warn('gacha: ' + e); } }   // 🎰 ตั๋ว + สถิติภารกิจ
+  if (st === 'ok') { try { b._tk = gachaPayEvent_(b, list.filter(m => m.paidAt)); } catch (e) { console.warn('gacha: ' + e); } }   // 🎰 ตั๋ว + สถิติภารกิจ
   b.status = b.members.every(x => x.st === 'ok') ? 'done' : 'open';
+  if (b.status === 'done') { try { gachaHostDone_(b); } catch (e) { console.warn('host: ' + e); } }
   const podium = b.status === 'done' && !b.poolRole && !b.podium;
   if (podium) b.podium = stamp_();
   const tk = b._tk; delete b._tk;
@@ -1553,7 +1554,7 @@ function hkCreate_(me, grp, p, old) {
     return { pool: poolView_(pool, me), msg: poolFlex_(pool, b, old ? 'แก้' : '') };
   }
   let gacha = null;   // 🎰 สร้างบิลหาร = ลุ้นตั๋ววันละครั้ง
-  if (!old) { try { if (b.members.some(m => grpResp_(m) !== me.uid)) gachaStat_(me.uid, { host: 1 }); gacha = gachaChance_(me.uid, 'create'); } catch (e) { console.warn('gacha: ' + e); } }
+  if (!old) { try { gacha = gachaChance_(me.uid, 'create'); } catch (e) { console.warn('gacha: ' + e); } }
   return { bill: hkView_(b, me), msg: hkCardFlex_(b, old ? 'แก้บิล' : 'บิลใหม่'), gacha: gacha };
 }
 
