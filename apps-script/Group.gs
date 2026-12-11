@@ -636,7 +636,8 @@ function grpSetSt_(b, list, st) {
   list.forEach(m => {
     const was = m.st, prevAt = m.at;
     m.st = st; m.at = stamp_();
-    if (st !== 'wait' && !m.paidAt) m.paidAt = was === 'told' && prevAt ? prevAt : m.at;   // ⏱ แจ้งจ่ายไว้แล้วแต่ไม่มีเวลา (บิลที่แก้ก่อน BACKEND 75) = ใช้เวลาตอนแจ้งจ่าย ไม่ใช่ตอนยืนยัน
+    if (st !== 'wait' && !m.paidAt) m.paidAt = was === 'told' && prevAt ? prevAt : m.at;
+    if (was !== st) { b.hist = (b.hist || []).concat([[m.k, st, m.at]]).slice(-80); }   // 📜 ประวัติสำรอง [แถว, สถานะ, เวลา] ไว้กู้เวลาแจ้งจ่ายเสมอ   // ⏱ แจ้งจ่ายไว้แล้วแต่ไม่มีเวลา (บิลที่แก้ก่อน BACKEND 75) = ใช้เวลาตอนแจ้งจ่าย ไม่ใช่ตอนยืนยัน
     // 📒 ปิดค้างกันในแอปเจ้าของ: เพื่อนค้างเรา = ปิดเมื่อ "ได้เงินแล้ว" (ok) เท่านั้น (เดิมแค่เพื่อนกดแจ้งจ่ายก็ปิด) · เราค้างเขา = ปิดเมื่อเราแจ้งจ่าย
     const close = b.owe && b.owe.mine ? st !== 'wait' : st === 'ok';
     if (close && !m.owePay) { try { grpOwePay_(b, m); } catch (e) { console.warn('grpOwePay: ' + e); } }
@@ -716,12 +717,12 @@ function grpFast_(hall) { return hall.filter(p => p.n >= 2 && p.avg < 216e5).sor
 /** 😴 แมวหลับประจำกลุ่ม: เฉลี่ยช้าสุด (อยู่ในบิลอย่างน้อย 3 บิล และเฉลี่ยเกิน 12 ชม.) · กลุ่มปิดทำเนียบได้ */
 function grpSleepy_(hall) { return hall.filter(p => p.n >= 3 && p.avg >= 432e5).sort((x, y) => y.avg - x.avg)[0] || null; }
 /** 🏆 การ์ดรางวัลจ่ายครบ (แบบ ข ใบประกาศแมวทอง · เจ้าของเลือก): ใบประกาศให้ที่ 1 + รายชื่อที่เหลือพร้อมยศ + ทำเนียบกลุ่ม + 😴 แมวหลับ · ไม่โชว์ยอดเงิน */
-function grpPodiumFlex_(b, rank, hall, gname, showHall) {   // #32 บิลติ๊กครบทุกแถว + เหรียญอันดับ
+function grpPodiumFlex_(b, rank, hall, gname, showHall, fix) {   // #32 บิลติ๊กครบทุกแถว + เหรียญอันดับ
   const TTL = ['แมวทองคำ', 'แมวเงิน', 'แมวทองแดง'], MED = ['🥇', '🥈', '🥉'], tok = grpEnsureTok_(b.gid) || '', badge = {};
   hall.forEach(p => { badge[p.k] = p.badge; });
   const win = rank[0], last = rank.length > 2 ? rank.length - 1 : -1;
   const rows = rank.slice(0, 10).map((x, i) => [(i < 3 ? MED[i] : '🐾') + ' ' + x.name + (i === last && showHall ? ' · 🏁 รั้งท้าย' : '') + (showHall && badge[x.k] ? ' ' + badge[x.k] : ''), grpDur_(x.ms), i < 3 ? 'ink' : 'mute']);
-  return oaCard_({ theme: 'pop', hero: '32', alt: '🎉 ' + b.title + ' จ่ายครบแล้ว' + (win ? ' · 🥇 ' + win.name : ''), kicker: 'จ่ายครบแล้ว!', title: '🎉 ' + cut_(b.title, 40) + ' จ่ายครบแล้ว!',
+  return oaCard_({ theme: 'pop', hero: '32', alt: '🎉 ' + b.title + ' จ่ายครบแล้ว' + (win ? ' · 🥇 ' + win.name : ''), kicker: fix ? 'ฉบับแก้ไขเวลา' : 'จ่ายครบแล้ว!', title: '🎉 ' + cut_(b.title, 40) + ' จ่ายครบแล้ว!' + (fix ? ' (แก้เวลา)' : ''),
     sub: win ? '🥇 ' + TTL[0] + ': ' + win.name + ' จ่ายภายใน ' + grpDur_(win.ms) : 'ทุกคนจ่ายครบ ขอบคุณทุกคน',
     body: rows.length ? [{ t: 'rows', r: rows }].concat(rank.length > 10 ? [{ t: 'note', x: 'และอีก ' + (rank.length - 10) + ' คน' }] : []) : [],
     btns: [{ label: 'ดูสรุปกลุ่ม', action: { type: 'message', text: 'สรุปกลุ่ม' } }, { label: 'เปิดบิลนี้', action: { type: 'uri', uri: hkUrl_(tok, b.id) } }] });
@@ -738,6 +739,47 @@ function grpPodiumPush_(b, force) {
   if (!pushFunOk_() || !capOk()) return;   // 📨 โควตาใกล้เต็ม = ไม่ push การ์ดรางวัล (ยังส่งผ่านแชทตอนกดในเว็บได้)
   LINE_SENDER = HK_SENDER;
   try { line_('push', { to: b.gid, messages: [grpPodiumFlex_(b, rank, grpHall_(b.gid), cfg.name || '', cfg.hall === true)] }); } finally { LINE_SENDER = null; }
+}
+/** เวลาโอนจากผลอ่านสลิป (date YYYY-MM-DD + time HH:MM) → 'YYYY-MM-DDTHH:MM:00' หรือ '' */
+function hkSlipTime_(o) {
+  const d = String((o && o.date) || ''), t = String((o && o.time) || '');
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) && /^\d{1,2}:\d{2}$/.test(t) ? d + 'T' + t.padStart(5, '0') + ':00' : '';
+}
+/** 🏆 แก้เวลาโพเดียม: เวลาแต่ละคน (ตอนนี้ + ที่กู้ได้: ประวัติ / เวลาโอนในสลิป / เวลาที่ได้รูปสลิป) */
+function hkPodiumTimes_(me, b) {
+  if (b.payer.uid !== me.uid) throw new Error('แก้ได้เฉพาะ ' + b.payer.name + ' (คนจ่ายก่อน)');
+  const hist = {}; (b.hist || []).forEach(h => { if (h[1] !== 'wait' && !hist[h[0]]) hist[h[0]] = h[2]; });
+  const rows = [], seen = {};
+  b.members.forEach(m => {
+    const k = grpResp_(m) || m.k; if (k === b.payer.uid || seen[k]) return; seen[k] = 1;
+    let fileAt = '';
+    if (m.slip) { try { fileAt = Utilities.formatDate(DriveApp.getFileById(m.slip).getDateCreated(), TZ, "yyyy-MM-dd'T'HH:mm:ss"); } catch (e) {} }
+    const best = m.slipTime || hist[m.k] || fileAt || m.paidAt || m.at || '';
+    rows.push({ k: m.k, name: m.by ? m.by.name : m.name, now: m.paidAt || m.at || '', best: best, src: m.slipTime ? 'เวลาโอนในสลิป' : hist[m.k] ? 'ประวัติแจ้งจ่าย' : fileAt ? 'เวลาที่ส่งสลิป' : 'เวลาที่ยืนยัน' });
+  });
+  return { created: b.created, rows: rows, fixed: b.podiumFix || 0 };
+}
+/** 🏆 บันทึกเวลาแจ้งจ่ายที่ถูก + ส่งโพเดียมฉบับแก้ไข (คนจ่ายก่อน · บิลจ่ายครบแล้ว · ไม่เกิน 3 ครั้ง) */
+function hkPodiumFix_(me, b, p) {
+  if (b.payer.uid !== me.uid) throw new Error('แก้ได้เฉพาะ ' + b.payer.name + ' (คนจ่ายก่อน)');
+  if (b.status !== 'done') throw new Error('ส่งโพเดียมได้เมื่อจ่ายครบทุกคนแล้ว');
+  if ((b.podiumFix || 0) >= 3) throw new Error('บิลนี้ส่งโพเดียมฉบับแก้ไขครบ 3 ครั้งแล้ว');
+  const t = p.times || {}, t0 = grpTs_(b.created), now = Date.now();
+  Object.keys(t).forEach(k => {
+    const v = String(t[k] || ''); if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(v)) throw new Error('เวลาไม่ถูกต้อง');
+    const ms = grpTs_(v.length === 16 ? v + ':00' : v);
+    if (!(ms >= t0 - 6 * 36e5) || ms > now + 6e4) throw new Error('เวลาต้องอยู่หลังสร้างบิล และไม่เกินตอนนี้');
+    b.members.filter(m => m.k === k).forEach(m => { m.paidAt = (v.length === 16 ? v + ':00' : v); if (ms < t0) m.paidAt = b.created; });
+  });
+  b.podiumFix = (b.podiumFix || 0) + 1; b.hist = (b.hist || []).concat([['*', 'fix', stamp_()]]).slice(-80);
+  grpSave_(b);
+  const cfg = grpCfg_()[b.gid] || {}, rank = grpRank_(b);
+  const card = grpPodiumFlex_(b, rank, grpHall_(b.gid), cfg.name || '', cfg.hall === true, true);
+  if (p.inChat) return { ok: true, msg: card };
+  if (!pushFunOk_()) throw new Error('โควตาข้อความ LINE เดือนนี้ใกล้เต็ม · เปิดจากในแชทกลุ่มแล้วกดใหม่ (ส่งผ่านแชทไม่กินโควตา)');
+  LINE_SENDER = HK_SENDER;
+  try { line_('push', { to: b.gid, messages: [card] }); } finally { LINE_SENDER = null; }
+  return { ok: true, pushed: true };
 }
 function grpLeftNames_(b) {
   const left = {};
@@ -1070,7 +1112,7 @@ function oweSyncGroup_(docs) {
   });
 }
 let GRP_CARRY = null;
-const HK_EDIT_KEEP = ['paidAt', 'via', 'slipHash', 'slipRef', 'slipRefP', 'auto', 'slipAmt', 'slipWant', 'slipWhy', 'slipFrom', 'rej', 'rejSlips', 'defer', 'deferAt', 'tk', 'netAmt', 'byPay'];
+const HK_EDIT_KEEP = ['paidAt', 'slipTime', 'via', 'slipHash', 'slipRef', 'slipRefP', 'auto', 'slipAmt', 'slipWant', 'slipWhy', 'slipFrom', 'rej', 'rejSlips', 'defer', 'deferAt', 'tk', 'netAmt', 'byPay'];
 /** แก้บิล: ใส่รายการคืนที่จดเองไว้กลับเข้ารายการค้างกันใหม่ของแถวเดิม */
 function grpOweCarry_(b) {
   const c = GRP_CARRY; GRP_CARRY = null;
@@ -1263,6 +1305,8 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_ok':     return hkOk_(me, hkGet_(body.b, grp), body);
       case 'hk_over':   { const b = hkGet_(body.b, grp), u0 = String(body.k || '').replace(/^r:/, ''), u = !u0 || u0 === 'me' ? me.uid : u0; const r = grpOverSet_(b, me.uid, u, String(body.op || '')); return { bill: hkView_(grpBill_(b.id), me), text: grpOverText_(b, u, r), msg: grpOverCard_(b, u, r) }; }
       case 'hk_podium': { const b = hkGet_(body.b, grp); if (b.status === 'done' && b.podium && !b.podiumPush && (b.payer.uid === me.uid || grpMine_(b, me.uid, '').length)) { b.podiumPush = stamp_(); grpSave_(b); grpPodiumPush_(b, true); } return {}; }
+      case 'hk_podium_times': return hkPodiumTimes_(me, hkGet_(body.b, grp));
+      case 'hk_podium_fix': return hkPodiumFix_(me, hkGet_(body.b, grp), body);
       case 'hk_units':  return hkUnits_(me, hkGet_(body.b, grp), body);
       case 'hk_pool_new': return poolNew_(me, grp, body);
       case 'hk_pool':   return { pool: poolView_(poolGet_(body.p, grp), me) };
@@ -2196,7 +2240,7 @@ function hkPaid_(me, b, p) {
     }
   }
   const okNow = !!(v && v.ok && !v.man);
-  mine.forEach(m => { delete m.rej; delete m.slipWhy; m.via = cash ? 'cash' : 'transfer'; if (slip) { m.slip = slip; m.slipHash = p.__hash || ''; m.slipRef = v && v.ok ? v.ref : ''; m.auto = !!(v && v.ok); if (v && v.man) { m.slipAmt = v.amt || 0; m.slipWant = v.want || 0; } if (v && !v.ok && v.why) m.slipWhy = v.why; if (v && v.from) { m.slipFrom = v.from; m.slipRefP = v.ref || ''; } else { delete m.slipFrom; delete m.slipRefP; } } });
+  mine.forEach(m => { delete m.rej; delete m.slipWhy; m.via = cash ? 'cash' : 'transfer'; if (slip) { m.slipTime = hkSlipTime_(p.__slip); m.slip = slip; m.slipHash = p.__hash || ''; m.slipRef = v && v.ok ? v.ref : ''; m.auto = !!(v && v.ok); if (v && v.man) { m.slipAmt = v.amt || 0; m.slipWant = v.want || 0; } if (v && !v.ok && v.why) m.slipWhy = v.why; if (v && v.from) { m.slipFrom = v.from; m.slipRefP = v.ref || ''; } else { delete m.slipFrom; delete m.slipRefP; } } });
   grpSetSt_(b, mine, okNow ? 'ok' : 'told');   // 🔍 ผ่านการตรวจละเอียด = ติ๊กให้ (คนจ่ายก่อนกด ✓ ได้รับแล้ว เพื่อยกเลิกได้) · ไม่ผ่าน = รอยืนยัน
   const ticket = (b._tk || []).indexOf(me.uid) >= 0 ? 1 : 0;   // 🎰 ได้ตั๋วจากบิลนี้ (grpSetSt_ → gachaPayEvent_)
   return { bill: hkView_(b, me), auto: okNow, why: v && v.man ? 'ส่งสลิปแล้ว รอ ' + b.payer.name + ' ยืนยัน' : v && !v.ok ? v.why : '', ticket: ticket,
@@ -2228,7 +2272,11 @@ function hkOk_(me, b, p) {
   if (!list.length) throw new Error('ไม่พบแถวนี้');
   if (p.reject) return hkReject_(me, b, list, String(p.reject));
   if (!p.undo) list.forEach(m => { if (m.slipFrom) { try { hkSndLearn_(grpResp_(m), m.slipFrom, b.gid); } catch (e) { console.warn('snd: ' + e); } delete m.slipFrom; } });   // 🧾 คนรับยืนยันแล้ว = ชื่อในสลิปเป็นของคนนี้ ครั้งหน้าแมวติ๊กให้
-  grpSetSt_(b, list, p.undo ? 'wait' : 'ok');
+  if (p.undo) {   // ↩️ คนจ่ายก่อนกดยกเลิก "ได้รับแล้ว" = กลับเป็น "แจ้งจ่ายแล้ว" (คงเวลาแจ้งจ่าย) · ไม่เคยแจ้ง (กดยืนยันให้เอง) = ยังไม่จ่าย
+    const back = list.filter(m => m.paidAt && (m.slip || m.via)), none = list.filter(m => back.indexOf(m) < 0);
+    if (back.length) grpSetSt_(b, back, 'told');
+    if (none.length) grpSetSt_(b, none, 'wait');
+  } else grpSetSt_(b, list, 'ok');
   // ✅ บอกกลุ่มว่ายืนยันแล้ว (เดิมเงียบ = การ์ด "รอยืนยัน" ในแชทค้าง · เจ้าของแจ้ง 11 ธ.ค. 2569) · ในแชท = เว็บส่งเองผ่าน liff (ไม่กินโควตา) · นอกแชท = push
   let okMsg = null;
   if (!p.undo && b.status !== 'done') {
@@ -2622,7 +2670,7 @@ function grpSlipRun_(gid, uid, name, amt, hash, o, pk, fid, bytes, fromQ) {
     plan.forEach(x => {
       const b = grpBill_(x.id), rows = grpMine_(b, uid, '').filter(m => m.st === 'wait');
       if (!rows.length) return;
-      rows.forEach(m => { m.via = 'transfer'; m.slip = fid; m.slipHash = hash; m.slipRef = String(o.ref || '').replace(/\s/g, ''); m.slipAmt = amt; m.slipWant = x.a; m.slipWhy = v.why; if (v.from) m.slipFrom = v.from; });
+      rows.forEach(m => { m.via = 'transfer'; m.slipTime = hkSlipTime_(o); m.slip = fid; m.slipHash = hash; m.slipRef = String(o.ref || '').replace(/\s/g, ''); m.slipAmt = amt; m.slipWant = x.a; m.slipWhy = v.why; if (v.from) m.slipFrom = v.from; });
       grpSetSt_(b, rows, 'told'); told.push(b.title);
     });
     return { res: told.length ? 'told' : 'none', why: v.why, msgs: told.length ? [grpPaidMsg_('🧾 ' + name + ' แจ้งจ่ายแล้ว', told.map(t => t + ' → ' + b0.payer.name).join('\n') + '\nแมวตรวจสลิปไม่ผ่าน (' + v.why + ') · ' + b0.payer.name + ' เช็กเงินเข้าแล้วกดยืนยันในหน้าบิล')] : [] };
@@ -2634,7 +2682,7 @@ function grpSlipRun_(gid, uid, name, amt, hash, o, pk, fid, bytes, fromQ) {
     plan.forEach(x => {
       const b = grpBill_(x.id), rows = grpMine_(b, uid, '').filter(m => m.st === 'wait');
       if (!rows.length) return;
-      rows.forEach(m => { m.via = 'transfer'; m.slip = fid; m.slipHash = hash; m.slipRef = v.ref || ''; m.auto = true; m.slipAmt = amt; m.slipWant = x.a; });
+      rows.forEach(m => { m.via = 'transfer'; m.slipTime = hkSlipTime_(o); m.slip = fid; m.slipHash = hash; m.slipRef = v.ref || ''; m.auto = true; m.slipAmt = amt; m.slipWant = x.a; });
       grpSetSt_(b, rows, 'told'); told.push(b.title);
     });
     return { res: 'told', msgs: told.length ? [grpPaidMsg_('🧾 ' + name + ' แจ้งจ่ายแล้ว', told.map(t => t + ' → ' + b0.payer.name).join('\n') + '\nรอ ' + b0.payer.name + ' เช็กเงินเข้าแล้วกดยืนยัน')] : [] };

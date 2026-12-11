@@ -537,3 +537,31 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   run('grpSetSt_')(b2, b2.members, 'ok'); ok(b2.members[0].paidAt === '2026-12-11T00:17:00', 'มีเวลาแจ้งจ่ายอยู่แล้ว = คงเดิม');
   ok(/HK_EDIT_KEEP\.forEach/.test(src) && /'paidAt'/.test(src.slice(src.indexOf('HK_EDIT_KEEP'), src.indexOf('HK_EDIT_KEEP') + 80)), 'แก้บิลคงเวลาแจ้งจ่าย (paidAt) ไว้');
 }
+// 🏆 ทั้งเรื่องเวลา: แจ้งจ่าย → ยืนยัน → ยกเลิกยืนยัน → ยืนยันใหม่ = เวลาแจ้งจ่ายเดิม · แก้เวลาแล้วส่งโพเดียมใหม่
+{
+  const fn = n => { const i = src.indexOf('function ' + n + '('); let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && !--d) break; } return src.slice(i, j + 1); };
+  let clock = '2026-12-11T00:17:00';
+  run(['grpSetSt_', 'hkOk_', 'hkPodiumFix_', 'hkPodiumTimes_', 'grpRank_', 'grpPayMs_', 'grpPodiumFlex_', 'hkSlipTime_'].map(fn).join(';') + `; grpOwePay_=()=>{}; grpOweUnpay_=()=>{}; gachaPayEvent_=()=>[]; grpSave_=()=>{}; grpPodiumPush_=()=>{}; gachaPodium_=()=>{}; hkSndLearn_=()=>{}; hkView_=b=>({id:b.id});
+    grpHall_=()=>[]; grpEnsureTok_=()=>'t'; hkUrl_=()=>'u'; oaCard_=o=>o; globalThis.__P=[]; line_=(a,o)=>globalThis.__P.push(o); props.setProperty('QUOTA_PCT','0.1'); grpCfg_=()=>({G1:{name:'แก๊ง'}});`);
+  run('globalThis.__CLK = "2026-12-11T00:17:00"; stamp_ = () => globalThis.__CLK;');
+  const b = { id: 'pz', gid: 'G1', title: 'ค่าคอร์ท', created: '2026-12-11T00:14:00', status: 'open', payer: { uid: 'Up', name: 'EZP' },
+    members: [{ k: 'a', uid: 'Ua', name: 'จอ', st: 'wait' }, { k: 'b', uid: 'Ub', name: 'บอส', st: 'wait' }] };
+  run('grpSetSt_')(b, [b.members[0]], 'told'); b.members[0].via = 'transfer'; b.members[0].slip = 'F1';
+  run('globalThis.__CLK = "2026-12-11T20:30:00"'); run('hkOk_')({ uid: 'Up' }, b, { k: 'a' });
+  run('globalThis.__CLK = "2026-12-11T20:31:00"'); run('hkOk_')({ uid: 'Up' }, b, { k: 'a', undo: true });
+  ok(b.members[0].st === 'told' && b.members[0].paidAt === '2026-12-11T00:17:00', 'คนจ่ายก่อนยกเลิกยืนยัน = กลับเป็นแจ้งจ่ายแล้ว เวลาแจ้งจ่ายยังอยู่');
+  run('globalThis.__CLK = "2026-12-11T20:40:00"'); run('hkOk_')({ uid: 'Up' }, b, { k: 'a' }); run('hkOk_')({ uid: 'Up' }, b, { k: 'b' });
+  ok(b.members[0].paidAt === '2026-12-11T00:17:00', 'ยืนยันใหม่ = ยังนับเวลาแจ้งจ่าย 00:17');
+  ok((b.hist || []).length >= 4, 'มีประวัติสำรองทุกการเปลี่ยนสถานะ');
+  ok(b.status === 'done', 'จ่ายครบ');
+  const t = run('hkPodiumTimes_')({ uid: 'Up' }, b);
+  ok(t.rows.find(r => r.k === 'a').best === '2026-12-11T00:17:00', 'หน้าแก้เวลา เติมเวลาแจ้งจ่ายจากประวัติให้');
+  run('globalThis.__CLK = "2026-12-11T20:50:00"');
+  const r = run('hkPodiumFix_')({ uid: 'Up' }, b, { times: { b: '2026-12-11T15:31' }, inChat: true });
+  const rows = JSON.stringify(r.msg.body);
+  ok(/ฉบับแก้ไข/.test(r.msg.kicker) && rows.indexOf('จอ') < rows.indexOf('บอส') && /15\.3 ชม/.test(rows), 'โพเดียมใหม่: จอที่ 1 · บอส 15:31 (15.3 ชม.)');
+  let bad = ''; try { run('hkPodiumFix_')({ uid: 'Ua' }, b, { times: {} }); } catch (e) { bad = e.message; }
+  ok(/เฉพาะ/.test(bad), 'แก้เวลาโพเดียมได้เฉพาะคนจ่ายก่อน');
+  bad = ''; try { run('hkPodiumFix_')({ uid: 'Up' }, b, { times: { b: '2099-01-01T00:00' } }); } catch (e) { bad = e.message; }
+  ok(/ไม่เกินตอนนี้/.test(bad), 'ใส่เวลาในอนาคตไม่ได้');
+}

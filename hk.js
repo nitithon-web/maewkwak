@@ -1485,6 +1485,28 @@ document.addEventListener('click', async e => {
     else { t.closest('span') && t.closest('span').remove(); if (home && home.me) home.me.sndG = (home.me.sndG || []).filter(x => x !== n); }
   } catch (er) { toast(er.message); }
 });
+/** 🏆 แก้เวลาแจ้งจ่ายของแต่ละคน (เติมให้จากเวลาโอนในสลิป/ประวัติ) แล้วส่งโพเดียมฉบับแก้ไขเข้ากลุ่ม */
+async function podiumFix(bid) {
+  let d; try { d = await call('hk_podium_times', { b: bid }); } catch (e) { return toast(e.message); }
+  const loc = t => String(t || '').slice(0, 16);
+  dlg(`<h1 style="font-size:18px">🏆 แก้เวลาแล้วส่งโพเดียมใหม่</h1>
+    <div class="lbl">ใส่เวลาที่แต่ละคนโอน/แจ้งจ่ายจริง (แมวเติมให้จากสลิปและประวัติแล้ว ตรวจก่อนส่ง)</div>
+    ${d.rows.map(r => `<label class="field"><span class="lbl">${esc(r.name)} · ${esc(r.src)}</span><input type="datetime-local" data-pk="${esc(r.k)}" value="${esc(loc(r.best))}" min="${esc(loc(d.created))}" style="min-height:44px"></label>`).join('')}
+    ${d.fixed ? `<div class="lbl">ส่งฉบับแก้ไขไปแล้ว ${d.fixed} ครั้ง (สูงสุด 3)</div>` : ''}
+    <div class="row2"><button class="btn" type="button" value="cancel" id="pfNo">ยกเลิก</button><button class="btn ink" type="button" id="pfGo">ส่งโพเดียมใหม่</button></div>`, dd => {
+    $('#pfNo').onclick = () => dd.close();
+    $('#pfGo').onclick = async () => {
+      const times = {}; dd.querySelectorAll('[data-pk]').forEach(i => { if (i.value) times[i.dataset.pk] = i.value; });
+      busy($('#pfGo'), true);
+      try {
+        const r = await call('hk_podium_fix', { b: bid, times: times, inChat: inChat() });
+        let sent = !!r.pushed; if (r.msg) sent = await postToChat(r.msg);
+        if (!sent && r.msg) { const r2 = await call('hk_podium_fix', { b: bid, times: times }); sent = !!r2.pushed; }
+        dd.close(); toast(sent ? '🏆 ส่งโพเดียมฉบับแก้ไขเข้ากลุ่มแล้ว' : 'บันทึกเวลาแล้ว แต่ส่งเข้ากลุ่มไม่ได้'); fxBurst(document.body, 20);
+      } catch (e) { toast(e.message); busy($('#pfGo'), false); }
+    };
+  });
+}
 function drawTrack() {
   const b = view.bill;
   $('#ttl').textContent = b.title;
@@ -1515,6 +1537,7 @@ function drawTrack() {
     <div class="sec list"><div class="sec-h">แต่ละคน</div>${gs.map(row).join('') || '<div class="empty">ไม่มีใครต้องจ่าย</div>'}</div>
     <div class="row2"><button class="btn" type="button" id="nag">${ICO(IC.bell, 18)}ทวงในกลุ่ม</button><button class="btn" type="button" id="edit">${ICO(IC.pen, 18)}แก้บิล</button></div>
     <button class="btn" type="button" id="card">${ICO(IC.send, 18)}ส่งการ์ดบิลอีกครั้ง</button>
+    ${b.status === 'done' ? `<button class="btn" type="button" id="podFix">🏆 แก้เวลาแล้วส่งโพเดียมใหม่</button>` : ''}
     <button class="lnk" type="button" id="del" style="color:var(--bad);align-self:center;padding:12px 8px">🗑 ลบบิลนี้</button>
     <div class="lbl" style="padding:0 4px">ทวงในกลุ่มจะแท็กเฉพาะคนที่ยังไม่จ่าย และไม่โชว์ยอดของใคร</div>`;
   const A = $('#app');
@@ -1540,6 +1563,7 @@ function drawTrack() {
   };
   $('#edit').onclick = () => openCreate(b);
   const sr = $('#seeRc'); if (sr) sr.onclick = () => showRcpt(b);
+  const pf = $('#podFix'); if (pf) pf.onclick = () => podiumFix(b.id);
   $('#card').onclick = async () => { try { const d = await call('hk_card', { b: b.id }); const ok = await postToChat(d.msg); toast(ok ? 'ส่งแล้ว' : 'เปิดจากในกลุ่มก่อนจึงส่งได้'); } catch (e) { toast(e.message); } };
   $('#del').onclick = async () => {
     if (!(await askOk('ลบบิล ' + b.title + '?\nถ้ามีคนโอนมาแล้ว ต้องคืนเงินกันเอง'))) return;
