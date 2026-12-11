@@ -634,9 +634,9 @@ function grpMine_(b, uid, name) {   // แถวที่คนนี้ต้�
 }
 function grpSetSt_(b, list, st) {
   list.forEach(m => {
-    const was = m.st;
+    const was = m.st, prevAt = m.at;
     m.st = st; m.at = stamp_();
-    if (was === 'wait' && st !== 'wait' && !m.paidAt) m.paidAt = m.at;
+    if (st !== 'wait' && !m.paidAt) m.paidAt = was === 'told' && prevAt ? prevAt : m.at;   // ⏱ แจ้งจ่ายไว้แล้วแต่ไม่มีเวลา (บิลที่แก้ก่อน BACKEND 75) = ใช้เวลาตอนแจ้งจ่าย ไม่ใช่ตอนยืนยัน
     // 📒 ปิดค้างกันในแอปเจ้าของ: เพื่อนค้างเรา = ปิดเมื่อ "ได้เงินแล้ว" (ok) เท่านั้น (เดิมแค่เพื่อนกดแจ้งจ่ายก็ปิด) · เราค้างเขา = ปิดเมื่อเราแจ้งจ่าย
     const close = b.owe && b.owe.mine ? st !== 'wait' : st === 'ok';
     if (close && !m.owePay) { try { grpOwePay_(b, m); } catch (e) { console.warn('grpOwePay: ' + e); } }
@@ -1070,6 +1070,7 @@ function oweSyncGroup_(docs) {
   });
 }
 let GRP_CARRY = null;
+const HK_EDIT_KEEP = ['paidAt', 'via', 'slipHash', 'slipRef', 'slipRefP', 'auto', 'slipAmt', 'slipWant', 'slipWhy', 'slipFrom', 'rej', 'rejSlips', 'defer', 'deferAt', 'tk', 'netAmt', 'byPay'];
 /** แก้บิล: ใส่รายการคืนที่จดเองไว้กลับเข้ารายการค้างกันใหม่ของแถวเดิม */
 function grpOweCarry_(b) {
   const c = GRP_CARRY; GRP_CARRY = null;
@@ -1571,7 +1572,10 @@ function hkCreate_(me, grp, p, old) {
     if (prev && prev.st !== 'wait' && prev.amtS !== amtS && !(by && by.uid === me.uid)) throw new Error((prev.by ? prev.by.name : prev.name) + ' แจ้งจ่ายแล้ว ' + grpB_(prev.amtS) + ' · ถ้าจะเปลี่ยนยอด กดยกเลิก "ได้รับแล้ว" ของเขาในหน้าติดตามก่อน');
     const keep = prev && prev.amtS === amtS && (!!prev.by === !!by) && (!by || prev.by.uid === by.uid);
     const st = by && by.uid === me.uid ? 'ok' : keep ? prev.st : 'wait';
-    return { k: k, uid: uid, name: name, out: !uid, by: by, amtS: amtS, units: Number(x.units) || 0, items: (x.items || []).map(String).slice(0, 30), st: st, at: keep ? prev.at || '' : '', slip: keep ? prev.slip || '' : '' };
+    const row = { k: k, uid: uid, name: name, out: !uid, by: by, amtS: amtS, units: Number(x.units) || 0, items: (x.items || []).map(String).slice(0, 30), st: st, at: keep ? prev.at || '' : '', slip: keep ? prev.slip || '' : '' };
+    // ⏱ แก้บิลแล้วต้องคงเวลาที่เขาแจ้งจ่าย + ข้อมูลสลิปไว้ (เดิมหาย → โพเดียมนับเวลาจากตอนคนจ่ายก่อนกดยืนยัน · เจ้าของแจ้ง 11 ธ.ค. 2569)
+    if (keep) HK_EDIT_KEEP.forEach(f => { if (prev[f] != null && prev[f] !== '') row[f] = prev[f]; });
+    return row;
   }).filter(m => m && m.amtS > 0);
   if (!members.length) throw new Error('เลือกคนที่ต้องจ่ายอย่างน้อย 1 คน');
   members.forEach(m => { if (!m.by || m.by.uid === me.uid) return; const t = members.find(x => x.uid === m.by.uid); if (t && t.by) throw new Error(m.by.name + ' มีคนจ่ายแทนอยู่แล้ว เลือกให้ ' + t.by.name + ' จ่ายแทน ' + m.name + ' แทน'); });   // 🤝 กันจ่ายแทนซ้อนสองชั้น

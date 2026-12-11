@@ -526,3 +526,14 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   ok(!r2.okMsg && run('globalThis.__PUSH.length') === 1, 'ยืนยันนอกแชท = push การ์ดเข้ากลุ่ม');
   ok(!run('hkOk_')({ uid: 'Up' }, mk(), { k: 'a', undo: true, inChat: true }).okMsg, 'ยกเลิกยืนยัน = ไม่ส่งการ์ด');
 }
+// ⏱ เวลาจ่ายในโพเดียม = ตอนเขาแจ้งจ่าย ไม่ใช่ตอนคนจ่ายก่อนยืนยัน (แก้บิลแล้วเวลาต้องไม่หาย)
+{
+  const fn = n => { const i = src.indexOf('function ' + n + '('); let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && !--d) break; } return src.slice(i, j + 1); };
+  run(fn('grpSetSt_') + `; grpOwePay_=()=>{}; grpOweUnpay_=()=>{}; gachaPayEvent_=()=>[]; grpSave_=()=>{}; grpPodiumPush_=()=>{}; gachaPodium_=()=>{}; stamp_=()=>'2026-12-11T20:44:00';`);
+  const b = { id: 'pt1', payer: { uid: 'Up' }, members: [{ k: 'a', uid: 'Ua', st: 'told', at: '2026-12-11T00:17:00' }] };
+  run('grpSetSt_')(b, b.members, 'ok');
+  ok(b.members[0].paidAt === '2026-12-11T00:17:00', 'แจ้งจ่ายไว้แต่ไม่มีเวลา (บิลที่แก้แล้ว) = ใช้เวลาแจ้งจ่าย 00:17 ไม่ใช่ตอนยืนยัน 20:44');
+  const b2 = { id: 'pt2', payer: { uid: 'Up' }, members: [{ k: 'a', uid: 'Ua', st: 'told', at: '2026-12-11T00:17:00', paidAt: '2026-12-11T00:17:00' }] };
+  run('grpSetSt_')(b2, b2.members, 'ok'); ok(b2.members[0].paidAt === '2026-12-11T00:17:00', 'มีเวลาแจ้งจ่ายอยู่แล้ว = คงเดิม');
+  ok(/HK_EDIT_KEEP\.forEach/.test(src) && /'paidAt'/.test(src.slice(src.indexOf('HK_EDIT_KEEP'), src.indexOf('HK_EDIT_KEEP') + 80)), 'แก้บิลคงเวลาแจ้งจ่าย (paidAt) ไว้');
+}
