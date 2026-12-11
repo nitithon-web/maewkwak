@@ -854,86 +854,207 @@ function thCoin(d, n, t) {
 }
 const thArt = v => v.coin ? thCoin(v.d, v.n, v.t || 1) : thNote(v.d, v.n, v.bend || 0);
 const rngOf = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const GB = { cy: -64, rx: 84, ry: 56, bot: -12 };   // ช่องในของกระปุก (พิกัดหมู ก่อนขยาย)
-/* กองเงินนอนก้นกระปุก: เรียงเป็นแถวจากก้นขึ้นบนตามความกว้างของแก้ว · หาขนาดชิ้นให้กองสูง ≈ สัดส่วน · แถวล่างวาดทีหลัง (อยู่หน้า) */
+const GB = { cy: -64, rx: 84, ry: 56, bot: -12, xl: -34, fx: 81, fy: 53, hx: -50 };   // ช่องในของกระปุก (พิกัดหมู ก่อนขยาย) · xl = ขอบซ้ายของกองเงิน (หัวหมูฝ้าไว้ ไม่ให้ตาทับแบงก์)
+/* กองเงินนอนก้นกระปุก: เรียงเป็นแถวจากก้นขึ้นบนตามความกว้างของแก้ว · หาขนาดชิ้นให้กองสูง ≈ สัดส่วน · แถวล่างวาดทีหลัง (อยู่หน้า)
+   ทุกมุมของทุกชิ้นต้องอยู่ในแก้ว (ดันเข้าหากลางจนพอดี) และไม่ล้ำเข้าโซนหัว (x < hx) */
 function pileOf(baht, ratio) {
   const vis = thMoney(baht, 14, 18), rnd = rngOf(Math.floor(baht) * 7 + 13);
   if (!vis.length) return { svg: '', sum: 0 };
   const it = vis.map(v => { const t = v.coin ? .74 + rnd() * .26 : 1, r = v.coin ? TH_COIN[v.d] : 0;
-    return Object.assign({}, v, { t, w: v.coin ? 2 * r : 56, h: v.coin ? 2 * r * t + 2.6 + (v.n > 1 ? 8 : 0) : (v.n > 1 ? 33 : 27), rot: v.coin ? (rnd() - .5) * 46 : (rnd() - .5) * 20, bend: (rnd() - .5) * 8, jx: rnd() - .5, jy: rnd() * 2, k: rnd() + (v.coin ? -.3 : 0) }); });
+    return Object.assign({}, v, { t, w: v.coin ? 2 * r : 56, h: v.coin ? 2 * r * t + 2.6 + (v.n > 1 ? 8 : 0) : (v.n > 1 ? 33 : 27), rot: v.coin ? (rnd() - .5) * 46 : (rnd() - .5) * 18, bend: (rnd() - .5) * 8, jx: rnd() - .5, jy: rnd() * 2, k: rnd() + (v.coin ? -.3 : 0) }); });
   it.sort((a, b) => a.k - b.k);
+  const ch = y => { const dy = (y - GB.cy) / GB.ry; return GB.rx * Math.sqrt(Math.max(0, 1 - dy * dy)); };
   const lay = s => { const pos = []; let yb = GB.bot, top = GB.bot, i = 0;
     while (i < it.length) {
-      const ch = y => { const dy = (y - GB.cy) / GB.ry; return GB.rx * Math.sqrt(Math.max(0, 1 - dy * dy)); };
-      const hw = Math.max(18, Math.min(ch(yb - 3), ch(yb - 27 * s)) - 4);   // แคบสุดในความสูงแถว (ก้นแก้วโค้ง / ไหล่แก้วบนสุด)
+      const hw = Math.max(18, Math.min(ch(yb - 3), ch(yb - 27 * s)) - 4), a = Math.max(-hw, GB.xl), b = hw;   // แคบสุดในความสูงแถว
       const row = []; let ws = 0;
-      while (i < it.length) { const w = it[i].w * s * .84; if (row.length && ws + w > 2 * hw) break; row.push(it[i++]); ws += w; }
-      const rh = Math.max(...row.map(x => x.h)) * s, sl = 2 * hw / row.length;
-      row.forEach((x, j) => { const lim = Math.max(0, hw - x.w * s * .32); pos.push({ x, yb, cx: Math.max(-lim, Math.min(lim, -hw + sl * (j + .5) + x.jx * sl * .3)) }); top = Math.min(top, yb - x.h * s); });
+      while (i < it.length) { const w = it[i].w * s * .84; if (row.length && ws + w > b - a) break; row.push(it[i++]); ws += w; }
+      const rh = Math.max(...row.map(x => x.h)) * s, sl = (b - a) / row.length;
+      row.forEach((x, j) => { pos.push({ x, yb, cx: a + sl * (j + .5) + x.jx * sl * .3 }); top = Math.min(top, yb - x.h * s); });
       yb -= rh * .62;
     }
     return { pos, h: GB.bot - top };
   };
-  const T = Math.max(0, Math.min(1, ratio)) * (2 * GB.ry - 8);
-  let lo = .62, hi = 1.7, s;
+  const T = Math.max(0, Math.min(1, ratio)) * (2 * GB.ry - 10);
+  let lo = .6, hi = 1.6, s;
   if (lay(hi).h <= T) s = hi; else if (lay(lo).h >= T) s = lo;
   else { for (let n = 0; n < 14; n++) { const m = (lo + hi) / 2; if (lay(m).h > T) hi = m; else lo = m; } s = lo; }
   const L = lay(s), f = L.h > T + 1 ? Math.max(.5, T / L.h) : 1;
+  /* ดันเข้าแก้ว: มุมทั้ง 4 (หมุนแล้ว) ต้องอยู่ในวงรีด้านใน และไม่ล้ำโซนหัว */
+  const fit = (x, y, p) => { const hw = p.w * s / 2, hh = p.h * s / 2, a = p.rot * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+    for (let g = 0; g < 80; g++) {
+      let bad = 0, left = 0;
+      [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]].forEach(([u, v]) => { const px = x + u * c - v * sn, py = y + u * sn + v * c;
+        const e = (px / GB.fx) ** 2 + ((py - GB.cy) / GB.fy) ** 2; if (e > 1) bad = 1; if (px < GB.hx) left = 1; });
+      if (!bad && !left) break;
+      const dx = 6 - x, dy = GB.cy - y, d = Math.hypot(dx, dy) || 1;
+      x += dx / d * 1.2 + (left ? 1 : 0); y += dy / d * 1.2;
+    }
+    return [x, y]; };
   let sum = 0;
   const ord = L.pos.slice().reverse(); ord.sort((a, b) => a.x.coin - b.x.coin);   // แถวบน (หลัง) ก่อน · เหรียญวาดท้ายสุดไม่ให้แบงก์บังเลข
-  const svg = ord.map(p => { const yb = GB.bot - (GB.bot - p.yb) * f, cy = yb - p.x.h * s / 2 + p.x.jy; sum += p.x.d * p.x.n;
-    return `<g transform="translate(${p.cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${p.x.rot.toFixed(1)}) scale(${s.toFixed(3)})" data-v="${p.x.d * p.x.n}">${thArt(p.x)}</g>`; }).join('');
+  const svg = ord.map(p => { const yb = GB.bot - (GB.bot - p.yb) * f, [cx, cy] = fit(p.cx, yb - p.x.h * s / 2 + p.x.jy, p.x); sum += p.x.d * p.x.n;
+    return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${p.x.rot.toFixed(1)}) scale(${s.toFixed(3)})" data-v="${p.x.d * p.x.n}">${thArt(p.x)}</g>`; }).join('');
   return { svg, sum };
 }
+/* กองเล็ก (ในชิปคน / เงินที่ไหลออก): แบงก์ซ้อนเป็นพัด เหรียญอยู่หน้า · data-v ไว้ตรวจผลรวม */
+function heapOf(baht, capN, capC, attr) {
+  const vis = thMoney(baht, capN || 3, capC || 2), n = vis.filter(v => !v.coin), c = vis.filter(v => v.coin);
+  return n.map((v, i) => `<g transform="translate(${(i - (n.length - 1) / 2) * 7} ${-i * 5}) rotate(${(i % 2 ? 7 : -6) + i * 2})" ${attr || 'data-v'}="${v.d * v.n}">${thNote(v.d, v.n, 3)}</g>`).join('')
+    + c.map((v, i) => `<g transform="translate(${18 + i * 8 - (c.length - 1) * 4} ${12 - i * 3})" ${attr || 'data-v'}="${v.d * v.n}">${thCoin(v.d, v.n, .82)}</g>`).join('');
+}
+/* ไอคอนหมวดของบิลที่จ่ายจากกอง (คีย์เดียวกับ HK_CATS ใน hk.js) · จานรองวงกลม r 26 */
+const CI_S = `stroke="${K}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
+const CAT_ICON = {
+  food: `<path d="M-17 -2 h34 a17 15 0 0 1 -34 0Z" fill="#fff" ${CI_S}/><path d="M-11 -4 q3 -8 0 -12 M-3 -4 q3 -9 0 -14 M5 -4 q3 -8 0 -12" fill="none" ${CI_S} stroke="#e0a43a" stroke-width="2.2"/><path d="M4 -22 L18 -6 M9 -23 L21 -9" ${CI_S}/><path d="M-12 4 h24" stroke="#d4463f" stroke-width="2.4" stroke-linecap="round"/>`,
+  mart: `<path d="M-16 -6 h32 l-5 19 h-22Z" fill="#e8f1ff" ${CI_S}/><path d="M-10 -6 q10 -18 20 0" fill="none" ${CI_S}/><path d="M-8 0 v8 M0 0 v8 M8 0 v8" ${CI_S} stroke-width="2"/>`,
+  sport: `<path d="M-2 -20 l-9 22 h22 l-9 -22Z" fill="#fff" ${CI_S}/><path d="M0 -20 v22 M-6 -9 h12" ${CI_S} stroke-width="1.8"/><circle cy="9" r="7" fill="#e0a43a" ${CI_S}/>`,
+  play: `<path d="M0 -21 c-5 0 -6 6 -4 10 c-6 6 -8 14 -5 26 h18 c3 -12 1 -20 -5 -26 c2 -4 1 -10 -4 -10Z" fill="#fff" ${CI_S}/><path d="M-4 -9 h8 M-5 -5 h10" stroke="#d4463f" stroke-width="2.4"/>`,
+  karaoke: `<circle cx="0" cy="-10" r="9" fill="#cfd4d8" ${CI_S}/><path d="M-6 -2 l-4 20 h20 l-4 -20" fill="#3d78cc" ${CI_S}/><path d="M-5 -13 h10 M-5 -8 h10" stroke="#8f979d" stroke-width="1.6"/>`,
+  drink: `<rect x="-12" y="-12" width="20" height="26" rx="3" fill="#f6c445" ${CI_S}/><path d="M8 -6 h5 a5 5 0 0 1 5 5 v4 a5 5 0 0 1 -5 5 h-5" fill="none" ${CI_S}/><path d="M-14 -12 q0 -8 7 -7 q3 -6 9 -2 q7 -2 8 6 Z" fill="#fff" ${CI_S}/><path d="M-6 -3 v12 M1 -3 v12" stroke="#fff" stroke-width="2" opacity=".7"/>`,
+  ride: `<path d="M-20 4 v-6 l6 -2 l5 -9 h17 l6 9 l7 2 v6Z" fill="#f6c445" ${CI_S}/><path d="M-7 -11 h6 v7 h-10Z M3 -11 h4 l4 7 h-8Z" fill="#cfe6ff" ${CI_S} stroke-width="1.8"/><circle cx="-11" cy="6" r="5" fill="${K}"/><circle cx="12" cy="6" r="5" fill="${K}"/><rect x="-5" y="-19" width="10" height="5" rx="1" fill="#fff" ${CI_S} stroke-width="1.6"/>`,
+  trip: `<rect x="-16" y="-12" width="32" height="26" rx="4" fill="#d4463f" ${CI_S}/><path d="M-6 -12 v-6 h12 v6" fill="none" ${CI_S}/><path d="M-8 -12 v26 M8 -12 v26" stroke="#fff" stroke-width="2.4" opacity=".7"/>`,
+  movie: `<path d="M-20 -12 h40 v7 a5 5 0 0 0 0 10 v7 h-40 v-7 a5 5 0 0 0 0 -10Z" fill="#f6c445" ${CI_S}/><path d="M6 -12 v24" stroke="${K}" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M-8 -5 l2 4 4 .6 -3 3 .8 4 -3.8 -2 -3.8 2 .8 -4 -3 -3 4 -.6Z" fill="#d4463f"/>`,
+  sub: `<rect x="-18" y="-12" width="36" height="24" rx="4" fill="#3b4045" ${CI_S}/><path d="M-3 -6 v12 l10 -6Z" fill="#d4463f"/><path d="M-8 -12 l-5 -8 M8 -12 l5 -8 M-8 16 h16" ${CI_S}/>`,
+  home: `<path d="M-17 -2 l17 -16 l17 16" fill="none" ${CI_S}/><path d="M-12 -6 v20 h24 v-20" fill="#fff3d6" ${CI_S}/><rect x="-4" y="2" width="8" height="12" fill="#b07a43" ${CI_S} stroke-width="1.8"/>`,
+  buy: `<path d="M-14 -8 h28 l3 24 h-34Z" fill="#8c5cb9" ${CI_S}/><path d="M-7 -8 v-4 a7 7 0 0 1 14 0 v4" fill="none" ${CI_S}/>`,
+  gift: `<rect x="-16" y="-6" width="32" height="20" fill="#d4463f" ${CI_S}/><rect x="-18" y="-12" width="36" height="7" fill="#e0545c" ${CI_S}/><path d="M0 -12 v26" stroke="#f6c445" stroke-width="4"/><path d="M0 -12 c-6 -10 -14 -6 -10 0 Z M0 -12 c6 -10 14 -6 10 0 Z" fill="#f6c445" ${CI_S} stroke-width="2"/>`,
+  '': `<path d="M-12 -18 h24 v34 l-4 -3 l-4 3 l-4 -3 l-4 3 l-4 -3 l-4 3Z" fill="#fff" ${CI_S}/><path d="M-6 -10 h12 M-6 -4 h12 M-6 2 h7" stroke="${K}" stroke-width="2" stroke-linecap="round"/>`
+};
+const catIcon = k => `<circle r="27" class="gx-plate" fill="#fff4dd" stroke="#e6d2a8" stroke-width="2"/>${CAT_ICON[CAT_ICON[k] ? k : '']}`;
+const thb = s => '฿' + (Math.abs(s) / 100).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+const cut = (s, n) => { s = String(s || ''); const a = Array.from(s); return a.length > n ? a.slice(0, n - 1).join('') + '…' : s; };
+/* ชิ้นส่วนกระปุก (พิกัดหมู): ขา หาง ตัวแก้ว หน้า · glass(id, inner) = กระปุกเต็มใบ ใส่กองเงินใน inner */
+function pigParts(id) {
+  const ln = `class="gl-ln" stroke="${K}"`;
+  const legs = `<path d="M-46 -12 v14 M-22 -8 v14 M22 -8 v14 M48 -12 v14" ${ln} stroke-width="12" stroke-linecap="round"/><path d="M-46 -12 v14 M-22 -8 v14 M22 -8 v14 M48 -12 v14" stroke="#f7c9d4" stroke-width="6" stroke-linecap="round"/>`;
+  const tail = `<path d="M86 -70 q20 -8 12 -22 q-8 -10 -14 2" fill="none" ${ln} stroke-width="4.5" stroke-linecap="round"/>`;
+  const earL = `<path d="M-50 -112 l-6 -30 l26 18Z" fill="#f39aae" fill-opacity=".6" ${ln} stroke-width="4" stroke-linejoin="round"/>`, earR = `<path d="M-22 -120 l4 -28 l20 22Z" fill="#f39aae" fill-opacity=".6" ${ln} stroke-width="4" stroke-linejoin="round"/>`;
+  /* หน้า: หัวเป็นแก้วฝ้า (โซนที่เงินไม่เข้า) ตาอยู่บนฝ้า ไม่ทับแบงก์ */
+  const frost = `<path d="M-44 -117 C-66 -112 -84 -96 -88 -72 C-90 -52 -80 -34 -64 -24 C-60 -42 -54 -70 -44 -117Z" class="gl-fr" fill="#fbe3ea" fill-opacity=".78"/>`;
+  const face = `<ellipse cx="-92" cy="-62" rx="17" ry="21" fill="#f6b8c6" fill-opacity=".9" ${ln} stroke-width="4"/><ellipse cx="-96" cy="-68" rx="3" ry="4.5" fill="${K}"/><ellipse cx="-96" cy="-55" rx="3" ry="4.5" fill="${K}"/>
+      <ellipse cx="-66" cy="-86" rx="5" ry="6.5" fill="${K}"/><circle cx="-64" cy="-89" r="1.8" fill="#fff"/><circle cx="-72" cy="-62" r="7" fill="#f28da2" opacity=".6"/>`;
+  const body = inner => `<ellipse cx="0" cy="-64" rx="90" ry="62" fill="url(#${id}g)"/>
+      <ellipse cx="0" cy="-18" rx="70" ry="10" fill="#f6b8c6" fill-opacity=".28"/>
+      <g clip-path="url(#${id}c)">${inner}<g class="gp-gl"><path d="M-30 -140 l26 0 l-40 160 l-26 0Z" fill="#fff" fill-opacity=".28"/></g></g>
+      ${frost}
+      <ellipse cx="0" cy="-64" rx="86" ry="58" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+      <path d="M-36 -112 q18 -14 40 -15" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+      <path d="M54 -110 q16 8 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/>
+      <ellipse cx="0" cy="-64" rx="90" ry="62" fill="none" ${ln} stroke-width="4.5"/>`;
+  const slot = `<rect class="gl-sl" x="-8" y="-128" width="36" height="9" rx="4.5" fill="${K}"/>`;
+  const plug = st => `<g class="gx-plug"${st ? ` style="${st}"` : ''}><ellipse cx="2" cy="-3" rx="11" ry="4.6" fill="#c98a4b" ${ln} stroke-width="2.2"/><path d="M-4 -4 h12" stroke="#8a5a2b" stroke-width="1.4"/></g>`;
+  const defs = `<clipPath id="${id}c"><ellipse cx="0" cy="-64" rx="86.5" ry="58.5"/></clipPath>
+      <radialGradient id="${id}g" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#ffffff" stop-opacity=".16"/><stop class="gl-tn" offset=".75" stop-color="#f6b8c6" stop-opacity=".22"/><stop class="gl-tn2" offset="1" stop-color="#ec8fa6" stop-opacity=".42"/></radialGradient>`;
+  return { ln, legs, tail, earL, earR, face, body, slot, plug, defs, glass: (inner, pst) => legs + tail + body(inner) + earL + earR + face + slot + plug(pst) };
+}
+const EMPTY_PIG = `<g class="gp-web" fill="none" stroke-linecap="round"><path d="M70 -98 L34 -104 M70 -98 L42 -78 M70 -98 L64 -64 M70 -98 L54 -112" stroke-width="1.5"/><path d="M58 -100 Q56 -93 61 -89 Q63 -82 67 -84 M46 -102 Q45 -90 51 -83 Q57 -74 66 -73" stroke-width="1.2"/><path d="M52 -84 v14" stroke-width="1"/><circle cx="52" cy="-68" r="2.4" fill="#5c5f62" stroke="none"/></g>
+      <g class="gp-dust"><ellipse cx="10" cy="-13" rx="10" ry="3.2" fill="#b8b0a2" fill-opacity=".55"/><path d="M2 -15 q2 -3 4 0 M10 -16 q2 -3 4 0" stroke="#8f877a" stroke-width="1" fill="none"/></g>`;
+/* 🫙 กระปุกใส: MKCat.piggyBank(r, {leftS, fullS, prevS, paid:[{title,totalS,cat}], closed:{rows:[{name,amtS,holder,me}], smash}, label, w})
+   ไม่มีแมวข้างกระปุก (เจ้าของตัดสิน 10 ธ.ค. 2569) · m-pay = จุกใต้ท้องเด้ง เงินไหลลงไอคอนหมวดของบิล + ใบเสร็จตรา "จ่ายแล้ว" ทีละบิล (≤3 แล้ว +N)
+   m-in = เงินหล่นเข้าช่อง · m-close = หมูแตกแล้ว กองเงินแยกไปที่ชิปแต่ละคน (smash = ค้อนทุบ เล่นครั้งเดียว) · ลดการเคลื่อนไหว = ภาพสุดท้ายนิ่ง */
 function glassPig(ratio, o) {
   const left = Math.max(0, +o.leftS || 0), full = Math.max(+o.fullS || 0, left);
   const r = full > 0 ? left / full : Math.max(0, Math.min(1, +ratio || 0));
-  const prev = o.prevS == null || o.prevS === '' || isNaN(+o.prevS) ? null : Math.max(0, +o.prevS);
-  const B = s => Math.floor(s / 100), id = 'mkg' + (++MKID);
-  const mode = prev == null || RM() || B(prev) === B(left) ? '' : prev > left ? 'out' : 'in';
-  const PX = 128, PY = 206, G = 1.12, TILT = -22, PV = [-50, 0];
-  const wpt = (x, y, A) => { const a = A * Math.PI / 180, dx = x - PV[0], dy = y - PV[1];
-    return [PX + G * (PV[0] + dx * Math.cos(a) - dy * Math.sin(a)), PY + G * (PV[1] + dx * Math.sin(a) + dy * Math.cos(a))]; };
-  const L = K, ln = `class="gl-ln" stroke="${L}"`;
-  const now = pileOf(B(left), r), old = mode ? pileOf(B(prev), prev / Math.max(full, prev)) : null;
-  const empty = !now.svg ? `<g class="gp-web" fill="none" stroke-linecap="round"><path d="M70 -98 L34 -104 M70 -98 L42 -78 M70 -98 L64 -64 M70 -98 L54 -112" stroke-width="1.5"/><path d="M58 -100 Q56 -93 61 -89 Q63 -82 67 -84 M46 -102 Q45 -90 51 -83 Q57 -74 66 -73" stroke-width="1.2"/><path d="M52 -84 v14" stroke-width="1"/><circle cx="52" cy="-68" r="2.4" fill="#5c5f62" stroke="none"/></g>
-      <g class="gp-dust"><ellipse cx="6" cy="-13" rx="10" ry="3.2" fill="#b8b0a2" fill-opacity=".55"/><path d="M-2 -15 q2 -3 4 0 M6 -16 q2 -3 4 0" stroke="#8f877a" stroke-width="1" fill="none"/></g>` : '';
-  const pig = `<g class="gp-t" style="transform-origin:${PV[0]}px ${PV[1]}px">
-      <path d="M-46 -12 v14 M-22 -8 v14 M22 -8 v14 M48 -12 v14" ${ln} stroke-width="12" stroke-linecap="round"/><path d="M-46 -12 v14 M-22 -8 v14 M22 -8 v14 M48 -12 v14" stroke="#f7c9d4" stroke-width="6" stroke-linecap="round"/>
-      <path d="M86 -70 q20 -8 12 -22 q-8 -10 -14 2" fill="none" ${ln} stroke-width="4.5" stroke-linecap="round"/>
-      <ellipse cx="0" cy="-64" rx="90" ry="62" fill="url(#${id}g)"/>
-      <ellipse cx="0" cy="-18" rx="70" ry="10" fill="#f6b8c6" fill-opacity=".28"/>
-      <g clip-path="url(#${id}c)"><g class="gp-sl">${old ? `<g class="gp-old">${old.svg}</g>` : ''}<g class="gp-new">${now.svg}${empty}</g></g>
-        <g class="gp-gl"><path d="M-30 -140 l26 0 l-40 160 l-26 0Z" fill="#fff" fill-opacity=".28"/></g></g>
-      <ellipse cx="0" cy="-64" rx="86" ry="58" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
-      <path d="M-60 -100 q24 -24 60 -27" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/><path d="M-76 -78 q-6 16 -2 30" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>
-      <path d="M54 -110 q16 8 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/>
-      <ellipse cx="0" cy="-64" rx="90" ry="62" fill="none" ${ln} stroke-width="4.5"/>
-      <path d="M-50 -112 l-6 -30 l26 18Z" fill="#f39aae" fill-opacity=".6" ${ln} stroke-width="4" stroke-linejoin="round"/><path d="M-22 -120 l4 -28 l20 22Z" fill="#f39aae" fill-opacity=".6" ${ln} stroke-width="4" stroke-linejoin="round"/>
-      <ellipse cx="-92" cy="-62" rx="17" ry="21" fill="#f6b8c6" fill-opacity=".85" ${ln} stroke-width="4"/><ellipse cx="-96" cy="-68" rx="3" ry="4.5" fill="${K}"/><ellipse cx="-96" cy="-55" rx="3" ry="4.5" fill="${K}"/>
-      <circle cx="-52" cy="-80" r="8.5" fill="#fff" fill-opacity=".9"/><ellipse cx="-52" cy="-80" rx="5" ry="6.5" fill="${K}"/><circle cx="-50" cy="-83" r="1.8" fill="#fff"/><circle cx="-64" cy="-58" r="8" fill="#f28da2" opacity=".55"/>
-      <rect class="gl-sl" x="-8" y="-128" width="36" height="9" rx="4.5" fill="${K}"/></g>`;
-  /* เงินส่วนต่างที่บิน: ออก = จากช่องตอนหมูเอียง ลอยขึ้นซ้ายแล้วจาง · เข้า = หล่นจากข้างบนลงช่อง */
-  let fly = '', dl = '';
-  if (mode) {
-    const diff = Math.abs(B(prev) - B(left)), fv = thMoney(diff, 5, 4), rnd = rngOf(diff + 99);
-    const [sx, sy] = mode === 'out' ? wpt(10, -124, TILT) : wpt(10, -124, 0), n = fv.length;
-    fly = fv.map((v, i) => { const t = v.coin ? .8 : 1, art = thArt(Object.assign({ t, bend: 4 }, v)), sc = (G * (v.coin ? 1 : .82)).toFixed(2);
-      const dx = mode === 'out' ? -28 - i * 26 / Math.max(1, n - 1) * 2 + (rnd() - .5) * 14 : (rnd() - .5) * 40, dy = mode === 'out' ? -46 - rnd() * 16 : -70 - rnd() * 20, rr = (rnd() - .5) * (v.coin ? 260 : 70);
-      const del = (mode === 'out' ? .75 : .25) + i * (mode === 'out' ? .17 : .2);
-      return `<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})"><g class="gf ${v.coin ? 'c' : 'nt'}" style="--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;--r:${rr.toFixed(0)}deg;animation-delay:${del.toFixed(2)}s" data-fv="${v.d * v.n}"><g class="fl" style="animation-delay:${del.toFixed(2)}s"><g transform="scale(${sc})">${art}</g></g></g></g>`; }).join('');
-    const amt = (mode === 'out' ? '−' : '+') + '฿' + (Math.abs(prev - left) / 100).toLocaleString('th-TH', { maximumFractionDigits: 2 });
-    const lx = mode === 'out' ? sx + 12 : sx + 34, ly = mode === 'out' ? sy - 6 : sy - 2;
-    dl = `<g transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)})"><text class="gp-dl ${mode}" text-anchor="start" font-size="17" font-weight="800" stroke-width="4" paint-order="stroke" stroke-linejoin="round" ${FNT} style="animation-delay:${mode === 'out' ? .8 : .3}s">${amt}</text></g>`;
+  let prev = o.prevS == null || o.prevS === '' || isNaN(+o.prevS) ? null : Math.max(0, +o.prevS);
+  const B = s => Math.floor(s / 100), id = 'mkg' + (++MKID), P = pigParts(id);
+  const PX = 156, PY = 196, G = 1.25, W = 300, f2 = s => (s / 100).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+  const wp = (x, y) => [PX + G * x, PY + G * y];
+  let paid = (o.paid || []).filter(b => b && +b.totalS > 0);
+  if (o.closed) return closedPig(o, { id, P, PX, PY, G, W, left, full, r });
+  if (!paid.length && prev != null && B(prev) > B(left)) paid = [{ title: 'จ่ายจากกอง', totalS: prev - left, cat: '' }];
+  if (paid.length && prev == null) prev = left + paid.reduce((s, b) => s + +b.totalS, 0);
+  const mode = paid.length ? 'pay' : prev == null || RM() || B(prev) >= B(left) ? '' : 'in';
+  let H = 214, extra = '', pile, gd = 0, plugSt = '';
+  if (mode === 'pay') {
+    /* ทีละบิล: เงินไหลจากจุก → ไอคอนหมวด → ใบเสร็จขึ้น + ตรา · กองในกระปุกลดทีละขั้น */
+    const shown = paid.slice(0, 3), more = paid.length - shown.length, k = shown.length, S0 = .5, PER = 2.7;
+    const t = i => S0 + i * PER, [ux, uy] = wp(2, -2), IX = 62, IY = 262, RX = 104, RY = 226;
+    H = 304;
+    const amts = [prev]; shown.forEach((b, i) => { amts.push(i === k - 1 ? left : Math.max(left, amts[i] - (i === k - 1 ? 0 : +b.totalS))); });
+    if (more) amts[k] = left;
+    pile = amts.map((a, j) => { const pl = pileOf(B(a), a / Math.max(full, prev, 1));
+      const st = j === 0 ? `animation:gxOut .35s ease-in ${(t(0) + .7).toFixed(2)}s both` : j === k ? `animation:gxIn .45s ease-out ${(t(k - 1) + .7).toFixed(2)}s both`
+        : `animation:gxIn .45s ease-out ${(t(j - 1) + .7).toFixed(2)}s both,gxOut .35s ease-in ${(t(j) + .7).toFixed(2)}s forwards`;
+      return `<g class="gx-st${j === k ? ' gx-last' : ''}" style="${st}"${j === k ? ` data-final="1"` : ''}>${pl.svg || (j === k ? EMPTY_PIG : '')}</g>`; }).join('');
+    const tEnd = t(k - 1) + 2.1;
+    extra = shown.map((b, i) => {
+      const last = i === k - 1, ti = t(i), rnd = rngOf(B(+b.totalS) + i * 31);
+      const vis = thMoney(B(+b.totalS), 3, 3);
+      const flow = vis.map((v, j) => { const dx = IX - ux + (rnd() - .5) * 10, dy = IY - 6 - uy, del = (ti + .45 + j * .16).toFixed(2);
+        return `<g transform="translate(${ux.toFixed(1)} ${uy.toFixed(1)})"><g class="gx-fx" style="--dx:${dx.toFixed(1)}px;animation-delay:${del}s"><g class="gx-fy" style="--dy:${dy.toFixed(1)}px;--r:${((rnd() - .5) * (v.coin ? 300 : 60)).toFixed(0)}deg;animation-delay:${del}s" data-fv="${v.d * v.n}"><g transform="scale(${v.coin ? .9 : .62})">${thArt(Object.assign({ t: .85, bend: 4 }, v))}</g></g></g></g>`; }).join('');
+      const vis2 = last ? '' : `,gxGone .35s ease-in ${t(i + 1).toFixed(2)}s forwards`;
+      const ic = `<g transform="translate(${IX} ${IY})"><g class="gx-ic${last ? ' gx-last' : ''}" style="animation:gxPop .4s cubic-bezier(.3,1.6,.5,1) ${(ti + .15).toFixed(2)}s both,gxHit .35s ease-out ${(ti + 1.25).toFixed(2)}s${vis2}">${catIcon(b.cat || '')}</g></g>`;
+      const amt = '−฿' + f2(+b.totalS);
+      const rc = `<g transform="translate(${RX} ${RY})"><g class="gx-rc${last ? ' gx-last' : ''}" style="animation:gxRc .45s cubic-bezier(.3,1.4,.5,1) ${(ti + 1.3).toFixed(2)}s both${vis2}" data-paid="${+b.totalS}">
+          <path d="M0 0 h178 v62 l-6 5 l-6 -5 l-6 5 l-6 -5 l-6 5 l-6 -5 l-6 5 l-6 -5 l-6 5 l-6 -5 l-6 5 l-6 -5 l-6 5 l-6 -5 l-6 5 l-6 -5 l-6 5 l-6 -5 l-6 5 l-6 -5 l-6 5 l-6 -5 l-6 5 l-6 -5 l-6 5 l-6 -5 l-6 5 l-6 -5 l-6 5 l-6 -5 Z" fill="#fffdf8" stroke="#d9d2c3" stroke-width="1.5"/>
+          <text x="12" y="22" font-size="13" font-weight="700" fill="#3b4045" ${FNT}>${escA(cut(b.title || 'จ่ายจากกอง', 17))}</text>
+          <path d="M12 31 h154" stroke="#c9c1b0" stroke-width="1.2" stroke-dasharray="3 3"/>
+          <text x="12" y="53" font-size="19" font-weight="800" fill="${K}" ${FNT}>${amt}</text>
+          <g transform="translate(132 44) rotate(-13)"><g class="gx-stamp" style="animation:gxStamp .32s cubic-bezier(.4,1.6,.6,1) ${(ti + 1.85).toFixed(2)}s both"><rect x="-38" y="-14" width="76" height="28" rx="5" fill="#fff" fill-opacity=".35" stroke="#e03131" stroke-width="2.6"/><rect x="-34" y="-10" width="68" height="20" rx="3" fill="none" stroke="#e03131" stroke-width="1"/><text y="5.5" text-anchor="middle" font-size="15" font-weight="800" fill="#e03131" ${FNT}>จ่ายแล้ว</text></g></g></g></g>`;
+      return flow + ic + rc;
+    }).join('') + (more ? `<g transform="translate(${RX + 89} 312)"><text class="gx-more gx-last" text-anchor="middle" font-size="12.5" font-weight="700" style="animation:gxRc .4s ease-out ${(t(k - 1) + 2.1).toFixed(2)}s both" ${FNT}>+ อีก ${more} รายการ</text></g>` : '');
+    plugSt = `animation:gxPlug .45s ease-out ${S0}s both,gxPlugB .4s ease-in ${tEnd.toFixed(2)}s forwards`;
+    if (more) H = 320;
+  } else {
+    const now = pileOf(B(left), r), old = mode ? pileOf(B(prev), prev / Math.max(full, prev)) : null;
+    pile = (old ? `<g class="gp-old">${old.svg}</g>` : '') + `<g class="gp-new" data-final="1">${now.svg || EMPTY_PIG}</g>`;
+    if (mode === 'in') {
+      const diff = B(left) - B(prev), fv = thMoney(diff, 5, 4), rnd = rngOf(diff + 99), [sx, sy] = wp(10, -124), n = fv.length;
+      gd = .25 + n * .2 + .75;
+      extra = fv.map((v, i) => { const art = thArt(Object.assign({ t: .8, bend: 4 }, v)), sc = (G * (v.coin ? 1 : .82)).toFixed(2), dx = (rnd() - .5) * 40, dy = -62 - rnd() * 16, rr = (rnd() - .5) * (v.coin ? 260 : 70), del = .25 + i * .2;
+        return `<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})"><g class="gf ${v.coin ? 'c' : 'nt'}" style="--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;--r:${rr.toFixed(0)}deg;animation-delay:${del.toFixed(2)}s" data-fv="${v.d * v.n}"><g class="fl" style="animation-delay:${del.toFixed(2)}s"><g transform="scale(${sc})">${art}</g></g></g></g>`; }).join('')
+        + `<g transform="translate(${(sx + 40).toFixed(1)} ${(sy - 4).toFixed(1)})"><text class="gp-dl in" font-size="18" font-weight="800" stroke-width="4" paint-order="stroke" stroke-linejoin="round" ${FNT} style="animation-delay:.3s">+฿${f2(left - prev)}</text></g>`;
+    }
   }
-  const svg = `<defs><clipPath id="${id}c"><ellipse cx="0" cy="-64" rx="86.5" ry="58.5"/></clipPath>
-      <radialGradient id="${id}g" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#ffffff" stop-opacity=".16"/><stop class="gl-tn" offset=".75" stop-color="#f6b8c6" stop-opacity=".22"/><stop class="gl-tn2" offset="1" stop-color="#ec8fa6" stop-opacity=".42"/></radialGradient></defs>
-    <ellipse class="sh" cx="${PX}" cy="${PY + 2}" rx="${(90 * G).toFixed(1)}" ry="6" fill="rgba(0,0,0,.12)"/><ellipse class="sh" cx="314" cy="${PY + 2}" rx="38" ry="5" fill="rgba(0,0,0,.12)"/>
-    <g transform="translate(${PX} ${PY})"><g class="gp-k${mode ? '' : ' grow'}" style="--k:${G}${mode === 'in' ? ';--gd:' + (.25 + thMoney(Math.abs(B(prev) - B(left)), 5, 4).length * .2 + .75).toFixed(2) + 's' : ''}">${pig}</g></g>
-    ${fly}${dl}${catG({}, 254, 86, .47, 'gp-cat')}`;
-  const lbl = o.label != null ? o.label : `เหลือในกอง ฿${(left / 100).toLocaleString('th-TH', { maximumFractionDigits: 2 })}${full ? ' จาก ฿' + (full / 100).toLocaleString('th-TH', { maximumFractionDigits: 2 }) : ''}`;
-  const out = miniWrap('pglass', svg, '0 -28 380 242', Object.assign({}, o, { label: lbl, after: lbl ? `<span class="pb-lbl">${escA(lbl)}</span>` : '' }));
-  return out.replace('class="mkc mk-mini k-pglass', `data-sum="${now.sum}" data-mode="${mode}" class="mkc mk-mini k-pglass${mode ? ' m-' + mode : ''}`);
+  const svg = `<defs>${P.defs}</defs>
+    <ellipse class="sh" cx="${PX}" cy="${PY + 3}" rx="${(90 * G).toFixed(1)}" ry="6.5" fill="rgba(0,0,0,.12)"/>
+    <g transform="translate(${PX} ${PY})"><g class="gp-k${mode ? '' : ' grow'}" style="--k:${G}${gd ? ';--gd:' + gd.toFixed(2) + 's' : ''}"><g class="gp-t">${P.glass(pile, plugSt)}</g></g></g>${extra}`;
+  const lbl = o.label != null ? o.label : `เหลือในกอง ฿${f2(left)}${full ? ' จาก ฿' + f2(full) : ''}`;
+  const out = miniWrap('pglass', svg, `0 -26 ${W} ${H + 26}`, Object.assign({}, o, { label: lbl, after: lbl ? `<span class="pb-lbl">${escA(lbl)}</span>` : '' }));
+  return out.replace('class="mkc mk-mini k-pglass', `data-sum="${pileOf(B(left), r).sum}" data-mode="${mode}" class="mkc mk-mini k-pglass ${id}${mode ? ' m-' + mode : ''}`);
+}
+/* 🔨 ปิดกอง: หมูแก้วแตก เงินที่เหลือแยกเป็นกองไปที่ชิปแต่ละคน (คืน ฿ / เติม ฿) · smash = ค้อนทุบ (ครั้งเดียวต่อเครื่อง ผู้เรียกจำเอง) */
+function closedPig(o, c) {
+  const { id, P, PX, PY, G, W, left } = c, B = s => Math.floor(s / 100), cl = o.closed || {}, smash = !!cl.smash && !RM();
+  const rows = (cl.rows || []).slice(), max = 8, show = rows.length > max ? rows.slice(0, max - 1) : rows, rest = rows.length - show.length;
+  const nRow = Math.ceil((show.length + (rest ? 1 : 0)) / 2), Y0 = 216, CH = 48, GAP = 8, H = Y0 + nRow * (CH + GAP) + 4;
+  const rnd = rngOf(B(left) + rows.length * 17), AV = ['#f08c5a', '#5aa9e6', '#3fbf5a', '#b57edc', '#e0a43a', '#ff6f91', '#46b4a6', '#8a8f98'];
+  const hash = s => Array.from(String(s)).reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7);
+  const ini = s => { const a = Array.from(String(s || '?').replace(/^[เแโใไ\s]+/, '')); return a[0] || '?'; };
+  /* ชิ้นแก้ว: เริ่มที่ตำแหน่งบนตัวหมู → กระเด็นลงพื้น */
+  const SH = [[-30, -118, -34, 3, -70], [6, -124, 98, 1, 110], [40, -112, 84, 4, -40], [64, -96, 62, 2, 150], [-62, -100, 10, 4, -120], [20, -100, -8, 2, 70], [52, -84, 106, 3, -160], [-12, -108, 34, 4, 40]];
+  const shards = SH.map(([sx, sy, fx, fy, rot], i) => { const w = 6 + (i % 3) * 2.5, pts = `0 ${-w} ${w * .8} ${w * .5} ${-w * .7} ${w * .6}`;
+    return `<g transform="translate(${fx} ${fy})"><g class="gx-sh" style="--sx:${sx - fx}px;--sy:${sy - fy}px;--sr:${-rot}deg;animation-delay:${(1.15 + i * .02).toFixed(2)}s"><polygon points="${pts}" transform="rotate(${rot})" fill="#f8d3dd" fill-opacity=".7" ${P.ln} stroke-width="1.6" stroke-linejoin="round"/></g></g>`; }).join('');
+  const bowl = `<path d="M-89 -56 A90 62 0 0 0 89 -56 L80 -70 L66 -58 L52 -76 L36 -60 L20 -72 L4 -57 L-12 -74 L-28 -59 L-40 -70 Z" fill="url(#${id}g)"/>
+      <path d="M-89 -56 A90 62 0 0 0 89 -56" fill="none" ${P.ln} stroke-width="4.5"/><path d="M89 -56 L80 -70 L66 -58 L52 -76 L36 -60 L20 -72 L4 -57 L-12 -74 L-28 -59 L-40 -70" fill="none" ${P.ln} stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M-60 -30 q22 18 60 20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/>`;
+  /* หัวหมู (จมูก ตา หู) หักออกมาเป็นชิ้นใหญ่ ตกอยู่ข้างหน้า */
+  const head = `<g transform="translate(-12 34) rotate(-34 -80 -66)"><g class="gx-hd" style="animation-delay:1.15s">
+      <path d="M-44 -117 C-66 -112 -84 -96 -88 -72 C-90 -52 -80 -34 -64 -24 L-62 -40 L-56 -58 L-48 -66 L-54 -84 L-46 -98Z" fill="#fbe3ea" fill-opacity=".85" ${P.ln} stroke-width="3" stroke-linejoin="round"/>${P.earL}${P.face}</g></g>`;
+  const cx = i => i % 2 ? W / 2 + 4 : 8, cy = i => Y0 + Math.floor(i / 2) * (CH + GAP), CW = W / 2 - 12;
+  let tot = 0;
+  const chips = show.map((m, i) => { const x = cx(i), y = cy(i), a = +m.amtS || 0, col = AV[hash(m.name) % AV.length];
+    const pos = a > 0, kind = m.holder ? 'hold' : pos ? 'back' : a < 0 ? 'top' : 'even';
+    const txt = kind === 'hold' ? (pos ? 'ถือกอง ' + thb(a) : 'ถือกอง') : kind === 'back' ? 'คืน ' + thb(a) : kind === 'top' ? 'เติม ' + thb(a) : 'พอดี';
+    if (pos) tot += B(a);
+    const heap = pos ? `<g transform="translate(${x + CW - 17} ${y + 15})"><g class="gx-pile" style="--fx:${(PX - (x + CW - 17)).toFixed(1)}px;--fy:${(PY - 60 - (y + 15)).toFixed(1)}px;animation-delay:${(1.55 + i * .14).toFixed(2)}s"><g transform="scale(.36)">${heapOf(B(a), 3, 2)}</g></g></g>` : '';
+    return `<g class="gx-chip ${kind}${m.me ? ' me' : ''}" data-k="${kind}"><rect x="${x}" y="${y}" width="${CW}" height="${CH}" rx="14" class="gx-cb"/>
+      <circle cx="${x + 23}" cy="${y + CH / 2}" r="15" fill="${col}"/><text x="${x + 23}" y="${y + CH / 2 + 5.5}" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" ${FNT}>${escA(ini(m.name))}</text>
+      <text x="${x + 45}" y="${y + 20}" font-size="12.5" font-weight="700" class="gx-nm" ${FNT}>${escA(cut(m.name, 8))}</text>
+      <text x="${x + 45}" y="${y + 37}" font-size="12" font-weight="800" class="gx-am ${kind}" ${FNT} style="animation-delay:${(1.9 + i * .12).toFixed(2)}s">${txt}</text>${heap}</g>`; }).join('')
+    + (rest ? `<g class="gx-chip"><rect x="${cx(show.length)}" y="${cy(show.length)}" width="${CW}" height="${CH}" rx="14" class="gx-cb"/><text x="${cx(show.length) + CW / 2}" y="${cy(show.length) + CH / 2 + 5}" text-anchor="middle" font-size="13" font-weight="700" class="gx-nm" ${FNT}>+ อีก ${rest} คน</text></g>` : '');
+  /* ค้อนไม้: จับที่ (96,-20) เหวี่ยงลงหลังหมู · รอยร้าวจากจุดกระแทก */
+  const ham = smash ? `<g transform="translate(96 -20)"><g class="gx-ham"><rect x="-4" y="-100" width="8" height="100" rx="3" fill="#c48a52" ${P.ln} stroke-width="2.4"/><rect x="-25" y="-127" width="50" height="30" rx="6" fill="#8a5a2b" ${P.ln} stroke-width="2.8"/><path d="M-15 -127 v30 M15 -127 v30" stroke="#6b4420" stroke-width="2.4"/></g></g>` : '';
+  const crack = smash ? `<g class="gx-cr" fill="none" ${P.ln} stroke-width="1.8" stroke-linecap="round"><path d="M26 -122 l-10 18 l8 12 l-14 20"/><path d="M26 -122 l18 10 l-4 16 l18 10"/><path d="M26 -122 l-26 4 l-12 14 l-22 2"/><path d="M26 -122 l2 -2"/></g>
+      <g transform="translate(26 -124)"><g class="gx-bang">${Array.from({ length: 8 }, (_, i) => `<path d="M0 -10 V-24" stroke="#f6c445" stroke-width="4" stroke-linecap="round" transform="rotate(${i * 45})"/>`).join('')}</g></g>` : '';
+  const whole = smash ? `<g class="gx-whole">${P.glass(pileOf(B(left), c.r).svg)}${crack}</g>` : '';
+  const svg = `<defs>${P.defs}</defs>
+    <ellipse class="sh" cx="${PX}" cy="${PY + 3}" rx="${(96 * G).toFixed(1)}" ry="6.5" fill="rgba(0,0,0,.12)"/>
+    <g transform="translate(${PX} ${PY})"><g class="gp-k" style="--k:${G}">${whole}<g class="gx-brk">${P.legs}${bowl}${shards}${head}</g>${ham}</g></g>${chips}`;
+  const lbl = o.label != null ? o.label : 'ปิดกองแล้ว';
+  const out = miniWrap('pglass', svg, `0 -26 ${W} ${H + 26}`, Object.assign({}, o, { label: lbl, after: lbl ? `<span class="pb-lbl">${escA(lbl)}</span>` : '' }));
+  return out.replace('class="mkc mk-mini k-pglass', `data-sum="${tot}" data-mode="close" class="mkc mk-mini k-pglass ${id} m-close${smash ? ' smash' : ''}`);
 }
 /* 🎆 ปีใหม่: MKCat.html('newyear') (หมวกปาร์ตี้ ไฟเย็น พลุ กระดาษสี แมวเต้น) · แตะแมว = บีตแต่งเอง (เฉพาะเปิดเสียง) */
 SCENE.newyear = () => {
@@ -1463,38 +1584,73 @@ ${[0, 1, 2, 3, 4, 5, 6].map(i => `.p-detective .ln${i}{animation-delay:${(i * 0.
 .mkc.k-pbank .pb-cat .arm{animation:pbArm 2.4s 1.7s infinite both}
 @keyframes pbArm{0%,100%{transform:rotate(0)}8%{transform:rotate(7deg);animation-timing-function:cubic-bezier(.6,0,.4,1)}14%{transform:rotate(-16deg)}24%{transform:rotate(-11deg)}42%{transform:rotate(0)}}
 .mkc.k-pbank .pb-sp path{transform-origin:50% 50%;animation:mkcTwk 1.4s ease-in-out infinite}.mkc.k-pbank .pb-sp path:nth-child(2){animation-delay:-.5s}.mkc.k-pbank .pb-sp path:nth-child(3){animation-delay:-.9s}
-/* 🫙 กระปุกใส: เห็นแบงก์/เหรียญข้างใน · โตตอนเปิดครั้งแรก · จ่ายออก = เอียง เงินบินออกจากช่อง · เติมเข้า = เงินหล่นลงช่อง · แมวกวักเฉย ๆ ไม่โยนเหรียญ */
+/* 🫙 กระปุกใส: เห็นแบงก์/เหรียญข้างใน · ไม่มีแมวข้าง ๆ · โตตอนเปิดครั้งแรก · m-pay จุกใต้ท้องเด้ง เงินไหลลงไอคอนบิล + ใบเสร็จ · m-in เงินหล่นลงช่อง · m-close หมูแตก กองเงินแยกไปที่ชิปคน (smash = ค้อนทุบ) */
 .mkc.k-pglass{display:inline-flex;flex-direction:column;align-items:center;gap:2px;line-height:normal;max-width:100%}
 .mkc.k-pglass svg{width:var(--mw,72px);max-width:100%}
+.mkc.k-pglass svg *{transform-box:view-box}   /* จุดหมุนทุกอันเป็นพิกัดในกลุ่มของตัวเอง (ไม่ใช่กรอบชิ้นงาน) */
 .mkc.k-pglass .pb-lbl{font:600 calc(13px * var(--fs,1)) Anuphan,sans-serif;color:var(--mute,var(--muted,#6b726c));line-height:1.3;text-align:center}
 .mkc.k-pglass .gl-ln{stroke:#1c1f1c}.mkc.k-pglass .gp-web{stroke:#868e94}
-.mkc.k-pglass .gp-dl.out{fill:#d6336c;stroke:#fff}.mkc.k-pglass .gp-dl.in{fill:#2b8a3e;stroke:#fff}
+.mkc.k-pglass .gp-dl.in{fill:#2b8a3e;stroke:#fff}
 .mkc.k-pglass .gp-k{transform-origin:0 0;transform:scale(var(--k))}
 .mkc.k-pglass .gp-k.grow{animation:gpGrow 1.4s cubic-bezier(.3,1.35,.5,1) .15s both}
 @keyframes gpGrow{from{transform:scale(.45)}}
 .mkc.k-pglass .gp-gl{animation:gpGl 5.5s ease-in-out 2.2s infinite both}
 @keyframes gpGl{0%{transform:translateX(-90px)}28%,100%{transform:translateX(200px)}}
 .mkc.k-pglass .gp-old,.mkc.k-pglass .gf,.mkc.k-pglass .gp-dl{opacity:0}
-.mkc.k-pglass.m-out .gp-k{--gd:1.5s}
 .mkc.k-pglass .gp-old{animation:gpOld .4s ease-in var(--gd) both}
 @keyframes gpOld{from{opacity:1}to{opacity:0;transform:translateY(3px)}}
-.mkc.k-pglass.m-out .gp-new,.mkc.k-pglass.m-in .gp-new{animation:gpNew .55s cubic-bezier(.3,1.5,.5,1) var(--gd) both}
+.mkc.k-pglass.m-in .gp-new{animation:gpNew .55s cubic-bezier(.3,1.5,.5,1) var(--gd) both}
 @keyframes gpNew{from{opacity:0;transform:translateY(-6px)}}
-.mkc.k-pglass.m-out .gp-t{animation:gpTilt 3s ease-in-out .2s both}
-@keyframes gpTilt{0%{transform:none}17%{transform:rotate(-22deg)}26%{transform:rotate(-19deg)}34%{transform:rotate(-23deg)}42%{transform:rotate(-20deg)}60%{transform:rotate(-22deg)}78%{transform:rotate(3deg)}88%{transform:rotate(-1.2deg)}100%{transform:none}}
-.mkc.k-pglass.m-out .gp-sl{animation:gpSlide 3s ease-in-out .2s both}
-@keyframes gpSlide{0%,100%{transform:none}20%,60%{transform:translate(-5px,1px)}}
 .mkc.k-pglass.m-in .gp-t{animation:gpGulp .6s ease-out var(--gd) both}
 @keyframes gpGulp{0%,100%{transform:none}30%{transform:scale(1.04,.95)}60%{transform:scale(.98,1.03)}}
-.mkc.k-pglass.m-out .gf{animation:gfOut 1.5s cubic-bezier(.25,.7,.35,1) both}
-@keyframes gfOut{0%{opacity:0;transform:translate(0,0) scale(.3)}12%{opacity:1;transform:translate(calc(var(--dx) * .1),calc(var(--dy) * .18)) scale(.9)}65%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1)}}
 .mkc.k-pglass.m-in .gf{animation:gfIn 1s cubic-bezier(.5,0,.75,.4) both}
 @keyframes gfIn{0%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r))}12%{opacity:1}72%{opacity:1;transform:translate(0,-4px) rotate(0) scale(1)}86%{opacity:1;transform:translate(0,4px) scale(.2,.9)}100%{opacity:0;transform:translate(0,8px) scale(.1,.8)}}
 .mkc.k-pglass .gf.nt .fl{animation:gfFl .45s ease-in-out 4 alternate both}
 @keyframes gfFl{from{transform:rotate(-9deg) skewX(6deg)}to{transform:rotate(9deg) skewX(-6deg)}}
 .mkc.k-pglass .gp-dl{animation:gpDl 2.4s ease-out both}
 @keyframes gpDl{0%{opacity:0;transform:translateY(8px)}14%{opacity:1;transform:none}75%{opacity:1;transform:translateY(-12px)}100%{opacity:0;transform:translateY(-18px)}}
-@media (prefers-color-scheme: dark){.mkc.k-pglass .gl-ln{stroke:#dfe6e9}.mkc.k-pglass .gl-sl{fill:#0b0d0b;stroke:#dfe6e9;stroke-width:1.5}.mkc.k-pglass .gl-tn{stop-opacity:.3}.mkc.k-pglass .gl-tn2{stop-opacity:.5}.mkc.k-pglass .gp-dl{stroke:#1c1f1c}.mkc.k-pglass .gp-dl.out{fill:#ff8fab}.mkc.k-pglass .gp-dl.in{fill:#69db7c}}
+/* 💸 จ่ายออก: ขั้นของกองในกระปุก · จุก · เงินไหล (แกน x เส้นตรง แกน y เร่งลงแบบตก) · ไอคอน · ใบเสร็จ · ตรา */
+.mkc.k-pglass .gx-st,.mkc.k-pglass .gx-ic,.mkc.k-pglass .gx-rc,.mkc.k-pglass .gx-fx{opacity:0}
+.mkc.k-pglass .gx-st.gx-last,.mkc.k-pglass .gx-ic.gx-last,.mkc.k-pglass .gx-rc.gx-last{opacity:1}
+@keyframes gxIn{from{opacity:0}to{opacity:1}}
+@keyframes gxOut{from{opacity:1}to{opacity:0}}
+@keyframes gxGone{from{opacity:1;transform:none}to{opacity:0;transform:translateX(-14px)}}
+.mkc.k-pglass .gx-plug{transform-origin:2px -3px}
+@keyframes gxPlug{0%{transform:none}40%{transform:translate(4px,10px) rotate(30deg)}100%{transform:translate(30px,6px) rotate(80deg)}}
+@keyframes gxPlugB{from{transform:translate(30px,6px) rotate(80deg)}to{transform:none}}
+.mkc.k-pglass .gx-fx{animation:gxFx .9s linear both}
+@keyframes gxFx{0%{opacity:0;transform:none}8%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateX(var(--dx))}}
+.mkc.k-pglass .gx-fy{animation:gxFy .9s cubic-bezier(.45,0,.9,.55) both}
+@keyframes gxFy{0%{transform:scale(.4)}20%{transform:translateY(6px) scale(.9)}100%{transform:translateY(var(--dy)) rotate(var(--r)) scale(.55)}}
+@keyframes gxPop{from{opacity:0;transform:scale(0)}to{opacity:1;transform:none}}
+@keyframes gxHit{0%,100%{transform:none}40%{transform:scale(1.14,.88)}70%{transform:scale(.96,1.05)}}
+@keyframes gxRc{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.mkc.k-pglass .gx-stamp{transform-origin:0 0}
+@keyframes gxStamp{from{opacity:0;transform:scale(2.4)}to{opacity:1;transform:none}}
+.mkc.k-pglass .gx-more{fill:var(--mute,var(--muted,#6b726c))}
+/* 🔨 ปิดกอง */
+.mkc.k-pglass .gx-cb{fill:#fff;stroke:#e4ddd0;stroke-width:1.4}.mkc.k-pglass .gx-chip.me .gx-cb{stroke:#e0a43a;stroke-width:2.4}
+.mkc.k-pglass .gx-nm{fill:#2f3438}.mkc.k-pglass .gx-am.back{fill:#2b8a3e}.mkc.k-pglass .gx-am.top{fill:#d6336c}.mkc.k-pglass .gx-am.hold{fill:#3b4045}.mkc.k-pglass .gx-am.even{fill:#868e94}
+.mkc.k-pglass .gx-whole,.mkc.k-pglass .gx-ham,.mkc.k-pglass .gx-cr,.mkc.k-pglass .gx-bang{opacity:0}
+.mkc.k-pglass.smash .gx-whole{animation:gxOut .06s linear 1.12s both}
+.mkc.k-pglass.smash .gx-brk{animation:gxIn .01s linear 1.12s both}
+.mkc.k-pglass .gx-ham{transform-origin:0 0}
+.mkc.k-pglass.smash .gx-ham{animation:gxHam 1.3s cubic-bezier(.4,0,.3,1) .1s both}
+@keyframes gxHam{0%{opacity:0;transform:rotate(-14deg)}12%{opacity:1;transform:rotate(-8deg)}42%{transform:rotate(-1deg)}55%{transform:rotate(-34deg);animation-timing-function:ease-out}62%{transform:rotate(-29deg)}82%{opacity:1;transform:rotate(-30deg)}100%{opacity:0;transform:rotate(-22deg)}}
+.mkc.k-pglass.smash .gx-cr{stroke-dasharray:60;animation:gxCr .3s ease-out .82s both}
+@keyframes gxCr{from{opacity:1;stroke-dashoffset:60}to{opacity:1;stroke-dashoffset:0}}
+.mkc.k-pglass.smash .gx-bang{transform-origin:0 0;animation:gxBang .45s ease-out .8s both}
+@keyframes gxBang{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
+.mkc.k-pglass.smash .gx-sh{animation:gxSh .75s cubic-bezier(.3,.6,.4,1.2) both}
+@keyframes gxSh{from{transform:translate(var(--sx),var(--sy)) rotate(var(--sr))}}
+.mkc.k-pglass.smash .gx-hd{animation:gxHd .8s cubic-bezier(.4,.1,.5,1.25) both}
+@keyframes gxHd{from{transform:translate(-80px,-66px) rotate(34deg) translate(80px,66px) translate(12px,-34px)}}
+.mkc.k-pglass.smash .gx-chip{animation:gxIn .4s ease-out 1.25s both}
+.mkc.k-pglass.smash .gx-pile{animation:gxPile .75s cubic-bezier(.3,.7,.4,1.15) both}
+@keyframes gxPile{from{opacity:0;transform:translate(var(--fx),var(--fy)) scale(1.8)}25%{opacity:1}}
+.mkc.k-pglass.smash .gx-am{animation:gxRc .35s ease-out both}
+@media (prefers-color-scheme: dark){.mkc.k-pglass .gl-ln{stroke:#dfe6e9}.mkc.k-pglass .gl-sl{fill:#0b0d0b;stroke:#dfe6e9;stroke-width:1.5}.mkc.k-pglass .gl-tn{stop-opacity:.3}.mkc.k-pglass .gl-tn2{stop-opacity:.5}.mkc.k-pglass .gl-fr{fill:#5a3d47}.mkc.k-pglass .gp-dl{stroke:#1c1f1c}.mkc.k-pglass .gp-dl.in{fill:#69db7c}
+  .mkc.k-pglass .gx-cb{fill:#23282b;stroke:#3a4146}.mkc.k-pglass .gx-nm{fill:#e9ecef}.mkc.k-pglass .gx-am.back{fill:#69db7c}.mkc.k-pglass .gx-am.top{fill:#ff8fab}.mkc.k-pglass .gx-am.hold{fill:#dee2e6}}
 @media (prefers-reduced-motion: reduce){.mkc.k-pglass *{animation:none!important}}
 /* 🎆 ปีใหม่: พลุพุ่งแล้วแตก กระดาษสีปลิว แมวเต้นตามจังหวะ 120 bpm (ไฟเย็นในมือ) */
 .mkc.p-newyear .fwt{stroke-dasharray:16 2000;stroke-dashoffset:0;opacity:0;animation:nyTrail 3s linear infinite both}

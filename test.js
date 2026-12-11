@@ -24,7 +24,10 @@
   [['แปลงร่าง', () => MKCat.transform()], ['แมวตำรวจ', () => MKCat.police('ดวงดีหรือโกงกันแน่เนี่ย? (ทดลอง)')], ['โกรธ 3 วัน', () => out(MKCat.mood('mad1', { w: 180 }))], ['โกรธ 5 วัน', () => out(MKCat.mood('mad2', { w: 180 }))],
    ['กระปุก 30%', () => out(MKCat.piggyBank(0.3, { label: 'ทดลอง 30%' }))], ['กระปุกเต็ม', () => out(MKCat.piggyBank(1, { label: 'ทดลอง 100%' }))],
    ...[0, 780, 3250, 12000].map(b => ['กระปุก ฿' + b.toLocaleString('th-TH'), () => out(MKCat.piggyBank(0, { w: 300, leftS: b * 100, fullS: Math.max(300000, b * 100) }))]),
-   ['จ่ายออก ฿500', () => out(MKCat.piggyBank(0, { w: 300, leftS: 125000, fullS: 300000, prevS: 175000 }))], ['เติมเข้า ฿300', () => out(MKCat.piggyBank(0, { w: 300, leftS: 155000, fullS: 300000, prevS: 125000 }))], ['เหรียญโปรย', () => MKCat.rain()],
+   ['จ่ายออก ฿500', () => out(MKCat.piggyBank(0, { w: 300, leftS: 125000, fullS: 300000, prevS: 175000 }))], ['เติมเข้า ฿300', () => out(MKCat.piggyBank(0, { w: 300, leftS: 155000, fullS: 300000, prevS: 125000 }))],
+   ['จ่ายออก: ค่าข้าว ฿500', () => out(MKCat.piggyBank(0, { w: 300, leftS: 125000, fullS: 300000, prevS: 175000, paid: [{ title: 'ค่าข้าวมันไก่', totalS: 50000, cat: 'food' }] }))],
+   ['จ่ายออก 3 บิล', () => out(MKCat.piggyBank(0, { w: 300, leftS: 62000, fullS: 300000, prevS: 238000, paid: [{ title: 'แท็กซี่ไปสนามบิน', totalS: 34000, cat: 'ride' }, { title: 'เบียร์คืนแรก', totalS: 42000, cat: 'drink' }, { title: 'ตั๋วหนังรอบดึก', totalS: 60000, cat: 'movie' }, { title: 'ของฝากแม่', totalS: 40000, cat: 'gift' }] }))],
+   ['ปิดกอง: ทุบหมู', () => out(MKCat.piggyBank(0, { w: 300, leftS: 174000, fullS: 600000, label: 'ปิดกองแล้ว · คืนรวม ฿1,365', closed: { smash: true, rows: [{ name: 'ต้น', amtS: 49500, holder: true, me: true }, { name: 'แพรวา', amtS: 63000 }, { name: 'เจมส์', amtS: 73500 }, { name: 'โอ๊ต', amtS: -12000 }, { name: 'ใบเตย', amtS: 0 }] } }))], ['เหรียญโปรย', () => MKCat.rain()],
    ['แมวขอบคุณ', () => MKCard.thanks(null, { name: 'ทดลอง', amount: 120, tickets: 99 })]]
     .concat(['แมวสายฟ้า', 'แมวสปีด', 'แมวทันใจ', 'แมวชิล', 'แมวเต่า', 'แมวหอยทาก', 'แมวจำศีล'].map(n => [n, () => out(MKCat.tier(n, { w: 180 }))]))
     .forEach(([t, f]) => $('#tbAnim').append(btn(t, () => { out(''); f(); })));

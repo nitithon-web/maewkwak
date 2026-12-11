@@ -396,3 +396,16 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   ok(!r.part && b2.members[0].st==='told' && b2.members[0].slipAmt===25000 && !(b2.part||{}).Uam,'ยอดสลิปไม่ตรง: ไม่จดจ่ายบางส่วนแทน เก็บยอดที่อ่านได้ไว้ให้คนจ่ายก่อนดู');
   ctx.hkManual_ = keepMan;
 }
+// 🧾 ชื่อผู้โอนในสลิป: ชื่อจริงต่างจากชื่อ LINE → คนรับยืนยัน = แมวจำ · คำต่อคำ/ซ่อนนามสกุล
+{
+  const hit = run('hkNameHit_');
+  ok(!hit(['จอ'], 'นาย ติณณภพ สมใจ'), 'ชื่อ LINE "จอ" ไม่ตรงชื่อจริงในสลิป (ยังไม่จำ)');
+  ok(hit(['ติณณภพ สมใจ'], 'นาย ติณณภพ ส***'), 'สลิปซ่อนนามสกุล ยังตรง');
+  ok(hit(['Tinnapop Somjai'], 'MR. TINNAPOP S'), 'ชื่ออังกฤษตัวพิมพ์ต่างกัน ยังตรง');
+  ok(!hit(['ติณณภพ สมใจ'], 'นาย สมชาย ใจดี'), 'คนละคน ไม่ตรง');
+  const users = {}; run('hkUsers_=()=>__U; hkUser_=u=>__U[u]||{uid:u,snd:[]}; hkUserSave_=(u,p)=>{__U[u]=Object.assign({uid:u,snd:[]},__U[u]||{},p); return __U[u];};'.replace(/__U/g,'globalThis.__U')); run('globalThis.__U={Ujo:{uid:"Ujo",name:"จอ",snd:[]}}');
+  run('hkSndLearn_')('Ujo', 'นาย ติณณภพ สมใจ');
+  const snd = run('hkSenderOf_')('Ujo', 'จอ');
+  ok(snd.names.some(n => /ติณณภพ/.test(n)) && hit(snd.names, 'นาย ติณณภพ สมใจ'), 'ยืนยันแล้วแมวจำชื่อจริง ครั้งหน้าตรง');
+  run('hkSndLearn_')('Ujo', 'ติณณภพ ส.'); ok(run('globalThis.__U.Ujo.snd.length') === 1, 'ชื่อเดิมไม่จำซ้ำ');
+}

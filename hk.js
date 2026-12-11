@@ -1252,12 +1252,25 @@ function poolDash(P) {
 /** 🐷 กระปุกกองกลาง: ขนาดหมู = เงินที่อยู่ในกองตอนนี้ (ลงแล้ว − ใช้ไป) เทียบกับกองเต็ม (ยอดที่ตั้งไว้ให้ลง หรือยอดที่ลงจริงถ้ามากกว่า) */
 function poolPig(P) {
   if (!window.MKCat || !MKCat.piggyBank) return '';
+  if (P.status !== 'open' && !window.HK_PIG_SMASH) return '';   // 🔨 ฉากหมูแตกรอวาดใหม่ (ยังไม่เปิดใช้ · ทดสอบได้ใน test.html)
   const full = Math.max(P.planS || 0, P.inS || 0), cash = Math.max(0, P.leftS || 0), r = full > 0 ? cash / full : 0;
-  // 🫙 กระปุกใส: จำยอดเหลือที่เห็นล่าสุดต่อกอง → เปิดครั้งถัดไปเล่นเงินบินออก (จ่าย) / หล่นเข้า (เติม) ตามส่วนต่าง
-  const key = 'hk:poolLeft:' + P.id; let prev = null;
-  try { const v = localStorage.getItem(key); if (v != null && v !== '' && !isNaN(+v)) prev = +v; } catch (e) { }
-  const h = MKCat.piggyBank(r, { w: 300, leftS: cash, fullS: full, prevS: prev, label: `เหลือในกอง ${baht(cash)}${full ? ' จาก ' + baht(full) : ''}` });
-  try { localStorage.setItem(key, String(cash)); } catch (e) { }
+  /* 🫙 กระปุกใส · จำบิลที่เห็นแล้ว + ยอดเหลือต่อกอง (LS hk:poolSeen:<id>) → เปิดครั้งถัดไป บิลใหม่ = เงินไหลออกไปที่ไอคอนบิล + ใบเสร็จ · ยอดเพิ่ม = เงินหล่นเข้าช่อง
+     ปิดกองแล้ว = หมูแตก กองเงินแยกไปที่แต่ละคน · ค้อนทุบเล่นครั้งเดียวต่อเครื่อง (LS hk:poolSmash:<id>) */
+  const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } return null; };
+  const sk = 'hk:poolSeen:' + P.id, ids = (P.bills || []).map(b => b.id);
+  let seen = null; try { seen = JSON.parse(LS(sk) || 'null'); } catch (e) { }
+  const o = { w: 300, leftS: cash, fullS: full, label: `เหลือในกอง ${baht(cash)}${full ? ' จาก ' + baht(full) : ''}` };
+  if (P.status !== 'open') {
+    const mk = 'hk:poolSmash:' + P.id, back = P.rows.filter(x => x.balS > 0 && !x.holder).reduce((s, x) => s + x.balS, 0);
+    o.closed = { smash: !LS(mk), rows: P.rows.map(x => ({ name: x.name, amtS: x.balS, holder: x.holder, me: x.me })) };
+    o.label = `ปิดกองแล้ว${back ? ' · คืนรวม ' + baht(back) : ''}`;
+    LS(mk, '1');
+  } else if (seen && Array.isArray(seen.ids)) {
+    o.prevS = +seen.left || 0;
+    o.paid = (P.bills || []).filter(b => !seen.ids.includes(b.id)).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).map(b => ({ title: b.title, totalS: b.totalS, cat: b.cat }));
+  }
+  const h = MKCat.piggyBank(r, o);
+  LS(sk, JSON.stringify({ ids, left: cash }));
   return `<div class="sec pl-pig">${h}</div>`;
 }
 async function openPool(id, root) {
@@ -1447,7 +1460,8 @@ function partsView(b) {
 /** ✋ โหมดยืนยันเอง: แมวอ่านสลิปให้ดูประกอบ (เห็นเฉพาะคนจ่ายก่อน) */
 function slipHint(x) {
   const r = x.rows.find(r => r.auto);
-  const why = (x.rows.find(r => r.slipWhy) || {}).slipWhy;
+  const why = (x.rows.find(r => r.slipWhy) || {}).slipWhy, from = (x.rows.find(r => r.slipFrom) || {}).slipFrom;
+  if (!r && from) return '🧾 สลิปผ่านทุกข้อ ยกเว้นชื่อผู้โอน: ในสลิปเป็น <b>' + esc(from) + '</b> ไม่ตรงกับ ' + esc(x.name) + ' · ถ้าเป็นคนเดียวกัน เช็กเงินเข้าแล้วกด ✓ แมวจะจำชื่อนี้ไว้ ครั้งหน้าติ๊กให้เอง';
   if (!r && why) return '⚠ แมวตรวจสลิปไม่ผ่าน: ' + esc(why) + ' · เช็กยอดในแอปธนาคารก่อนกด ✓';
   if (!r) return 'แจ้งจ่ายแล้ว · เช็กยอดในแอปธนาคารก่อนกด';
   const amt = x.rows.reduce((s, q) => Math.max(s, q.slipAmt || 0), 0);
@@ -1661,6 +1675,13 @@ function drawPay() {
     $('#paid').onclick = async () => { if ((await askOk('แจ้ง ' + (b.payer || 'คนจ่ายก่อน') + ' ว่าจ่าย ' + baht(due) + (cash ? ' เป็นเงินสด' : '') + ' แล้ว?' + (cash || slipData ? '' : '\n(แนบสลิปด้วยได้ ระบบตรวจให้อัตโนมัติ)')))) markPaid(); };
     $('#app').querySelectorAll('[data-m]').forEach(t => t.onclick = () => { view.method = t.dataset.m; drawPay(); });
     const sl = $('#slip'); if (sl) sl.onclick = attachSlip;
+    // 🧾 ยังไม่ได้ใส่ชื่อบัญชีที่ใช้โอน + ชื่อ LINE ดูไม่เหมือนชื่อจริง = ชวนใส่ (แมวจะติ๊กสลิปให้ได้เอง)
+    if (!cash && home.me && !(home.me.snd || []).length && !(() => { try { return localStorage.getItem('hk:sndAsk'); } catch (e) { return 1; } })() && sl) {
+      const tip = document.createElement('button'); tip.type = 'button'; tip.className = 'lnk'; tip.style.cssText = 'display:block;margin:8px auto 0;min-height:44px';
+      tip.textContent = '🧾 ใส่ชื่อบัญชีที่ใช้โอน ให้แมวยืนยันสลิปได้ทันที';
+      tip.onclick = () => { try { localStorage.setItem('hk:sndAsk', '1'); } catch (e) {} openMe(); };
+      sl.after(tip);
+    }
     const sq = $('#saveQr'); if (sq) sq.onclick = saveQr;
     const ca = $('#cpAcct'); if (ca) ca.onclick = () => copyText(pay.bank.acct, 'คัดลอกเลขบัญชีแล้ว');
     const cm = $('#cpAmt'); if (cm) cm.onclick = () => copyText(plain(due), 'คัดลอกยอดแล้ว');
@@ -1770,6 +1791,7 @@ function openMe() {
     <label class="field"><span class="lbl">เลขบัญชี</span><input id="mAcct" class="num" type="text" inputmode="numeric" placeholder="xxx-x-xxxxx-x" value="${esc(m.bank ? fmtAcct(m.bank.acct) : '')}"></label>
     <label class="field"><span class="lbl">ชื่อบัญชีที่รับเงิน (ให้เพื่อนเช็กก่อนโอน + แมวกวักใช้ตรวจสลิป)</span><input id="mHolder" type="text" maxlength="60" placeholder="เช่น นาย ก. ใจดี" value="${esc(m.holder || (m.bank ? m.bank.holder : ''))}"></label>
     ${m.bank ? '<button class="lnk" type="button" id="mNoBank" style="align-self:flex-start">ลบบัญชีธนาคาร</button>' : ''}
+    <label class="field"><span class="lbl">ชื่อบัญชีที่ฉันใช้โอน (ชื่อจริงตามสลิป · ให้แมวติ๊กสลิปของฉันได้เอง · หลายชื่อคั่นด้วย ,)</span><input id="mSnd" type="text" maxlength="200" placeholder="เช่น ติณณภพ ใจดี, TINNAPOP J" value="${esc((m.snd || []).join(', '))}"></label>
     <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">3. ตอนเพื่อนส่งสลิปมา</div>
     <div role="radiogroup" aria-label="วิธียืนยันสลิป" id="mMan" style="display:grid;gap:6px">
       <button type="button" class="chip" role="radio" data-man="0" aria-checked="${!m.man}" aria-pressed="${!m.man}" style="text-align:left;padding:10px 12px;border-radius:12px">🤖 <b>ให้แมวตรวจให้</b><br><span class="lbl" style="color:inherit;opacity:.8">สลิปผ่านการตรวจละเอียด = ติ๊กจ่ายแล้วให้เลย (กด ✓ ยกเลิกได้)</span></button>
@@ -1806,6 +1828,7 @@ function openMe() {
         Object.assign(p, { acct: acct, bank: pick, acctName: holder });
       } else if (!acct && holder !== (m.holder || '')) p.holder = holder;   // ใช้พร้อมเพย์/QR อย่างเดียวก็ใส่ชื่อบัญชีได้
       if (man !== !!m.man) p.man = man;
+      const snd = $('#mSnd').value.trim(); if (snd !== (m.snd || []).join(', ')) p.snd = snd;   // 🧾 ชื่อบัญชีที่ใช้โอน
       if (!Object.keys(p).length) return d.close();
       try { const res = await call('hk_me_set', p); home.me = res.me; d.close(); toast(res.me.claimed || 'บันทึกแล้ว'); await loadHome(); draw(); }
       catch (e) { toast(e.message); }
