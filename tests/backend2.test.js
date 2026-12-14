@@ -1,0 +1,58 @@
+const fs=require('fs'), vm=require('vm');
+const src=fs.readFileSync(process.argv[2] || require('path').join(__dirname,'..','out','รหัส.gs'),'utf8');
+const store={LINE_USER_ID:'Uowner'}, cache={};
+const ctx={console, Math, JSON, Date, Object, Array, String, Number, RegExp, Error, Set, Map, Buffer,
+ PropertiesService:{getScriptProperties:()=>({getProperty:k=>store[k]??null,setProperty:(k,v)=>store[k]=v,deleteProperty:k=>delete store[k],getProperties:()=>({...store})})},
+ CacheService:{getScriptCache:()=>({get:k=>cache[k]??null,getAll:()=>({}),put:(k,v)=>cache[k]=v,putAll:()=>{},remove:k=>delete cache[k]})},
+ Utilities:{getUuid:()=>Math.random().toString(16).slice(2)+Math.random().toString(16).slice(2),formatDate:(d,tz,f)=>tz==='UTC'&&f==='yyyy-MM-dd'?d.toISOString().slice(0,10):'2026-12-03',newBlob:s=>({getBytes:()=>Buffer.from(s)})},
+ LockService:{getScriptLock:()=>({hasLock:()=>false,tryLock:()=>true,releaseLock(){}}),getUserLock:()=>({tryLock:()=>true,releaseLock(){}})}, SpreadsheetApp:{}, DriveApp:{}, UrlFetchApp:{}, ContentService:{}, ScriptApp:{}, Session:{}, Logger:{log(){}}};
+vm.createContext(ctx); vm.runInContext(src, ctx);
+const L=[],O=[],M=[],P=[],B={};
+Object.assign(ctx,{__L:L,__O:O,__M:M,__P:P,__B:B});
+vm.runInContext(`
+lnkRows_=()=>__L.map((r,i)=>Object.assign(JSON.parse(JSON.stringify(r)),{_row:i+2}));
+lnkSave_=(x)=>{ if(!x.id) x.id='L'+Math.random().toString(36).slice(2,10); const i=__L.findIndex(r=>r.id===x.id); const c=JSON.parse(JSON.stringify(x)); delete c._row; if(i>-1) __L[i]=c; else __L.push(c); return x; };
+lnkDel_=x=>{ const i=__L.findIndex(r=>r.id===x.id); if(i>-1) __L.splice(i,1); };
+oweAll_=()=>JSON.parse(JSON.stringify(__O)); oweDelete_=ids=>{ for(const id of [].concat(ids)){const i=__O.findIndex(d=>d.id===id); if(i>-1)__O.splice(i,1);} };
+oweSave_=docs=>{ [].concat(docs).forEach(d=>{const i=__O.findIndex(x=>x.id===d.id); if(i>-1)__O[i]=JSON.parse(JSON.stringify(d)); else __O.push(JSON.parse(JSON.stringify(d)));}); return docs; };
+moneySave_=t=>{ const m=Object.assign({id:t.id||('m'+__M.length)},t); const i=__M.findIndex(x=>x.id===m.id); if(i>-1)__M[i]=m; else __M.push(m); return m; };
+moneyDelete_=id=>{const i=__M.findIndex(x=>x.id===id); if(i>-1)__M.splice(i,1);}; moneyAll_=()=>__M;
+frNotify_=(u,t)=>__P.push([u,t]); frOa_=()=>({}); frCode_=()=>'c'; frUrl_=()=>'u';
+hkUsers_=()=>({Uowner:{name:'นิติ'},Ujo:{name:'จอ'},Uam:{name:'แอม'}}); todayStr_=()=>'2026-12-03'; stamp_=()=>'2026-12-03 10:00';
+grpCfg_=()=>({G1:{seen:{Uowner:'นิติ',Ujo:'จอ',Uam:'แอม',Uaaa1:'ก',Ubbb2:'ข'},name:'แก๊ง'}});
+grpSave_=b=>{__B[b.id]=JSON.parse(JSON.stringify(b));}; grpBill_=id=>__B[id]?JSON.parse(JSON.stringify(__B[id])):null; grpRows_=()=>Object.values(__B);
+grpHistAdd_=()=>{}; grpPodiumPush_=()=>{}; gachaPodium_=()=>{}; gachaPayEvent_=()=>[]; gachaStat_=()=>{}; gachaChance_=()=>null; hkCardFlex_=()=>({});
+`, ctx);
+vm.runInContext("var __mc=0; moneySave_=t=>{ const m=Object.assign({id:t.id||('m'+(++__mc))},t); const i=__M.findIndex(x=>x.id===m.id); if(i>-1)__M[i]=m; else __M.push(m); return m; };", ctx);
+// ชุดทดสอบแยก (harness สด ไม่โดน stub ของ backend.test.js)
+const ok=(c,m)=>{ if(!c) global.__fail=1; console.log((c?'✅':'❌')+' '+m); };
+const run=s=>vm.runInContext(s,ctx);
+vm.runInContext("var __mc=0; moneySave_=t=>{ const m=Object.assign({id:t.id||('m'+(++__mc))},t); const i=__M.findIndex(x=>x.id===m.id); if(i>-1)__M[i]=m; else __M.push(m); return m; };", ctx);
+// 🐞 เว็บหารในกลุ่มส่ง error ได้ (ไม่ต้องล็อกอิน · จำกัดจำนวน)
+{ ctx.__cache=cache; run("CacheService={getScriptCache:()=>({get:k=>__cache[k]??null,getAll:()=>({}),put:(k,v)=>__cache[k]=v,putAll:()=>{},remove:k=>delete __cache[k]})}"); const got=[]; ctx.__CE=got; run('clientErr_=(b,w)=>{__CE.push([w,b.msg]);return {};}');
+  run('hkApi_')({action:'hk_err',msg:'boom',page:'hk'}); ok(got.length===1&&got[0][0]==='w:?'&&got[0][1]==='boom','เว็บ: error ถูกส่งเข้า ErrLog แม้ยังไม่ล็อกอิน');
+  for(let i=0;i<150;i++) run('hkApi_')({action:'hk_err',msg:'x'+i}); ok(got.length===100,'เว็บ: error แบบไม่ล็อกอิน ไม่เกิน 100/วัน ('+got.length+')'); }
+// ↩️ จดรับคืนในแอปแล้ว: เว็บยกเลิก/ตีกลับไม่ได้ · ลบรายการรับคืนในแอป = แถวกลับเป็นยังไม่จ่าย
+{ run("grpCfg_=()=>({G1:{seen:{Uowner:'นิติ',Ujo:'จอ'},name:'แก๊ง'}})"); const me2={uid:'Uowner',disp:'นิติ'}; const r=run('hkCreate_')(me2,{gid:'G1',g:{}},{title:'ชาบูแอป',totalS:20000,mode:'custom',payerShareS:10000,members:[{uid:'Ujo',amtS:10000}]});
+  run('hkView_=()=>({})'); r.bill={id:Object.values(B).find(x=>x.title==='ชาบูแอป').id};
+  let b=run('grpBill_')(r.bill.id); const d=O.find(x=>x.id===b.owe.debts.Ujo); d.payments=[{id:'pa',date:'2026-12-03',amount:100}]; d.status='done'; run('oweSave_')([d]); run('oweSyncGroup_')([d]);
+  b=run('grpBill_')(r.bill.id); ok(b.members[0].st==='ok'&&b.members[0].owePay==='app','แอปจดรับคืนครบ = บิลติ๊กได้เงินแล้ว');
+  let err=''; try{ run('hkOk_')(me2,b,{k:'Ujo',undo:1}); }catch(e){ err=e.message; } ok(/จดรับคืน/.test(err),'เว็บยกเลิกได้เงินไม่ได้ ถ้าจดรับคืนในแอปแล้ว');
+  err=''; try{ run('hkOk_')(me2,run('grpBill_')(r.bill.id),{k:'Ujo',reject:'none'}); }catch(e){ err=e.message; } ok(/จดรับคืน/.test(err),'เว็บตีกลับไม่ได้ ถ้าจดรับคืนในแอปแล้ว');
+  const d2=O.find(x=>x.id===d.id); d2.payments=[]; d2.status='open'; run('oweSave_')([d2]); run('oweSyncGroup_')([d2]);
+  ok(run('grpBill_')(r.bill.id).members[0].st==='wait','ลบรายการรับคืนในแอป = บิลกลับเป็นยังไม่จ่าย'); }
+// 🔐 คนนอกบิลกดจ่ายเผื่อแถวคนอื่นไม่ได้
+{ run("grpCfg_=()=>({G1:{seen:{Uowner:'นิติ',Ujo:'จอ',Uam:'แอม'},name:'แก๊ง'}})"); const r0=run('hkCreate_')({uid:'Uowner',disp:'นิติ'},{gid:'G1',g:{}},{title:'นอกบิล',totalS:20000,mode:'custom',payerShareS:10000,members:[{uid:'Ujo',amtS:10000}]}); const r={bill:{id:Object.values(B).find(b=>b.title==='นอกบิล').id}};
+  let err=''; try{ run('hkPaid_')({uid:'Uam',disp:'แอม'},run('grpBill_')(r.bill.id),{for:['Ujo']}); }catch(e){ err=e.message; }
+  ok(/ไม่ได้อยู่ในบิล/.test(err) && run('grpBill_')(r.bill.id).members[0].st==='wait','คนนอกบิลจ่ายเผื่อไม่ได้'); }
+// 📨 ส่งเข้ากลุ่มแบบประหยัดโควตา: กลุ่มใหญ่ = รอตอบกลับ · กลุ่มเล็กไม่เกินวันละ 2 ครั้ง · นับข้อความตามจำนวนคน
+{ const sent=[]; ctx.__SENT=sent; run("grpCfg_=()=>({G1:{seen:{},name:'แก๊ง',on:true},G2:{seen:{},name:'เล็ก',on:true}}); line_=(p,x)=>{ __SENT.push([p,x.to]); }; grpSize_=g=>g==='G1'?20:5;");
+  for(const k in cache) delete cache[k]; delete store.GRP_PENDQ;
+  ok(run('grpPush_')('G1',[{type:'text',text:'บิลประจำ'}],'rec')===false && sent.length===0,'กลุ่ม 20 คน: ไม่ส่งเอง');
+  ok(run('grpPendQ_')().G1.length===1,'กลุ่ม 20 คน: เก็บเข้าคิวรอตอบกลับ');
+  ok(run('grpPush_')('G2',[{type:'text',text:'a'}],'nag')&&run('grpPush_')('G2',[{type:'text',text:'b'}],'nag')&&!run('grpPush_')('G2',[{type:'text',text:'c'}],'podium'),'กลุ่มเล็ก: ส่งเองได้วันละ 2 ครั้ง ครั้งที่ 3 รอตอบกลับ');
+  ok(run('grpPendTake_')('G1').length===1 && !run('grpPendQ_')().G1,'มีคนพิมพ์ในกลุ่ม = ดึงข้อความที่รอออกไปตอบ');
+  delete store.PUSH_USE; run('pushUse_')('nag','G1',20); run('pushUse_')('friend','',1); const u=JSON.parse(store.PUSH_USE);
+  ok(u.t===21 && u.g.G1.n===20 && u.k.nag===20 && u.k.friend===1,'นับข้อความ: กลุ่ม 20 คน = 20 · รายคน = 1'); }
+
+process.on('exit',()=>{ if(global.__fail) process.exitCode=1; });

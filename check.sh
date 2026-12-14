@@ -27,6 +27,9 @@ if [ -f tools_game_sync.py ]; then if python3 tools_game_sync.py --check >/tmp/c
 if [ -f tests/backend.test.js ]; then
   if node tests/backend.test.js "$tmp" > /tmp/chk.test 2>&1; then ok "ทดสอบหลังบ้าน ผ่าน $(grep -c '✅' /tmp/chk.test) ข้อ (tests/backend.test.js)"; else bad "ทดสอบหลังบ้านไม่ผ่าน: $(grep '❌' /tmp/chk.test | head -3 | tr '\n' ' ')$(tail -2 /tmp/chk.test | tr '\n' ' ')"; fi
 fi
+if [ -f tests/backend2.test.js ]; then   # ชุดทดสอบแยก harness สด (ประหยัดโควตา LINE · error เว็บ · จดรับคืนในแอป · คนนอกบิล)
+  if node tests/backend2.test.js "$tmp" > /tmp/chk.t2 2>&1; then ok "ทดสอบหลังบ้านชุด 2 ผ่าน $(grep -c '✅' /tmp/chk.t2) ข้อ"; else bad "ทดสอบหลังบ้านชุด 2 ไม่ผ่าน: $(grep '❌' /tmp/chk.t2 | head -3 | tr '\n' ' ')$(tail -2 /tmp/chk.t2 | tr '\n' ' ')"; fi
+fi
 if [ -f tests/fuzz_group.test.js ]; then   # 🎲 สุ่มใช้งานบิลกลุ่ม 8 ชุด × 1,500 ขั้น: ค้างกัน/รายจ่ายในแอปต้องตรงกับบิลทุกขั้น
   fz=0; for s in 1 2 3 4 5 6 7 8; do node tests/fuzz_group.test.js "$tmp" $s 1500 > /tmp/chk.fz 2>&1 || { fz=1; break; }; done
   if [ $fz = 0 ]; then ok "สุ่มใช้งานบิลกลุ่ม 8 ชุด ค้างกันตรงบิลทุกขั้น"; else bad "สุ่มบิลกลุ่มเจอยอดไม่ตรง: $(tail -2 /tmp/chk.fz | tr '\n' ' ')"; fi
