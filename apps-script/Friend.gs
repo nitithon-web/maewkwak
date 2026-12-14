@@ -77,6 +77,18 @@ function frCode_(uid, rows, renew) {
 /* ---------- 🔔 แอด OA แล้วหรือยัง (ได้รับแจ้งเตือนไหม) ----------
  * รู้จาก: แอด/บล็อก (webhook follow/unfollow) · ทักแชท · ถามโปรไฟล์จาก LINE (ไม่เสียโควตา: 200 = เป็นเพื่อน OA, 404 = ยังไม่แอด/บล็อก)
  * เก็บในแคช 6 ชม. ไม่เก็บลงชีต */
+/** 👥 เป็นเพื่อนกับ OA แมวกวักไหม (ถาม LINE /profile ฟรี: 200 = เพื่อน · 404 = ยังไม่แอด/บล็อก) · จำ 6 ชม. · ถามไม่ได้ = ถือว่าเป็นเพื่อน (ไม่ชวนผิด) */
+function oaFriend_(uid) {
+  const c = CacheService.getScriptCache(), hit = c.get('oa:' + uid);
+  if (hit) return hit === '1';
+  let on = true;
+  try {
+    const res = UrlFetchApp.fetch('https://api.line.me/v2/bot/profile/' + uid, { headers: { Authorization: 'Bearer ' + props.getProperty('LINE_TOKEN') }, muteHttpExceptions: true });
+    if (res.getResponseCode() === 404) on = false; else if (res.getResponseCode() !== 200) return true;
+  } catch (e) { return true; }
+  frOaSet_(uid, on);
+  return on;
+}
 function frOaSet_(uid, on) { if (uid) CacheService.getScriptCache().put('oa:' + uid, on ? '1' : '0', 21600); }
 function frOa_(uids) {
   const cache = CacheService.getScriptCache(), list = [...new Set(uids.filter(Boolean))], out = {};

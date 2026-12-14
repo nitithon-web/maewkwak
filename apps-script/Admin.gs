@@ -187,10 +187,11 @@ function fbSave_(b, who) {
   fbSheet_().appendRow([id, stamp_(), who.src, who.uid || '', fbCut_(who.name, 60), kind, fbCut_(text, 1000), fbCut_(b.page, 60), fbCut_(b.cv, 12), fbCut_(b.ua, 200), ctx, img, 'new', '', '', '', '', '', '']);
   const owner = props.getProperty('LINE_USER_ID');
   let thanked = false;
-  if (who.uid && who.uid !== owner && pushFunOk_()) {   // 💌 การ์ดขอบคุณ (โควตาใกล้เต็ม = ขึ้นแค่ในหน้าเว็บ/แอป)
+  const fr = !who.uid || who.uid === owner || oaFriend_(who.uid);   // 👥 ยังไม่แอดแมวกวัก = LINE ส่งการ์ดให้ไม่ได้ → ชวนแอดในหน้าขอบคุณ
+  if (who.uid && who.uid !== owner && fr && pushFunOk_()) {   // 💌 การ์ดขอบคุณ (โควตาใกล้เต็ม = ขึ้นแค่ในหน้าเว็บ/แอป)
     try { LINE_SENDER = null; PUSH_KIND = 'feedback'; line_('push', { to: who.uid, messages: [fbFlex_('ack', kind, text, id, '', who.name)] }); thanked = true; } catch (e) { console.warn('fb ack: ' + e); }
   }
-  return { id: id, kind: kind, thanked: thanked };
+  return fr ? { id: id, kind: kind, thanked: thanked } : { id: id, kind: kind, thanked: false, oaAdd: FR_OA_URL };
 }
 /** 💌 การ์ดตอบกลับผู้แจ้ง 4 แบบ (ภาพหัวการ์ดไม่ซ้ำกัน · fbart.js สร้าง fb-*.png)
  * ภาพเดียวกับฉากในแอป (fbart.js · แอปขยับได้ LINE ภาพนิ่ง): ack+bug = ตำรวจเหมียวรับแจ้งความ · done+bug = เต่าทองเข้าคุก · ack+idea = ตู้ไปรษณีย์รับใบสมัคร · nom = กระดานผู้เข้าชิง · done+idea = เหรียญเหมียวเบล */
@@ -312,6 +313,7 @@ function fbApply_(sh, r, st, note, tell) {
   if (note != null) { r.note = fbCut_(note, 500); sh.getRange(r.row, col('note')).setValue(r.note); }
   if (st === 'done' && !r.doneAt) { r.doneAt = stamp_(); sh.getRange(r.row, col('doneAt')).setValue(r.doneAt); }
   const n = (idea ? st === 'doing' || st === 'done' : st === 'done') ? fbReward_(sh, r) : 0;
+  if (r.uid && (st === 'done' || (idea && st === 'doing'))) fbNewsAdd_(r.uid, { id: r.id, kind: r.kind, st: st, n: n || (r.rw ? (idea ? FB_TIX.idea : FB_TIX.bug) : 0) });   // 📣 บอกในเว็บ/แอปครั้งถัดไป (ไม่ต้องแอดเพื่อน ไม่ใช้โควตา)
   let told = false;
   if (tell && fbCan_(r)) {
     LINE_SENDER = null;
@@ -353,6 +355,17 @@ function fbSet_(p) {
   });
   return { told: told, rewarded: !!r.rw, dups: dups };
 }
+/* 📣 ข่าวเรื่องที่แจ้ง (prop FB_NEWS = {uid: [{id,kind,st,n,at}]}) · หน้าแรกเว็บหารโชว์ป้าย → แตะ = ดูสถานะ + hk_fb_seen ล้าง · เก็บ 60 วัน คนละ ≤5 */
+function fbNewsAll_() { try { return JSON.parse(props.getProperty('FB_NEWS') || '{}') || {}; } catch (e) { return {}; } }
+function fbNewsAdd_(uid, x) {
+  const all = fbNewsAll_(), today = todayStr_();
+  Object.keys(all).forEach(u => { all[u] = (all[u] || []).filter(y => daysBetween_(y.at, today) <= 60); if (!all[u].length) delete all[u]; });
+  if (x.st === 'done' && x.kind === 'idea' && !x.n) x.n = 0;
+  all[uid] = (all[uid] || []).filter(y => y.id !== x.id).concat([Object.assign({ at: today }, x)]).slice(-5);
+  props.setProperty('FB_NEWS', JSON.stringify(all));
+}
+function fbNewsOf_(uid) { return (fbNewsAll_()[uid] || []).map(x => ({ id: x.id, kind: x.kind, st: x.st, n: x.n || 0 })); }
+function fbNewsSeen_(uid) { const all = fbNewsAll_(); if (all[uid]) { delete all[uid]; props.setProperty('FB_NEWS', JSON.stringify(all)); } return {}; }
 /** 📋 เรื่องที่ฉันแจ้ง (ผู้แจ้งเห็นสถานะสดในแผ่นแจ้งปัญหา · ไม่ใช้โควตา LINE) */
 function fbMine_(uid) {
   if (!uid) return { mine: [] };

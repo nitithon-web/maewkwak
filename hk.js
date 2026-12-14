@@ -284,13 +284,26 @@ function refreshing(on) {
   window.addEventListener('error', e => { if (e && e.message) keep(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
   window.addEventListener('unhandledrejection', e => { const r = e && e.reason; keep('promise: ' + (r && r.message || r)); }); })();
 let fbP = null;
-async function fbOpen(bill) {
+async function fbOpen(bill, startMine) {
   const me = document.querySelector('script[src*="hk.js"]'), q = me ? (me.getAttribute('src').split('?')[1] || '') : '';
   try {
     fbP = fbP || new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'mkfb.js' + (q ? '?' + q : ''); sc.onload = ok; sc.onerror = () => { fbP = null; no(new Error('โหลดหน้าแจ้งปัญหาไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่')); }; document.head.appendChild(sc); });
     await fbP;
   } catch (e) { toast(e.message); return; }
-  MKFb.open({ page: 'hk' + (view && view.name ? ':' + view.name : ''), cv: (q.match(/v=(\d+)/) || [])[1] ? 'v' + q.match(/v=(\d+)/)[1] : '', bill: bill || '', send: p => call('hk_feedback', p), mine: () => call('hk_feedback_mine') });
+  MKFb.open({ page: 'hk' + (view && view.name ? ':' + view.name : ''), cv: (q.match(/v=(\d+)/) || [])[1] ? 'v' + q.match(/v=(\d+)/)[1] : '', bill: bill || '', send: p => call('hk_feedback', p), mine: () => call('hk_feedback_mine'), startMine: !!startMine });
+}
+/* 📣 เรื่องที่ฉันแจ้ง แก้แล้ว/อนุมัติ → ป้ายบนหน้าแรก (ไม่ต้องแอดเพื่อน ไม่ใช้โควตา LINE) · แตะ = ดูสถานะ + ล้างป้าย */
+function fbNewsBanner() {
+  const L = (home && home.fbNews) || []; if (!L.length || $('#fbNews')) return;
+  const tix = L.reduce((t, x) => t + (x.n || 0), 0), done = L.filter(x => x.st === 'done'), nom = L.filter(x => x.st === 'doing');
+  const t = done.length ? (done.some(x => x.kind === 'bug') ? '🎉 ปัญหาที่คุณแจ้งแก้แล้ว' : '🏅 ไอเดียของคุณทำเสร็จแล้ว') : '📜 ไอเดียของคุณผ่านการอนุมัติ';
+  const sub = (L.length > 1 ? L.length + ' เรื่อง · ' : '') + (tix ? 'ได้ตั๋วสุ่มการ์ดแมว ' + tix + ' ใบ (ใช้ในแอปแมวกวัก)' : 'แตะดูว่าแก้อะไรไปบ้าง');
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'fbNews'; b.className = 'row-btn sec item';
+  b.style.cssText = 'background:color-mix(in srgb,#f7c948 18%,var(--card));border:1.5px solid color-mix(in srgb,#f7c948 60%,transparent)';
+  b.innerHTML = `<div class="mid"><div class="nm">${esc(t)}</div><div class="lbl">${esc(sub)}</div></div><span class="lnk">ดู</span>`;
+  b.onclick = () => { b.remove(); if (home) home.fbNews = null; call('hk_fb_seen').catch(() => { }); fbOpen('', true); };
+  b.style.margin = '0 0 12px'; let at = $('#app').querySelector('.sec'); while (at && at.parentElement !== $('#app')) at = at.parentElement;   // วางเต็มแถวก่อนกล่องยอด (ไม่แทรกในตาราง)
+  if (at) at.before(b); else $('#app').prepend(b);
 }
 const fbLink = bill => `<button type="button" class="fb-link" data-fb="${esc(bill || '')}">💬 แจ้งปัญหา / เสนอแนะ</button>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-fb]'); if (b) fbOpen(b.dataset.fb); });
@@ -511,6 +524,7 @@ function drawHome() {
   foot(home.group ? '<button class="btn ink" type="button" id="newBill">สร้างบิลใหม่ (ฉันจ่ายก่อน)</button>' : '<div class="lbl" style="text-align:center">สร้างบิลได้จากในกลุ่ม: พิมพ์ หาร แล้วกดสร้างบิลใหม่</div>');
   const nb = $('#newBill'); if (nb) nb.onclick = () => openCreate();
   $('#app').insertAdjacentHTML('beforeend', fbLink());
+  fbNewsBanner();
   introOnce();
   countUp($('#app'));
 }

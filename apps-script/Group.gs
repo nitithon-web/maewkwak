@@ -1307,6 +1307,7 @@ function hkApi_(body) {
   if (a === 'hk_read') return hkRead_(me, body);   // AI ช้า: นอกล็อก
   if (a === 'hk_fx') return hkFxRate_(body.code);
   if (a === 'hk_feedback_mine') return fbMine_(me.uid);   // 📋 เรื่องที่ฉันแจ้ง (อ่านอย่างเดียว นอกล็อก)
+  if (a === 'hk_fb_seen') return fbNewsSeen_(me.uid);   // 📣 เห็นข่าวเรื่องที่แจ้งแล้ว
   if (a === 'hk_feedback') { const u0 = hkUsers_()[me.uid] || {}; return fbSave_(body, { src: 'web', uid: me.uid, name: u0.nick || me.name || u0.name || '', grp: body.g ? '1' : '' }); }   // 💬 แจ้งปัญหา นอกล็อก (appendRow)    // 💱 ดึงเรตวันนี้ (กดเอง) นอกล็อก
   const grp = body.g ? hkGroup_(body.g, me.uid) : null;
   if (a === 'hk_snd_slip') {   // 🧾 คนจ่ายก่อนกด "จำชื่อจากสลิป" (สลิปที่ส่งมาก่อนระบบจำชื่อ) · อ่าน AI นอกล็อก
@@ -1561,6 +1562,7 @@ function hkHome_(me, grp) {
     res.net = grpNet_(grp.gid, me.uid, rows, seen).map(x => Object.assign(x, x.netS > 0 ? { pay: hkPayInfo_(x.uid) } : {}));
     res.pools = poolList_(grp.gid, all).filter(x => poolIn_(x, me.uid) && (x.status === 'open' || daysBetween_(String(x.closed || x.created).slice(0, 10), today) <= 14)).map(x => poolBrief_(x, me, rows));
   }
+  try { const fn = fbNewsOf_(me.uid); if (fn.length) res.fbNews = fn; } catch (e) { }   // 📣 เรื่องที่แจ้งแก้แล้ว/อนุมัติ (ป้ายหน้าแรก)
   return res;
 }
 

@@ -89,3 +89,11 @@ process.on('exit',()=>{ if(global.__fail) process.exitCode=1; });
   ok(!pay('qr').qr && pay('qr').bank,'ซ่อน QR = เห็นแค่บัญชี');
   ok(pay('bank').qr && !pay('bank').bank,'ซ่อนบัญชี = เห็นแค่ QR');
   const only=run('hkPayHide_')({qr:'000201x',pp:'',qrImg:false,bank:null},'qr'); ok(only.qr,'มีช่องทางเดียว = ซ่อนไม่ได้ (เพื่อนต้องมีทางโอน)'); }
+// 📣 ข่าวเรื่องที่แจ้ง: ไม่ต้องแอดเพื่อน เห็นในเว็บครั้งถัดไป · ยังไม่แอด = ไม่ส่งการ์ด + ชวนแอด
+{ delete store.FB_NEWS;
+  run('fbNewsAdd_')('Ufb1',{id:'F1',kind:'bug',st:'done',n:1}); run('fbNewsAdd_')('Ufb1',{id:'F1',kind:'bug',st:'done',n:1});
+  ok(run('fbNewsOf_')('Ufb1').length===1 && run('fbNewsOf_')('Ufb1')[0].n===1,'แก้แล้ว = มีข่าว 1 เรื่อง (กดซ้ำไม่ซ้ำ) พร้อมจำนวนตั๋ว');
+  run('fbNewsSeen_')('Ufb1'); ok(!run('fbNewsOf_')('Ufb1').length,'เปิดดูแล้ว = ป้ายหาย');
+  ctx.__OAF=false; run("oaFriend_=u=>__OAF; pushFunOk_=()=>true; aiTake_=()=>true; fbSheet_=()=>({appendRow(){}}); hkFolder_=()=>null; line_=()=>{ throw new Error('ไม่ควรส่ง'); };");
+  const r=run('fbSave_')({kind:'bug',text:'ปุ่มค้าง'},{src:'web',uid:'Ufb2',name:'ต้น'});
+  ok(!r.thanked && /912spdex/.test(r.oaAdd||''),'ยังไม่แอดเพื่อน = ไม่ส่งการ์ด (ไม่หลอกว่าจะบอกใน LINE) + ปุ่มชวนแอด'); }

@@ -142,6 +142,7 @@
         <h3>${bug ? 'ขอบคุณที่แจ้งปัญหานะ' : 'ขอบคุณสำหรับคำแนะนำนะ'}</h3>
         <p>${bug ? 'ตำรวจเหมียวรับแจ้งความแล้ว 🚓 จะออกตามจับเต่าทองตัวนี้ให้' : 'แมวกวักได้รับใบสมัครไอเดียของคุณแล้ว 📮 จะอ่านทุกไอเดียอย่างตั้งใจ'}</p>
         <p>${r && r.thanked ? (bug ? 'ถ้าแก้เสร็จจะบอกในแชท LINE แมวกวัก พร้อมรางวัลตั๋วสุ่มการ์ดแมว 🎁' : 'ถ้าได้รับอนุมัติ ไอเดียจะได้เข้าชิงรางวัลเหมียวเบล 🏅 จะบอกในแชท LINE แมวกวัก') : (bug ? 'เรื่องนี้ถึงทีมแล้ว' : 'ไอเดียนี้ถึงทีมแล้ว')}</p>
+        ${r && r.oaAdd ? `<a class="mkfb-mine mkfb-add" href="${E(r.oaAdd)}" target="_blank" rel="noopener" style="background:#06c755;color:#fff;flex-direction:column;gap:2px;padding:10px 12px;text-align:center"><b>➕ แอดแมวกวักเป็นเพื่อน</b><span style="margin:0;color:#eafff1;font-size:13px">รับข่าวทาง LINE เมื่อ${bug ? 'แก้เสร็จ' : 'ได้รับอนุมัติ'}</span></a>` : ''}
         <div class="ref">เลขเรื่อง ${E(r && r.id || '-')}</div>
         ${o.mine ? '<button type="button" class="mkfb-mine" data-mine>📋 ดูสถานะเรื่องที่ฉันแจ้ง</button>' : ''}
         <button type="button" class="mkfb-go" data-x>ปิด</button></div>`;
@@ -185,6 +186,7 @@
     });
     d.addEventListener('cancel', e => { e.preventDefault(); close(); });
     paint(); document.body.appendChild(d); d.showModal();
+    if (o.startMine && o.mine) { mine(); return; }   // 📣 เปิดจากป้าย "เรื่องที่คุณแจ้งแก้แล้ว" = ไปหน้าสถานะเลย
     setTimeout(() => { const t = d.querySelector('textarea'); if (t) t.focus(); }, 50);
   }
   window.MKFb = { open: open };
