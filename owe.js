@@ -437,11 +437,11 @@ async function settleAll(name) {
 async function forgive(d) {
   const left = leftS(d);
   const q = d.dir === 'they'
-    ? `ไม่ทวง ${d.person} แล้ว?\nยอดที่เหลือ ${bahtS(left)} จะจดเป็นรายจ่ายของเรา (หมวด อื่นๆ)`
+    ? `ไม่ทวง ${d.person} แล้ว?\nยอดที่เหลือ ${bahtS(left)} จะจดเป็นรายจ่ายของเรา (หมวด ${d.cat || 'อื่นๆ'})`
     : `${d.person} ยกยอด ${bahtS(left)} ให้เราแล้ว?\nยอดนี้จะจดเป็นรายรับ (หมวด ได้รับให้)`;
   if (!(await askOk(q + '\n\nกดแล้วยังกด ↩ ยกเลิก ได้ทันที', { ok: d.dir === 'they' ? 'ไม่ทวงแล้ว' : 'เขายกให้แล้ว', cancel: 'ยังก่อน', danger: true }))) return;
   const was = { status: d.status, moneyId: d.moneyId || '', forgiven: d.forgiven };
-  if (d.dir === 'they') d.moneyId = await moneyPut(d.moneyId, { date: today(), amount: fromS(left), cat: 'อื่นๆ', note: `ยกให้ ${d.person}${d.title ? ': ' + d.title : ''}` });
+  if (d.dir === 'they') d.moneyId = await moneyPut(d.moneyId, { date: today(), amount: fromS(left), cat: d.cat || 'อื่นๆ', note: `ยกให้ ${d.person}${d.title ? ': ' + d.title : ''}` });
   else if (left) d.moneyId = await moneyPut(d.moneyId, { type: 'in', date: today(), amount: fromS(left), cat: 'ได้รับให้', note: `${d.person} ยกให้${d.title ? ': ' + d.title : ''}` });   // 🧧 เงินที่ยืมมาแล้วไม่ต้องคืน = รายรับ
   d.status = 'forgiven';
   d.forgiven = fromS(left);

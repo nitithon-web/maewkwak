@@ -1032,26 +1032,43 @@ function grpSelfMoney_(b, ks, suffix) {
   const cats = Object.keys(by);
   return cats.map(cat => moneySave_({ type: 'out', date: b.date, amount: by[cat].s / 100, note: b.title + (cats.length > 1 ? ': ' + by[cat].names.join(', ') : '') + suffix, cat: cat }).id);
 }
+/** 🧾 หมวดในแอปของบิลกลุ่ม (ทั้งบิล หรือของแถว k ในบิลหลายรายการ = รายการที่ยอดมากสุด) */
+function grpMoneyCat_(b, k) {
+  if (b.parts && k) { let best = null, v = 0; b.parts.forEach(pt => { const x = (pt.sh || {})[k] || 0; if (x > v) { v = x; best = pt; } }); if (best) return HK_CAT_MONEY[best.cat] || moneyGuessCat_('out', best.name, moneyAll_()) || 'อาหาร'; }
+  return HK_CAT_MONEY[b.cat] || moneyGuessCat_('out', b.title, moneyAll_()) || 'อาหาร';
+}
+/** 🤝 แถวที่เจ้าของจ่ายแทนคนอื่น (เจ้าของเลือก 14 ธ.ค. 2569): ไม่นับเป็นรายจ่ายของเรา = ค้างกัน "X ค้างเรา" ติดหมวดของบิล (ไม่ทวงแล้ว = จดรายจ่ายหมวดนั้น) */
+const grpOwnRow_ = (m, owner) => m.uid === owner && (!m.by || m.by.uid === owner);
+function grpCoverDebts_(b, owner, docs, date) {
+  const cover = {}, list = [];
+  b.members.filter(m => grpResp_(m) === owner && !grpOwnRow_(m, owner) && m.amtS > 0).forEach(m => {
+    const d = { id: oweId_(), kind: 'debt', person: owePerson_(m.name, docs), dir: 'they', amount: m.amtS / 100, date: date, title: b.title + ' (เราจ่ายแทน)', cat: grpMoneyCat_(b, m.k), gbill: b.id, gcover: m.k, payments: [], status: 'open', created: date };
+    cover[m.k] = d.id; list.push(d);
+  });
+  return { cover: cover, list: list };
+}
 function grpOweCreate_(b) {
   const owner = props.getProperty('LINE_USER_ID');
   if (!owner) return null;
   if (b.noOwe) return null;   // 🏦 ลงกอง / เติมกอง = แค่ย้ายเงิน ไม่ใช่รายจ่าย ไม่จดในแอป
   if (b.poolRole === 'spend') {   // 🏦 บิลที่จ่ายจากกอง: จดรายจ่ายเฉพาะส่วนของเรา ไม่มีใครค้างใคร
-    const selfS = (b.payer.uid === owner ? b.payer.shareS || 0 : 0) + grpSum_(b.members.filter(m => grpResp_(m) === owner));
-    if (!selfS) return null;
+    const own = b.members.filter(m => grpOwnRow_(m, owner)), cv = grpCoverDebts_(b, owner, oweAll_(), b.date);
+    if (cv.list.length) oweSave_(cv.list);
+    const selfS = (b.payer.uid === owner ? b.payer.shareS || 0 : 0) + grpSum_(own);
+    if (!selfS) return cv.list.length ? { cover: cv.cover } : null;
     const suf = ' (กองกลาง' + (b.poolName ? ' ' + b.poolName : '') + ') · ส่วนของฉัน';
-    if (b.parts) return { money: grpSelfMoney_(b, (b.payer.uid === owner ? ['me'] : []).concat(b.members.filter(m => grpResp_(m) === owner).map(m => m.k)), suf) };
-    const mm = moneySave_({ type: 'out', date: b.date, amount: selfS / 100, note: b.title + suf, cat: HK_CAT_MONEY[b.cat] || moneyGuessCat_('out', b.title, moneyAll_()) || 'อาหาร' });
-    return { money: mm.id };
+    if (b.parts) return { money: grpSelfMoney_(b, (b.payer.uid === owner ? ['me'] : []).concat(own.map(m => m.k)), suf), cover: cv.cover };
+    const mm = moneySave_({ type: 'out', date: b.date, amount: selfS / 100, note: b.title + suf, cat: grpMoneyCat_(b) });
+    return { money: mm.id, cover: cv.cover };
   }
   const date = b.date, docs = oweAll_();
   const tag = m => m.by ? ' (ของ' + m.name + ')' : '';
   if (b.payer.uid === owner) {
     const sid = oweId_(), debts = {}, list = [];
     let selfS = b.payer.shareS || 0;
-    const selfNote = [];
+    const cv = grpCoverDebts_(b, owner, docs, date);   // 🤝 เราจ่ายแทนใคร = เขาค้างเรา (ไม่ใช่รายจ่ายของเรา)
     b.members.forEach(m => {
-      if (grpResp_(m) === owner) { selfS += m.amtS; selfNote.push(m.name); return; }   // เราจ่ายแทนคนนอกกลุ่ม = ค่าใช้จ่ายของเรา
+      if (grpResp_(m) === owner) { if (grpOwnRow_(m, owner)) selfS += m.amtS; return; }
       const d = { id: oweId_(), kind: 'debt', person: owePerson_(m.by ? m.by.name : m.name, docs), dir: 'they', amount: m.amtS / 100, date: date, title: b.title + tag(m), splitId: sid, gbill: b.id, payments: [], status: 'open', created: date };
       debts[m.k] = d.id; list.push(d);
     });
@@ -1061,26 +1078,28 @@ function grpOweCreate_(b) {
     const sp = { id: sid, kind: 'split', title: b.title, cat: b.cat || '', date: date, people: people, total: b.totalS / 100, via: 'line-group', gbill: b.id,
       bills: [{ id: oweId_(), title: '', payer: 'ฉัน', method: 'custom', total: String(b.totalS / 100), who: people.slice(), custom: shares, items: [], svc: false, vat: false, disc: '', shares: shares, sum: b.totalS / 100 }],
       transfers: list.map(d => ({ from: d.person, to: 'ฉัน', amount: d.amount, done: false })) };
+    cv.list.forEach(d => { if (people.indexOf(d.person) < 0) people.push(d.person); shares[d.person] = Math.round(((shares[d.person] || 0) + d.amount) * 100) / 100; sp.transfers.push({ from: d.person, to: 'ฉัน', amount: d.amount, done: false, cover: true }); });
     let mid = '';
     if (selfS) {
-      const suf = ' (กลุ่ม) · ส่วนของฉัน' + (selfNote.length ? ' + จ่ายแทน' + selfNote.join(', ') : '');
-      if (b.parts) { mid = grpSelfMoney_(b, ['me'].concat(b.members.filter(m => grpResp_(m) === owner).map(m => m.k)), suf); sp.moneyId = mid[0] || ''; }
-      else { const mm = moneySave_({ type: 'out', date: date, amount: selfS / 100, note: b.title + suf, cat: HK_CAT_MONEY[b.cat] || moneyGuessCat_('out', b.title, moneyAll_()) || 'อาหาร' }); mid = mm.id; sp.moneyId = mid; }
+      const suf = ' (กลุ่ม) · ส่วนของฉัน';
+      if (b.parts) { mid = grpSelfMoney_(b, ['me'].concat(b.members.filter(m => grpOwnRow_(m, owner)).map(m => m.k)), suf); sp.moneyId = mid[0] || ''; }
+      else { const mm = moneySave_({ type: 'out', date: date, amount: selfS / 100, note: b.title + suf, cat: grpMoneyCat_(b) }); mid = mm.id; sp.moneyId = mid; }
     }
-    oweSave_([sp].concat(list));
-    return { split: sid, debts: debts, money: mid };
+    oweSave_([sp].concat(list, cv.list));
+    return { split: sid, debts: debts, money: mid, cover: cv.cover };
   }
   const mine = b.members.filter(m => grpResp_(m) === owner);
   if (!mine.length) return null;
-  const amt = grpSum_(mine);
-  const d = { id: oweId_(), kind: 'debt', person: owePerson_(b.payer.name, docs), dir: 'me', amount: amt / 100, date: date, title: b.title, gbill: b.id, payments: [], status: 'open', created: date };
+  const amt = grpSum_(mine), own = mine.filter(m => grpOwnRow_(m, owner)), ownS = grpSum_(own);   // ค้างคนจ่ายก่อนเต็มยอดที่เราดูแล · รายจ่ายเฉพาะแถวของเราเอง
+  const d = { id: oweId_(), kind: 'debt', person: owePerson_(b.payer.name, docs), dir: 'me', amount: amt / 100, date: date, title: b.title, cat: grpMoneyCat_(b), gbill: b.id, payments: [], status: 'open', created: date };
+  const cv = grpCoverDebts_(b, owner, docs, date);
   const suf = ' (กลุ่ม) · ส่วนของฉัน (' + b.payer.name + ' จ่ายก่อน)';
-  const money = b.parts ? grpSelfMoney_(b, mine.map(m => m.k), suf) : moneySave_({ type: 'out', date: date, amount: amt / 100, note: b.title + suf, cat: HK_CAT_MONEY[b.cat] || moneyGuessCat_('out', b.title, moneyAll_()) || 'อาหาร' }).id;
+  const money = !ownS ? [] : b.parts ? grpSelfMoney_(b, own.map(m => m.k), suf) : moneySave_({ type: 'out', date: date, amount: ownS / 100, note: b.title + suf, cat: grpMoneyCat_(b) }).id;
   d.moneyId = [].concat(money)[0] || '';
-  oweSave_([d]);
+  oweSave_([d].concat(cv.list));
   const debts = {};
   mine.forEach(m => { debts[m.k] = d.id; });
-  return { debts: debts, money: money, mine: true };
+  return { debts: debts, money: money, mine: true, cover: cv.cover };
 }
 
 function grpOwePay_(b, m) {
@@ -1134,9 +1153,10 @@ const HK_EDIT_KEEP = ['paidAt', 'slipTime', 'via', 'slipHash', 'slipRef', 'slipR
 /** แก้บิล: ใส่รายการคืนที่จดเองไว้กลับเข้ารายการค้างกันใหม่ของแถวเดิม */
 function grpOweCarry_(b) {
   const c = GRP_CARRY; GRP_CARRY = null;
-  if (!c || !b.owe || !b.owe.debts) return;
+  if (!c || !b.owe) return;
   const all = oweAll_(), save = {};
-  Object.keys(c).forEach(k => { const id = b.owe.debts[k], d = id && (save[id] || all.find(x => x.id === id)); if (!d) return; d.payments = (d.payments || []).concat(c[k].filter(p => !(d.payments || []).some(q => q.id === p.id))); if (oweLeftS_(d) <= 0) d.status = 'done'; save[id] = d; });
+  Object.keys(c).filter(k => /^c:/.test(k)).forEach(k => { const id = (b.owe.cover || {})[k.slice(2)], d = id && (save[id] || all.find(x => x.id === id)); if (!d) return; d.payments = c[k].pays; if (c[k].st === 'forgiven') { d.status = 'forgiven'; d.moneyId = c[k].money; } else d.status = oweLeftS_(d) <= 0 ? 'done' : 'open'; save[id] = d; });
+  Object.keys(c).filter(k => !/^c:/.test(k)).forEach(k => { const id = (b.owe.debts || {})[k], d = id && (save[id] || all.find(x => x.id === id)); if (!d) return; d.payments = (d.payments || []).concat(c[k].filter(p => !(d.payments || []).some(q => q.id === p.id))); if (oweLeftS_(d) <= 0) d.status = 'done'; save[id] = d; });
   const docs = Object.values(save); if (docs.length) oweSave_(docs);
 }
 /** ↩️ ยกเลิกการจ่ายที่ระบบใส่ให้ (คนจ่ายก่อนกดยกเลิก "ได้เงินแล้ว") → ค้างกันในแอปกลับมาเปิด */
@@ -1160,12 +1180,13 @@ function grpOweUnpay_(b, m) {
 
 function grpOweVoid_(b, edit) {
   if (!b.owe) return;
-  const ids = [...new Set(Object.values(b.owe.debts || {}))];
+  const ids = [...new Set(Object.values(b.owe.debts || {}).concat(Object.values(b.owe.cover || {})))];
   // แก้บิล: เก็บรายการคืนที่จดเองในแอปไว้ตามแถว (k) → grpOweCarry_ ใส่ต่อให้รายการใหม่ (เดิมไปค้างในรายการ "(บิลถูกลบ)")
   if (edit) {
     const all = oweAll_(), byId = {}; all.forEach(d => { byId[d.id] = d; });
     GRP_CARRY = {};
     Object.keys(b.owe.debts || {}).forEach(k => { const d = byId[b.owe.debts[k]]; const man = d ? (d.payments || []).filter(x => !x.gk && !/แจ้งในกลุ่ม LINE/.test(String(x.via || ''))) : []; if (man.length) GRP_CARRY[k] = man; });
+    Object.keys(b.owe.cover || {}).forEach(k => { const d = byId[b.owe.cover[k]]; if (d && (d.payments || []).length) GRP_CARRY['c:' + k] = { pays: d.payments, st: d.status, money: d.moneyId || '' }; });   // 🤝 รับคืนจากคนที่เราจ่ายแทน / ไม่ทวงแล้ว ติดไปบิลที่แก้
     const delAll = ids.slice(); if (b.owe.split) delAll.push(b.owe.split);
     if (delAll.length) oweDelete_(delAll);
     [].concat(b.owe.money || []).forEach(id => { try { moneyDelete_(id); } catch (e) {} });

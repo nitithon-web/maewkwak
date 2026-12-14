@@ -54,7 +54,7 @@ function check(tag){
     }
   }
   // ค้างกันลอย: อ้างบิลที่ไม่มีอยู่ หรือมีหลายใบซ้ำแถวเดียว
-  const ref={}; O.filter(d=>d.kind==='debt'&&d.gbill&&d.status!=='void').forEach(d=>{ const b=B[d.gbill]; if(!b){errs.push(tag+' ค้างกันลอย');return;} if(!b.owe||!Object.values(b.owe.debts||{}).includes(d.id)) errs.push(tag+' ค้างกันไม่ผูกกับบิล '+d.person+' '+d.title+' '+d.status); });
+  const ref={}; O.filter(d=>d.kind==='debt'&&d.gbill&&d.status!=='void').forEach(d=>{ const b=B[d.gbill]; if(!b){errs.push(tag+' ค้างกันลอย');return;} if(!b.owe||!Object.values(b.owe.debts||{}).concat(Object.values(b.owe.cover||{})).includes(d.id)) errs.push(tag+' ค้างกันไม่ผูกกับบิล '+d.person+' '+d.title+' '+d.status); });
   // รายจ่ายจากกลุ่มที่ไม่ผูกบิลใดเลย
   const used=new Set(); bills.forEach(b=>b.owe&&[].concat(b.owe.money||[]).forEach(id=>used.add(id)));
   M.filter(x=>/\(กลุ่ม\)/.test(x.note)&&!used.has(x.id)&&!x.keepPaid).forEach(x=>{ const b=bills.find(y=>x.note.startsWith(y.title+' ')); if(!(b&&b.status==='void'&&b.members.some(m=>m.uid===OWN))) errs.push(tag+' รายจ่ายลอย '+x.note+' '+x.amount); });

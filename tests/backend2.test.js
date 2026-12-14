@@ -56,3 +56,30 @@ vm.runInContext("var __mc=0; moneySave_=t=>{ const m=Object.assign({id:t.id||('m
   ok(u.t===21 && u.g.G1.n===20 && u.k.nag===20 && u.k.friend===1,'นับข้อความ: กลุ่ม 20 คน = 20 · รายคน = 1'); }
 
 process.on('exit',()=>{ if(global.__fail) process.exitCode=1; });
+// 🤝 จ่ายแทนคนอื่น (เจ้าของสั่ง 14 ธ.ค. 2569): รายจ่ายในแอป = แค่ส่วนของเรา · ที่จ่ายแทน = เขาค้างเรา ติดหมวดของบิล
+{ run("grpCfg_=()=>({G1:{seen:{Uowner:'นิติ',Ujo:'จอ',Upay:'CH'},name:'แก๊ง'}}); hkView_=()=>({});");
+  const own='Uowner';
+  // ก) เพื่อนจ่ายก่อน เราอยู่ในบิล + จ่ายแทน P nut (คนนอกกลุ่ม) — แบบบิลค่าคอร์ทจริง
+  const m0=M.length, o0=O.length;
+  run('hkCreate_')({uid:'Upay',disp:'CH'},{gid:'G1',g:{}},{title:'ค่าคอร์ทจริง',cat:'sport',totalS:72000,mode:'custom',payerShareS:24000,members:[{uid:own,amtS:24000},{name:'P nut',amtS:17500,byUid:own},{uid:'Ujo',amtS:6500}]});
+  const b=Object.values(B).find(x=>x.title==='ค่าคอร์ทจริง');
+  const cov=b.members.find(m=>m.name==='P nut');
+  ok(cov && cov.by && cov.by.uid===own,'บิลตั้ง "เราจ่ายแทน P nut" ได้ (by = เรา)');
+  const exp=M.slice(m0).filter(x=>/ค่าคอร์ทจริง/.test(x.note));
+  ok(exp.length===1 && Math.round(exp[0].amount*100)===24000 && exp[0].cat==='ออกกำลังกาย','รายจ่ายในแอป = ส่วนของเรา 240 เท่านั้น หมวด ออกกำลังกาย ('+exp.map(x=>x.amount+' '+x.cat)+')');
+  const ds=O.slice(o0).filter(d=>d.gbill===b.id);
+  const toPayer=ds.find(d=>d.dir==='me'), pnut=ds.find(d=>d.dir==='they');
+  ok(toPayer && Math.round(toPayer.amount*100)===41500,'เราค้างคนจ่ายก่อนเต็มยอดที่เราดูแล 415');
+  ok(pnut && pnut.person==='P nut' && Math.round(pnut.amount*100)===17500 && pnut.cat==='ออกกำลังกาย','P nut ค้างเรา 175 ติดหมวด ออกกำลังกาย');
+  // ข) เราจ่ายก่อน + จ่ายแทนจอ
+  const m1=M.length, o1=O.length;
+  run('hkCreate_')({uid:own,disp:'นิติ'},{gid:'G1',g:{}},{title:'ชาบูจ่ายแทน',cat:'food',totalS:60000,mode:'custom',payerShareS:20000,members:[{uid:'Ujo',amtS:20000,byUid:own},{name:'บอส',amtS:20000}]});
+  const b2=Object.values(B).find(x=>x.title==='ชาบูจ่ายแทน');
+  const e2=M.slice(m1).filter(x=>/ชาบูจ่ายแทน/.test(x.note));
+  ok(e2.length===1 && Math.round(e2[0].amount*100)===20000 && e2[0].cat==='อาหาร','เราจ่ายก่อน: รายจ่าย = ส่วนของเรา 200 หมวด อาหาร');
+  const jo=O.slice(o1).find(d=>d.gbill===b2.id && d.person==='จอ');
+  ok(jo && jo.dir==='they' && Math.round(jo.amount*100)===20000 && /จ่ายแทน/.test(jo.title),'จอ (ที่เราจ่ายแทน) ค้างเรา 200');
+  // ค) ลบบิล = ค้างกันที่จ่ายแทนหายด้วย
+  run('hkVoidBill_')(run('grpBill_')(b2.id));
+  ok(!O.some(d=>d.gbill===b2.id && d.status!=='void' && d.dir==='they' && d.person==='จอ'),'ลบบิล = ค้างกันจ่ายแทนหายตาม');
+}
