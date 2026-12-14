@@ -516,7 +516,7 @@ function drawHome() {
 }
 /** 👋 เปิดเว็บครั้งแรก: แนะนำ 3 แผ่น (หาร · จ่าย · ทวงให้เอง) แล้วไม่ขึ้นอีก */
 function introOnce() {
-  try { if (localStorage.getItem('hk:intro') || document.querySelector('.hk-intro')) return; } catch (e) { return; }
+  try { if (localStorage.getItem('hk:intro') || document.querySelector('.hk-intro')) { acctAskOnce(); return; } } catch (e) { return; }
   const S = [['🧾', 'หารบิลในกลุ่ม', 'ใครจ่ายก่อนกด "สร้างบิล" ถ่ายใบเสร็จให้แมวกวักอ่าน แล้วเลือกวิธีหาร เท่ากัน / ตามชั่วโมง / ตามเมนู'],
     ['💸', 'จ่ายง่าย ไม่ต้องจำเลขบัญชี', 'แตะบิลที่ต้องจ่าย สแกน QR หรือคัดลอกยอด แนบสลิปแล้วแมวกวักตรวจให้เอง'],
     ['🐱', 'ไม่ต้องทวงเอง', 'แมวกวักเตือนในกลุ่มให้ตามรอบ จ่ายไวได้เหรียญทอง จ่ายช้าแมวจะโกรธ 😾']];
@@ -526,8 +526,26 @@ function introOnce() {
     <div class="hk-dots">${S.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
     <div class="row2"><button type="button" class="btn" data-skip>ข้าม</button><button type="button" class="btn ink" data-next>${i < S.length - 1 ? 'ต่อไป' : 'เริ่มใช้เลย'}</button></div></div>`;
     d.querySelector('[data-skip]').onclick = done; d.querySelector('[data-next]').onclick = () => { if (i < S.length - 1) { i++; paint(); } else done(); }; };
-  const done = () => { try { localStorage.setItem('hk:intro', '1'); } catch (e) {} d.remove(); };
+  const done = () => { try { localStorage.setItem('hk:intro', '1'); } catch (e) {} d.remove(); setTimeout(acctAskOnce, 350); };
   paint(); document.body.appendChild(d);
+}
+
+/* 🧾 เข้าครั้งแรก: ชวนใส่ชื่อบัญชี (เรื่องที่ผู้ใช้แจ้ง · เจ้าของสั่ง 14 ธ.ค. 2569) · ถามครั้งเดียวต่อเครื่อง (LS hk:acctAsk) ไม่ถามถ้าใส่ครบแล้ว */
+function acctAskOnce() {
+  const m = home && home.me;
+  if (!m || !home.group || document.querySelector('dialog[open], .hk-intro') || view.name !== 'home') return;
+  try { if (localStorage.getItem('hk:acctAsk')) return; } catch (e) { return; }
+  const needRecv = !m.holder && !(m.bank && m.bank.holder), needSnd = !(m.snd || []).length;
+  if (!needRecv && !needSnd) return;
+  try { localStorage.setItem('hk:acctAsk', '1'); } catch (e) {}
+  dlg(`<div style="text-align:center">${window.MKCat ? MKCat.html('detective', { small: true, calm: true }) : ''}</div>
+    <h1 style="font-size:18px;text-align:center">ใส่ชื่อบัญชีไว้ก่อนดีไหม</h1>
+    <div class="lbl" style="line-height:1.6">${needRecv ? '• <b>ชื่อบัญชีที่รับเงิน</b> เพื่อนเช็กได้ว่าโอนถูกคน<br>' : ''}${needSnd ? '• <b>ชื่อบัญชีที่ใช้โอน</b> แมวกวักติ๊กสลิปของคุณให้เองได้ทันที ไม่ต้องรอเพื่อนกดยืนยัน<br>' : ''}ใช้เวลาไม่ถึงนาที · เปลี่ยนทีหลังได้ที่ปุ่ม "ชื่อและช่องทางรับเงิน"</div>
+    <div class="row2"><button class="btn" type="button" id="aaLater">ไว้ทีหลัง</button><button class="btn ink" type="button" id="aaGo">ใส่ตอนนี้</button></div>`, d => {
+    d.querySelectorAll('.say').forEach(x => x.remove());   // คำพูดแมวสลับเองไปเรื่องใบเสร็จ = ไม่ตรงเรื่อง
+    $('#aaLater').onclick = () => d.close();
+    $('#aaGo').onclick = () => { d.close(); setTimeout(openMe, 200); };
+  });
 }
 
 /* ---------- 🔁 บิลประจำเดือน + 📊 สรุปกลุ่ม ---------- */
@@ -1884,6 +1902,9 @@ function openMe() {
       <div style="display:flex;gap:8px">${f('mEnF', 'ชื่อ (อังกฤษ)', en[0], 'Tinnapop', 'lang="en" autocapitalize="words"')}${f('mEnL', 'นามสกุล (อังกฤษ)', en[1], 'Jaidee', 'lang="en" autocapitalize="words"')}</div>
       ${m.sndNext ? `<div class="lbl">เปลี่ยนได้อีกครั้ง ${esc(m.sndNext)}</div>` : ''}
       ${(m.sndG || []).length ? sndLine({ uid: m.uid || '', sndG: m.sndG }, 'ฉัน (ในกลุ่มนี้)') : ''}`; })()}
+    ${(m.qr || m.ppSet || m.qrImg) && m.bank ? `<div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">ให้เพื่อนเห็นช่องทางไหน</div>
+    <div role="radiogroup" aria-label="ช่องทางที่ให้เพื่อนเห็น" id="mShow" class="tabs">${[['', 'ทั้งสองแบบ'], ['bank', 'QR อย่างเดียว'], ['qr', 'บัญชีอย่างเดียว']].map(([k, l]) => `<button type="button" class="tab" role="radio" data-hide="${k}" aria-checked="${((m.hide || [])[0] || '') === k}" aria-pressed="${((m.hide || [])[0] || '') === k}">${l}</button>`).join('')}</div>
+    <div class="lbl">ซ่อนแค่ในหน้าจ่ายของเพื่อน ข้อมูลยังเก็บไว้ · ต้องเหลืออย่างน้อย 1 ช่องทาง</div>` : ''}
     <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">3. ตอนเพื่อนส่งสลิปมา</div>
     <div role="radiogroup" aria-label="วิธียืนยันสลิป" id="mMan" style="display:grid;gap:6px">
       <button type="button" class="chip" role="radio" data-man="0" aria-checked="${!m.man}" aria-pressed="${!m.man}" style="text-align:left;padding:10px 12px;border-radius:12px">🤖 <b>ให้แมวตรวจให้</b><br><span class="lbl" style="color:inherit;opacity:.8">สลิปผ่านการตรวจละเอียด = ติ๊กจ่ายแล้วให้เลย (กด ✓ ยกเลิกได้)</span></button>
@@ -1894,7 +1915,8 @@ function openMe() {
     <div class="row2"><button class="btn" type="button" id="mX">ปิด</button><button class="btn ink" type="button" id="mOk">บันทึก</button></div>`, d => {
     document.querySelectorAll('#mTheme [data-theme]').forEach(b => b.onclick = () => { hkTheme(b.dataset.theme); document.querySelectorAll('#mTheme [data-theme]').forEach(x => { const on = x.dataset.theme === b.dataset.theme; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });
     $('#mX').onclick = () => d.close();
-    let man = !!m.man;
+    let man = !!m.man, hide = (m.hide || [])[0] || '';
+    document.querySelectorAll('#mShow [data-hide]').forEach(b => b.onclick = () => { hide = b.dataset.hide; document.querySelectorAll('#mShow [data-hide]').forEach(x => { const on = x.dataset.hide === hide; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });
     document.querySelectorAll('#mMan [data-man]').forEach(b => b.onclick = () => { man = b.dataset.man === '1'; document.querySelectorAll('#mMan [data-man]').forEach(x => { const on = (x.dataset.man === '1') === man; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });
     document.querySelectorAll('#mBanks [data-bank]').forEach(b => b.onclick = () => { pick = b.dataset.bank; document.querySelectorAll('#mBanks [data-bank]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     const nb = $('#mNoBank'); if (nb) nb.onclick = async () => { try { const res = await call('hk_me_set', { acct: '' }); home.me = res.me; d.close(); toast('ลบบัญชีธนาคารแล้ว'); draw(); } catch (e) { toast(e.message); } };
@@ -1920,6 +1942,7 @@ function openMe() {
         Object.assign(p, { acct: acct, bank: pick, acctName: holder });
       } else if (!acct && holder !== (m.holder || '')) p.holder = holder;   // ใช้พร้อมเพย์/QR อย่างเดียวก็ใส่ชื่อบัญชีได้
       if (man !== !!m.man) p.man = man;
+      if ($('#mShow') && hide !== ((m.hide || [])[0] || '')) p.hide = hide ? [hide] : [];
       const sv = id => $(id).value.trim().replace(/\s+/g, ' '), snd = { thF: sv('#mThF'), thL: sv('#mThL'), enF: sv('#mEnF'), enL: sv('#mEnL') };   // 🧾 ชื่อบัญชีที่ใช้โอน ไทย + อังกฤษ
       if ([[snd.thF, snd.thL].filter(Boolean).join(' '), [snd.enF, snd.enL].filter(Boolean).join(' ')].join('|') !== [(m.snd || [])[0] || '', (m.snd || [])[1] || ''].join('|')) p.snd = snd;
       if (!Object.keys(p).length) return d.close();

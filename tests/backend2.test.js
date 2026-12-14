@@ -83,3 +83,9 @@ process.on('exit',()=>{ if(global.__fail) process.exitCode=1; });
   run('hkVoidBill_')(run('grpBill_')(b2.id));
   ok(!O.some(d=>d.gbill===b2.id && d.status!=='void' && d.dir==='they' && d.person==='จอ'),'ลบบิล = ค้างกันจ่ายแทนหายตาม');
 }
+// 👁 เลือกช่องทางรับเงินที่ให้เพื่อนเห็น (เรื่องที่ผู้ใช้แจ้ง · 14 ธ.ค. 2569)
+{ const pay=(u)=>run('hkPayHide_')({qr:'000201x',pp:'',qrImg:false,bank:{code:'kbank',acct:'1234567890'}},u);
+  ok(pay('').qr && pay('').bank,'ไม่ซ่อน = เห็นทั้ง QR และบัญชี');
+  ok(!pay('qr').qr && pay('qr').bank,'ซ่อน QR = เห็นแค่บัญชี');
+  ok(pay('bank').qr && !pay('bank').bank,'ซ่อนบัญชี = เห็นแค่ QR');
+  const only=run('hkPayHide_')({qr:'000201x',pp:'',qrImg:false,bank:null},'qr'); ok(only.qr,'มีช่องทางเดียว = ซ่อนไม่ได้ (เพื่อนต้องมีทางโอน)'); }
