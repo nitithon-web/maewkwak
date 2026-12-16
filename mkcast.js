@@ -162,12 +162,14 @@
     catday: ['08-04', '08-10', '08-08'], halloween: ['10-25', '10-31', '10-31'], xmas: ['12-20', '01-02', '12-25'] };
   const FEST_LUNAR = { 2026: { krathong: '2026-11-24' }, 2027: { cny: '2027-02-06', moon: '2027-09-15', krathong: '2027-11-13' } };
   const FEST_WIN = { cny: [3, 7], moon: [5, 2], krathong: [4, 1] };
+  let festLunar = FEST_LUNAR;
+  function setLunar(o) { if (!o || typeof o !== 'object') return; const m = JSON.parse(JSON.stringify(FEST_LUNAR)); Object.keys(o).forEach(y => { if (/^20\d\d$/.test(y) && o[y] && typeof o[y] === 'object') { m[y] = Object.assign({}, m[y]); Object.keys(o[y]).forEach(k => { if (FEST_WIN[k] && /^\d{4}-\d\d-\d\d$/.test(o[y][k])) m[y][k] = o[y][k]; }); } }); festLunar = m; }   // วันที่ผู้ดูแลแก้ (หลังบ้านส่งมากับ gboard)
   function festNow(ymd) {
     if (typeof window !== 'undefined' && window.MKCAST_FEST !== undefined) return window.MKCAST_FEST;   // ดูตัวอย่าง (?fest=)
     ymd = ymd || ymdNow(); const md = ymd.slice(5);
     for (const k in FEST_FIX) { const [a, b] = FEST_FIX[k]; if (a <= b ? md >= a && md <= b : md >= a || md <= b) return k; }
     const t = Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10)), y = +ymd.slice(0, 4);
-    for (const yy of [y - 1, y, y + 1]) { const L = FEST_LUNAR[yy] || {}; for (const k in L) { const w = FEST_WIN[k] || [3, 3], d = L[k].split('-').map(Number), n = Math.round((t - Date.UTC(d[0], d[1] - 1, d[2])) / 864e5); if (n >= -w[0] && n <= w[1]) return k; } }
+    for (const yy of [y - 1, y, y + 1]) { const L = festLunar[yy] || {}; for (const k in L) { const w = FEST_WIN[k] || [3, 3], d = L[k].split('-').map(Number), n = Math.round((t - Date.UTC(d[0], d[1] - 1, d[2])) / 864e5); if (n >= -w[0] && n <= w[1]) return k; } }
     return '';
   }
   // ชุด (outfit) หรือ ของบนหัว/ตัว (acc) · hatP = โอกาสใส่หมวกเพิ่ม
@@ -689,5 +691,5 @@
     return `<svg class="mkg-scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${defs}</defs>${s}</svg>`;
   }
 
-  window.MKCast = { REGULARS, random, cat, catFull, say, think, item, teaCup, skewer, tipIcon, money, scene, shops, FAIR, FAIR_BASE, fairOf, lunarFest, festNow, dress, FEST_NAME, FEST_FIX, FEST_LUNAR, FEST_WIN, shopDef, POS, BREEDS, BODY, OUTFITS, ACC, POSES, LINES, THINK, STICK, COIN };
+  window.MKCast = { REGULARS, random, cat, catFull, say, think, item, teaCup, skewer, tipIcon, money, scene, shops, FAIR, FAIR_BASE, fairOf, lunarFest, festNow, setLunar, dress, FEST_NAME, FEST_FIX, FEST_LUNAR, FEST_WIN, shopDef, POS, BREEDS, BODY, OUTFITS, ACC, POSES, LINES, THINK, STICK, COIN };
 })();

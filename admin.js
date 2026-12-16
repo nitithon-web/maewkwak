@@ -111,6 +111,18 @@ function grpSec() {
     <label class="ad-f">กลุ่มเล็กส่งเองได้ไม่เกิน (ครั้ง/กลุ่ม/วัน · 0 = ไม่ส่งเองเลย) <input id="sPd" type="number" min="0" max="20" inputmode="numeric" value="${P.perDay}"></label>
     <div class="ad-btns"><button type="button" class="mini pri" id="sGrp">บันทึก</button></div></section>`;
 }
+/* 🧩 วันเทศกาลจันทรคติ (เกมจับคู่ธีมพิเศษ + ชุดลูกค้าเกมทอนเงิน) · หลังบ้าน adminSet_ pairLunar · ว่าง = ใช้ค่าในโค้ด */
+const LUNAR_K = [['cny', '🧧 ตรุษจีน', 'ช่วง 3 วันก่อน ถึง 7 วันหลัง'], ['moon', '🌕 ไหว้พระจันทร์', 'ช่วง 5 วันก่อน ถึง 2 วันหลัง'], ['krathong', '🪷 ลอยกระทง', 'ช่วง 4 วันก่อน ถึง 1 วันหลัง']];
+const FEST_TH = { valentine: 'วาเลนไทน์', songkran: 'สงกรานต์', labour: 'วันแรงงาน', pride: 'เดือนไพรด์', catday: 'วันแมวสากล', halloween: 'ฮาโลวีน', xmas: 'คริสต์มาส–ปีใหม่', cny: 'ตรุษจีน', moon: 'ไหว้พระจันทร์', krathong: 'ลอยกระทง' };
+function lunarSec() {
+  const L = D.pairLunar; if (!L) return '';
+  const y0 = new Date().getFullYear(), ys = [y0, y0 + 1], f = D.pairFest;
+  return `<section class="ad-sec" id="lunar"><h2>วันเทศกาลจันทรคติ (เกม)</h2>
+    <p class="st-mute">ใช้กับธีมพิเศษเกมจับคู่ (แต้ม ×2) และชุดลูกค้าเกมทอนเงิน · วันที่เป็นวันจริงของเทศกาล ระบบนับช่วงก่อน/หลังให้เอง · ว่าง = ไม่มีเทศกาลนั้นในปีนั้น (หรือใช้ค่าในโค้ด)</p>
+    <div class="ad-li"><span>วันนี้</span><small>${f ? esc(FEST_TH[f.k] || f.k) + (f.day ? ' · วันจริง' : ' · อยู่ในช่วงเทศกาล') : 'ไม่ใช่ช่วงเทศกาล'}</small></div>
+    ${ys.map(y => `<h3 class="ad-h3">ปี ${y + 543}</h3>${LUNAR_K.map(([k, nm, win]) => `<label class="ad-f">${nm} <small class="st-mute">${win}</small><input type="date" data-ly="${y}" data-lk="${k}" min="${y}-01-01" max="${y}-12-31" value="${esc(((L[y] || {})[k]) || '')}"></label>`).join('')}`).join('')}
+    <div class="ad-btns"><button type="button" class="mini pri" id="sLunar">บันทึกวันเทศกาล</button></div></section>`;
+}
 async function load() {
   $('#adSub').textContent = 'เห็นเฉพาะคุณ · กำลังโหลด…';
   try { D = await api('money_admin'); draw(); }
@@ -121,7 +133,7 @@ function draw() {
   $('#adSub').textContent = 'เห็นเฉพาะคุณ · หลังบ้านเวอร์ชัน ' + (S.ver || '-') + ' · ข้อมูล ' + String(S.now || '').replace('T', ' ').slice(11, 16);
   const tickBad = !S.lastTick || Date.now() - new Date(String(S.lastTick).replace(' ', 'T')) > 3600e3;
   const aiP = A.rpd ? Math.round(A.callsToday / A.rpd * 100) : 0;
-  $('#ad').innerHTML = `${fbSec()}${grpSec()}
+  $('#ad').innerHTML = `${fbSec()}${grpSec()}${lunarSec()}
   <section class="ad-sec"><h2>ผู้ใช้</h2>
     <div class="ad-kpis">${kpi(n(U.total), 'ทั้งหมด', 'เคยเปิดเว็บหรือแอป')}${kpi(n(U.today), 'วันนี้')}${kpi(n(U.d7), '7 วัน')}${kpi(n(U.d30), '30 วัน')}</div>
     ${(U.list || []).length ? `<p class="st-mute">แตะชื่อเพื่อตั้ง AI รายคน ระงับ หรือให้ออกจากระบบ</p><div class="ad-users">${U.list.map(userRow).join('')}</div>${grantLog()}` : '<p class="st-mute">ยังไม่มีเพื่อนเข้าใช้ ตัวเลขจะขึ้นเมื่อมีคนเปิดเว็บหรือแอป</p>'}
@@ -224,6 +236,12 @@ function draw() {
   if ($('#sGrp')) $('#sGrp').onclick = async e => {
     e.target.disabled = true;
     try { D = await api('money_admin_set', { grpBig: Number($('#sBig').value), grpPushDay: Number($('#sPd').value) }); draw(); uiAlert('บันทึกแล้ว'); }
+    catch (x) { uiAlert(x.message); e.target.disabled = false; }
+  };
+  if ($('#sLunar')) $('#sLunar').onclick = async e => {
+    const o = {}; document.querySelectorAll('[data-ly]').forEach(i => { (o[i.dataset.ly] = o[i.dataset.ly] || {})[i.dataset.lk] = i.value || ''; });
+    e.target.disabled = true;
+    try { D = await api('money_admin_set', { pairLunar: o }); draw(); uiAlert('บันทึกวันเทศกาลแล้ว'); }
     catch (x) { uiAlert(x.message); e.target.disabled = false; }
   };
   $('#sSave').onclick = async e => {

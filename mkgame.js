@@ -356,6 +356,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
         <div class="mkg-box" style="display:grid;gap:10px">${xBtns}
           <button type="button" class="mkg-go" data-pplay="1"${have >= x ? '' : ' disabled'}>${have ? `หยอด ${x} เหรียญ · เริ่มจับคู่` : 'เหรียญหมดแล้ว · พรุ่งนี้มาใหม่'}</button></div>
         ${stars}
+        <div class="mkg-box mkg-board2"><b>🏆 อันดับจับคู่สัปดาห์นี้กับเพื่อน</b>${pairBoard()}</div>
         <div class="mkg-box" style="display:grid;gap:10px"><b>รางวัลต่อรอบ</b>
           <ul class="mkg-rules"><li><span aria-hidden="true">🥉</span><span>ได้ 250 คะแนนขึ้นไป</span></li><li><span aria-hidden="true">🥈</span><span>เก็บหมดกระดาน</span></li><li><span aria-hidden="true">🥇</span><span>เก็บหมดกระดาน และได้ 550 คะแนนขึ้นไป</span></li>
           <li><span aria-hidden="true">🔥</span><span>เก็บคู่ถัดไปภายใน 4 วิ = คอมโบ ×2 ×3 ×4 (คู่ละ 10 คะแนน)</span></li><li><span aria-hidden="true">⏱</span><span>เก็บหมดก่อนเวลา ได้โบนัสวินาทีละ 2 คะแนน</span></li>
@@ -395,7 +396,14 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
       if ((board.list || []).length <= 1) return `<p class="mkg-muted">ยังไม่มีเพื่อนในแมวกวัก · เพิ่มเพื่อนได้ที่หน้าค้างกัน → เพื่อน แล้วมาแข่งกันทอนเงิน</p>${board.list && board.list[0] && board.list[0].sc ? `<p class="mkg-muted">ของคุณสัปดาห์นี้ ${fmt(board.list[0].sc)} คะแนน</p>` : ''}`;
       return chips + `<ol class="mkg-rank">${L.slice(0, 10).map((x, j) => `<li class="${x.me ? 'me' : ''}"><i>${['🥇', '🥈', '🥉'][j] || j + 1}</i><span>${esc(x.name)}</span><b class="num">${x.sc ? fmt(x.sc) : '–'}</b><small>${x.ok ? `ทอนถูก ${x.ok}` : 'ยังไม่เล่น'}</small></li>`).join('')}</ol><p class="mkg-muted">${bShop ? 'คะแนนดีสุดในร้านนี้' : 'คะแนนดีสุดของแต่ละคน (ทุกร้าน)'} · เริ่มใหม่ทุกวันจันทร์</p>`;
     }
-    async function loadBoard() { if (boardBusy) return; boardBusy = true; try { const r = await o.api('gboard', {}); board = (r && r.board) || { list: [] }; } catch (e) { board = { list: [] }; } boardBusy = false; draw(); }
+    function pairBoard() {   // 🧩 อันดับจับคู่: คะแนนดีสุดสัปดาห์นี้ (หลังบ้าน gameBoard_ list[].pair = [คะแนน, คู่])
+      if (!board) return '<p class="mkg-muted">กำลังโหลด…</p>';
+      const all = board.list || [], L = all.map(x => { const v = x.pair || [0, 0]; return Object.assign({}, x, { sc: +v[0] || 0, p: +v[1] || 0 }); }).filter(x => x.me || x.sc > 0).sort((a, b) => (b.sc - a.sc) || (b.p - a.p) || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+      if (all.length <= 1) return `<p class="mkg-muted">ยังไม่มีเพื่อนในแมวกวัก · เพิ่มเพื่อนได้ที่หน้าค้างกัน → เพื่อน แล้วมาแข่งกันจับคู่</p>${L[0] && L[0].sc ? `<p class="mkg-muted">ของคุณสัปดาห์นี้ ${fmt(L[0].sc)} คะแนน</p>` : ''}`;
+      if (L.length <= 1 && !(L[0] && L[0].sc)) return '<p class="mkg-muted">สัปดาห์นี้ยังไม่มีใครเล่นจับคู่ · เล่นก่อนได้ขึ้นที่ 1</p>';
+      return `<ol class="mkg-rank">${L.slice(0, 10).map((x, j) => `<li class="${x.me ? 'me' : ''}"><i>${['🥇', '🥈', '🥉'][j] || j + 1}</i><span>${esc(x.name)}</span><b class="num">${x.sc ? fmt(x.sc) : '–'}</b><small>${x.sc ? (x.p >= 27 ? 'เก็บหมดกระดาน' : `เก็บได้ ${x.p} คู่`) : 'ยังไม่เล่น'}</small></li>`).join('')}</ol><p class="mkg-muted">คะแนนดีสุดของแต่ละคน · เริ่มใหม่ทุกวันจันทร์</p>`;
+    }
+    async function loadBoard() { if (boardBusy) return; boardBusy = true; try { const r = await o.api('gboard', {}); board = (r && r.board) || { list: [] }; if (board.lunar && C.setLunar) C.setLunar(board.lunar); } catch (e) { board = { list: [] }; } boardBusy = false; draw(); }
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       e.stopPropagation();
@@ -413,7 +421,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
       if (!r || !r.run) return;
       if (r.album) { o.gc = r.album.gc; o.done && o.done(r); }
       draw();
-      window.MKPair.play(o, { run: r.run, x: x, again: startPair, coins: () => { const g = o.gc || {}; return (+g.c || 0) + (+g.sc || 0); }, after: r2 => { if (r2 && r2.album) { o.gc = r2.album.gc; o.done && o.done(r2); } draw(); } });
+      window.MKPair.play(o, { run: r.run, x: x, again: startPair, coins: () => { const g = o.gc || {}; return (+g.c || 0) + (+g.sc || 0); }, after: r2 => { if (r2 && r2.album) { o.gc = r2.album.gc; o.done && o.done(r2); } board = null; draw(); loadBoard(); } });
     }
     async function start() {
       const r = await o.api('gstart', { x: x });

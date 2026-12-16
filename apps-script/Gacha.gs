@@ -696,10 +696,12 @@ function gameBoard_(uid) {
   const rows = lnkRows_(), users = hkUsers_(), wk = gameWeek_();
   const list = [{ uid: uid, me: true }].concat(frList_(uid, rows, users).slice(0, 80));
   const shops = GAME_NORMAL.concat('fair').map(k => { const S = GAME_CAT.shopDef(k, todayStr_()); return { k: k, name: S.name }; });
-  return { week: wk, shops: shops, list: list.map(f => {
+  let lunar = null; try { lunar = pairLunar_(); } catch (e) {}   // วันเทศกาลจันทรคติ (ผู้ดูแลแก้ได้) → ชุดลูกค้าเกมทอนเงิน
+  return { week: wk, shops: shops, lunar: lunar, list: list.map(f => {
     const r = rows.find(x => x.kind === 'gacha' && x.a === f.uid), gc = r && r.d && r.d.gc, wb = gc && gc.wb, on = wb && wb.w === wk;
     const by = {}; if (gc && gc.wbs && gc.wbs.w === wk) Object.keys(gc.wbs.s || {}).forEach(k => { by[k] = [+gc.wbs.s[k].sc || 0, +gc.wbs.s[k].ok || 0]; });
-    return { name: f.me ? 'ฉัน' : String(f.name || 'เพื่อน').slice(0, 24), me: !!f.me, sc: on ? +wb.sc || 0 : 0, ok: on ? +wb.ok || 0 : 0, by: by };
+    const wp = gc && gc.wbp && gc.wbp.w === wk ? gc.wbp : null;   // 🧩 จับคู่แมว: คะแนนดีสุดสัปดาห์ + จำนวนคู่
+    return { name: f.me ? 'ฉัน' : String(f.name || 'เพื่อน').slice(0, 24), me: !!f.me, sc: on ? +wb.sc || 0 : 0, ok: on ? +wb.ok || 0 : 0, by: by, pair: wp ? [+wp.sc || 0, +wp.p || 0] : [0, 0] };
   }).sort((a, b) => (b.sc - a.sc) || (b.ok - a.ok) || (b.me ? 1 : 0) - (a.me ? 1 : 0)) };
 }
 /** 👥 เพื่อนในหน้ากิจกรรม: ฉายา · สะสมการ์ด (ตามระดับ + ใบเด่นสุด 6 ใบ) · ตู้เกมสัปดาห์นี้ · ไม่ส่ง uid/แต้ม/ตั๋วออกไป */

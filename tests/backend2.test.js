@@ -148,3 +148,13 @@ process.on('exit',()=>{ if(global.__fail) process.exitCode=1; });
   ok(C.dress(base,'cny',()=>0.9).fest===undefined && C.dress(base,'',()=>0.1)===base,'ไม่ใช่ทุกคนแต่ง (1 ใน 4 แต่งปกติ) · นอกเทศกาลไม่แต่ง');
   ok(/svg/.test(C.cat(C.dress(base,'krathong',()=>0.1),'')) && /svg/.test(C.catFull(C.dress(base,'labour',()=>0.1))),'วาดแมวแต่งตัวได้ทั้งแบบครึ่งตัวและเต็มตัว');
   run("todayStr_=()=>'2026-12-03'"); }
+// 🏆 อันดับจับคู่ + วันจันทรคติที่ผู้ดูแลแก้ ส่งไปกับ gboard
+{ run("todayStr_=()=>'2027-03-10'"); const ga=(op,b)=>run('gachaApi_')('Upair',op,b||{});
+  ctx.__T=Date.now(); const st=ga('gstart',{game:'pair',x:1}); const s=run('pairNew')(st.run.seed), log=[]; let t=0;
+  for(let i=0;i<10;i++){ const p=run('pairFind')(s.g); if(!p) break; t+=1500; log.push({a:p[0],b:p[1],t}); s.g[p[0]]=null; s.g[p[1]]=null; }
+  run("Date.now=()=>__T+125000"); const e=ga('gend',{id:st.run.id,log}); run("Date.now=()=>__T");
+  run("gameBoard_=undefined"); const src2=fs.readFileSync(require('path').join(__dirname,'..','out','รหัส.gs'),'utf8'); const m=src2.match(/function gameBoard_\(uid\) \{[\s\S]*?\n\}\n/); vm.runInContext(m[0],ctx);
+  const b=ga('gboard').board, me=b.list.find(x=>x.me);
+  ok(me && me.pair[0]>e.result.score && me.pair[1]===27 && e.result.score>0,'อันดับจับคู่: เก็บคะแนนดีสุดสัปดาห์ (รอบหลังได้น้อยกว่า ไม่ทับ) + จำนวนคู่ ('+(me&&me.pair)+')');
+  ok(b.lunar && b.lunar['2027'] && b.lunar['2027'].cny==='2027-02-06','gboard ส่งวันจันทรคติ (รวมที่ผู้ดูแลแก้) ไปให้ชุดลูกค้า');
+  run("todayStr_=()=>'2026-12-03'"); }
