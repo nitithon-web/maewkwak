@@ -536,7 +536,7 @@ async function buyGoal(i) {
   mcfg.goals.splice(i, 1);
   saveGoals();
   toast(`🛍 จด ${baht(a)} · ${g.name} และปิดเป้าแล้ว`, () => { del(x.id); mcfg.goals.splice(i, 0, g); saveGoals(); }, () => openDlg(x));
-  try { upsert((await api('money_save', { item: x })).item); render(); }
+  try { upsert((await api('money_save', { item: x })).item); render(); jodEarn(); }
   catch (e) { showStatus('จดรายจ่ายไม่สำเร็จ: ' + e.message); }
 }
 /* แท็บ ออม: ยอดรวมที่เก็บไว้ + เดือนนี้ควรเก็บเท่าไหร่ + เป้าแต่ละอัน */
@@ -780,6 +780,17 @@ function dueDebts() {
   } catch (e) {}
   return out.sort((a, b) => a.due.localeCompare(b.due)).slice(0, 6);
 }
+/* 🪙 จดเงินครบ 3 รายการในวันนี้ (จดวันนี้ ลงวันที่วันนี้) = เหรียญตู้เกม +1 ครั้งเดียว/วัน · หลังบ้านกันซ้ำอีกชั้น */
+async function jodEarn() {
+  try {
+    const d = today(); if (LS.get('gearnJod', '') === d || typeof api !== 'function') return;
+    const n = items.filter(x => x.type !== 'tr' && String(x.date || '').slice(0, 10) === d && hourOf(x.created) > -1 && (String(x.created || '').slice(0, 10) === d || /Z$|[+-]\d\d:?\d\d$/.test(String(x.created || '')))).length;
+    if (n < 3) return;
+    LS.set('gearnJod', d);
+    const r = await api('money_gacha', { op: 'gearn', k: 'jod' });
+    if (r && r.earned && typeof toast === 'function') toast('🪙 จดครบ 3 รายการวันนี้ ได้เหรียญตู้เกม +' + r.earned);
+  } catch (e) {}
+}
 /* 🕰 เพื่อนค้างเราเกิน 30 วันโดยไม่มีวันนัด รวมรายคน (ป้ายเดียวในต้องจัดการ · ซ่อนได้ถึงสิ้นเดือน LS oldHide) */
 function oldDebts() {
   const lim = ymd(new Date(Date.now() - 30 * 864e5)), m = {};
@@ -951,7 +962,7 @@ $('#mQuick').addEventListener('submit', async e => {
   render();
   toast(`${x.type === 'in' ? '💰 รับ' : '💸 จ่าย'} ${baht(x.amount)} · ${x.note}${x.cat ? ' [' + x.cat + ']' : ''}`, () => del(x.id), () => openDlg(x));
   if (window.MKCat) MKCat.ding();
-  try { upsert((await api('money_save', { item: x })).item); render(); }
+  try { upsert((await api('money_save', { item: x })).item); render(); jodEarn(); }
   catch (err) { showStatus('บันทึกไม่สำเร็จ: ' + err.message); }
 });
 
@@ -1027,7 +1038,7 @@ form.addEventListener('submit', async () => {
     amount: String(Number(String(f.amount.value).replace(/,/g, '')) || 0) };
   editing = null;
   upsert(x); render();
-  try { upsert((await api('money_save', { item: x })).item); render(); }
+  try { upsert((await api('money_save', { item: x })).item); render(); jodEarn(); }
   catch (e) { showStatus('บันทึกไม่สำเร็จ: ' + e.message); }
 });
 $('#btnCancel').onclick = () => { editing = null; dlg.close(); };

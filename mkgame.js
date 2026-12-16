@@ -159,6 +159,18 @@
 .mkg-hero b{font-size:calc(21px * var(--fs,1));display:block;color:#1c1f1c}.mkg-hero p{margin:2px 0 0;color:#4a3a10;font-size:calc(14px * var(--fs,1));line-height:1.45}
 .mkg-time{display:inline-flex;align-items:center;gap:6px;margin-top:8px;background:#1c1f1c;color:#ffd54a;border-radius:99px;padding:3px 11px;font-size:calc(13px * var(--fs,1));font-weight:700}
 .mkg-purse{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mkg-pick{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:16px;background:rgba(0,0,0,.06)}
+.mkg-pick button{min-height:48px;border:0;border-radius:12px;background:transparent;font:inherit;font-weight:800;font-size:15px;color:inherit;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.mkg-pick button[aria-selected="true"]{background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.18),0 0 0 2px #1c1f1c}
+.mkg-earn ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.mkg-earn li{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;font-size:14px}
+.mkg-earn li.got{opacity:.55}.mkg-earn li b{font-variant-numeric:tabular-nums}
+.mkg-wkbar{position:relative;height:12px;margin:14px 6px 30px;border-radius:6px;background:rgba(0,0,0,.1)}
+.mkg-wkbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#ffd23f,#e8b53a)}
+.mkg-wkbar em{position:absolute;top:-6px;transform:translateX(-50%);font-style:normal;text-align:center;display:grid;justify-items:center}
+.mkg-wkbar em span{width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #1c1f1c;font-size:11px;font-weight:800;display:grid;place-items:center}
+.mkg-wkbar em.got span{background:#e8b53a}
+.mkg-wkbar em small{font-size:10.5px;white-space:nowrap;margin-top:2px;opacity:.75}
 .mkg-pc{border-radius:16px;padding:12px;background:#fff8e1;border:2px solid #1c1f1c;display:grid;gap:2px}.mkg-pc.sp{background:linear-gradient(135deg,#fff3c4,#ffd76a)}
 .mkg-pc span{font-size:calc(13px * var(--fs,1));color:#5b4a10}.mkg-pc b{font:800 calc(28px * var(--fs,1)) Anuphan,sans-serif;color:#2a2004}.mkg-pc b em{font:600 calc(14px * var(--fs,1)) Anuphan,sans-serif;font-style:normal;color:#7a6830}
 .mkg-pc small{font-size:calc(12px * var(--fs,1));color:#6b5a20}
@@ -310,6 +322,15 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
     d.addEventListener('cancel', e => { e.preventDefault(); end(); });
     draw(); try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
   }
+  const gameSel = () => { try { return localStorage.getItem('mkg:game') === 'pair' ? 'pair' : 'chg'; } catch (e) { return 'chg'; } };
+  let pairP = null;
+  function loadPair() {   // 🧩 mkpair.js โหลดตอนกดเล่นจับคู่ครั้งแรก (เวอร์ชันเดียวกับ mkgame.js)
+    if (window.MKPair) return Promise.resolve();
+    if (pairP) return pairP;
+    const me = [...document.scripts].find(x => /mk(game|card)\.js/.test(x.src)), v = me ? (me.src.split('?')[1] || '') : '';
+    pairP = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = (me ? me.src.replace(/mk(game|card)\.js.*$/, '') : '') + 'mkpair.js' + (v ? '?' + v : ''); sc.onload = ok; sc.onerror = () => { pairP = null; no(new Error('load')); }; document.head.appendChild(sc); });
+    return pairP;
+  }
   const introSeen = () => { try { return !!localStorage.getItem('mkg:intro'); } catch (e) { return true; } };
   function lobby(el, o) {
     css();
@@ -318,17 +339,40 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
       const gc = o.gc || {}, c = +gc.c || 0, sc = +gc.sc || 0, have = c + sc, cap = +gc.cap || 10, best = (gc.best || {}).chg || 0, bc = (gc.bc || {}).chg || 0;
       if (x > Math.max(1, have)) x = Math.max(1, Math.min(3, have));
       const RULE = gc.medal && gc.medal.add ? gc.medal : GAME_RULE, MPT = gc.medalPt || GAME_MEDAL_PT;
-      const fair = C.fairOf();
-      el.innerHTML = `<div class="mkg-lob">
+      const fair = C.fairOf(), gm = gameSel();
+      const earn = (gc.earn || []).map(e => `<li class="${e.got ? 'got' : ''}"><span>${e.got ? '✅' : '🪙'}</span><span>${esc(e.name)}</span><b>+${e.n}</b></li>`).join('');
+      const wk = gc.week || { n: 0, steps: [] }, wmax = (wk.steps || []).reduce((m, s2) => Math.max(m, s2.n), 1);
+      const stars = (wk.steps || []).length ? `<div class="mkg-box mkg-wk"><b>⭐ ดาวสัปดาห์นี้ <span class="num">${wk.n}</span></b><div class="mkg-wkbar"><i style="width:${Math.min(100, wk.n / wmax * 100)}%"></i>${wk.steps.map((s2, i) => `<em style="left:${s2.n / wmax * 100}%" class="${(wk.got || []).indexOf(i) > -1 ? 'got' : ''}"><span>${s2.n}</span><small>${s2.pt ? '+' + s2.pt + ' แต้ม' : '🎟 ' + s2.t}</small></em>`).join('')}</div><p class="mkg-muted">เหรียญรางวัลทุกเกม 🥉 1 · 🥈 2 · 🥇 3 ดาว · เริ่มใหม่ทุกวันจันทร์</p></div>` : '';
+      const top = `<div class="mkg-pick" role="tablist" aria-label="เลือกเกม"><button type="button" role="tab" data-gm="chg" aria-selected="${gm === 'chg'}"><span aria-hidden="true">💰</span>แมวทอนเงิน</button><button type="button" role="tab" data-gm="pair" aria-selected="${gm === 'pair'}"><span aria-hidden="true">🧩</span>จับคู่แมว</button></div>`;
+      const purse = `${gc.special ? `<div class="mkg-sp">🌟 ${esc(gc.special.name)} ได้เหรียญพิเศษ ${gc.special.n} เหรียญแล้ววันนี้</div>` : ''}
+        <div class="mkg-purse"><div class="mkg-pc"><span>เหรียญตู้</span><b class="num">${c}<em>/${cap}</em></b><small>ฟรีวันละ ${gc.daily || 1} · เติมถึง ${cap}</small></div><div class="mkg-pc sp"><span>🌟 เหรียญพิเศษ</span><b class="num">${sc}</b><small>ได้วันสำคัญ · เก็บได้ไม่จำกัด</small></div></div>
+        ${earn ? `<div class="mkg-box mkg-earn"><b>🪙 ได้เหรียญเพิ่มวันนี้ (เกิน ${cap} ได้)</b><ul>${earn}</ul></div>` : ''}`;
+      const xBtns = `<div class="mkg-x" role="group" aria-label="ตัวคูณแต้ม">${[1, 2, 3].map(n => `<button type="button" data-x="${n}" aria-pressed="${x === n}"${have >= n ? '' : ' disabled'}>×${n}<small>ใช้ ${n} เหรียญ</small></button>`).join('')}</div>`;
+      if (gm === 'pair') {
+        const pb = (gc.best || {}).pair || 0;
+        el.innerHTML = `<div class="mkg-lob">${top}
+        <div class="mkg-box mkg-hero"><span class="ic" aria-hidden="true">${C.cat({ breed: 'calico', body: 'mid', outfit: 'tank', acc: [], pose: 'none' }, 'happy')}</span><div><b>จับคู่แมว</b><p>แตะแมวหน้าเหมือนกัน 2 ตัว ถ้าลากเส้นหากันได้โดยหักมุมไม่เกิน 2 ครั้ง ทั้งคู่จะหายไป</p><span class="mkg-time">⏱ รอบละ 2 นาที</span></div></div>
+        ${purse}
+        <div class="mkg-box" style="display:grid;gap:10px">${xBtns}
+          <button type="button" class="mkg-go" data-pplay="1"${have >= x ? '' : ' disabled'}>${have ? `หยอด ${x} เหรียญ · เริ่มจับคู่` : 'เหรียญหมดแล้ว · พรุ่งนี้มาใหม่'}</button></div>
+        ${stars}
+        <div class="mkg-box" style="display:grid;gap:10px"><b>รางวัลต่อรอบ</b>
+          <ul class="mkg-rules"><li><span aria-hidden="true">🥉</span><span>ได้ 250 คะแนนขึ้นไป</span></li><li><span aria-hidden="true">🥈</span><span>เก็บหมดกระดาน</span></li><li><span aria-hidden="true">🥇</span><span>เก็บหมดกระดาน และได้ 550 คะแนนขึ้นไป</span></li>
+          <li><span aria-hidden="true">🔥</span><span>เก็บคู่ถัดไปภายใน 4 วิ = คอมโบ ×2 ×3 ×4 (คู่ละ 10 คะแนน)</span></li><li><span aria-hidden="true">⏱</span><span>เก็บหมดก่อนเวลา ได้โบนัสวินาทีละ 2 คะแนน</span></li>
+          <li><span aria-hidden="true">🔀</span><span>ไม่มีคู่ให้เก็บ = สลับให้เองฟรี · มีปุ่มใบ้ 3 ครั้ง สลับเอง 1 ครั้ง</span></li><li><span aria-hidden="true">🎊</span><span>ธีมพิเศษ แต้ม ×2: ช่วงเทศกาลออกบ่อยขึ้น · วันเทศกาลจริงรอบแรกได้แน่นอน · วันปกตินานๆ เจองานวัด</span></li><li><span aria-hidden="true">🎟</span><span>ทำสถิติใหม่ ได้ตั๋วสุ่มการ์ด 1 ใบ (สัปดาห์ละครั้ง)</span></li></ul>
+          <div class="mkg-best"><span>สถิติของคุณ</span><b>${pb ? `${fmt(pb)} คะแนน` : 'ยังไม่เคยเล่น'}</b></div></div></div>`;
+        return;
+      }
+      el.innerHTML = `<div class="mkg-lob">${top}
         <div class="mkg-box mkg-hero"><span class="ic" aria-hidden="true">${money(1000)}</span><div><b>แมวทอนเงิน</b><p>เป็นแคชเชียร์ ดูราคา รับเงิน แล้วหยิบเงินทอนจากลิ้นชักให้ลูกค้าให้ถูก</p><span class="mkg-time">⏱ เล่นรอบละประมาณ 1–2 นาทีครึ่ง</span></div></div>
-        ${gc.special ? `<div class="mkg-sp">🌟 ${esc(gc.special.name)} ได้เหรียญพิเศษ ${gc.special.n} เหรียญแล้ววันนี้</div>` : ''}
-        <div class="mkg-purse"><div class="mkg-pc"><span>เหรียญตู้</span><b class="num">${c}<em>/${cap}</em></b><small>ได้ฟรีวันละ ${gc.daily || 3} เหรียญ</small></div><div class="mkg-pc sp"><span>🌟 เหรียญพิเศษ</span><b class="num">${sc}</b><small>ได้วันสำคัญ · เก็บได้ไม่จำกัด</small></div></div>
+        ${purse}
         <div class="mkg-box" style="display:grid;gap:10px">
-          <div class="mkg-x" role="group" aria-label="ตัวคูณแต้ม">${[1, 2, 3].map(n => `<button type="button" data-x="${n}" aria-pressed="${x === n}"${have >= n ? '' : ' disabled'}>×${n}<small>ใช้ ${n} เหรียญ</small></button>`).join('')}</div>
+          ${xBtns}
           <button type="button" class="mkg-go" data-play="1"${have >= x ? '' : ' disabled'}>${have ? `หยอด ${x} เหรียญ · เปิดร้าน` : 'เหรียญหมดแล้ว · พรุ่งนี้มาใหม่'}</button>
           <button type="button" class="mkg-prac" data-prac="1">ฝึกเล่นฟรี (ไม่ได้แต้ม · ถาดบอกยอด)</button>
           <button type="button" class="mkg-how" data-how="1">📖 วิธีเล่น</button>
         </div>
+        ${stars}
         <div class="mkg-box mkg-board2"><b>🏆 อันดับสัปดาห์นี้กับเพื่อน</b>${boardList()}</div>
         <div class="mkg-box"><b>⭐ ลูกค้าประจำ (${C.REGULARS.filter(x => regSeen()[x.n]).length}/${C.REGULARS.length})</b><div class="mkg-regs">${C.REGULARS.map(x => { const n = regSeen()[x.n] || 0; return `<div class="${n ? '' : 'un'}"><span>${n ? C.cat(x, 'happy') : '<i aria-hidden="true">?</i>'}</span><b>${n ? esc(x.n) : '???'}</b><small>${n ? `มา ${n} ครั้ง · ชอบ${esc(shopDef(x.shop).name.replace('ซุ้มงานวัด', 'งานวัด'))}` : 'ยังไม่เคยมา'}</small></div>`; }).join('')}</div></div>
         <div class="mkg-box" style="display:grid;gap:10px"><b>ร้านที่จะได้ไปทำงาน (สุ่มทุกรอบ)</b>
@@ -356,11 +400,21 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       e.stopPropagation();
       if (b.dataset.x) { x = +b.dataset.x; draw(); return; }
+      if (b.dataset.gm) { try { localStorage.setItem('mkg:game', b.dataset.gm); } catch (e2) {} draw(); return; }
+      if (b.dataset.pplay) { startPair(); return; }
       if (b.dataset.bs != null) { bShop = b.dataset.bs; try { localStorage.setItem('mkg:bShop', bShop); } catch (e2) {} const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
       if (b.dataset.how) { intro(); return; }
       if (b.dataset.prac) { if (!introSeen()) intro(() => play(o, { practice: true })); else play(o, { practice: true }); return; }
       if (b.dataset.play) { if (!introSeen()) intro(start); else start(); }
     };
+    async function startPair() {
+      try { await loadPair(); } catch (e) { if (window.uiAlert) window.uiAlert('เปิดเกมจับคู่ไม่สำเร็จ ลองใหม่อีกครั้ง'); return; }
+      const r = await o.api('gstart', { x: x, game: 'pair' });
+      if (!r || !r.run) return;
+      if (r.album) { o.gc = r.album.gc; o.done && o.done(r); }
+      draw();
+      window.MKPair.play(o, { run: r.run, x: x, again: startPair, coins: () => { const g = o.gc || {}; return (+g.c || 0) + (+g.sc || 0); }, after: r2 => { if (r2 && r2.album) { o.gc = r2.album.gc; o.done && o.done(r2); } draw(); } });
+    }
     async function start() {
       const r = await o.api('gstart', { x: x });
       if (!r || !r.run) return;
