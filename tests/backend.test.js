@@ -110,7 +110,7 @@ ok(run('hkClaim_')('G1','Uaaa1','จอ','')==='','ตั้งชื่อเ�
 // 16) 🕹 ตู้เกมแมวทอนเงิน: เหรียญ · ตรวจคำตอบที่หลังบ้าน · แต้มตามเกณฑ์ · ไม่มีเพดานรายวัน
 const ga=(op,b)=>run('gachaApi_')('Ugame',op,b||{});
 let g16=ga('album');
-ok(g16.album.gc.c===3 && g16.album.gc.cap===10,'ตู้เกม: เริ่มมี 3 เหรียญ เก็บได้ 10');
+ok(g16.album.gc.c===3 && g16.album.gc.cap===5 && g16.album.gc.daily===1,'ตู้เกม: คนใหม่เริ่มมี 3 เหรียญ · ฟรีวันละ 1 เติมถึง 5');
 const qs16=run('gameQs_')(12345,60,'mart');
 ok(['mala','mart','chow','veg','tea','fair'].every(k=>['2026-04-13','2026-07-01','2026-11-24'].every(d=>run('gameQs_')(7,60,k,d).every(q=>q.y>q.p && q.p===q.it.reduce((t,a)=>t+Math.round(run('GAME_CAT').shopDef(k,d).it[a[0]][2]*100)*a[1],0)))),'โจทย์ทุกร้าน: ราคารวมตรงของ · จ่ายมากกว่าราคาเสมอ');
 ok(qs16.slice(0,5).every(q=>q.it.length===1),'ลูกค้า 5 คนแรกซื้อของอย่างเดียว');
@@ -136,7 +136,7 @@ ok(run('gameScore_')(qs16,[{g:giveOf(qs16[0].y-qs16[0].p),t:61000}]).ok===0,'เ
   ok(f.br.speed===5 && s2.br.speed===2 && s3.br.speed===0 && f.score-s3.score===5,'ตอบไว +5 (≤6 วิ) · +2 (≤10 วิ) · ช้า 0 (ร้านบวกเอง)'); }
 ok(run('gameMedalOf')(69,'add')==='' && run('gameMedalOf')(70,'add')==='bronze' && run('gameMedalOf')(190,'add')==='silver' && run('gameMedalOf')(320,'add')==='gold' && run('gameMedalOf')(260,'mala')==='gold' && run('gameMedalOf')(259,'mala')==='silver' && run('gameMedalOf')(359,'pos')==='silver','เกณฑ์เหรียญแยกตามร้าน');
 let plays=0, pts0=g16.album.pt, ptsGot=0;
-for(let k=0;k<3;k++){ const st=ga('gstart'); plays++; const q=st.run.qs; const ans=q.slice(0,10).map((x,i)=>({g:giveOf(x.y-x.p),t:(i+1)*260})); const e=ga('gend',{id:st.run.id,ans}); const md=run('gameMedalOf')(e.result.score,st.run.kind), fx=st.run.shop.k==='fair'?2:1; ok(e.result.ok===10 && e.result.medal===md && e.result.pt===(md?run('GAME_MEDAL_PT')[md]*fx:0),'รอบ '+plays+': ทอนถูก 10 · เหรียญตามคะแนน ('+st.run.kind+' '+e.result.score+' → '+md+')'); pts0+= -0; ptsGot=(typeof ptsGot==='number'?ptsGot:0)+e.result.pt; }
+for(let k=0;k<3;k++){ const st=ga('gstart'); plays++; const q=st.run.qs; const ans=q.slice(0,10).map((x,i)=>({g:giveOf(x.y-x.p),t:(i+1)*260})); const e=ga('gend',{id:st.run.id,ans}); const md=run('gameMedalOf')(e.result.score,st.run.kind), fx=st.run.shop.k==='fair'?2:1; ok(e.result.ok===10 && e.result.medal===md && e.result.pt===(md?run('GAME_MEDAL_PT')[md]*fx:0),'รอบ '+plays+': ทอนถูก 10 · เหรียญตามคะแนน ('+st.run.kind+' '+e.result.score+' → '+md+')'); pts0+= -0; ptsGot=(typeof ptsGot==='number'?ptsGot:0)+e.result.pt+((e.result.week||{}).pt||0); }   // ⭐ ดาวรายสัปดาห์ครบขั้น = แต้มเพิ่ม
 g16=ga('album'); ok(g16.album.pt===pts0+ptsGot && g16.album.gc.c===0,'เล่นรวด 3 รอบ ได้แต้มครบทุกรอบ (ไม่มีเพดาน) · เหรียญหมด');
 let err16=''; try{ ga('gstart'); }catch(e){ err16=e.message; } ok(/หมด/.test(err16),'เหรียญหมด = เล่นไม่ได้');
 const st16b=(()=>{ const r=run('gachaRow_')('Ugame'); r.d.gc.sc=2; run('lnkSave_')(r); return ga('gstart'); })();

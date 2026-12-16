@@ -89,6 +89,7 @@ function adminInfo_() {
     const pu = pushUseGet_(); let prev = {}; try { prev = JSON.parse(P.PUSH_USE_PREV || '{}') || {}; } catch (e) {}
     const size = (() => { try { return JSON.parse(P.GRP_SIZE || '{}') || {}; } catch (e) { return {}; } })(), pend = grpPendQ_(), cfg = grpCfg_(), all = grpRows_('all');
     const day = Utilities.formatDate(new Date(), TZ, 'd'), dim = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+    try { out.pairLunar = pairLunar_(); out.pairFest = pairFestNow_(); } catch (e) {}
     out.push = { ym: pu.ym, t: pu.t || 0, k: pu.k || {}, prevT: prev.t || 0, prevYm: prev.ym || '', fc: Math.round((pu.t || 0) / Math.max(1, Number(day)) * dim), big: Number(P.GRP_BIG) || 8, perDay: P.GRP_PUSH_DAY == null || P.GRP_PUSH_DAY === '' ? 2 : Number(P.GRP_PUSH_DAY) };
     out.groups = Object.keys(cfg).map(gid => {
       const g = cfg[gid], bs = all.filter(b => b.gid === gid && !b.kind && b.status !== 'void'), last = bs.map(b => String(b.date || '')).sort().pop() || '';
@@ -123,6 +124,19 @@ function adminSet_(b) {
   if (b.frNotify != null) props.setProperty('FR_NOTIFY', b.frNotify ? '1' : '0');
   if (b.grpBig != null) { const n = Math.round(Number(b.grpBig)); if (!(n >= 2 && n <= 500)) throw new Error('จำนวนคนต้องอยู่ระหว่าง 2–500'); props.setProperty('GRP_BIG', String(n)); }
   if (b.grpPushDay != null) { const n = Math.round(Number(b.grpPushDay)); if (!(n >= 0 && n <= 20)) throw new Error('จำนวนครั้งต้องอยู่ระหว่าง 0–20'); props.setProperty('GRP_PUSH_DAY', String(n || 0)); }
+  if (b.pairLunar) {   // 🧩 วันเทศกาลจันทรคติของเกมจับคู่ {ปี: {cny|moon|krathong: 'YYYY-MM-DD' | ''}} · ว่าง = ใช้ค่าในโค้ด
+    let o = {}; try { o = JSON.parse(props.getProperty('PAIR_LUNAR') || '{}'); } catch (e) {}
+    Object.keys(b.pairLunar).forEach(y => {
+      if (!/^20\d\d$/.test(y)) throw new Error('ปีไม่ถูกต้อง');
+      Object.keys(b.pairLunar[y] || {}).forEach(k => {
+        if (['cny', 'moon', 'krathong'].indexOf(k) < 0) throw new Error('ไม่มีเทศกาลนี้');
+        const v = String(b.pairLunar[y][k] || '');
+        if (v && !(new RegExp('^' + y + '-\\d\\d-\\d\\d$').test(v))) throw new Error('วันที่ต้องเป็น ' + y + '-MM-DD');
+        o[y] = o[y] || {}; if (v) o[y][k] = v; else delete o[y][k];
+      });
+    });
+    props.setProperty('PAIR_LUNAR', JSON.stringify(o));
+  }
   if (b.grp) {   // 📨 ตั้งรายกลุ่ม {gid, push: bool} · ปิดส่งเอง = ทุกอย่างรอตอบกลับตอนมีคนพิมพ์ในกลุ่ม
     grpLocked_(null, () => { const c = grpCfg_(), g = c[String(b.grp.gid || '')]; if (!g) throw new Error('ไม่พบกลุ่มนี้'); if (b.grp.push === false) g.push = false; else delete g.push; grpCfgSave_(c); return {}; });
   }

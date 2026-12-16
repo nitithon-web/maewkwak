@@ -97,3 +97,42 @@ process.on('exit',()=>{ if(global.__fail) process.exitCode=1; });
   ctx.__OAF=false; run("oaFriend_=u=>__OAF; pushFunOk_=()=>true; aiTake_=()=>true; fbSheet_=()=>({appendRow(){}}); hkFolder_=()=>null; line_=()=>{ throw new Error('ไม่ควรส่ง'); };");
   const r=run('fbSave_')({kind:'bug',text:'ปุ่มค้าง'},{src:'web',uid:'Ufb2',name:'ต้น'});
   ok(!r.thanked && /912spdex/.test(r.oaAdd||''),'ยังไม่แอดเพื่อน = ไม่ส่งการ์ด (ไม่หลอกว่าจะบอกใน LINE) + ปุ่มชวนแอด'); }
+// 🪙 เหรียญตู้ใหม่ (16 ธ.ค. 2569): ฟรีวันละ 1 เติมเฉพาะ <5 · กิจกรรมเกิน 5 ได้ · ครั้งเดียว/วัน · ดาวรายสัปดาห์
+{ const r={a:'Ucoin',d:{gc:{c:4,sc:0,day:'2026-11-20'}}};
+  run('gameRefill_')(r); ok(r.d.gc.c===5,'ขาดหลายวัน เติมได้ถึง 5 เท่านั้น');
+  r.d.gc.c=7; r.d.gc.day='2026-11-20'; run('gameRefill_')(r); ok(r.d.gc.c===7,'มีเกิน 5 จากกิจกรรม = ไม่ตัด ไม่เติม');
+  ok(run('gameEarn_')(r,'jod')===1 && run('gameEarn_')(r,'jod')===0 && r.d.gc.c===8,'จดครบ 3 รายการ +1 ได้ครั้งเดียวต่อวัน (เกิน 5 ได้)');
+  ok(run('gameEarn_')(r,'pay')===1 && run('gameEarn_')(r,'streak')===2 && run('gameEarn_')(r,'xx')===0 && r.d.gc.c===11,'จ่ายบิล +1 · ติดกัน 7 วัน +2 · ชนิดอื่นไม่ได้');
+  r.d.pt=0; let w=null; for(let i=0;i<2;i++) w=run('gameWeekStar_')(r,'Ucoin','gold'); ok(w&&w.pt===3&&r.d.pt===3,'ดาวครบ 6 ในสัปดาห์ = +3 แต้ม');
+  for(let i=0;i<2;i++) run('gameWeekStar_')(r,'Ucoin','g'); ok(r.d.pt===8 && r.d.gc.ws.got.length===2,'ครบ 12 = +5 แต้ม (เหรียญทองจับคู่นับด้วย)');
+  run('gameWeekStar_')(r,'Ucoin','gold'); ok(r.d.pt===8,'ขั้นที่ได้แล้วไม่ได้ซ้ำ'); }
+// 🧩 จับคู่แมว: กระดานจาก seed เหมือนกันทุกครั้ง · เล่นซ้ำตรวจคะแนน · ผิดกติกา = โมฆะ
+{ const a=run('pairNew')(12345).g, b=run('pairNew')(12345).g; ok(a.join()===b.join() && a.length===54,'seed เดียวกัน = กระดานเดียวกัน (54 ไพ่)');
+  ok([0,1,2].every(k=>a.filter(x=>x===k).length===6) && [3,4,11].every(k=>a.filter(x=>x===k).length===4),'หน้า 0–2 มีละ 6 · 3–11 มีละ 4');
+  const play=(seed,gap)=>{ const s=run('pairNew')(seed), log=[]; let t=0; for(let i=0;i<27;i++){ const p=run('pairFind')(s.g); if(!p) break; t+=gap; log.push({a:p[0],b:p[1],t}); s.g[p[0]]=null; s.g[p[1]]=null; if(s.g.some(x=>x!==null)&&!run('pairFind')(s.g)) run('pairShuffle')(s.g,s.r); } return log; };
+  const log=play(777,1500), res=run('pairReplay')(777,log);
+  ok(res.ok && res.clear && res.pairs===27 && res.medal==='g' && res.maxC===27,'เก็บหมดไว ต่อคอมโบ = ทอง ('+res.score+' คะแนน)');
+  const slow=run('pairReplay')(777,play(777,4200)); ok(slow.ok && slow.clear && slow.maxC===1 && slow.medal==='s' && slow.score<550,'ช้าเกิน 4 วิ/คู่ = ไม่มีคอมโบ · เก็บหมดได้เงิน แต่ไม่ถึงทอง ('+slow.score+')');
+  const part=play(777,4200).slice(0,20); const pr=run('pairReplay')(777,part); ok(pr.ok && !pr.clear && pr.score===200 && pr.medal==='','เก็บไม่หมด 20 คู่ ไม่มีคอมโบ = 200 คะแนน ไม่ได้เหรียญ');
+  const bad=log.slice(0,3).concat([{a:log[3].a,b:log[5].b,t:log[3].t}]); ok(!run('pairReplay')(777,bad).ok,'ส่งคู่ที่ไม่ใช่คู่ = โมฆะ');
+  ok(!run('pairReplay')(777,[{h:1,t:1},{h:1,t:2},{h:1,t:3},{h:1,t:4}]).ok,'ใบ้เกิน 3 = โมฆะ');
+  ok(!run('pairReplay')(777,[{a:log[1].a,b:log[1].b,t:5000},{a:log[0].a,b:log[0].b,t:4000}]).ok,'เวลาย้อน = โมฆะ'); }
+// 🧩 ธีมจับคู่: วันเทศกาลจริงรอบแรก = แน่นอน · ช่วงเทศกาล 25% · นอกเทศกาล 10% งานวัด · ปกติหมุน 5 แบบไม่ซ้ำ
+{ run("todayStr_=()=>'2026-12-25'"); const g={}; ok(run('pairTheme_')(g,()=>0.9).k==='xmas' && run('pairTheme_')(g,()=>0.9).x2===false,'วันคริสต์มาส: รอบแรกได้ธีมคริสต์มาสแน่นอน รอบถัดไปสุ่ม');
+  ok(run('pairTheme_')(g,()=>0.2).k==='xmas','ช่วงเทศกาล สุ่มต่ำกว่า 25% = ธีมเทศกาล');
+  run("todayStr_=()=>'2027-03-10'"); ok(run('pairTheme_')({},()=>0.05).k==='fair' && run('pairTheme_')({},()=>0.5).x2===false,'นอกเทศกาล <10% = งานวัด ×2 · ที่เหลือธีมปกติ');
+  const g2={}, seen=[]; for(let i=0;i<5;i++) seen.push(run('pairTheme_')(g2,()=>0.5).k); ok(new Set(seen).size===5,'ธีมปกติหมุนครบ 5 แบบไม่ซ้ำ');
+  run("todayStr_=()=>'2027-02-06'"); ok(run('pairTheme_')({},()=>0.9).k==='cny','ตรุษจีน 2570 (6 ก.พ.) ได้ธีมตรุษจีน');
+  run("todayStr_=()=>'2027-09-14'"); ok(run('pairFestNow_')().k==='moon','ไหว้พระจันทร์ช่วงก่อนวันจริงนับเป็นเทศกาล');
+  run("todayStr_=()=>'2026-12-03'"); }
+// 🧩 จับคู่แมวผ่าน API จริง: หักเหรียญ · เล่นซ้ำตรวจ · ได้แต้ม/ดาว · ตั้งวันจันทรคติ
+{ run("todayStr_=()=>'2027-03-10'"); run("gameBoard_=()=>[]"); const ga=(op,b)=>run('gachaApi_')('Upair',op,b||{});
+  let al=ga('album').album; const c0=al.gc.c, p0=al.pt||0;
+  const st=ga('gstart',{game:'pair',x:1}); ok(st.run.game==='pair' && st.run.seed>0 && st.album.gc.c===c0-1,'เริ่มจับคู่ = หัก 1 เหรียญ ได้ seed + ธีม ('+st.run.theme+')');
+  const s=run('pairNew')(st.run.seed), log=[]; let t=0; for(let i=0;i<27;i++){ const p=run('pairFind')(s.g); if(!p) break; t+=1200; log.push({a:p[0],b:p[1],t}); s.g[p[0]]=null; s.g[p[1]]=null; if(s.g.some(x=>x!==null)&&!run('pairFind')(s.g)) run('pairShuffle')(s.g,s.r); }
+  ctx.__T=Date.now(); run("Date.now=()=>__T+40000");
+  const e=ga('gend',{id:st.run.id,log}); ok(e.result.clear && e.result.medal==='gold' && e.result.pt===(st.run.x2?6:3) && e.album.pt===p0+e.result.pt+((e.result.week||{}).pt||0),'เก็บหมดไว = ทอง ได้แต้ม (×2 ถ้าธีมพิเศษ)');
+  const st2=ga('gstart',{game:'pair',x:1}); const e2=ga('gend',{id:st2.run.id,log:[{a:0,b:1,t:500}]}); ok(e2.result.void && e2.result.pt===0,'บันทึกปลอม = โมฆะ ไม่ได้แต้ม');
+  run("Date.now=()=>__T"); run('adminSet_')({pairLunar:{2027:{krathong:'2027-11-14'}}}); ok(run('pairLunar_')()['2027'].krathong==='2027-11-14' && run('pairLunar_')()['2027'].cny==='2027-02-06','ผู้ดูแลแก้วันลอยกระทงได้ (ค่าอื่นยังอยู่)');
+  let er=''; try{ run('adminSet_')({pairLunar:{2027:{krathong:'2028-01-01'}}}); }catch(x){ er=x.message; } ok(/วันที่ต้องเป็น/.test(er),'ใส่ปีไม่ตรง = ไม่รับ');
+  run("todayStr_=()=>'2026-12-03'"); }

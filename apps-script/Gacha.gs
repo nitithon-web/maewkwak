@@ -97,6 +97,7 @@ function gachaApi_(uid, op, body) {
   { const r0 = gachaRow_(uid); if (gameRefill_(r0)) lnkSave_(r0); }   // 🪙 เติมเหรียญตู้รายวัน/วันพิเศษ
   if (op === 'gstart' || op === 'gend') return gameApi_(uid, op, body);
   if (op === 'gboard') return { board: gameBoard_(uid) };
+  if (op === 'gearn') { const r1 = gachaRow_(uid), n = String(body.k) === 'jod' ? gameEarn_(r1, 'jod') : 0; if (n) lnkSave_(r1); return { earned: n, album: gachaView_(r1) }; }
   if (op === 'friends') return { friends: gachaFriends_(uid) };
   if (op === 'profile') {   // 🙋 โปรไฟล์: ชื่อที่เพื่อนเห็น (nick ใช้ทั้งแอปและเว็บกลุ่ม) + รูปแทนตัว · ไม่ส่งอะไร = แค่อ่าน
     const r = gachaRow_(uid), u = hkUser_(uid);
@@ -314,6 +315,7 @@ function gachaCheckin_(r) {
   if (s.dLast === today) return false;
   s.dCur = s.dLast && daysBetween_(s.dLast, today) === 1 ? (s.dCur || 0) + 1 : 1;
   s.dMax = Math.max(s.dMax || 0, s.dCur); s.days = (s.days || 0) + 1; s.dLast = today;
+  if (s.dCur % 7 === 0) gameEarn_(r, 'streak');   // 🪙 เปิดแอปติดกัน 7 วัน +2
   r.d.dl = (r.d.dl || []).filter(x => daysBetween_(x, today) < 70).concat([today]);
   const out = { special: null, monthly: null }, sp = GACHA_SPECIAL[today.slice(5)];
   let t = 0; r.d.inv = Object.assign({}, r.d.inv);
@@ -361,6 +363,7 @@ function gachaPayEvent_(b, list) {
     if (ms >= 0 && ms < day) { s.streak = (s.streak || 0) + 1; s.streakMax = Math.max(s.streakMax || 0, s.streak); } else s.streak = 0;
     if (ms >= 3 * day) s.late3 = (s.late3 || 0) + 1;
     if (ms >= 7 * day) s.late7 = (s.late7 || 0) + 1;
+    gameEarn_(r, 'pay');   // 🪙 +1 เหรียญตู้ (ครั้งเดียว/วัน)
     gachaGrant_(uid, 1, 'pay', r);
     got.push(uid);
   });
@@ -406,7 +409,11 @@ function gachaGrantLog_() { try { return JSON.parse(PropertiesService.getScriptP
 /* ===================== 🕹 ตู้เกม: แมวทอนเงิน ===================== */
 // d.gc = {c เหรียญธรรมดา (เก็บได้ GAME_CAP), sc เหรียญพิเศษ (ไม่มีเพดาน), day วันที่เติมล่าสุด, sp วันพิเศษที่ให้แล้ว, best {chg: คะแนน}, bc {chg: ทอนถูกสูงสุด}, wk {chg: สัปดาห์ที่ได้ตั๋วสถิติใหม่}, run รอบที่กำลังเล่น}
 // ไม่มีเพดานรายวัน: เก็บเหรียญไว้เล่นรวดได้ · โจทย์สุ่มที่หลังบ้าน หน้าเว็บส่งคำตอบ+เวลากลับมา หลังบ้านตรวจเองทั้งหมด
-const GAME_CAP = 10, GAME_DAILY = 3;
+const GAME_CAP = 5, GAME_DAILY = 1, GAME_START = 3;   // คนใหม่เริ่ม 3 เหรียญ (ได้ลองทั้งสองเกม)
+//   // 🪙 ฟรีวันละ 1 เติมเฉพาะตอนมี < 5 · เหรียญจากกิจกรรมเกิน 5 ได้ (เจ้าของตัดสิน 16 ธ.ค. 2569)
+const GAME_EARN = { jod: 1, pay: 1, streak: 2 };   // จดครบ 3 รายการ/วัน · จ่าย/ยืนยันบิลกลุ่ม (เงื่อนไขเดียวกับตั๋ว) · เปิดแอปติดกัน 7 วัน
+const GAME_EARN_NAME = { jod: 'จดเงินครบ 3 รายการวันนี้', pay: 'จ่ายบิลในกลุ่ม', streak: 'เปิดแอปติดกัน 7 วัน' };
+const GAME_WEEK = [{ n: 6, pt: 3 }, { n: 12, pt: 5 }, { n: 20, t: 1 }];   // ⭐ ดาวสะสมรายสัปดาห์ (ทองแดง 1 เงิน 2 ทอง 3 · ไม่คูณ) รวมทุกเกม
 const GAME_SP = { '01-01': 3, '12-31': 3 };   // วันพิเศษ (ตาม GACHA_SPECIAL) ได้เหรียญพิเศษ 2 · ยกเว้นในนี้
 // เหรียญรางวัล = GAME_RULE / gameMedalOf (อยู่ใน GAME-GEN ใช้ร่วมกับหน้าเว็บ)
 const GAME_SEC = 60, GAME_QS = 60;
@@ -414,20 +421,46 @@ const GAME_NOTE = [25, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 50000];   // 
 
 /** เติมเหรียญธรรมดาวันละ GAME_DAILY (นับวันที่ขาดด้วย) ไม่เกิน GAME_CAP + เหรียญพิเศษวันพิเศษ · คืน true = มีเปลี่ยน */
 function gameRefill_(r) {
-  const g = r.d.gc = Object.assign({ c: GAME_DAILY, sc: 0, day: '', sp: '', best: {}, bc: {}, wk: {} }, r.d.gc), today = todayStr_();
+  const g = r.d.gc = Object.assign({ c: GAME_START, sc: 0, day: '', sp: '', best: {}, bc: {}, wk: {} }, r.d.gc), today = todayStr_();
   let ch = false;
   if (g.day !== today) {
     const n = g.day ? Math.max(0, daysBetween_(g.day, today)) : 0;
-    if (n > 0 && g.c < GAME_CAP) g.c = Math.min(GAME_CAP, g.c + n * GAME_DAILY);
+    if (n > 0 && g.c < GAME_CAP) g.c = Math.min(GAME_CAP, g.c + n * GAME_DAILY);   // มีเกิน 5 จากกิจกรรม = ไม่ตัด แค่ไม่เติม
     g.day = today; ch = true;
   }
   const md = today.slice(5);
   if (GACHA_SPECIAL[md] && g.sp !== today) { g.sc = Math.min(999, (+g.sc || 0) + (GAME_SP[md] || 2)); g.sp = today; g.spGot = { name: GACHA_SPECIAL[md].name, n: GAME_SP[md] || 2 }; ch = true; }
   return ch;
 }
+/** 🪙 ได้เหรียญตู้จากกิจกรรม (ชนิดละครั้ง/วัน · streak ครั้งละรอบ 7 วัน) · คืนจำนวนที่ได้ (0 = วันนี้ได้ไปแล้ว) */
+function gameEarn_(r, key) {
+  if (!GAME_EARN[key]) return 0;
+  gameRefill_(r);
+  const g = r.d.gc, today = todayStr_();
+  if (!g.earn || g.earn.d !== today) g.earn = { d: today, k: {} };
+  if (g.earn.k[key]) return 0;
+  g.earn.k[key] = 1; g.c = Math.min(999, (+g.c || 0) + GAME_EARN[key]);
+  g.eg = [{ k: key, n: GAME_EARN[key], at: today }].concat(g.eg || []).slice(0, 5);
+  return GAME_EARN[key];
+}
+/** ⭐ ดาวรายสัปดาห์: เหรียญรางวัลทุกเกม (ทองแดง 1 เงิน 2 ทอง 3) ครบขั้น = แต้ม/ตั๋ว (ขั้นละครั้งต่อสัปดาห์) */
+function gameWeekStar_(r, uid, medal) {
+  const g = r.d.gc, wk = gameWeek_(), add = { b: 1, s: 2, g: 3, bronze: 1, silver: 2, gold: 3 }[medal] || 0;
+  if (!g.ws || g.ws.w !== wk) g.ws = { w: wk, n: 0, got: [] };
+  if (!add) return null;
+  g.ws.n += add;
+  let won = null;
+  GAME_WEEK.forEach((x, i) => {
+    if (g.ws.n < x.n || g.ws.got.indexOf(i) > -1) return;
+    g.ws.got.push(i); won = x;
+    if (x.pt) r.d.pt = (r.d.pt || 0) + x.pt;
+  });
+  return won;
+}
 function gameView_(r) {
   const g = r.d.gc || {}, sp = g.sp === todayStr_() ? g.spGot || null : null;
-  return { c: +g.c || 0, sc: +g.sc || 0, cap: GAME_CAP, daily: GAME_DAILY, best: g.best || {}, bc: g.bc || {}, medal: GAME_RULE, medalPt: GAME_MEDAL_PT, sec: GAME_SEC, bonusPos: GAME_BONUS_POS, bonusAdd: GAME_BONUS_ADD, combo: GAME_COMBO, special: sp };
+  const wk = gameWeek_(), ws = g.ws && g.ws.w === wk ? g.ws : { n: 0, got: [] }, ed = g.earn && g.earn.d === todayStr_() ? g.earn.k : {};
+  return { earn: Object.keys(GAME_EARN).map(k => ({ k: k, n: GAME_EARN[k], name: GAME_EARN_NAME[k], got: !!ed[k] })), week: { n: ws.n, got: ws.got, steps: GAME_WEEK }, c: +g.c || 0, sc: +g.sc || 0, cap: GAME_CAP, daily: GAME_DAILY, best: g.best || {}, bc: g.bc || {}, medal: GAME_RULE, medalPt: GAME_MEDAL_PT, sec: GAME_SEC, bonusPos: GAME_BONUS_POS, bonusAdd: GAME_BONUS_ADD, combo: GAME_COMBO, special: sp };
 }
 /* 🏪 สินค้าทุกร้าน + ซุ้มเทศกาล = mkcast.js (ซิงก์ด้วย tools_game_sync.py · tests ตรวจว่าโจทย์ตรงกับหน้าเว็บ) */
 /* GAME-CAT:BEGIN — สร้างจาก mkcast.js ด้วย tools_game_sync.py ห้ามแก้ตรงนี้ */
@@ -488,6 +521,83 @@ function gameShop_(g, rnd) {
   if (!bag.length) { bag = GAME_NORMAL.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag[0] === g.last && bag.length > 1) bag.push(bag.shift()); }
   const k = bag.shift(); g.bag = bag; g.last = k; return k;
 }
+/* PAIR-ENGINE:BEGIN — สร้างจาก tools_pair_engine.js ด้วย tools_game_sync.py ห้ามแก้ตรงนี้ */
+/* 🧩 ตัวเกมจับคู่แมว — ใช้ร่วมกันทั้งหน้าเว็บ (mkpair.js) และหลังบ้าน (Gacha.gs ช่วง PAIR-ENGINE)
+ * ห้ามแก้ใน Gacha.gs ตรงๆ: แก้ที่นี่แล้วรัน `python3 tools_game_sync.py` (คัดลอกไป Gacha.gs) · check.sh ตรวจว่าซิงก์
+ * กระดาน 6×9 = 54 ไพ่ 12 หน้า (หน้า 0–2 มีละ 6 · 3–11 มีละ 4) · ต่อเส้นหักมุมไม่เกิน 2 ครั้ง ผ่านช่องว่าง/อ้อมขอบ
+ * ทุกการสุ่ม (วางกระดาน · สลับเองตอนไม่มีคู่ · กดสลับ) ใช้ตัวสุ่มตัวเดียวจาก seed ตามลำดับ → หลังบ้านเล่นซ้ำได้ตรงทุกตา */
+var PAIR = { COLS: 6, ROWS: 9, SEC: 120, HINTS: 3, MIXES: 1, COMBO_MS: 4000, MEDAL: { b: 250, g: 550 } };
+function pairRng(seed) { var s = seed | 0; return function () { s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function pairCount(k) { return k < 3 ? 6 : 4; }
+function pairPath(g, a, b) {
+  var C = PAIR.COLS, R = PAIR.ROWS, W = C + 2, H = R + 2;
+  var at = function (x, y) { return (x < 1 || y < 1 || x > C || y > R) ? null : g[(y - 1) * C + (x - 1)]; };
+  var sx = a % C + 1, sy = Math.floor(a / C) + 1, tx = b % C + 1, ty = Math.floor(b / C) + 1;
+  var D = [[1, 0], [-1, 0], [0, 1], [0, -1]], best = {}, q = [];
+  for (var d = 0; d < 4; d++) q.push([sx, sy, d, 0, [[sx, sy]]]);
+  while (q.length) {
+    var it = q.shift(), x = it[0], y = it[1], dd = it[2], t = it[3], pts = it[4], nx = x + D[dd][0], ny = y + D[dd][1];
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+    if (nx === tx && ny === ty) return pts.concat([[nx, ny]]);
+    if (at(nx, ny) !== null) continue;
+    var key = nx + ',' + ny + ',' + dd; if (key in best && best[key] <= t) continue; best[key] = t;
+    for (var d2 = 0; d2 < 4; d2++) {
+      if (d2 === (dd ^ 1)) continue;
+      var t2 = t + (d2 === dd ? 0 : 1); if (t2 > 2) continue;
+      var p2 = d2 === dd ? pts : pts.concat([[nx, ny]]);
+      if (d2 === dd) q.unshift([nx, ny, d2, t2, p2]); else q.push([nx, ny, d2, t2, p2]);
+    }
+  }
+  return null;
+}
+function pairFind(g) {
+  for (var i = 0; i < g.length; i++) { if (g[i] === null) continue; for (var j = i + 1; j < g.length; j++) if (g[j] === g[i] && pairPath(g, i, j)) return [i, j]; }
+  return null;
+}
+/** สลับเฉพาะช่องที่มีไพ่ จนมีคู่ให้เก็บ (≤50 ครั้ง) */
+function pairShuffle(g, r) {
+  var idx = [], vals = [];
+  for (var i = 0; i < g.length; i++) if (g[i] !== null) { idx.push(i); vals.push(g[i]); }
+  for (var n = 0; n < 50; n++) {
+    for (var k = vals.length - 1; k > 0; k--) { var j = Math.floor(r() * (k + 1)), tmp = vals[k]; vals[k] = vals[j]; vals[j] = tmp; }
+    for (var m = 0; m < idx.length; m++) g[idx[m]] = vals[m];
+    if (!idx.length || pairFind(g)) break;
+  }
+  return g;
+}
+/** กระดานเริ่มจาก seed (คืน {g, r} · r ใช้ต่อสำหรับสลับในรอบนั้น) */
+function pairNew(seed) {
+  var r = pairRng(seed), g = [];
+  for (var k = 0; k < 12; k++) for (var n = 0; n < pairCount(k); n++) g.push(k);
+  for (var i = g.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = g[i]; g[i] = g[j]; g[j] = t; }
+  if (!pairFind(g)) pairShuffle(g, r);
+  return { g: g, r: r };
+}
+function pairComboX(c) { return Math.min(4, 1 + Math.floor(c / 3)); }
+function pairMedal(score, clear) { return clear && score >= PAIR.MEDAL.g ? 'g' : clear ? 's' : score >= PAIR.MEDAL.b ? 'b' : ''; }
+/** ▶ เล่นซ้ำบันทึกของเครื่อง · log = [{a,b,t} เก็บคู่ | {x:1,t} แตะคู่หน้าเหมือนที่ต่อไม่ได้ | {h:1,t} ใบ้ | {m:1,t} สลับ] · t = มิลลิวินาทีนับจากเริ่ม เรียงจากน้อยไปมาก
+ * คืน {ok, why?, score, pairs, maxC, clear, bonus, medal, end} */
+function pairReplay(seed, log) {
+  var st = pairNew(seed), g = st.g, r = st.r, end = PAIR.SEC * 1000;
+  var score = 0, combo = 0, maxC = 0, pairs = 0, last = -1e9, hints = 0, mixes = 0, prevT = 0;
+  for (var i = 0; i < (log || []).length; i++) {
+    var e = log[i] || {}, t = Math.floor(Number(e.t) || 0);
+    if (t < prevT || t > end) return { ok: false, why: 'time' }; prevT = t;
+    if (e.h) { if (++hints > PAIR.HINTS) return { ok: false, why: 'hint' }; combo = 0; continue; }
+    if (e.m) { if (++mixes > PAIR.MIXES) return { ok: false, why: 'mix' }; pairShuffle(g, r); continue; }
+    if (e.x) { combo = 0; continue; }
+    var a = Math.floor(Number(e.a)), b = Math.floor(Number(e.b));
+    if (!(a >= 0 && b >= 0 && a < g.length && b < g.length) || a === b || g[a] === null || g[a] !== g[b] || !pairPath(g, a, b)) return { ok: false, why: 'move', i: i };
+    combo = t - last < PAIR.COMBO_MS ? combo + 1 : 1; last = t; maxC = Math.max(maxC, combo);
+    score += 10 * pairComboX(combo); pairs++;
+    g[a] = null; g[b] = null;
+    var left = false; for (var z = 0; z < g.length; z++) if (g[z] !== null) { left = true; break; }
+    if (!left) { var bonus = Math.ceil((end - t) / 1000) * 2; score += bonus; return { ok: true, score: score, pairs: pairs, maxC: maxC, clear: true, bonus: bonus, medal: pairMedal(score, true), end: t }; }
+    if (!pairFind(g)) pairShuffle(g, r);
+  }
+  return { ok: true, score: score, pairs: pairs, maxC: maxC, clear: false, bonus: 0, medal: pairMedal(score, false), end: end };
+}
+/* PAIR-ENGINE:END */
 /* GAME-GEN:BEGIN — สร้างจาก tools_game_gen.js ด้วย tools_game_sync.py ห้ามแก้ตรงนี้ */
 /** 🧮 สร้างโจทย์แมวทอนเงิน (ใช้ทั้งหน้าเว็บและหลังบ้าน · rnd = ตัวสุ่ม 0..1 · S = shopDef · k = ร้าน)
  * คืน [{it: [[ลำดับของ, จำนวน]], p: ราคารวม (สตางค์), y: ลูกค้าจ่าย (สตางค์)}]
@@ -611,13 +721,91 @@ function gachaFriends_(uid) {
     url: frUrl_('f=' + code), reqIn: rows.filter(r => r.kind === 'freq' && r.b === uid).map(r => ({ uid: r.a, name: frName_(r.a, users) })),
     suggest: frSuggest_(uid, rows, users).slice(0, 12).map(x => ({ uid: x.uid, name: x.name, sent: !!sent[x.uid] })) };
 }
+
+/* ===================== 🧩 จับคู่แมว (ตัวเกม = PAIR-ENGINE ด้านล่าง ใช้ร่วมกับหน้าเว็บ) ===================== */
+const PAIR_NORMAL = ['star', 'poker', 'stamp', 'pixel', 'gallery'];
+const PAIR_MEDAL = { b: 'bronze', s: 'silver', g: 'gold' };
+const PAIR_FAIR_P = 0.1, PAIR_FEST_P = 0.25;   // นอกเทศกาล 10% = งานวัด · ช่วงเทศกาล 25% = ธีมเทศกาลนั้น (เท่าซุ้มงานวัดเกมทอนเงิน)
+// เทศกาลวันที่ตายตัว (MM-DD) · day = วันจริง (รอบแรกของวันได้ธีมพิเศษแน่นอน)
+const PAIR_FEST_FIX = { valentine: ['02-10', '02-15', '02-14'], songkran: ['04-10', '04-17', '04-13'], labour: ['04-28', '05-02', '05-01'], pride: ['06-01', '06-30', '06-01'],
+  catday: ['08-04', '08-10', '08-08'], halloween: ['10-25', '10-31', '10-31'], xmas: ['12-20', '01-02', '12-25'] };
+// เทศกาลจันทรคติ: วันจริงรายปี + ช่วงก่อน/หลัง (วัน) · แก้/เพิ่มปีได้ที่หน้าผู้ดูแล (Script Property PAIR_LUNAR) · ลอยกระทง 2570 ยังไม่ยืนยัน
+const PAIR_LUNAR = { 2026: { krathong: '2026-11-24' }, 2027: { cny: '2027-02-06', moon: '2027-09-15', krathong: '2027-11-13' } };
+const PAIR_LUNAR_WIN = { cny: [3, 7], moon: [5, 2], krathong: [4, 1] };
+function pairLunar_() {
+  let o = {}; try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty('PAIR_LUNAR') || '{}'); } catch (e) {}
+  const out = JSON.parse(JSON.stringify(PAIR_LUNAR));
+  Object.keys(o || {}).forEach(y => { out[y] = Object.assign({}, out[y], o[y]); });
+  return out;
+}
+/** เทศกาลวันนี้: {k, day} หรือ null */
+function pairFestNow_(today) {
+  today = today || todayStr_();
+  const md = today.slice(5);
+  for (const k in PAIR_FEST_FIX) {
+    const [a, b, d] = PAIR_FEST_FIX[k];
+    if (a <= b ? md >= a && md <= b : md >= a || md <= b) return { k: k, day: md === d };
+  }
+  const L = pairLunar_();
+  for (const y of [String(+today.slice(0, 4) - 1), today.slice(0, 4), String(+today.slice(0, 4) + 1)]) {
+    const ys = L[y] || {};
+    for (const k in ys) {
+      const w = PAIR_LUNAR_WIN[k] || [3, 3], d = ys[k], n = daysBetween_(d, today);
+      if (n >= -w[0] && n <= w[1]) return { k: k, day: n === 0 };
+    }
+  }
+  return null;
+}
+/** ธีมรอบนี้: วันเทศกาลจริงรอบแรก = เทศกาลแน่นอน · ช่วงเทศกาล 25% · นอกเทศกาล 10% งานวัด · ที่เหลือหมุนธีมปกติ 5 แบบ (ไม่ซ้ำรอบก่อน) */
+function pairTheme_(g, rnd) {
+  rnd = rnd || Math.random;
+  const today = todayStr_(), f = pairFestNow_(today);
+  const fk = f ? (f.k === 'moon' ? 'moon' : f.k) : '';
+  if (f && f.day && g.pday !== today) { g.pday = today; return { k: fk, x2: true }; }
+  if (rnd() < (f ? PAIR_FEST_P : PAIR_FAIR_P)) return { k: f ? fk : 'fair', x2: true };
+  let bag = (Array.isArray(g.pbag) ? g.pbag : []).filter(k => PAIR_NORMAL.indexOf(k) > -1);
+  if (!bag.length) { bag = PAIR_NORMAL.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag[0] === g.plast && bag.length > 1) bag.push(bag.shift()); }
+  const k = bag.shift(); g.pbag = bag; g.plast = k; return { k: k, x2: false };
+}
+/** ▶ เริ่มรอบจับคู่ (หักเหรียญแล้ว) */
+function pairStart_(r, g, x) {
+  const seed = Math.floor(Math.random() * 2147483647), th = pairTheme_(g);
+  g.run = { game: 'pair', id: Utilities.getUuid().slice(0, 8), seed: seed, at: Date.now(), x: x, th: th.k, x2: th.x2, ymd: todayStr_() };
+  r.d.s = Object.assign({}, r.d.s); r.d.s.pplay = (r.d.s.pplay || 0) + 1;
+  lnkSave_(r);
+  return { run: { game: 'pair', id: g.run.id, seed: seed, theme: th.k, x2: th.x2, x: x, sec: PAIR.SEC, combo: PAIR.COMBO_MS, hints: PAIR.HINTS, mixes: PAIR.MIXES, medal: PAIR.MEDAL }, album: gachaView_(r) };
+}
+/** ■ จบรอบจับคู่: เล่นซ้ำบันทึกที่หลังบ้าน · ผิดกติกา/เวลาไม่ตรง = เป็นโมฆะ */
+function pairEnd_(uid, r, g, run, body) {
+  const log = Array.isArray(body.log) ? body.log.slice(0, 400) : [], real = Date.now() - run.at;
+  const res = pairReplay(run.seed, log), lastT = log.reduce((m, e) => Math.max(m, Math.floor(Number((e || {}).t) || 0)), 0);
+  const x = Math.max(1, Math.min(3, +run.x || 1)), mul = run.x2 ? 2 : 1;
+  if (!res.ok || lastT > real + 3000 || real > PAIR.SEC * 1000 + 60000) {
+    lnkSave_(r);
+    return { result: { game: 'pair', void: true, why: res.why || 'time', score: 0, pt: 0, medal: '', x: x, x2: !!run.x2, theme: run.th }, album: gachaView_(r) };
+  }
+  const medal = PAIR_MEDAL[res.medal] || '', out = Object.assign({}, res, { game: 'pair', theme: run.th, x2: !!run.x2, x: x, medal: medal, pt: medal ? GAME_MEDAL_PT[medal] * x * mul : 0, record: false, ticket: 0 });
+  if (out.pt) r.d.pt = (r.d.pt || 0) + out.pt;
+  { const w = gameWeekStar_(r, uid, medal); if (w) out.week = w; }
+  g.best = Object.assign({}, g.best); g.wk = Object.assign({}, g.wk);
+  if (res.score > (+g.best.pair || 0)) {
+    out.record = !!g.best.pair; out.prev = +g.best.pair || 0; g.best.pair = res.score;
+    if (medal && out.record && g.wk.pair !== gameWeek_()) { g.wk.pair = gameWeek_(); out.ticket = 1; }
+  }
+  { const wk = gameWeek_(); if (!g.wbp || g.wbp.w !== wk) g.wbp = { w: wk, sc: 0, p: 0 }; if (res.score > (+g.wbp.sc || 0)) g.wbp = { w: wk, sc: res.score, p: res.pairs }; }   // 🏆 ดีสุดสัปดาห์ (อันดับเพื่อน)
+  r.d.s = Object.assign({}, r.d.s); if (res.clear) r.d.s.pclear = (r.d.s.pclear || 0) + 1;
+  if (out.ticket) gachaGrant_(uid, 1, 'game', r); else lnkSave_(r);
+  return { result: out, album: gachaView_(r) };
+}
+
 function gameWeek_() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
 function gameApi_(uid, op, body) {
   const r = gachaRow_(uid), g = r.d.gc;
   if (op === 'gstart') {   // x = ตัวคูณ 1–3 ใช้เหรียญเท่าตัวคูณ แต้มที่ได้คูณตาม (คะแนน/สถิติไม่คูณ)
     const x = Math.max(1, Math.min(3, Math.floor(Number(body.x) || 1))), have = (+g.c || 0) + (+g.sc || 0);
-    if (have < x) throw new Error(have ? 'เหรียญไม่พอเล่น ×' + x + ' (มี ' + have + ' เหรียญ)' : 'เหรียญตู้หมดแล้ว · พรุ่งนี้ได้เพิ่ม ' + GAME_DAILY + ' เหรียญ');
+    if (have < x) throw new Error(have ? 'เหรียญไม่พอเล่น ×' + x + ' (มี ' + have + ' เหรียญ)' : 'เหรียญตู้หมดแล้ว · พรุ่งนี้ได้ฟรี ' + GAME_DAILY + ' เหรียญ (จดเงินครบ 3 รายการหรือจ่ายบิลในกลุ่มได้เพิ่ม)');
     const useC = Math.min(+g.c || 0, x); g.c -= useC; g.sc -= x - useC;
+    if (String(body.game || '') === 'pair') return pairStart_(r, g, x);
     const seed = Math.floor(Math.random() * 4294967296), shop = gameShop_(g);
     const ymd = todayStr_();
     g.run = { id: Utilities.getUuid().slice(0, 8), seed: seed, at: Date.now(), x: x, s: shop, ymd: ymd };
@@ -630,6 +818,7 @@ function gameApi_(uid, op, body) {
   const run = g.run;
   if (!run || run.id !== String(body.id || '')) throw new Error('รอบนี้จบไปแล้ว');
   delete g.run;
+  if (run.game === 'pair') return pairEnd_(uid, r, g, run, body);
   const ans = Array.isArray(body.ans) ? body.ans.slice(0, GAME_QS) : [];
   const kind = gameKind(run.s, GAME_CAT.POS[run.s]), res = gameScore_(gameQs_(run.seed, GAME_QS, run.s || 'mart', run.ymd), ans, kind, gameBonus_(run.s)), real = Date.now() - run.at;
   // เวลาจริงต้องไม่น้อยกว่าที่อ้าง (ส่งคำตอบล่วงหน้าไม่ได้) และไม่นานเกินเวลาเกม + ช่วงอนิเมชันต่อคน + 25 วิ (หยุดคิดนานๆ แล้วอ้างว่าเร็วไม่ได้)
@@ -639,6 +828,7 @@ function gameApi_(uid, op, body) {
   const x = Math.max(1, Math.min(3, +run.x || 1));
   const out = Object.assign(res, { medal: m, kind: kind, fairX: fairX, x: x, pt: m ? GAME_MEDAL_PT[m] * x * fairX : 0, record: false, ticket: 0 });
   if (out.pt) r.d.pt = (r.d.pt || 0) + out.pt;
+  { const w = gameWeekStar_(r, uid, m); if (w) out.week = w; }
   g.best = Object.assign({}, g.best); g.bc = Object.assign({}, g.bc); g.wk = Object.assign({}, g.wk);
   if (res.score > (+g.best.chg || 0)) {
     out.record = !!g.best.chg; out.prev = +g.best.chg || 0; g.best.chg = res.score;
