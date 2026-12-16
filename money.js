@@ -577,15 +577,17 @@ function renderTodo() {
   const bills = view === 'owe' || month !== ym ? [] : billAlerts(ym).filter(b => (LS.get('billHide', {}))[b.k] !== ym);
   const plan = view === 'owe' || month !== ym || LS.get('recat', '') ? [] : recatPlan();
   const dues = view === 'owe' || month !== ym ? [] : dueDebts();
+  const olds = view === 'owe' || month !== ym || LS.get('oldHide', '') === ym ? [] : oldDebts();
   // 🎯 งบหมวดที่ใช้ถึง 80% แล้ว (เดือนนี้) · ไม่ส่ง LINE · ปิดได้ทีละหมวดจนสิ้นเดือน
   const hid = LS.get('budHide', {}), buds = view === 'owe' || month !== ym ? [] : budUse(items.filter(x => inMonth(x, ym))).filter(b => b.pct >= 80 && hid[b.k] !== ym);
-  const none = !due.length && !dues.length && !buds.length && !bills.length && !plan.length;
+  const none = !due.length && !dues.length && !olds.length && !buds.length && !bills.length && !plan.length;
   box.hidden = none;
   if (none) { box.innerHTML = ''; return; }
   const when = s => { const n = Math.round((new Date(s + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5); return n < 0 ? 'เลยนัดมา ' + (-n) + ' วัน' : n === 0 ? 'นัดคืนวันนี้' : 'นัดคืนพรุ่งนี้'; };
   box.innerHTML = `<h3>ต้องจัดการ</h3>` + due.map((r, i) => `<button type="button" class="todo-r" data-i="${i}"><span><b>${icon(r.type || 'out', r.cat)} ${esc(r.note)} ${r.vary ? '' : baht(r.amount)}</b><small>${r.vary ? 'ยอดเปลี่ยนทุก' + recPerName(r) + (recLast(r) ? ' · ' + recPerName(r) + 'ก่อน ' + baht(recLast(r)) : '') : 'รายการประจำ'} · ${recLeft(r) < 0 ? 'เลยกำหนดมา ' + (-recLeft(r)) + ' วัน' : recLeft(r) === 0 ? 'ครบกำหนดวันนี้' : 'ครบกำหนดอีก ' + recLeft(r) + ' วัน'}</small></span><em>จดเลย</em></button>`).join('')
     + dues.map((x, i) => `<button type="button" class="todo-r" data-d="${i}"><span><b>${esc(x.they ? x.name + ' ค้างเรา' : 'เราค้าง ' + x.name)} ${baht(x.left)}</b><small>${esc([x.title, when(x.due)].filter(Boolean).join(' · '))}</small></span><em>${x.they ? 'ทวง' : 'ดู'}</em></button>`).join('')
     + buds.map(b => `<div class="todo-r bud" data-b="${esc(b.k)}"><span><b>${icon('out', b.k)} ${esc(b.k)} ใช้ไป ${Math.round(b.pct)}% ของงบ</b><small>${baht(b.used)} / ${baht(b.lim)} · เหลือ ${baht(Math.max(0, b.lim - b.used))}${b.pct >= 100 ? ' · เกินงบแล้ว' : ''}</small></span><button type="button" class="link-btn" data-bh="${esc(b.k)}">ซ่อน</button></div>`).join('');
+  if (olds.length) box.insertAdjacentHTML('beforeend', `<div class="todo-r bud old" role="button" tabindex="0" id="oldGo"><span><b>🕰 เพื่อนค้างเกิน 30 วัน ${olds.length} คน · ${baht(olds.reduce((s, x) => s + x.left, 0) / 100)}</b><small>${esc(olds.slice(0, 3).map(x => x.name).join(' · '))}${olds.length > 3 ? ' …' : ''} · แตะเพื่อทวงหรือตั้งวันนัด</small></span><button type="button" class="link-btn" data-oldh="1">ซ่อน</button></div>`);
   if (bills.length) box.insertAdjacentHTML('beforeend', bills.map(b => `<div class="todo-r bud bill"><span><b>${icon('out', b.k)} ${esc(b.k)} เดือนนี้แพงกว่าปกติ ${Math.round(b.pct * 100)}%</b><small>${baht(b.cur)} · เฉลี่ย ${b.n} เดือนก่อน ${baht(Math.round(b.avg))} · ลองเช็กบิลว่ามีอะไรผิดปกติไหม</small></span><button type="button" class="link-btn" data-billh="${esc(b.k)}">ซ่อน</button></div>`).join(''));
   if (plan.length) box.insertAdjacentHTML('beforeend', `<button type="button" class="todo-r recat" id="recatGo"><span><b>🗂 แยกหมวดย่อยให้รายการเก่า ${plan.length} รายการ</b><small>เช่น ค่าน้ำไฟ → ค่าไฟ / ค่าน้ำ · ดูก่อนได้ ยกเลิกทีหลังได้</small></span><em>ดูเลย</em></button>`);
   const rg = box.querySelector('#recatGo'); if (rg) rg.onclick = openRecat;
@@ -593,6 +595,7 @@ function renderTodo() {
   const nRows = box.querySelectorAll('.todo-r').length;
   box.querySelectorAll('.todo-r').forEach((r, i) => { r.hidden = nRows > 3 && !todoOpen && i >= 3; });
   if (nRows > 3) { const m = document.createElement('button'); m.type = 'button'; m.className = 'todo-more'; m.textContent = todoOpen ? '▴ ย่อ' : `อีก ${nRows - 3} รายการ ▾`; m.onclick = () => { todoOpen = !todoOpen; renderTodo(); }; box.appendChild(m); }
+  const og = box.querySelector('#oldGo'); if (og) og.onclick = og.onkeydown = e => { if (e.type === 'keydown' && e.key !== 'Enter') return; if (e.target.closest('[data-oldh]')) { e.stopPropagation(); LS.set('oldHide', ym); renderTodo(); return; } location.hash = 'owe'; };
   box.querySelectorAll('[data-billh]').forEach(b => b.onclick = e => { e.stopPropagation(); const h = LS.get('billHide', {}); h[b.dataset.billh] = ym; LS.set('billHide', h); renderTodo(); });
   box.querySelectorAll('[data-bh]').forEach(b => b.onclick = e => { e.stopPropagation(); const h = LS.get('budHide', {}); h[b.dataset.bh] = ym; LS.set('budHide', h); renderTodo(); });
   box.querySelectorAll('[data-b]').forEach(b => b.onclick = () => goView('chart'));
@@ -776,6 +779,18 @@ function dueDebts() {
       .forEach(x => out.push({ they: x.dir === 'they', name: x.with.name, title: x.title || '', due: x.due, left: x.leftS / 100 }));
   } catch (e) {}
   return out.sort((a, b) => a.due.localeCompare(b.due)).slice(0, 6);
+}
+/* 🕰 เพื่อนค้างเราเกิน 30 วันโดยไม่มีวันนัด รวมรายคน (ป้ายเดียวในต้องจัดการ · ซ่อนได้ถึงสิ้นเดือน LS oldHide) */
+function oldDebts() {
+  const lim = ymd(new Date(Date.now() - 30 * 864e5)), m = {};
+  const add = (name, left, date) => { const p = m[name] = m[name] || { name, left: 0, date }; p.left += left; if (date < p.date) p.date = date; };
+  try {
+    if (typeof owe !== 'undefined' && typeof leftS === 'function') owe.filter(x => x.kind === 'debt' && x.dir === 'they' && !x.due && x.date && x.date.slice(0, 10) <= lim && x.status !== 'forgiven' && x.status !== 'void' && leftS(x) > 0)
+      .forEach(x => add(x.person, leftS(x), x.date.slice(0, 10)));
+    if (typeof FRD !== 'undefined' && FRD) FRD.debts.filter(x => x.status === 'open' && x.dir === 'they' && !x.due && x.date && String(x.date).slice(0, 10) <= lim && x.leftS > 0)
+      .forEach(x => add(x.with.name, x.leftS, String(x.date).slice(0, 10)));
+  } catch (e) {}
+  return Object.values(m).sort((a, b) => b.left - a.left);
 }
 /* 🐷 ยอดเป้าออมตอนโหลดจากหลังบ้าน → ส่ง _b/_bl ไปด้วย หลังบ้านบวกเฉพาะส่วนต่าง (สองเครื่องเก็บเงินพร้อมกันไม่ทับกัน) */
 let goalBase = {};

@@ -1,15 +1,15 @@
-/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v205)
+/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v206)
  * เปิดจากเครื่องทันที (ไม่รอเน็ต) · ติดตั้งเวอร์ชันใหม่เบื้องหลัง: ดึงทุกไฟล์สด แล้วเช็กลายนิ้วมือ (SHA-1) ต้องตรงชุดทุกไฟล์ ไม่ตรง = ไม่ติดตั้ง (กันไฟล์เก่า/ใหม่ปนกัน)
  * ติดตั้งเสร็จแล้วรอ (หน้าแอปขึ้นแถบ "มีเวอร์ชันใหม่" → แตะ = ข้อความ skip) · hk.html/hk.js (แอปเล็กใน LINE) ใช้เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง
  * ไฟล์นี้สร้างด้วย build_sw.py (อย่าแก้ HASH เอง) */
-const VER = '205';
+const VER = '206';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
  "bgpat.css": "07587d6af1c5",
- "money.html": "34311fe5d1ad",
- "split.html": "d2a5f04c7a7c",
- "vault.html": "5aa71ea61599",
- "hk.html": "4905e8a78567",
+ "money.html": "9ac70db1c5e0",
+ "split.html": "01142376f328",
+ "vault.html": "e79037f89e96",
+ "hk.html": "2e35b97e9892",
  "hk.js": "0ef524106de9",
  "hkhead.js": "6ca89cd3309a",
  "hkld.js": "0fe207cc1780",
@@ -27,15 +27,15 @@ const HASH = {
  "jod-snail.png": "86deaff59ef6",
  "jod-sloth.png": "b3ee213a8729",
  "manifest.json": "9972460c302f",
- "style.css": "0291992ad66a",
+ "style.css": "45171d58c66c",
  "hub.js": "a2d8156b8e02",
  "mcore.js": "aa73c9da74d3",
- "money.js": "c1b756bcc20d",
- "owe.js": "37cbc508742c",
+ "money.js": "e3ffe18bcb66",
+ "owe.js": "72b0b2d004e9",
  "scat.js": "e948cb655edc",
  "qrcode.js": "e84be42f244b",
  "vault.js": "252c48c22962",
- "admin.html": "b35d0c728266",
+ "admin.html": "f396ea43ca80",
  "admin.js": "9084e5e45aba",
  "acct.js": "09c14cfbde1d",
  "mkcat.js": "c7f509d532d2",
@@ -43,12 +43,12 @@ const HASH = {
  "mkcast.js": "dfcc80bf7e79",
  "mkgame.js": "1214e354c320",
  "eventbg.js": "173a56d4ccc8",
- "activity.html": "9ed4d4d952de",
+ "activity.html": "61fd86f7e01e",
  "activity.js": "5fa0072e1bcf",
- "me.html": "aebf1b17d258",
+ "me.html": "8b78cc9b6b71",
  "me.js": "4b63e6dfab20",
  "mkscene.js": "5bd0bc909d5c",
- "mextra.js": "bc438925d2af",
+ "mextra.js": "7878a6f7dff9",
  "mkfb.js": "bae1cd43ba1d",
  "fbart.js": "d5e5b63d9cb8",
  "icon-192.png": "ff9b9b11a836",

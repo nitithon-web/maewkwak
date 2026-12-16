@@ -248,17 +248,42 @@ function weekBanner() {
   el.querySelector('button').onclick = () => { LS.set(key, w.from); el.remove(); };
 }
 
+/* 🍱 แยกค่าอาหารเป็นมื้อ ตามเวลาที่จด (เฉพาะรายการที่จดวันเดียวกับวันที่ของรายการ · จดย้อนหลัง = ไม่รู้มื้อ ไม่นับ) */
+const MEALS = [['เช้า', '🌅', 5, 11], ['กลางวัน', '☀️', 11, 15], ['เย็น', '🌆', 15, 21], ['ดึก', '🌙', 21, 29]];
+function mealOf(x) {
+  const c = String(x.created || '');
+  let d, h;
+  if (/Z$|[+-]\d\d:?\d\d$/.test(c)) { const t = new Date(c); if (isNaN(t)) return -1; d = ymd(t); h = t.getHours(); }
+  else { const m = c.match(/^(\d{4}-\d\d-\d\d)[T ](\d\d):/); if (!m) return -1; d = m[1]; h = +m[2]; }
+  if (d !== String(x.date || '').slice(0, 10)) return -1;
+  if (h < 5) h += 24;
+  return MEALS.findIndex(m => h >= m[2] && h < m[3]);
+}
+function mealCard() {
+  const food = items.filter(x => x.type === 'out' && inMonth(x, month) && catGroup('out', x.cat) === 'อาหาร');
+  const sum = MEALS.map(() => ({ s: 0, n: 0 }));
+  let known = 0;
+  food.forEach(x => { const i = mealOf(x); if (i < 0) return; const a = Math.round(Number(x.amount) * 100) || 0; sum[i].s += a; sum[i].n++; known += a; });
+  if (!known || sum.filter(x => x.n).length < 2) return null;   // ข้อมูลน้อยเกิน = ไม่ขึ้น
+  const max = Math.max(...sum.map(x => x.s)), all = food.reduce((t, x) => t + (Math.round(Number(x.amount) * 100) || 0), 0);
+  const c = document.createElement('section'); c.className = 's-card mx-meal';
+  c.innerHTML = `<h3>🍱 ค่าอาหารแยกมื้อ</h3>` + MEALS.map((m, i) => `<div class="mx-ml"><span>${m[1]} ${m[0]}</span><i><b style="width:${max ? Math.round(sum[i].s / max * 100) : 0}%"></b></i><em>${baht(sum[i].s / 100)}<small>${sum[i].n} ครั้ง${sum[i].n ? ' · เฉลี่ย ' + baht(Math.round(sum[i].s / sum[i].n) / 100) : ''}</small></em></div>`).join('')
+    + (known < all ? `<p class="hint">นับจากรายการที่จดวันเดียวกับวันที่กิน ${baht(known / 100)} จาก ${baht(all / 100)} · จดย้อนหลังไม่รู้มื้อ</p>` : '');
+  return c;
+}
+
 /* ---------- วาดเพิ่มหลัง render() ---------- */
 window.mxPaint = function (v) {
   paintJodWallets();
   weekBanner();
   if (v !== 'chart') return;
   const box = document.getElementById('vChart'); if (!box) return;
-  box.querySelectorAll('.mx-wal, .mx-week, .mx-tools').forEach(e => e.remove());
+  box.querySelectorAll('.mx-wal, .mx-week, .mx-tools, .mx-meal').forEach(e => e.remove());
   const tools = document.createElement('div'); tools.className = 'mx-tools';
   const n = trash().length;
   tools.innerHTML = `<button type="button" class="ghost" data-mx="year">📅 รายงานปี</button><button type="button" class="ghost" data-mx="trash">🗑 ถังขยะ${n ? ' (' + n + ')' : ''}</button>`;
   box.prepend(tools);
+  const mc = mealCard(); if (mc) box.prepend(mc);
   if (month === today().slice(0, 7)) box.prepend(weekCard());
   box.prepend(walletCard());
 };

@@ -112,6 +112,9 @@ function ppBox(box, amountS, label) {
 if (!ppId() && !LS.get('ppChecked', false) && typeof cfg !== 'undefined' && cfg.key) api('money_cfg').then(r => { LS.set('ppChecked', true); if (r.pp) LS.set('ppId', r.pp); }).catch(() => {});
 
 /* ---------- ภาพรวม ---------- */
+/* 🕰 ค้างนาน: เพื่อนค้างเราเกิน OLD_DAYS วันโดยไม่มีวันนัด = ป้ายบนการ์ด + แถวต้องจัดการในหน้าเงิน (ไม่ส่ง LINE · เจ้าของตัดสิน 14 ธ.ค. 2569) */
+const OLD_DAYS = 30;
+const oldDays = s => s ? Math.floor((new Date(today() + 'T00:00:00') - new Date(String(s).slice(0, 10) + 'T00:00:00')) / 864e5) : 0;
 function byPerson() {
   const map = {};
   debts().forEach(d => {
@@ -122,6 +125,7 @@ function byPerson() {
       p[d.dir] += leftS(d);
       p.total += toS(d.amount); p.paid += paidS(d);
       if (d.due && (!p.due || d.due < p.due)) p.due = d.due;
+      if (d.dir === 'they' && !d.due && d.date && (!p.old || d.date < p.old)) p.old = d.date;   // 🕰 เพื่อนค้างโดยไม่มีวันนัด · วันที่เก่าสุด
     }
   });
   return Object.values(map);
@@ -182,7 +186,7 @@ function personCard(p, closed) {
   const wait = closed ? '' : told ? `⏳ ${p.alias ? p.alias.fname : p.name} แจ้งคืน ${bahtS(told)} · แตะยืนยัน` : inbox ? `📨 ${p.alias ? p.alias.fname : p.name} จดไว้ ${inbox} รายการ · รอคุณยืนยัน` : '';
   const tag = closed ? '<span class="tag ok">ครบแล้ว</span>' : p.paid ? '<span class="tag">ทยอยคืน</span>' : p.me && !p.they ? '<span class="tag">เราค้าง</span>' : '';
   el.innerHTML = `<div class="ow-row"><span class="av${net < 0 ? ' neg' : ''}">${esc(initial(p.name))}</span>
-    <div class="ow-mid"><b>${esc(p.name)}</b> ${tag}<div class="meta">${closed ? 'ไม่มียอดค้าง' : esc(sub)}${p.due && !closed ? (p.due < today() ? ` · <span class="due late">เลยนัด ${Math.round((new Date(today() + 'T00:00:00') - new Date(p.due + 'T00:00:00')) / 864e5)} วัน</span>` : ' · นัดคืน ' + fmtD(p.due)) : ''}</div></div>
+    <div class="ow-mid"><b>${esc(p.name)}</b> ${tag}<div class="meta">${closed ? 'ไม่มียอดค้าง' : esc(sub)}${p.due && !closed ? (p.due < today() ? ` · <span class="due late">เลยนัด ${Math.round((new Date(today() + 'T00:00:00') - new Date(p.due + 'T00:00:00')) / 864e5)} วัน</span>` : ' · นัดคืน ' + fmtD(p.due)) : ''}${!closed && !p.due && p.they && oldDays(p.old) >= OLD_DAYS ? ` · <span class="due late">ค้างมา ${oldDays(p.old)} วัน</span>` : ''}</div></div>
     ${closed ? '' : `<b class="${net >= 0 ? 'in' : 'out'}">${bahtS(Math.abs(net))}</b>`}</div>
     ${closed ? '' : `<div class="ow-bar"><i style="width:${pct}%"></i></div>
     <div class="btns"><button type="button" class="mini p">💵 ${net >= 0 ? 'รับคืน' : 'จ่ายคืน'}</button><button type="button" class="mini d">✅ ครบแล้ว</button>${net > 0 ? '<button type="button" class="mini n">💬 ทวง</button>' : ''}</div>${wait ? `<button type="button" class="mini pri ow-wait">${esc(wait)}</button>` : ''}`}`;

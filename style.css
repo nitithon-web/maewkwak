@@ -2650,6 +2650,14 @@ small.up { color: var(--out, #dc2626); } small.down { color: var(--in, #15803d);
 .mx-ybar i { display: block; height: 100%; background: var(--out, #dc2626); border-radius: 4px; }
 .mx-wk { margin: 4px 0; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .mx-wk b { font-size: calc(22px * var(--fs, 1)); }
+/* 🍱 ค่าอาหารแยกมื้อ */
+.mx-ml { display: grid; grid-template-columns: 6.5em 1fr 9.5em; gap: 10px; align-items: center; padding: 6px 0; }
+.mx-ml span { font-size: calc(14px * var(--fs, 1)); }
+.mx-ml i { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.mx-ml i b { display: block; height: 100%; border-radius: 5px; background: var(--accent, #c9a227); }
+.mx-ml em { font-style: normal; text-align: right; font-weight: 600; font-size: calc(14px * var(--fs, 1)); display: grid; }
+.mx-ml em small { font-weight: 400; color: var(--muted); font-size: calc(11.5px * var(--fs, 1)); }
+.todo-r.old { cursor: pointer; }
 .mx-wk span { color: var(--muted); font-size: 13px; }
 .mx-wkban { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; margin: 0 0 10px; font-size: calc(13.5px * var(--fs, 1)); }
 .mx-wkban .link-btn { min-height: 44px; flex: none; }
