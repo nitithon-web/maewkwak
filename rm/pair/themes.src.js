@@ -441,8 +441,29 @@
       <g transform="translate(78 16)"><rect x="-14" y="-8" width="28" height="15" rx="7.5" fill="#fff" stroke="${K}" stroke-width="2"/><text x="0" y="3.5" font-size="10" font-weight="900" text-anchor="middle" fill="#d23a55">8.8</text></g></svg>`;
   };
 
+
+  /* 🎪 งานวัด (พิเศษ ×2 นอกเทศกาล · คู่กับซุ้มงานวัดเกมทอนเงิน): เสื้อม่อฮ่อม + ผ้าขาวม้าพันคอ 12 ลาย · ไฟงานวัด */
+  const PKM = [['#d8262c', '#2a6ad0'], ['#2e9a4e', '#d8262c'], ['#ff7a1a', '#7a3fb0'], ['#2a6ad0', '#ffd23f'], ['#d9468f', '#2e9a4e'], ['#7a3fb0', '#ff7a1a'],
+    ['#1aa3a3', '#d8262c'], ['#ffd23f', '#2a6ad0'], ['#a8242c', '#ffd23f'], ['#3a8a2a', '#ff6a8a'], ['#e05a2a', '#1aa3a3'], ['#5a4ad0', '#ffd23f']];
+  const GLOW = ['#c84a6a', '#3a8aa8', '#c8862a', '#7a4ab8', '#3a9a6a', '#b84a3a', '#4a6ad0', '#a83a8a', '#2a9a9a', '#c86a2a', '#6a8a2a', '#8a4ac8'];
+  const fair = k => {
+    const [a, b] = PKM[k], g = id('fa'), pl = id('fp');
+    const shirt = `<path d="M24 172 Q30 130 68 120 L100 132 L132 120 Q170 130 176 172Z" fill="#243a6a" stroke="${K}" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M100 132 V172" stroke="#1a2a4e" stroke-width="3"/>${[144, 158].map(y => `<circle cx="100" cy="${y}" r="3" fill="#e8eef8" stroke="${K}" stroke-width="1.2"/>`).join('')}
+      <defs><pattern id="${pl}" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="${a}"/><rect width="5" height="14" fill="${b}" opacity=".85"/><rect width="14" height="5" fill="${b}" opacity=".85"/><rect width="2" height="14" x="9" fill="#fff" opacity=".6"/><rect width="14" height="2" y="9" fill="#fff" opacity=".6"/></pattern></defs>
+      <path d="M54 112 Q100 140 146 112 L150 132 Q100 162 50 132Z" fill="url(#${pl})" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M114 136 L130 172 L110 172 L104 142Z" fill="url(#${pl})" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>`;
+    const bulbs = ['#ff5a5a', '#ffd23f', '#5ad0ff', '#7cf05a', '#ff7ad0', '#ffb03a'];
+    const lights = `<path d="M3 14 Q27 28 50 14 T97 14" fill="none" stroke="#1c1f1c" stroke-width="1.2"/>` + [10, 22, 34, 50, 64, 76, 90].map((x, i) => { const y = 14 + Math.sin((x - 3) / 47 * Math.PI) * 7 * (x < 50 ? 1 : 1); return `<circle cx="${x}" cy="${y + 3}" r="5" fill="${bulbs[(i + k) % 6]}" opacity=".3"/><circle cx="${x}" cy="${y + 3}" r="2.4" fill="${bulbs[(i + k) % 6]}"/>`; }).join('');
+    return `<svg viewBox="0 0 100 108"><defs><radialGradient id="${g}" cx=".5" cy=".9" r=".9"><stop offset="0" stop-color="${GLOW[k]}"/><stop offset="1" stop-color="#1a1030"/></radialGradient></defs>
+      ${shade(3, 3, 94, 98, 14)}<rect x="3" y="3" width="94" height="98" rx="14" fill="url(#${g})" stroke="${K}" stroke-width="2.5"/>
+      <g opacity=".25" stroke="#ffd98a" stroke-width="1.2" fill="none"><circle cx="78" cy="56" r="20"/><path d="M78 36 V76 M58 56 H98 M64 42 L92 70 M92 42 L64 70"/></g>
+      ${lights}${nest(head(k, '16 -20 168 194', blush + shirt, { breed: BR[(k * 5 + 4) % 12] }), 8, 10, 84, 92)}</svg>`;
+  };
+
   window.MKThemes = {
     star: { name: '🌌 กลุ่มดาว', tile: constellation, board: 'radial-gradient(ellipse at 30% 20%, rgba(140,120,255,.35), transparent 50%), radial-gradient(ellipse at 75% 80%, rgba(80,200,255,.25), transparent 55%), linear-gradient(160deg, #141a44, #070a1e)', frame: ['#2a2f55', '#d9b45a'], page: 'linear-gradient(#0a0c22, #04050f)' },
+    fair: { name: '🎪 งานวัด (×2)', tile: fair, board: 'radial-gradient(circle at 15% 8%, rgba(255,210,80,.35) 0 4px, transparent 5px) 0 0/40px 40px, radial-gradient(circle at 60% 12%, rgba(255,90,140,.3) 0 4px, transparent 5px) 0 0/52px 52px, radial-gradient(ellipse at 50% 110%, #8a3a7a, #2a1448 70%)', frame: ['#7a1a2a', '#ffd23f'], page: 'linear-gradient(#1a0c2a, #0a0614)' },
     valentine: { name: '💝 วาเลนไทน์ (×2)', tile: valentine, board: 'radial-gradient(circle at 15% 20%, rgba(255,255,255,.18) 0 3px, transparent 4px) 0 0/44px 44px, radial-gradient(ellipse at 50% 30%, #e0628a, #a8244e 80%)', frame: ['#7a1a3a', '#f6c4d6'], page: 'linear-gradient(#3a0a1e, #1e0510)' },
     songkran: { name: '💦 สงกรานต์ (×2)', tile: songkran2, board: 'radial-gradient(ellipse at 50% 30%, #6ac8f0, #2a8ac0 80%)', frame: ['repeating-linear-gradient(90deg, #c8322c 0 12px, #2f5fb0 12px 24px, #2e9a4e 24px 36px, #f6c443 36px 48px)', '#fff'], page: 'linear-gradient(#0e3a5a, #062238)' },
     labour: { name: '👷 วันแรงงาน (×2)', tile: labour, board: 'linear-gradient(#a9aeb6, #8a9098)', frame: ['repeating-linear-gradient(45deg, #f5c400 0 12px, #1c1f1c 12px 24px)', '#fff'], page: 'linear-gradient(#3a3e46, #22252a)' },
