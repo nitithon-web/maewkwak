@@ -68,7 +68,7 @@
   function catFull(c, o) {
     o = o || {}; c = c || random(); const posed = c.pose && c.pose !== 'none';
     const B = BREEDS[c.breed] || BREEDS.orange, Y = BODY[c.body] || BODY.mid, L = 100 - 72 * Y.sw, R = 100 + 72 * Y.sw, F = B.fur;
-    const shirt = c.outfit === 'tank' ? F : (SHIRT[c.outfit] || '#9aa3ad'), pants = PANTS[c.outfit] || ['#3d5a80', '#2a2f38', '#6b4a2a', '#5a6b7c'][c.breed.length % 4], line = B.dark ? '#050505' : K;
+    const shirt = c.outfit === 'tank' ? F : (SHIRT[c.outfit] || (FC[c.outfit] ? fcol(c)[0] : c.outfit === 'fsabai' ? '#f6e6c8' : '#9aa3ad')), pants = PANTS[c.outfit] || ['#3d5a80', '#2a2f38', '#6b4a2a', '#5a6b7c'][c.breed.length % 4], line = B.dark ? '#050505' : K;
     const sk = `stroke="${line}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
     const leg = (x, cls) => `<g transform="translate(${x} 228)"><g class="${cls}"><path d="M-13 0 h26 l-2 64 h-22z" fill="${pants}" ${sk}/><path d="M-15 62 h30 q4 0 4 6 v4 h-36 v-4 q0 -6 2 -6z" fill="#2a2a2a" ${sk}/></g></g>`;
     const arm = (x, cls, bag) => `<g transform="translate(${x} 176)"><g class="${cls}"><path d="M-9 0 q-2 34 0 58 h18 q2 -24 0 -58z" fill="${F}" ${sk}/><path d="M-10 0 h20 l-1 20 h-18z" fill="${shirt}" ${sk}/><circle cy="60" r="9" fill="${F}" ${sk}/>${bag ? `<g transform="translate(0 64)"><path d="M-16 4 h32 l-4 22 h-24z" fill="#e53935" ${sk}/><path d="M-12 4 q12 -14 24 0" fill="none" stroke="#e53935" stroke-width="4"/><path d="M-13 12 h26 M-12 19 h24" stroke="#fff" stroke-width="2" opacity=".6"/></g>` : ''}</g></g>`;
@@ -156,9 +156,106 @@
   function plaidDef(pid) {   // ลายตารางผ้าขาวม้า
     return `<pattern id="${pid}" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#d94a3a"/><rect width="16" height="5" y="5" fill="#2f7d4f" opacity=".85"/><rect width="5" height="16" x="5" fill="#2f5fa8" opacity=".7"/><path d="M0 2.5h16M2.5 0v16" stroke="#fff" stroke-width="1.4" opacity=".8"/></pattern>`;
   }
+  /* 🎉 ลูกค้าแต่งตัวตามเทศกาล (เกมทอนเงิน · เจ้าของตัดสิน 16 ธ.ค. 2569) · เทศกาลละ 1 อย่างเด่น ไม่ยัด
+   * ปฏิทิน = ชุดเดียวกับเกมจับคู่ (Gacha.gs PAIR_FEST_FIX / PAIR_LUNAR / PAIR_LUNAR_WIN · tests เช็กว่าตรงกัน) · แต่งตัวอย่างเดียว ไม่เกี่ยวคะแนน */
+  const FEST_FIX = { valentine: ['02-10', '02-15', '02-14'], songkran: ['04-10', '04-17', '04-13'], labour: ['04-28', '05-02', '05-01'], pride: ['06-01', '06-30', '06-01'],
+    catday: ['08-04', '08-10', '08-08'], halloween: ['10-25', '10-31', '10-31'], xmas: ['12-20', '01-02', '12-25'] };
+  const FEST_LUNAR = { 2026: { krathong: '2026-11-24' }, 2027: { cny: '2027-02-06', moon: '2027-09-15', krathong: '2027-11-13' } };
+  const FEST_WIN = { cny: [3, 7], moon: [5, 2], krathong: [4, 1] };
+  function festNow(ymd) {
+    if (typeof window !== 'undefined' && window.MKCAST_FEST !== undefined) return window.MKCAST_FEST;   // ดูตัวอย่าง (?fest=)
+    ymd = ymd || ymdNow(); const md = ymd.slice(5);
+    for (const k in FEST_FIX) { const [a, b] = FEST_FIX[k]; if (a <= b ? md >= a && md <= b : md >= a || md <= b) return k; }
+    const t = Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10)), y = +ymd.slice(0, 4);
+    for (const yy of [y - 1, y, y + 1]) { const L = FEST_LUNAR[yy] || {}; for (const k in L) { const w = FEST_WIN[k] || [3, 3], d = L[k].split('-').map(Number), n = Math.round((t - Date.UTC(d[0], d[1] - 1, d[2])) / 864e5); if (n >= -w[0] && n <= w[1]) return k; } }
+    return '';
+  }
+  // ชุด (outfit) หรือ ของบนหัว/ตัว (acc) · hatP = โอกาสใส่หมวกเพิ่ม
+  const FEST_LOOK = { valentine: { acc: 'fheart', hat: 1 }, songkran: { outfit: 'fsong' }, labour: { acc: 'flany' }, pride: { acc: 'pin' }, catday: { acc: 'fparty', hat: 1 },
+    moon: { acc: 'flamp' }, halloween: { acc: 'fwitch', hat: 1 }, krathong: { outfit: 'fsabai' }, cny: { outfit: 'fqipao' }, xmas: { outfit: 'fknit', also: 'fsanta', alsoP: 0.5 } };
+  const FEST_NAME = { valentine: 'วาเลนไทน์', songkran: 'สงกรานต์', labour: 'วันแรงงาน', pride: 'เดือนไพรด์', catday: 'วันแมวสากล', moon: 'ไหว้พระจันทร์', halloween: 'ฮาโลวีน', krathong: 'ลอยกระทง', cny: 'ตรุษจีน', xmas: 'คริสต์มาส–ปีใหม่' };
+  const FEST_DRESS_P = 0.75;   // ลูกค้าแต่งตัว 3 ใน 4 (ที่เหลือแต่งปกติ ให้ยังหลากหลาย)
+  const OWN_HAT = /^(chef|worker|farmer|hoodie)$/;
+  function dress(c, fk, r) {
+    r = r || Math.random; const L = FEST_LOOK[fk];
+    if (!L || !c || c.fest || r() > FEST_DRESS_P) return c;
+    const B = BREEDS[c.breed] || {}, fv = Math.floor(r() * 12), acc = (c.acc || []).slice();
+    const canHat = !B.noHat && acc.indexOf('hijab') < 0 && !OWN_HAT.test(L.outfit || c.outfit);
+    let a = Array.isArray(L.acc) ? L.acc[fv % L.acc.length] : L.acc;
+    if (L.hat && !canHat) return c;   // ใส่หมวกไม่ได้ (ฮิญาบ สฟิงซ์ ชุดที่มีหมวกเอง) = แต่งปกติ
+    if (!a && L.also && canHat && r() < L.alsoP) a = L.also;
+    const n = Object.assign({}, c, { fest: fk, fv: fv });
+    if (L.outfit) n.outfit = L.outfit;
+    if (a && (L.hat || a === L.also)) ['cap', 'beanie', 'bow', 'flower', 'phones'].forEach(x => { const i = acc.indexOf(x); if (i > -1) acc.splice(i, 1); });
+    if (a === 'flamp') ['flower', 'bow'].forEach(x => { const i = acc.indexOf(x); if (i > -1) acc.splice(i, 1); });
+    if (L.outfit === 'fsabai' && acc.indexOf('flower') < 0 && canHat) acc.push('flower');
+    if (a && acc.indexOf(a) < 0) acc.push(a);
+    n.acc = acc; return n;
+  }
+  const FC = {
+    fsong: [['#ff5a8a', '#ffe14a'], ['#2fb0e0', '#ff7ab0'], ['#ffb02a', '#ffffff'], ['#7a4fd1', '#ffe14a'], ['#2ec08a', '#ff5a5a'], ['#ff7a3a', '#5ad0ff']],
+    fsabai: [['#d23a55', '#f6c443'], ['#7a3fb0', '#f6c443'], ['#1f7a6a', '#f6c443'], ['#e07a2a', '#fff3c4'], ['#2f5fb0', '#f6c443'], ['#d9468f', '#f6c443']],
+    fqipao: [['#c8242c', '#f6c443'], ['#d8262c', '#f6c443'], ['#1f6a4a', '#f6c443'], ['#b81c2a', '#f6c443'], ['#d9468f', '#f6c443'], ['#c8242c', '#f6c443']],
+    fknit: [['#c8242c', '#fff'], ['#1f6a3a', '#fff'], ['#2a4a8a', '#fff'], ['#c8242c', '#2e8a4a'], ['#e0628a', '#fff'], ['#6a3a1a', '#f6c443']]
+  };
+  const fcol = c => (FC[c.outfit] || [['#9aa3ad', '#fff']])[(c.fv | 0) % 6];
+  const bloom = (x, y, col, r) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map(a => `<ellipse cy="${-r}" rx="${(r * .62).toFixed(1)}" ry="${r}" fill="${col}" transform="rotate(${a})"/>`).join('')}<circle r="${(r * .5).toFixed(1)}" fill="#fff6c8"/></g>`;
+  function festOutfit(c, L, R) {
+    const o = c.outfit, [a, b] = fcol(c), W = R - L;
+    if (o === 'fsong') return [[.17, 150, 8], [.83, 152, 8], [.38, 164, 6.5], [.64, 162, 6.5], [.08, 166, 5], [.93, 166, 5]].map(([f, y, r]) => bloom((L + W * f).toFixed(1), y, b, r)).join('')
+      + `<path d="M84 122 L92 148 L100 138 L108 148 L116 122" fill="#fff" stroke="${K}" stroke-width="2.6" stroke-linejoin="round"/>`;
+    if (o === 'fsabai') return `<path d="M${L + 34} 123 Q${L + 46} 120 86 126 L${R - 4} 172 H${R - 50} L${L + 26} 133Z" fill="${a}" stroke="${K}" stroke-width="2.8" stroke-linejoin="round"/><path d="M86 126 L${R - 4} 172" stroke="${b}" stroke-width="4"/><path d="M${L + 30} 129 L${R - 56} 172" stroke="${b}" stroke-width="2" stroke-dasharray="2 5"/>`
+      + `<path d="M76 124 Q100 140 124 124" fill="none" stroke="#f6c443" stroke-width="4"/><circle cx="100" cy="136" r="4.6" fill="#f6c443" stroke="${K}" stroke-width="1.5"/>`;
+    if (o === 'fqipao') return [[.2, 152], [.78, 158], [.32, 168], [.9, 146]].map(([f, y]) => `<g transform="translate(${(L + W * f).toFixed(1)} ${y})" fill="none" stroke="${b}" stroke-width="1.8" opacity=".8"><circle r="4"/><path d="M-4 0 h8 M0 -4 v8"/></g>`).join('')
+      + `<path d="M100 134 Q116 136 ${R - 26} 150" fill="none" stroke="${b}" stroke-width="3.2"/>` + [[108, 136], [118, 140]].map(([x, y]) => `<g transform="translate(${x} ${y})"><path d="M-5 0 h10" stroke="${b}" stroke-width="2.4"/><circle r="2.2" fill="${b}" stroke="${K}" stroke-width="1"/></g>`).join('')
+      + `<path d="M80 121 Q100 131 120 121 L121 130 Q100 141 79 130Z" fill="${a}" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/><path d="M81 126 Q100 136 119 126" fill="none" stroke="${b}" stroke-width="2"/>`;
+    if (o === 'fknit') {
+      const n = Math.max(6, Math.round(W / 13)), zig = Array.from({ length: n + 1 }, (_, i) => `${(L + 8 + (W - 16) * i / n).toFixed(1)},${i % 2 ? 152 : 144}`).join(' ');
+      return `<polyline points="${zig}" fill="none" stroke="${b}" stroke-width="3.6" stroke-linejoin="round"/>` + [.3, .5, .7].map(f => { const x = (L + W * f).toFixed(1); return `<g stroke="${b}" stroke-width="2.2" stroke-linecap="round" transform="translate(${x} 163)"><path d="M-5 0 h10 M0 -5 v10 M-3.5 -3.5 l7 7 M3.5 -3.5 l-7 7"/></g>`; }).join('')
+        + `<path d="M80 122 Q100 136 120 122" fill="none" stroke="${b}" stroke-width="6"/><path d="M80 122 Q100 136 120 122" fill="none" stroke="${K}" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+    }
+    return '';
+  }
+  function festAcc(c, cx, cy, rx, ry, R) {
+    const has = a => (c.acc || []).indexOf(a) > -1; let s = '';
+    const band = col => `<path d="M${cx - rx * 0.93} ${cy - ry * 0.28} Q${cx} ${cy - ry * 1.42} ${cx + rx * 0.93} ${cy - ry * 0.28}" fill="none" stroke="${K}" stroke-width="8" stroke-linecap="round"/><path d="M${cx - rx * 0.93} ${cy - ry * 0.28} Q${cx} ${cy - ry * 1.42} ${cx + rx * 0.93} ${cy - ry * 0.28}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`;
+    const heart = (x, y, sz, col) => `<path transform="translate(${x} ${y}) scale(${sz})" d="M0 6 C-9 0 -10 -7 -5 -9 C-2 -10 0 -8 0 -6 C0 -8 2 -10 5 -9 C10 -7 9 0 0 6Z" fill="${col}" stroke="${K}" stroke-width="${(2.2 / sz).toFixed(2)}" stroke-linejoin="round"/>`;
+    const top = cy - ry * 0.98;
+    if (has('fheart')) {   // 💝 ที่คาดผมหัวใจเด้งสปริง
+      const col = ['#e5304a', '#ff5c8a', '#d23a55'][(c.fv | 0) % 3];
+      s += band(col) + [-1, 1].map(k => { const bx = cx + k * rx * 0.22, hx = cx + k * rx * 0.34, hy = top - 26; return `<path d="M${bx} ${top + 1} q${k * -5} -6 0 -10 q${k * 5} -4 0 -9 q${k * -4} -3 ${hx - bx} ${hy - top + 13}" fill="none" stroke="#5a5f66" stroke-width="2"/>` + heart(hx, hy, 1.45, col); }).join('');
+    }
+    if (has('fparty')) {   // 🐾 วันแมว: หมวกกรวยปาร์ตี้ ลายอุ้งเท้า
+      const [p, q] = [['#ff7ab0', '#fff'], ['#5ab8ff', '#fff'], ['#ffd23f', '#e5484d'], ['#7a4fd1', '#ffd23f']][(c.fv | 0) % 4];
+      const bx = cx + rx * 0.06, by = top + 8, tx = bx + 8, ty = by - 50;
+      s += `<path d="M${bx - 19} ${by} L${tx} ${ty} L${bx + 19} ${by}Z" fill="${p}" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M${bx - 12} ${by - 16} L${bx + 14} ${by - 20} M${bx - 6} ${by - 33} L${bx + 10} ${by - 36}" stroke="${q}" stroke-width="3.4" stroke-linecap="round"/>`
+        + `<g transform="translate(${bx + 1} ${by - 8})" fill="${q}" stroke="${K}" stroke-width=".9"><ellipse rx="3.4" ry="2.8"/><circle cx="-3.6" cy="-3.8" r="1.4"/><circle cx="0" cy="-5" r="1.4"/><circle cx="3.6" cy="-3.8" r="1.4"/></g>`
+        + `<path d="M${bx - 21} ${by + 1} Q${bx} ${by + 7} ${bx + 21} ${by + 1}" fill="none" stroke="${K}" stroke-width="2.2"/>` + `<circle cx="${tx}" cy="${ty - 3}" r="6.5" fill="${q}" stroke="${K}" stroke-width="2.6"/>`;
+    }
+    if (has('flamp')) {   // 🌕 ไหว้พระจันทร์: โคมกระดาษกลมติดผมข้างหัว
+      const col = ['#ff6a3a', '#e5304a', '#ffb02a'][(c.fv | 0) % 3], x = cx - rx * 0.66, y = cy - ry * 0.74;
+      s += `<g transform="translate(${x} ${y}) rotate(-12) scale(1.2)"><path d="M0 -16 v-6" stroke="${K}" stroke-width="2"/><rect x="-7" y="-17" width="14" height="5" rx="1.5" fill="#d9a21a" stroke="${K}" stroke-width="1.8"/><ellipse rx="14" ry="12" fill="${col}" stroke="${K}" stroke-width="2.4"/><path d="M-7 -10 Q-10 0 -7 10 M0 -12 V12 M7 -10 Q10 0 7 10" fill="none" stroke="${K}" stroke-width="1.2" opacity=".55"/><ellipse cx="-5" cy="-4" rx="3" ry="5" fill="#fff" opacity=".35"/><rect x="-7" y="11" width="14" height="5" rx="1.5" fill="#d9a21a" stroke="${K}" stroke-width="1.8"/><path d="M-2 16 v9 M0 16 v11 M2 16 v9" stroke="#d9a21a" stroke-width="1.6" stroke-linecap="round"/></g>`;
+    }
+    if (has('fwitch')) {   // 🎃 หมวกแม่มด ปีกกว้าง ปลายพับ
+      const band2 = ['#ff7a1a', '#9a5ad0', '#3fae5a'][(c.fv | 0) % 3], by = cy - ry * 0.58;
+      s += `<path d="M${cx - 30} ${by - 4} Q${cx - 6} ${by - 64} ${cx + 18} ${by - 74} Q${cx + 34} ${by - 72} ${cx + 38} ${by - 58} Q${cx + 22} ${by - 62} ${cx + 18} ${by - 50} Q${cx + 26} ${by - 22} ${cx + 32} ${by - 4}Z" fill="#2a2440" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>`
+        + `<path d="M${cx - 28} ${by - 14} Q${cx} ${by - 20} ${cx + 30} ${by - 14} L${cx + 31} ${by - 6} Q${cx} ${by - 12} ${cx - 29} ${by - 6}Z" fill="${band2}" stroke="${K}" stroke-width="2"/>`
+        + `<ellipse cx="${cx}" cy="${by}" rx="${rx * 1.25}" ry="9" fill="#2a2440" stroke="${K}" stroke-width="3"/><path d="M${cx + 10} ${by - 15} l3 3 3 -3 -1 4 3 2 -4 0 -1 4 -1 -4 -4 0 3 -2z" fill="#ffd23f"/>`;
+    }
+    if (has('fsanta')) {   // 🎅 หมวกซานต้า
+      const by = cy - ry * 0.55;
+      s += `<path d="M${cx - rx * 0.86} ${by} Q${cx - rx * 0.6} ${by - 50} ${cx + 8} ${by - 54} Q${cx + rx * 0.9} ${by - 50} ${cx + rx * 1.12} ${by - 18} Q${cx + rx * 0.7} ${by - 34} ${cx + rx * 0.56} ${by - 28} Q${cx + rx * 0.86} ${by - 14} ${cx + rx * 0.86} ${by}Z" fill="#d8262c" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>`
+        + `<rect x="${cx - rx * 0.96}" y="${by - 6}" width="${rx * 1.92}" height="14" rx="7" fill="#fff" stroke="${K}" stroke-width="2.8"/><circle cx="${cx + rx * 1.14}" cy="${by - 14}" r="8" fill="#fff" stroke="${K}" stroke-width="2.8"/>`;
+    }
+    if (has('flany')) {   // 👷 วันแรงงาน: สายคล้องบัตรพนักงาน
+      const col = ['#2f7fe0', '#e5484d', '#2e9a4e', '#ff7a1a', '#7a4fd1', '#1aa3a3'][(c.fv | 0) % 6];
+      s += `<path d="M86 123 L94 150 M114 123 L106 150" stroke="${col}" stroke-width="4" stroke-linecap="round"/><rect x="88" y="148" width="24" height="24" rx="3" fill="#fff" stroke="${K}" stroke-width="2.2"/><rect x="88" y="148" width="24" height="7" rx="3" fill="${col}"/><rect x="91" y="158" width="8" height="9" rx="1.5" fill="#cfd6dd"/><path d="M102 160 h7 M102 164 h5" stroke="#8a94a6" stroke-width="1.8" stroke-linecap="round"/><circle cx="100" cy="151.5" r="1.6" fill="#fff"/>`;
+    }
+    return s;
+  }
   function outfitSvg(c, shoulder, L, R, B, id) {
     const o = c.outfit, F = B.fur;
-    const base = { student: '#ffffff', office: '#2f3e5c', rider: '#f4f4f4', apron: '#f7d9e3', hawaii: '#2bb3a3', hoodie: '#6c63c9', jersey: '#e53935', chef: '#ffffff', doctor: '#ffffff', worker: '#f5c400', farmer: '#1f2a44', tank: F, sweater: '#c0392b', thai: '#e8dcc6' }[o] || '#9aa3ad';
+    const base = { student: '#ffffff', office: '#2f3e5c', rider: '#f4f4f4', apron: '#f7d9e3', hawaii: '#2bb3a3', hoodie: '#6c63c9', jersey: '#e53935', chef: '#ffffff', doctor: '#ffffff', worker: '#f5c400', farmer: '#1f2a44', tank: F, sweater: '#c0392b', thai: '#e8dcc6', fsabai: '#f6e6c8' }[o] || (FC[o] ? fcol(c)[0] : '#9aa3ad');
     let s = `<path d="${shoulder}" fill="${base}" stroke="${K}" stroke-width="3"/>`;
     const neck = `<path d="M84 124 L100 146 L116 124" fill="${F}" stroke="${K}" stroke-width="2.6" stroke-linejoin="round"/>`;
     if (o === 'student') s += neck + `<path d="M84 124 L100 146 L116 124 L122 130 L100 156 L78 130Z" fill="#fff" stroke="${K}" stroke-width="2.4"/><rect x="${L + 22}" y="146" width="20" height="16" rx="2" fill="#fff" stroke="${K}" stroke-width="2"/><text x="${R - 34}" y="150" font-family="Anuphan,sans-serif" font-size="9" font-weight="700" fill="#1f3a8a">ส.ก.</text>`;
@@ -175,6 +272,7 @@
     if (o === 'tank') s += `<path d="M80 124 Q100 146 120 124 L${R - 26} 172 H${L + 26}Z" fill="#fafafa" stroke="${K}" stroke-width="2.6" stroke-linejoin="round"/>`;
     if (o === 'sweater') s += neck + `<path d="M${L + 6} 150 H${R - 6}" stroke="#fff" stroke-width="3" stroke-dasharray="6 5"/>`;
     if (o === 'thai') s += neck + `<path d="M${L + 4} 136 L${L + 22} 126 L${R - 8} 166 L${R - 24} 172Z" fill="url(#${id}p)" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    if (FC[o] || o === 'fsabai') s += (o === 'fknit' || o === 'fsong' ? neck : '') + festOutfit(c, L, R);
     return s;
   }
   function accSvg(c, B, cx, cy, rx, ry, eL, eR, eY, L, R) {
@@ -190,6 +288,7 @@
     if (has('hijab')) s += `<path d="M${cx - rx - 4} ${cy + 6} Q${cx - rx - 6} ${cy - ry - 8} ${cx} ${cy - ry - 8} Q${cx + rx + 6} ${cy - ry - 8} ${cx + rx + 4} ${cy + 6} Q${cx + rx * 0.9} ${cy - ry * 0.55} ${cx} ${cy - ry * 0.78} Q${cx - rx * 0.9} ${cy - ry * 0.55} ${cx - rx - 4} ${cy + 6}Z" fill="#3fa38f" stroke="${K}" stroke-width="2.6" stroke-linejoin="round"/>`;
     if (has('phones')) s += `<path d="M${cx - rx * 0.95} ${cy} Q${cx} ${cy - ry * 1.5} ${cx + rx * 0.95} ${cy}" fill="none" stroke="#3a3f45" stroke-width="6"/><rect x="${cx - rx - 8}" y="${cy - 10}" width="14" height="22" rx="6" fill="#e5484d" stroke="${K}" stroke-width="2.4"/><rect x="${cx + rx - 6}" y="${cy - 10}" width="14" height="22" rx="6" fill="#e5484d" stroke="${K}" stroke-width="2.4"/>`;
     if (has('pin')) s += `<g transform="translate(${R - 34} 146)"><circle r="8" fill="#fff" stroke="${K}" stroke-width="2"/>${RB.map((col, i) => `<rect x="-6" y="${-6 + i * 2}" width="12" height="2" fill="${col}"/>`).join('')}</g>`;
+    s += festAcc(c, cx, cy, rx, ry, R);
     if (c.outfit === 'chef') s += `<path d="M${cx - rx * 0.6} ${cy - ry * 0.75} h${rx * 1.2} v-10 q12 -8 4 -22 q-6 -12 -18 -6 q-8 -14 -22 -4 q-14 -10 -22 4 q-12 -6 -18 6 q-8 14 4 22z" fill="#fff" stroke="${K}" stroke-width="2.8"/>`;
     if (c.outfit === 'worker') s += `<path d="M${cx - rx * 0.95} ${cy - ry * 0.35} Q${cx} ${cy - ry * 1.6} ${cx + rx * 0.95} ${cy - ry * 0.35}Z" fill="#ffd400" stroke="${K}" stroke-width="3"/><rect x="${cx - rx - 4}" y="${cy - ry * 0.42}" width="${rx * 2 + 8}" height="8" rx="4" fill="#ffd400" stroke="${K}" stroke-width="2.6"/>`;
     if (c.outfit === 'farmer') {   // งอบไทย: ทรงกว้าง ปีกลาด ยอดมน มีลายสาน
@@ -590,5 +689,5 @@
     return `<svg class="mkg-scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${defs}</defs>${s}</svg>`;
   }
 
-  window.MKCast = { REGULARS, random, cat, catFull, say, think, item, teaCup, skewer, tipIcon, money, scene, shops, FAIR, FAIR_BASE, fairOf, lunarFest, shopDef, POS, BREEDS, BODY, OUTFITS, ACC, POSES, LINES, THINK, STICK, COIN };
+  window.MKCast = { REGULARS, random, cat, catFull, say, think, item, teaCup, skewer, tipIcon, money, scene, shops, FAIR, FAIR_BASE, fairOf, lunarFest, festNow, dress, FEST_NAME, FEST_FIX, FEST_LUNAR, FEST_WIN, shopDef, POS, BREEDS, BODY, OUTFITS, ACC, POSES, LINES, THINK, STICK, COIN };
 })();

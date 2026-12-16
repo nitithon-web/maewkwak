@@ -488,13 +488,14 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
     function hearts() { if (calm()) return; const h = document.createElement('div'); h.className = 'mkg-hearts'; h.innerHTML = ['💗', '💛', '💚'].map((x, j) => `<i style="--x:${(j - 1) * 30}px;animation-delay:${j * 0.08}s;left:${(j - 1) * 14}px">${x}</i>`).join(''); q$('[data-scene]').appendChild(h); later(() => h.remove(), 1200); }
     const payHtml = y => { const g = split(y, ALLM.concat([100000])); return Object.keys(g).sort((a, b) => b - a).map(k => Array.from({ length: g[k] }, () => money(+k, 'sm')).join('')).join(''); };
     /* 🧍🧍 คิว: ลูกค้าคนถัดไป 2 คนยืนต่อแถวด้านหลัง (เป็นลูกค้าจริงที่จะมาคิดเงิน) · คนหน้าเดินออก → คิวขยับขึ้นมาทีละช่อง */
-    const custs = [], recentReg = [];
+    const custs = [], recentReg = [], FEST = C.festNow ? C.festNow(practice && P.ymd ? P.ymd : undefined) : '';
     const custOf = j => {
       if (custs[j]) return custs[j];
       const pool = C.REGULARS.filter(x => recentReg.indexOf(x.n) < 0), fav = pool.filter(x => x.shop === S.k);
       const pick2 = Math.random() < (fav.length ? .16 : .1) ? (fav.length && Math.random() < .6 ? fav : pool) : null;
       let c = pick2 && pick2.length ? Object.assign({}, pick2[Math.floor(Math.random() * pick2.length)]) : C.random();
       if (c.reg) { recentReg.push(c.reg); if (recentReg.length > 4) recentReg.shift(); }
+      if (FEST && C.dress) c = C.dress(c, FEST);   // 🎉 ช่วงเทศกาลลูกค้าทุกร้านแต่งตัวตามเทศกาล (3 ใน 4 คน)
       return (custs[j] = c);
     };
     const QP = [[0, 42.42, 1], [30, 47, .84], [50, 51, .7], [140, 51, .7]];   // ช่องคิว: [x%, y%, ขนาด] · 0 = หน้าเคาน์เตอร์

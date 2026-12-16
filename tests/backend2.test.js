@@ -136,3 +136,15 @@ process.on('exit',()=>{ if(global.__fail) process.exitCode=1; });
   run("Date.now=()=>__T"); run('adminSet_')({pairLunar:{2027:{krathong:'2027-11-14'}}}); ok(run('pairLunar_')()['2027'].krathong==='2027-11-14' && run('pairLunar_')()['2027'].cny==='2027-02-06','ผู้ดูแลแก้วันลอยกระทงได้ (ค่าอื่นยังอยู่)');
   let er=''; try{ run('adminSet_')({pairLunar:{2027:{krathong:'2028-01-01'}}}); }catch(x){ er=x.message; } ok(/วันที่ต้องเป็น/.test(er),'ใส่ปีไม่ตรง = ไม่รับ');
   run("todayStr_=()=>'2026-12-03'"); }
+// 🎉 ลูกค้าเกมทอนเงินแต่งตัวตามเทศกาล: ปฏิทินใน mkcast.js ต้องตรงกับหลังบ้าน + แต่งตัวถูกเทศกาล
+{ const w={}; const c2=vm.createContext({window:w,document:undefined,localStorage:{getItem:()=>null},Math,Date,JSON,console});
+  vm.runInContext(fs.readFileSync(require('path').join(__dirname,'..','mkcast.js'),'utf8'),c2); const C=w.MKCast;
+  ok(JSON.stringify(C.FEST_FIX)===JSON.stringify(run('PAIR_FEST_FIX')) && JSON.stringify(C.FEST_LUNAR)===JSON.stringify(run('PAIR_LUNAR')) && JSON.stringify(C.FEST_WIN)===JSON.stringify(run('PAIR_LUNAR_WIN')),'ปฏิทินเทศกาลแต่งตัวลูกค้า (mkcast.js) = ปฏิทินเกมจับคู่ (Gacha.gs)');
+  const same=['2026-12-25','2027-01-02','2027-02-06','2027-09-14','2026-11-24','2026-06-15','2026-03-10','2026-07-20','2027-11-12'].every(d=>{ run("todayStr_=()=>'"+d+"'"); const f=run('pairFestNow_')(); return (f?f.k:'')===C.festNow(d); });
+  ok(same,'วันเทศกาลตรงกันทุกวันที่ทดสอบ (รวม มี.ค./ก.ค. ไม่มีเทศกาล)');
+  const base={breed:'orange',body:'mid',outfit:'office',acc:['cap'],pose:'none',id:1};
+  const x=C.dress(base,'xmas',()=>0.1); ok(x.outfit==='fknit' && x.acc.indexOf('fsanta')>-1 && x.acc.indexOf('cap')<0 && base.outfit==='office','คริสต์มาส: เสื้อไหมพรม + หมวกซานต้า (ถอดแก๊ป · ตัวเดิมไม่เปลี่ยน)');
+  ok(C.dress(Object.assign({},base,{acc:['hijab']}),'halloween',()=>0.1).fest===undefined && C.dress(Object.assign({},base,{breed:'sphynx'}),'catday',()=>0.1).fest===undefined,'ฮิญาบ/สฟิงซ์ ไม่ใส่หมวก = แต่งปกติ');
+  ok(C.dress(base,'cny',()=>0.9).fest===undefined && C.dress(base,'',()=>0.1)===base,'ไม่ใช่ทุกคนแต่ง (1 ใน 4 แต่งปกติ) · นอกเทศกาลไม่แต่ง');
+  ok(/svg/.test(C.cat(C.dress(base,'krathong',()=>0.1),'')) && /svg/.test(C.catFull(C.dress(base,'labour',()=>0.1))),'วาดแมวแต่งตัวได้ทั้งแบบครึ่งตัวและเต็มตัว');
+  run("todayStr_=()=>'2026-12-03'"); }
