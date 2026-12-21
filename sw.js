@@ -10,7 +10,7 @@ const HASH = {
  "split.html": "057d75a91a3b",
  "vault.html": "839fb7dddc3f",
  "hk.html": "091a226c8055",
- "hk.js": "8ef0db52a69c",
+ "hk.js": "f822e25d2d6e",
  "hkhead.js": "6ca89cd3309a",
  "hkld.js": "0fe207cc1780",
  "jod.png": "71ef6400d87f",
@@ -52,7 +52,7 @@ const HASH = {
  "mextra.js": "7878a6f7dff9",
  "mkfb.js": "bae1cd43ba1d",
  "fbart.js": "d5e5b63d9cb8",
- "eatfx.js": "c020ae1c78cf",
+ "eatfx.js": "96ddcba8832d",
  "icon-192.png": "ff9b9b11a836",
  "icon-512.png": "9a24e3a2b937",
  "icon-180.png": "0992d0e67e43"

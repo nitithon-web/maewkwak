@@ -1432,8 +1432,9 @@ function paintEat() {
   const cl = $('#eClose'); if (cl) cl.onclick = async () => { if (await askOk('ปิดโหวตแล้วสรุปเลย? (ร้านที่ได้เสียงมากสุดชนะ · เสมอ = แมวสุ่มชี้ขาด)', { ok: 'ปิดโหวต' })) act('close', null, cl); };
   const nx = $('#eNext'); if (nx) nx.onclick = () => { if (e.kind === 'type') { view = { name: 'eat', id: 'new', k: 'shop', t: W.n }; draw(); } else { openCreate(); cs.title = W.n; drawCreate(); } };
   if (open) {
-    eatTimer = setInterval(() => {
-      if (view.name !== 'eat' || view.eat !== e) return eatStop();
+    eatStop();
+    const tid = eatTimer = setInterval(() => {
+      if (view.name !== 'eat' || view.eat !== e || eatTimer !== tid) { clearInterval(tid); if (eatTimer === tid) eatTimer = null; return; }   // ตัวจับเวลาของหน้าเก่า = หยุดเฉพาะตัวเอง
       const c = $('.eat-clock'); const l = e.end ? e.end - e.now - (Date.now() - view.eatAt) : 1;
       if (c) c.textContent = '⏳ ' + mmss(Math.max(0, l));
       if ((e.end && l <= 0) || (Date.now() - view.eatAt) > 8000) { eatStop(); act('view'); }   // ดึงผลโหวตใหม่ทุก 8 วิ · หมดเวลา = ปิดเอง

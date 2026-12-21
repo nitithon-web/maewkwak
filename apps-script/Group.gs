@@ -542,11 +542,12 @@ function grpHandle_(ev) {
       btns: [{ label: '🎲 สุ่มประเภททันที', action: { type: 'postback', data: 'eatr', displayText: '🎲 สุ่มประเภทอาหาร' } }, { label: '🍜 โหวตประเภท', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=type') } }, { label: '🏪 โหวตร้าน', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=shop') } }] })]);
   }
   if (/^(หาร|หารบิล|หารกัน)$/.test(text) && uid) {   // 🧾 ส่งรูปใบเสร็จแล้วพิมพ์ หาร (ภายใน 3 นาที) หรือตอบกลับรูปด้วย หาร = แมวอ่านใบเสร็จ
-    const ck = 'rcimg:' + gid.slice(-16) + uid.slice(-16), mid = String(ev.message.quotedMessageId || CacheService.getScriptCache().get(ck) || '');
+    const ck = 'rcimg:' + gid.slice(-16) + uid.slice(-16), q = String(ev.message.quotedMessageId || ''), mid = q || String(CacheService.getScriptCache().get(ck) || '');
     if (mid) {
       try { CacheService.getScriptCache().remove(ck); } catch (e) {}
       let r = ''; try { r = grpRcptImage_(ev, gid, uid, src, null, mid); } catch (e) { console.warn('rc: ' + e); }
       if (r === 'ok') return;
+      if (q && r === 'gone') return grpReplyMsgs_(ev.replyToken, hkSummonFlex_(gid));   // ตอบกลับข้อความที่ไม่ใช่รูป = เรียกการ์ดปกติ
       const why = r === 'cap' ? 'วันนี้แมวอ่านใบเสร็จครบโควตาแล้ว' : r === 'gone' ? 'แมวเปิดรูปนี้ไม่ได้แล้ว (รูปเก่าเกินไป)' : 'แมวอ่านรูปนี้เป็นใบเสร็จไม่ได้';
       return grpReplyMsgs_(ev.replyToken, [grpText_('🧾 ' + why + ' · กดสร้างบิลแล้วแนบรูป/ใส่ยอดเองได้เลย')].concat(hkSummonFlex_(gid)));
     }
@@ -3001,12 +3002,12 @@ const RC_GRP_DAY = 20;
 function grpRcptImage_(ev, gid, uid, src, bytes, mid) {
   const own = uid === props.getProperty('LINE_USER_ID');
   if (!bytes) {
+    const res = UrlFetchApp.fetch('https://api-data.line.me/v2/bot/message/' + (mid || ev.message.id) + '/content', { headers: { Authorization: 'Bearer ' + props.getProperty('LINE_TOKEN') }, muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200 || !/^image\//.test(String((res.getHeaders() || {})['Content-Type'] || (res.getHeaders() || {})['content-type'] || 'image/'))) return 'gone';   // ไม่ใช่รูป/หมดอายุ = ยังไม่นับโควตา
     const cache = CacheService.getScriptCache(), gk = 'rcg:' + gid.slice(-16) + todayStr_(), n = Number(cache.get(gk) || 0);
     if (n >= RC_GRP_DAY) return 'cap';
-    cache.put(gk, String(n + 1), 21600);
     if (!own) { try { aiReserveOk_(); } catch (e) { return 'cap'; } if (!aiTake_('hkr:' + uid.slice(-16) + todayStr_(), adminAiDay_(uid) || 0)) return 'cap'; }
-    const res = UrlFetchApp.fetch('https://api-data.line.me/v2/bot/message/' + (mid || ev.message.id) + '/content', { headers: { Authorization: 'Bearer ' + props.getProperty('LINE_TOKEN') }, muteHttpExceptions: true });
-    if (res.getResponseCode() !== 200) return 'gone';
+    cache.put(gk, String(n + 1), 21600);
     bytes = res.getBlob().getBytes();
     const o0 = hkSlipRead_(bytes);
     if (!o0 || !/^(receipt|tax_invoice)$/.test(o0.kind) || !(Number(o0.amount) > 0)) return 'no';

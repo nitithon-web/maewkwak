@@ -182,7 +182,7 @@
     const sc = root.querySelector('.rf-scene');
     let skipped = false;
     root.querySelector('.rf-skip').onclick = () => { skipped = true; };
-    if (!RM()) { try { await Promise.race([SCENES[key](sc, items, w), new Promise(r => { const t = setInterval(() => { if (skipped) { clearInterval(t); r(); } }, 100); })]); } catch (e) { console.warn(e); } }
+    if (!RM()) { let t = 0; try { await Promise.race([SCENES[key](sc, items, w), new Promise(r => { t = setInterval(() => { if (skipped) r(); }, 100); })]); } catch (e) { console.warn(e); } clearInterval(t); }
     root.querySelector('.rf-skip').remove();
     root.querySelector('.rf-say').textContent = '';
     sc.innerHTML = `<div class="rf-rv"><div class="rf-rk">🎉 ได้แล้ว!</div><div class="rf-card"><div class="e">${win.e}</div><div class="n">${esc(win.n)}</div></div><button type="button" class="rf-ok">เยี่ยม! 🐾</button></div>`;

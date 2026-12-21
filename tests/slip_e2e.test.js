@@ -107,7 +107,7 @@ ok(row(b13,'Ujo').st==='told' && row(b13,'Uez').st==='told','จ่ายแท�
 run('grpOkBtn_')(ev('gok|'+b13+'|Ujo'),'G1','Uag','AG🦁','gok|'+b13+'|Ujo');
 ok(row(b13,'Ujo').st==='ok' && row(b13,'Uez').st==='ok','ปุ่มได้รับเงินแล้ว (การ์ดของจอ) ยืนยันแถวที่จอจ่ายแทนด้วย');
 // 13) 🧾 ส่งรูปใบเสร็จในกลุ่ม (คนที่ไม่ได้ค้างใคร) → การ์ด หารบิลนี้ (เฉพาะคนส่ง) → hk_rcq คืนผลอ่าน
-run(`UrlFetchApp.fetch=()=>({getResponseCode:()=>200,getBlob:()=>({getBytes:()=>[1,2,3]})}); aiReserveOk_=()=>true; aiTake_=()=>true; adminAiDay_=()=>20;
+run(`UrlFetchApp.fetch=()=>({getResponseCode:()=>200,getHeaders:()=>({'Content-Type':'image/jpeg'}),getBlob:()=>({getBytes:()=>[1,2,3]})}); aiReserveOk_=()=>true; aiTake_=()=>true; adminAiDay_=()=>20;
   hkSlipRead_=()=>({kind:'receipt',amount:1240}); aiRead_=()=>({kind:'receipt',amount:1240,vendor:'ร้านชาบู',items:[{name:'หมู',price:240,qty:1},{name:'ผัก',price:1000,qty:1}]});
   hkFolder_=()=>({createFile:()=>({getId:()=>'FRC123'})}); __CFG.G1.on=true; __RP=[]; globalThis.__SQ={}; grpSlipQ_=()=>__SQ; grpSlipQSave_=q=>{__SQ=q;};`);
 run('grpRcptImage_')({replyToken:'rt',message:{id:'m1'}},'G1','Unew',{type:'group',groupId:'G1',userId:'Unew'});
@@ -183,4 +183,28 @@ ok(sp2.eat.st==='done' && sp2.eat.how==='spin' && sp2.eat.sty==='wheel','สุ�
 const ev3=run('hkEat_')(P('Ujo'),grp,{op:'new',kind:'type',mode:'spin',mins:10}).eat; ctx.__SQ[ev3.id].end=Date.now()-1000;
 const v3=run('hkEat_')(P('Uez'),grp,{op:'view',id:ev3.id});
 ok(v3.eat.st==='done' && v3.eat.how==='spin' && v3.msg,'แบบสุ่มหมดเวลา = แมวสุ่มให้เองตอนมีคนเปิด');
+// 19) ข้อความในกลุ่ม "หาร" ตอบกลับรูป / ตอบกลับข้อความ (ผ่าน grpHandle_ จริง)
+run(`grpName_=(s,u)=>({Ujo:'จอ',Unew:'BB'}[u]||'เพื่อน'); __RP=[]; globalThis.__CT='image/jpeg';
+  UrlFetchApp.fetch=()=>({getResponseCode:()=>200,getHeaders:()=>({'Content-Type':__CT}),getBlob:()=>({getBytes:()=>[1,2,3]}),getContentText:()=>'{}'});
+  hkSlipRead_=()=>({kind:'receipt',amount:500}); aiRead_=()=>({kind:'receipt',amount:500,vendor:'ร้านข้าวมันไก่',items:[]});`);
+const gev=(t,q)=>({type:'message',replyToken:'rt',source:{type:'group',groupId:'G1',userId:'Unew'},message:{type:'text',id:'x1',text:t,quotedMessageId:q}});
+let ex1=''; try { run('grpHandle_')(gev('หาร','IMG1')); } catch(e){ ex1=e.message; }
+ok(!ex1 && /หารบิลนี้/.test(JSON.stringify(ctx.__RP.pop()||'')),'ตอบกลับรูปใบเสร็จด้วย หาร = การ์ด หารบิลนี้'+(ex1?' ('+ex1+')':''));
+run(`__CT='text/plain'; __RP=[];`);
+let ex2=''; try { run('grpHandle_')(gev('หาร','TXT1')); } catch(e){ ex2=e.message; }
+const r2=JSON.stringify(ctx.__RP.pop()||'');
+ok(!ex2 && !/เปิดรูปนี้ไม่ได้/.test(r2) && r2.length>10,'ตอบกลับข้อความ (ไม่ใช่รูป) ด้วย หาร = การ์ดเรียกใช้ปกติ'+(ex2?' ('+ex2+')':''));
+// 20) กินไหนดี / สุ่มทันที / ปุ่มได้รับเงิน ผ่าน grpHandle_
+run(`__RP=[]`);
+run('grpHandle_')(gev('กินไหนดี'));
+const kk1=JSON.stringify(ctx.__RP.pop()||''); ok(/สุ่มประเภททันที/.test(kk1) && /eat=new/.test(kk1),'พิมพ์ กินไหนดี = การ์ด 3 ปุ่ม');
+const pb=d=>({type:'postback',replyToken:'rt',source:{type:'group',groupId:'G1',userId:'Unew'},postback:{data:d}});
+run('grpHandle_')(pb('eatr')); const kk2=JSON.stringify(ctx.__RP.pop()||''); ok(/วันนี้กิน/.test(kk2) && /สุ่มใหม่/.test(kk2),'กดสุ่มประเภททันที = ตอบผลในแชท + สุ่มใหม่');
+const b20=bill(); pay('Ujo',b20,slip('นาย ใครไม่รู้ ก','นาย อนุชา ก***','SCB0020200'),'h20');
+run('grpHandle_')({type:'postback',replyToken:'rt',source:{type:'group',groupId:'G1',userId:'Uag'},postback:{data:'gok|'+b20+'|Ujo'}});
+ok(row(b20,'Ujo').st==='ok','ปุ่มได้รับเงินแล้ว ผ่าน grpHandle_ จริง = ยืนยัน');
+// 21) แชทส่วนตัว ค้างใครบ้าง ผ่าน frWelcome_ จริง
+run(`__LR=[]; line_=(k,o)=>{__LR.push([k,o])};`);
+run('frWelcome_')('rt','ค้างใครบ้าง','Ujo'); ok(/ยอดของฉัน/.test(JSON.stringify(ctx.__LR.pop()||'')),'แชทส่วนตัวพิมพ์ ค้างใครบ้าง = การ์ดยอดของฉัน');
+run('frWelcome_')('rt','สวัสดี','Ujo'); ok(!/ยอดของฉัน · ทุกกลุ่ม/.test(JSON.stringify(ctx.__LR.pop()||'')),'ทักทายปกติ = การ์ดต้อนรับเดิม');
 console.log(`\n${pass} ผ่าน / ${fail} ไม่ผ่าน`);
