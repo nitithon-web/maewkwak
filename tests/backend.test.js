@@ -94,6 +94,18 @@ const pv=run('hkSlipVerdict_'), base={kind:'slip',amount:100,date:'2026-12-03',r
 ok(pv(Object.assign({payee:'นาย สมชาย ใ***'},base),10000,'2026-12-02','hx1',{names:['สมชาย ใจดี','นิติ'],label:'นิติ'}).ok,'สลิปผู้รับตรงคนจ่ายก่อน = ติ๊ก');
 ok(!pv(Object.assign({payee:'ร้านข้าวมันไก่'},base,{ref:'REF7654322'}),10000,'2026-12-02','hx2',{names:['สมชาย ใจดี'],label:'นิติ'}).ok,'สลิปโอนให้คนอื่น = ไม่ติ๊ก');
 ok(!pv(Object.assign({payee:''},base,{ref:'REF7654323'}),10000,'2026-12-02','hx3',{names:['สมชาย'],label:'นิติ'}).ok,'อ่านชื่อผู้รับไม่ได้ = ไม่ติ๊ก');
+// 13b) 🔁 ส่งสลิปเดิมซ้ำในบิลเดิม ≠ สลิปซ้ำ (จอ 20 ธ.ค. 2569) · บิลอื่น/คนอื่นยังกันเหมือนเดิม
+{ const r=run('hkCreate_')(me,grp,{title:'ส่งซ้ำ',totalS:20000,mode:'custom',payerShareS:10000,members:[{uid:'Ujo',amtS:10000}],rid:'rid13bxxxxx'});
+  const b=run('grpBill_')(r.bill.id); b.members[0].st='told'; b.members[0].slipHash='hSELF'; b.members[0].slipRef='REFSELF99'; run('grpSave_')(b);
+  const sl=Object.assign({payee:'นาย สมชาย ใ***'},base,{ref:'REFSELF99'}), pay={names:['สมชาย ใจดี'],label:'นิติ'};
+  ok(pv(sl,10000,'2026-12-02','hSELF',pay,null,{bid:b.id,uid:'Ujo'}).ok,'ส่งสลิปเดิมซ้ำในบิลเดิม = ตรวจผ่าน (ไม่ชนแถวตัวเอง)');
+  ok(/เคยส่งมาแล้ว/.test(pv(sl,10000,'2026-12-02','hSELF',pay,null,{bid:b.id,uid:'Uam'}).why),'คนอื่นใช้สลิปเดียวกัน = ยังกันซ้ำ');
+  ok(/เคยส่งมาแล้ว/.test(pv(sl,10000,'2026-12-02','hSELF',pay,null,null).why),'ไม่รู้ว่าใครส่ง = กันซ้ำเหมือนเดิม'); }
+// 13c) 🧾 คนจ่ายก่อนไม่ได้ใส่ชื่อบัญชี = บอกตรงๆ + ยืนยันครั้งเดียวแล้วแมวจำ
+{ const sl=Object.assign({payee:'นาย อนุชา ก***'},base,{ref:'REFAG00001'});
+  const v1=pv(sl,10000,'2026-12-02','hAG1',{names:['AG🦁'],label:'AG🦁',real:false});
+  ok(!v1.ok && /ยังไม่ได้ใส่ชื่อบัญชีรับเงิน/.test(v1.why) && v1.to==='นาย อนุชา ก***','ไม่รู้ชื่อบัญชีคนจ่ายก่อน = บอกว่ายังไม่ได้ใส่ + จำชื่อผู้รับในสลิป');
+  ok(/ไม่ตรงกับ/.test(pv(sl,10000,'2026-12-02','hAG2',{names:['สมชาย ใจดี'],label:'นิติ',real:true}).why),'รู้ชื่อบัญชีแล้วแต่ไม่ตรง = ไม่ตรงเหมือนเดิม'); }
 // 14) แอปจดรับคืนครบ (ค้างกันจากบิลกลุ่ม) → ในบิลเป็น "ได้เงินแล้ว"
 const r14=run('hkCreate_')(me,grp,{title:'ชาบู',totalS:20000,mode:'custom',payerShareS:10000,members:[{uid:'Uam',amtS:10000}],rid:'rid14xxxxxx'});
 const d14=O.find(d=>d.kind==='debt'&&d.gbill===r14.bill.id); d14.payments=[{id:'p14',date:'2026-12-03',amount:100,via:'เงินสด'}]; d14.status='done';
