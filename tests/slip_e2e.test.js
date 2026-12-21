@@ -106,4 +106,45 @@ run('hkPaid_')(P('Ujo'),run('grpBill_')(b13),{b:b13,via:'transfer',for:[k13],__b
 ok(row(b13,'Ujo').st==='told' && row(b13,'Uez').st==='told','จ่ายแทนเพื่อน: ชื่อไม่ตรง = ค้างทั้งสองแถว');
 run('grpOkBtn_')(ev('gok|'+b13+'|Ujo'),'G1','Uag','AG🦁','gok|'+b13+'|Ujo');
 ok(row(b13,'Ujo').st==='ok' && row(b13,'Uez').st==='ok','ปุ่มได้รับเงินแล้ว (การ์ดของจอ) ยืนยันแถวที่จอจ่ายแทนด้วย');
+// 13) 🧾 ส่งรูปใบเสร็จในกลุ่ม (คนที่ไม่ได้ค้างใคร) → การ์ด หารบิลนี้ (เฉพาะคนส่ง) → hk_rcq คืนผลอ่าน
+run(`UrlFetchApp.fetch=()=>({getResponseCode:()=>200,getBlob:()=>({getBytes:()=>[1,2,3]})}); aiReserveOk_=()=>true; aiTake_=()=>true; adminAiDay_=()=>20;
+  hkSlipRead_=()=>({kind:'receipt',amount:1240}); aiRead_=()=>({kind:'receipt',amount:1240,vendor:'ร้านชาบู',items:[{name:'หมู',price:240,qty:1},{name:'ผัก',price:1000,qty:1}]});
+  hkFolder_=()=>({createFile:()=>({getId:()=>'FRC123'})}); __CFG.G1.on=true; __RP=[]; globalThis.__SQ={}; grpSlipQ_=()=>__SQ; grpSlipQSave_=q=>{__SQ=q;};`);
+run('grpRcptImage_')({replyToken:'rt',message:{id:'m1'}},'G1','Unew',{type:'group',groupId:'G1',userId:'Unew'});
+const rc=JSON.stringify(ctx.__RP.pop()||''), rid=(rc.match(/rc=(rc[0-9a-f]+)/)||[])[1];
+ok(!!rid && /ร้านชาบู/.test(rc) && /หารบิลนี้/.test(rc),'ใบเสร็จในกลุ่ม: แมวตอบการ์ด หารบิลนี้ ('+(rid||'ไม่มีลิงก์')+')');
+ok(run('hkRcq_')(P('Ujo'),{id:rid}).notyou===true,'คนอื่นกดการ์ดใบเสร็จ = บอกว่าเป็นของคนส่ง');
+const rq=run('hkRcq_')(P('Unew'),{id:rid});
+ok(rq.r && rq.r.amount===1240 && rq.r.items.length===2 && rq.r.rcpt==='FRC123','คนส่งกด = ได้ยอด รายการ และรูปใบเสร็จไปกรอกให้');
+run(`hkSlipRead_=()=>({kind:'other',amount:0}); __RP=[];`);
+run('grpRcptImage_')({replyToken:'rt',message:{id:'m2'}},'G1','Unew',{type:'group',groupId:'G1',userId:'Unew'});
+ok(!ctx.__RP.length,'รูปทั่วไป (ไม่ใช่ใบเสร็จ) = แมวเงียบ');
+let ex=''; try { run('hkRcq_')(P('Unew'),{id:'rcnope'}); } catch(e){ ex=e.message; } ok(/หมดเวลา/.test(ex),'ลิงก์หมดอายุ = บอกให้ส่งใหม่');
+// 14) 🙋 เปิดบิลแทนเพื่อน: จอเปิดบิลที่ AG จ่ายก่อน → ยังไม่ใช่บิล → AG ยืนยัน = บิลในนาม AG
+run(`__RP=[]; globalThis.__SQ={}; grpSlipQ_=()=>__SQ; grpSlipQSave_=q=>{__SQ=q;};`);
+const pr=run('hkPropose_')(P('Ujo'),grp,{forUid:'Uag',title:'หมูกระทะ',totalS:30000,mode:'equal',payerIn:true,payerShareS:10000,members:[{uid:'Uag',amtS:10000},{uid:'Uez',amtS:10000}],items:[],cat:'food'});
+ok(pr.pd && /รอยืนยัน/.test(JSON.stringify(pr.msg)) && /pd=pd/.test(JSON.stringify(pr.msg)),'เปิดแทน: ได้การ์ด รอยืนยัน + ลิงก์ให้คนจ่ายก่อน');
+const nb=Object.keys(ctx.__B).length;
+let e1=''; try { run('hkPd_')(P('Uez'),grp,{id:pr.pd,op:'ok'}); } catch(e){ e1=e.message; } ok(/เฉพาะ AG/.test(e1),'คนอื่นกดยืนยันแทนไม่ได้');
+const vw=run('hkPd_')(P('Uag'),grp,{id:pr.pd,op:'view'}).pd;
+ok(vw.mine && vw.payerShareS===10000 && vw.rows.length===2,'คนจ่ายก่อนเปิดดู: เห็นยอดของตัวเองและของทุกคน');
+const ok1=run('hkPd_')(P('Uag'),grp,{id:pr.pd,op:'ok',inChat:true});
+const nbill=run('grpBill_')(ok1.bill.id);
+ok(nbill.payer.uid==='Uag' && nbill.members.some(m=>m.uid==='Ujo'&&m.amtS===10000) && nbill.members.some(m=>m.uid==='Uez'&&m.amtS===10000) && nbill.payer.shareS===10000,'ยืนยันแล้ว: บิลในนาม AG · จอ+EZP ค้าง AG คนละ 100');
+let e2=''; try { run('hkPd_')(P('Uag'),grp,{id:pr.pd,op:'ok'}); } catch(e){ e2=e.message; } ok(/หมดเวลา|จัดการไปแล้ว/.test(e2),'ยืนยันซ้ำไม่ได้ (ไม่เกิดบิลซ้ำ)');
+const pr3=run('hkPropose_')(P('Ujo'),grp,{forUid:'Uag',title:'ไม่ใช่ของฉัน',totalS:20000,mode:'equal',payerIn:true,payerShareS:10000,members:[{uid:'Uag',amtS:10000}],items:[]});
+ok(/อย่างน้อย 1 คน/.test((()=>{try{run('hkPropose_')(P('Ujo'),grp,{forUid:'Uag',title:'x',totalS:10000,payerIn:false,payerShareS:0,members:[{uid:'Uag',amtS:10000}]});return ''}catch(e){return e.message}})()),'เปิดแทนแต่ไม่มีใครต้องจ่าย = ไม่ให้ส่ง');
+const no3=run('hkPd_')(P('Uag'),grp,{id:pr3.pd,op:'no',inChat:true});
+ok(no3.done==='no' && /ไม่ใช่บิลที่ตัวเองจ่ายก่อน/.test(JSON.stringify(no3.msg)),'คนจ่ายก่อนกด ไม่ใช่บิลของฉัน = ทิ้ง + บอกกลุ่ม');
+// 15) ✏️ แก้ข้อเสนอก่อนยืนยัน + ⏰ เตือนข้อเสนอค้างเกิน 1 วัน
+const pr5=run('hkPropose_')(P('Ujo'),grp,{forUid:'Uag',title:'แก้ก่อน',totalS:30000,mode:'equal',payerIn:true,payerShareS:10000,members:[{uid:'Uag',amtS:10000},{uid:'Uez',amtS:10000}],items:[]});
+const ed=run('hkPd_')(P('Uag'),grp,{id:pr5.pd,op:'view'}).pd.edit;
+ok(ed && ed.payerShareS===10000 && ed.members.length===2,'คนจ่ายก่อนได้ข้อมูลไปแก้ (ยอดของตัวเอง + คนอื่น)');
+const okE=run('hkPd_')(P('Uag'),grp,{id:pr5.pd,op:'ok',inChat:true,edit:{title:'แก้ก่อน',totalS:36000,mode:'custom',payerIn:true,payerShareS:12000,members:[{uid:'Ujo',amtS:12000},{uid:'Uez',amtS:12000}],items:[]}});
+const eb2=run('grpBill_')(okE.bill.id);
+ok(eb2.totalS===36000 && eb2.payer.uid==='Uag' && eb2.members.every(m=>m.amtS===12000),'ยืนยันด้วยยอดที่แก้ = บิลใช้ยอดใหม่');
+const pr6=run('hkPropose_')(P('Ujo'),grp,{forUid:'Uag',title:'ลืมยืนยัน',totalS:20000,mode:'equal',payerIn:true,payerShareS:10000,members:[{uid:'Uag',amtS:10000}],items:[]});
+ctx.__SQ[pr6.pd].at=Date.now()-2*864e5;
+const ng=run('hkPdNag_')('G1');
+ok(ng.length===1 && /ยังรอ AG/.test(JSON.stringify(ng[0])),'ข้อเสนอค้างเกิน 1 วัน = แทรกการ์ดเตือนตอนมีคนพิมพ์');
 console.log(`\n${pass} ผ่าน / ${fail} ไม่ผ่าน`);

@@ -506,7 +506,7 @@ function grpHandle_(ev) {
   if (!text || (!GRP_CMD.test(text) && !tagBot)) {   // คุยกันทั่วไป = ไม่ยุ่ง
     // 📣 วันนี้มีทวงรอส่งในกลุ่มนี้ → ตอบกลับข้อความนี้แทน push (reply ไม่นับโควตา)
     if (ev.replyToken) {   // 📨 + ข้อความที่รอส่งในกลุ่มนี้ (กลุ่มใหญ่/ครบโควตาวัน) → ตอบกลับพร้อมกันทีเดียว
-      try { const n = grpNagTake_(gid) ? grpAutoNag_(gid) || [] : [], p = grpPendTake_(gid), all = n.slice(0, 2).concat(p).slice(0, 5); if (all.length) grpReplyMsgs_(ev.replyToken, all); } catch (e) { console.warn('nag reply: ' + e); }
+      try { const n = grpNagTake_(gid) ? grpAutoNag_(gid) || [] : [], p = grpPendTake_(gid), pd = (() => { try { return hkPdNag_(gid); } catch (e) { return []; } })(), all = n.slice(0, 2).concat(p, pd).slice(0, 5); if (all.length) grpReplyMsgs_(ev.replyToken, all); } catch (e) { console.warn('nag reply: ' + e); }
     }
     return;
   }
@@ -521,6 +521,16 @@ function grpHandle_(ev) {
   if (/^(กองกลาง|กอง)$/.test(text)) {   // 🏦 สรุปกองกลางที่เปิดอยู่ในกลุ่มนี้
     const rows = grpRows_(true), pls = poolList_(gid, rows).filter(x => x.status === 'open');
     return grpReplyMsgs_(ev.replyToken, pls.length ? pls.slice(0, 5).map(x => poolFlex_(x, null, '', rows)) : [grpText_('ยังไม่มีกองกลางที่เปิดอยู่ในกลุ่มนี้\nสร้างได้ในหน้าหารกัน: พิมพ์ แมวกวัก แล้วกด ยอดของฉัน → + สร้างกองกลาง')]);
+  }
+  if (/^(หาร|หารบิล|หารกัน)$/.test(text) && uid) {   // 🧾 ส่งรูปใบเสร็จแล้วพิมพ์ หาร (ภายใน 3 นาที) หรือตอบกลับรูปด้วย หาร = แมวอ่านใบเสร็จ
+    const ck = 'rcimg:' + gid.slice(-16) + uid.slice(-16), mid = String(ev.message.quotedMessageId || CacheService.getScriptCache().get(ck) || '');
+    if (mid) {
+      try { CacheService.getScriptCache().remove(ck); } catch (e) {}
+      let r = ''; try { r = grpRcptImage_(ev, gid, uid, src, null, mid); } catch (e) { console.warn('rc: ' + e); }
+      if (r === 'ok') return;
+      const why = r === 'cap' ? 'วันนี้แมวอ่านใบเสร็จครบโควตาแล้ว' : r === 'gone' ? 'แมวเปิดรูปนี้ไม่ได้แล้ว (รูปเก่าเกินไป)' : 'แมวอ่านรูปนี้เป็นใบเสร็จไม่ได้';
+      return grpReplyMsgs_(ev.replyToken, [grpText_('🧾 ' + why + ' · กดสร้างบิลแล้วแนบรูป/ใส่ยอดเองได้เลย')].concat(hkSummonFlex_(gid)));
+    }
   }
   if (/^(หาร|หารกัน|แมวกวัก|น้องแมว)$/.test(text) || (tagBot && !GRP_CMD.test(text))) return grpReplyMsgs_(ev.replyToken, hkSummonFlex_(gid));
 
@@ -1387,6 +1397,8 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_home':   return hkHome_(me, grp);
       case 'hk_bill':   return { bill: hkView_(hkGet_(body.b, grp), me) };
       case 'hk_create': return hkCreate_(me, grp, body);
+      case 'hk_propose': return hkPropose_(me, grp, body);
+      case 'hk_pd':     return hkPd_(me, grp, body);
       case 'hk_edit':   return hkCreate_(me, grp, body, hkGet_(body.b, grp));
       case 'hk_paid':   return hkPaid_(me, hkGet_(body.b, grp), body);
       case 'hk_ok':     return hkOk_(me, hkGet_(body.b, grp), body);
@@ -1424,6 +1436,7 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_slipq_to': return hkSlipQTo_(me, grp, body);
       case 'hk_qrimg':  return hkQrImg_(me, hkGet_(body.b, grp));
       case 'hk_rcptimg': return hkRcptImg_(me, hkGet_(body.b, grp));
+      case 'hk_rcq':    return hkRcq_(me, body);
       case 'hk_me_set': return { me: hkMeSet_(me, body, grp) };
       case 'hk_snd_del': return hkSndDel_(me, grp, body);
       case 'hk_recheck': {   // 🔄 คนโอนกด "ให้แมวตรวจใหม่" (สลิปที่ติดเรื่องชื่อ · หลังแก้ชื่อ) · คืนชื่อที่แมวรู้จักด้วย ให้เห็นว่าไม่ตรงตรงไหน
@@ -1796,6 +1809,71 @@ function hkCreate_(me, grp, p, old) {
   let gacha = null;   // 🎰 สร้างบิลหาร = ลุ้นตั๋ววันละครั้ง
   if (!old) { try { gacha = gachaChance_(me.uid, 'create'); } catch (e) { console.warn('gacha: ' + e); } }
   return { bill: hkView_(b, me), msg: hkCardFlex_(b, old ? 'แก้บิล' : 'บิลใหม่'), gacha: gacha };
+}
+
+/* ===================== 🙋 เปิดบิลแทนเพื่อน (BACKEND 87 · เจ้าของสั่ง 21 ธ.ค. 2569) =====================
+ * คนเปิด (เช่น เอิร์ธ) กรอกบิลแบบปกติ + เลือก "ใครจ่ายก่อน" = ชาญ → เก็บเป็น "ข้อเสนอ" (ยังไม่ใช่บิล ไม่ทวงใคร) ในแท็บ SlipQ (k:'pd', 3 วัน)
+ * การ์ดในกลุ่ม "รอชาญยืนยัน" → ชาญแตะ → ✅ ยืนยัน = hkCreate_ ในนามชาญ (คนจ่ายก่อนจริง เงินเข้าบัญชีชาญ ตรวจสลิปด้วยชื่อชาญ) · ❌ ไม่ใช่ = ทิ้ง
+ * ผิดตรงไหน ชาญแก้บิลเองได้ตามปกติหลังยืนยัน · หลายรายการ/กองกลาง/แก้บิล ใช้แบบนี้ไม่ได้ */
+function hkPropose_(me, grp, p) {
+  if (!grp) throw new Error('เปิดบิลแทนได้จากในกลุ่มเท่านั้น');
+  if (p.pool || p.b || p.parts) throw new Error('เปิดบิลแทนใช้กับบิลหลายรายการ/กองกลางไม่ได้');
+  const seen = (grpCfg_()[grp.gid] || {}).seen || {}, fu = String(p.forUid || '');
+  if (!fu || fu === me.uid || !seen[fu]) throw new Error('เลือกคนจ่ายก่อนจากคนในกลุ่มนี้');
+  const sw = k => k === 'me' ? me.uid : k === fu ? 'me' : k;   // สลับ ฉัน ↔ คนจ่ายก่อน
+  const mem = (Array.isArray(p.members) ? p.members : []).slice(0, 40), pr = mem.find(x => String(x.uid || '') === fu);
+  const out = Object.assign({}, p, {
+    payerIn: !!pr, payerShareS: pr ? Math.round(Number(pr.amtS) || 0) : 0, payerUnits: pr ? Number(pr.units) || 0 : 0, payerItems: pr ? (pr.items || []) : [],
+    members: mem.filter(x => String(x.uid || '') !== fu).map(x => Object.assign({}, x, { byUid: x.byUid === 'me' ? me.uid : x.byUid || '' }))
+      .concat(p.payerIn !== false && Math.round(Number(p.payerShareS) || 0) > 0 ? [{ uid: me.uid, name: me.disp, byUid: '', amtS: Math.round(Number(p.payerShareS) || 0), units: Number(p.payerUnits) || 0, items: p.payerItems || [] }] : []),
+    items: (Array.isArray(p.items) ? p.items : []).map(it => Object.assign({}, it, { who: (it.who || []).map(String).map(sw) })),
+    repeatDay: 0, rid: '', forUid: '' });
+  const totalS = Math.round(Number(p.totalS) || 0), sum = out.payerShareS + out.members.reduce((t, x) => t + Math.round(Number(x.amtS) || 0), 0);
+  if (totalS <= 0 || sum !== totalS) throw new Error('ยอดของทุกคนรวมกันไม่ตรงยอดบิล');
+  if (!out.members.some(x => Math.round(Number(x.amtS) || 0) > 0)) throw new Error('เลือกคนที่ต้องจ่ายให้ ' + seen[fu] + ' อย่างน้อย 1 คน');
+  const id = 'pd' + Utilities.getUuid().replace(/-/g, '').slice(0, 12), title = String(p.title || '').trim().slice(0, 60) || 'หารกัน';
+  grpLocked_(null, () => { const q = grpSlipQ_(); q[id] = { k: 'pd', by: { uid: me.uid, name: me.disp }, forUid: fu, forName: seen[fu], gid: grp.gid, at: Date.now(), title: title, totalS: totalS, p: out }; grpSlipQSave_(q); });
+  return { pd: id, forName: seen[fu], msg: hkPdCard_(id, grp.gid, me.disp, seen[fu], title, totalS) };
+}
+/** ⏰ ข้อเสนอเปิดบิลแทนที่ค้างเกิน 1 วัน = แทรกการ์ดเตือนตอนมีคนพิมพ์ในกลุ่ม (reply ไม่กินโควตา) · เช็กชีตไม่เกินชั่วโมงละครั้ง/กลุ่ม · เตือนซ้ำได้วันละครั้ง */
+function hkPdNag_(gid) {
+  const c = CacheService.getScriptCache(), ck = 'pdchk:' + gid.slice(-16);
+  if (c.get(ck)) return [];
+  c.put(ck, '1', 3600);
+  const q = grpSlipQ_(), now = Date.now(), hit = Object.keys(q).filter(k => q[k].k === 'pd' && q[k].gid === gid && now - q[k].at > 864e5 && now - (q[k].rem || 0) > 864e5).slice(0, 1);
+  if (!hit.length) return [];
+  grpLocked_(null, () => { const qq = grpSlipQ_(); hit.forEach(k => { if (qq[k]) qq[k].rem = now; }); grpSlipQSave_(qq); });
+  return hit.map(k => hkPdCard_(k, gid, q[k].by.name, q[k].forName, q[k].title, q[k].totalS, true));
+}
+function hkPdCard_(id, gid, by, who, title, totalS, nag) {
+  return oaCard_({ theme: 'pop', hero: '9', alt: by + ' เปิดบิล ' + title + ' แทน ' + who,
+    kicker: nag ? '⏰ ยังรอ ' + who + ' ยืนยัน' : '🙋 เปิดบิลแทน · รอยืนยัน', title: title + ' · ' + grpB_(totalS),
+    sub: by + ' เปิดบิลนี้แทน ' + who + ' (คนจ่ายก่อน) · ยังไม่ทวงใคร จนกว่า ' + who + ' จะตรวจแล้วกดยืนยัน (ปุ่มนี้สำหรับ ' + who + ')',
+    btns: [{ label: 'ตรวจและยืนยัน', action: { type: 'uri', uri: hkUrl_(grpEnsureTok_(gid) || '', '', 'pd=' + id) } }] });
+}
+/** ดู / ยืนยัน (ok) / ไม่รับ-ยกเลิก (no) ข้อเสนอเปิดบิลแทน */
+function hkPd_(me, grp, p) {
+  const id = String(p.id || ''), q = grpSlipQ_()[id];
+  if (!q || q.k !== 'pd') throw new Error('ข้อเสนอนี้หมดเวลาแล้ว หรือมีคนจัดการไปแล้ว (เก็บไว้ 3 วัน)');
+  if (grp && q.gid !== grp.gid) throw new Error('ข้อเสนอนี้เป็นของกลุ่มอื่น');
+  const mine = me.uid === q.forUid, maker = me.uid === q.by.uid, op = String(p.op || 'view');
+  if (op === 'view') {
+    return { pd: { id: id, by: q.by.name, forName: q.forName, title: q.title, totalS: q.totalS, at: q.at, mine: mine, maker: maker,
+      edit: mine ? q.p : null, payerShareS: q.p.payerShareS || 0, rows: (q.p.members || []).map(x => ({ name: x.uid === q.by.uid ? q.by.name : x.name || ((grpCfg_()[q.gid] || {}).seen || {})[x.uid] || 'เพื่อน', amtS: Math.round(Number(x.amtS) || 0) })) } };
+  }
+  const drop = () => grpLocked_(null, () => { const qq = grpSlipQ_(); delete qq[id]; grpSlipQSave_(qq); });
+  if (op === 'no') {
+    if (!mine && !maker) throw new Error('ยกเลิกได้เฉพาะ ' + q.forName + ' หรือ ' + q.by.name);
+    drop();
+    return { done: 'no', msg: hkTell_(q.gid, p, grpText_('🙋 ' + me.disp + (mine ? ' แจ้งว่าบิล "' + q.title + '" ไม่ใช่บิลที่ตัวเองจ่ายก่อน · ' + q.by.name + ' เปิดใหม่ได้' : ' ยกเลิกบิล "' + q.title + '" ที่เปิดแทน ' + q.forName))) };
+  }
+  if (op !== 'ok') throw new Error('คำสั่งไม่ถูกต้อง');
+  if (!mine) throw new Error('ยืนยันได้เฉพาะ ' + q.forName + ' (คนจ่ายก่อน)');
+  if (!grp) throw new Error('เปิดจากในกลุ่มเท่านั้น');
+  if (q.p.rcpt) CacheService.getScriptCache().put('hkrc:' + q.p.rcpt, me.uid, 21600);   // รูปใบเสร็จที่คนเปิดแนบไว้ ใช้ต่อได้
+  const r = hkCreate_(me, grp, Object.assign({}, p.edit && typeof p.edit === 'object' ? Object.assign({}, p.edit, { rcpt: p.edit.rcpt || q.p.rcpt || '' }) : q.p, { rid: id, pool: '', b: '', repeatDay: 0 }));   // ✏️ แก้ก่อนยืนยัน = ใช้ยอดที่แก้ (ผ่านการตรวจของ hkCreate_ เหมือนสร้างเอง)
+  drop();
+  return r;
 }
 
 /** 💱 สกุลเงินต่างประเทศ: เก็บแค่รหัส + เรต (ยอดในบิลเป็นบาทแล้วเสมอ) */
@@ -2463,6 +2541,10 @@ function hkQrImg_(me, b) {
 }
 
 /** 📷 อ่านใบเสร็จด้วย AI (ไม่เก็บรูป) · จำกัดคนละ HK_AI_DAY รูป/วัน (ค่าเริ่ม 30) */
+/** ผลอ่านใบเสร็จแบบที่หน้าสร้างบิลใช้ (hk_read และใบเสร็จที่ส่งในกลุ่ม) */
+function hkRcptOut_(o, rcpt) {
+  return { ok2: true, rcpt: rcpt, amount: Number(o.amount) || 0, vendor: String(o.vendor || '').slice(0, 60), items: (o.items || []).slice(0, 60).map(it => ({ name: String(it.name || '').slice(0, 60), price: Math.round((it.price - (it.disc || 0)) * 100) / 100, qty: it.qty, cut: it.disc || 0 })), service: o.service || 0, discount: o.discount || 0, check: o.check ? { ok: o.check.ok, diff: o.check.diff } : null };
+}
 function hkRead_(me, p) {
   const ck = 'hkr:' + me.uid.slice(-16) + todayStr_();
   const lim = me.uid === props.getProperty('LINE_USER_ID') ? 999 : adminAiDay_(me.uid);   // 🛡 ตั้งได้ในหน้าผู้ดูแล · เจ้าของไม่จำกัด
@@ -2476,11 +2558,11 @@ function hkRead_(me, p) {
   if (p.keep) {   // 🧾 เก็บรูปไว้ให้คนในบิลดู (ผูกกับบิลตอนกดส่ง · ใช้ได้เฉพาะคนที่อัป 6 ชม.)
     const f = hkFolder_('ใบเสร็จ').createFile(Utilities.newBlob(bytes, 'image/jpeg', todayStr_() + '_' + me.uid.slice(-6) + '.jpg'));
     rcpt = f.getId();
-    cache.put('hkrc:' + rcpt, me.uid, 21600);
+    CacheService.getScriptCache().put('hkrc:' + rcpt, me.uid, 21600);
   }
   const o = aiRead_(Utilities.newBlob(bytes, 'image/jpeg', 'receipt.jpg'), { cats: [], multi: 3 });
   if (!o) { if (rcpt) return { ok2: false, rcpt: rcpt }; throw new Error('ตอนนี้อ่านใบเสร็จไม่ได้ ใส่ยอดเองได้เลย'); }
-  return { ok2: true, rcpt: rcpt, amount: Number(o.amount) || 0, vendor: o.vendor || '', items: (o.items || []).map(it => ({ name: it.name, price: Math.round((it.price - (it.disc || 0)) * 100) / 100, qty: it.qty, cut: it.disc || 0 })), service: o.service || 0, discount: o.discount || 0, check: o.check ? { ok: o.check.ok, diff: o.check.diff } : null };
+  return hkRcptOut_(o, rcpt);
 }
 
 
@@ -2766,15 +2848,53 @@ function grpSlipQSave_(q) {
 /** ส่วนของผลอ่านสลิปที่ต้องใช้ตรวจทีหลัง */
 function grpSlipLite_(o) { const r = {}; ['kind', 'amount', 'date', 'ref', 'bank', 'payee', 'payer'].forEach(k => { if (o[k] != null) r[k] = String(o[k]).slice(0, 80); }); return r; }
 
+/** 🧾 ใบเสร็จที่ส่งในกลุ่ม → การ์ด "หารบิลนี้" (เฉพาะคนส่งรูป) เปิดหน้าสร้างบิลที่กรอกให้แล้ว (BACKEND 87 · เจ้าของสั่ง 21 ธ.ค. 2569)
+ *  อ่านเฉพาะเมื่อพิมพ์ หาร ภายใน 3 นาทีหลังส่งรูป หรือตอบกลับรูปด้วย หาร (mid) · เพดาน RC_GRP_DAY รูป/กลุ่ม/วัน + โควตา AI รายคน · คืน 'ok' | 'no' | 'cap' | 'gone' · ตอบด้วย reply (ไม่กินโควตา) */
+const RC_GRP_DAY = 20;
+function grpRcptImage_(ev, gid, uid, src, bytes, mid) {
+  const own = uid === props.getProperty('LINE_USER_ID');
+  if (!bytes) {
+    const cache = CacheService.getScriptCache(), gk = 'rcg:' + gid.slice(-16) + todayStr_(), n = Number(cache.get(gk) || 0);
+    if (n >= RC_GRP_DAY) return 'cap';
+    cache.put(gk, String(n + 1), 21600);
+    if (!own) { try { aiReserveOk_(); } catch (e) { return 'cap'; } if (!aiTake_('hkr:' + uid.slice(-16) + todayStr_(), adminAiDay_(uid) || 0)) return 'cap'; }
+    const res = UrlFetchApp.fetch('https://api-data.line.me/v2/bot/message/' + (mid || ev.message.id) + '/content', { headers: { Authorization: 'Bearer ' + props.getProperty('LINE_TOKEN') }, muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) return 'gone';
+    bytes = res.getBlob().getBytes();
+    const o0 = hkSlipRead_(bytes);
+    if (!o0 || !/^(receipt|tax_invoice)$/.test(o0.kind) || !(Number(o0.amount) > 0)) return 'no';
+  }
+  let o = null;
+  try { o = aiRead_(Utilities.newBlob(bytes, 'image/jpeg', 'receipt.jpg'), { cats: [], multi: 3 }); } catch (e) { console.warn('rc AI: ' + e); }
+  if (!o || !(Number(o.amount) > 0)) return 'no';
+  const fid = hkFolder_('ใบเสร็จ').createFile(Utilities.newBlob(bytes, 'image/jpeg', todayStr_() + '_ใบเสร็จกลุ่ม_' + uid.slice(-6) + '.jpg')).getId();
+  const r = hkRcptOut_(o, fid), id = 'rc' + Utilities.getUuid().replace(/-/g, '').slice(0, 12), name = grpName_(src, uid);
+  grpLocked_(null, () => { const q = grpSlipQ_(); q[id] = { k: 'rc', uid: uid, name: name, gid: gid, at: Date.now(), r: r }; grpSlipQSave_(q); });
+  const n = (r.items || []).length;
+  grpReplyMsgs_(ev.replyToken, [oaCard_({ theme: 'pop', hero: '9', alt: 'เจอใบเสร็จ ' + grpB_(Math.round(r.amount * 100)),
+    kicker: '🧾 เจอใบเสร็จ', title: (r.vendor || 'ใบเสร็จ') + ' · ' + grpB_(Math.round(r.amount * 100)),
+    sub: (n ? 'อ่านได้ ' + n + ' รายการ · ' : '') + name + ' จ่ายไปก่อนใช่ไหม แตะ "หารบิลนี้" แมวกรอกให้แล้ว เช็กแล้วส่งได้เลย (ปุ่มนี้สำหรับ ' + name + ')',
+    btns: [{ label: 'หารบิลนี้', action: { type: 'uri', uri: hkUrl_(grpEnsureTok_(gid) || '', '', 'rc=' + id) } }] })]);
+  return 'ok';
+}
+/** เปิดใบเสร็จจากการ์ดในกลุ่ม (เฉพาะคนส่งรูป) → ผลอ่านแบบ hk_read + ผูกรูปให้คนนี้ใช้ได้ 6 ชม. */
+function hkRcq_(me, p) {
+  const q = grpSlipQ_()[String(p.id || '')];
+  if (!q || q.k !== 'rc') throw new Error('ใบเสร็จนี้หมดเวลาแล้ว (เก็บไว้ 3 วัน) ส่งรูปใหม่ในกลุ่ม หรือสร้างบิลแล้วแนบรูปได้เลย');
+  if (q.uid !== me.uid) return { notyou: true, who: q.name || 'คนส่งรูป' };
+  if (q.r && q.r.rcpt) CacheService.getScriptCache().put('hkrc:' + q.r.rcpt, me.uid, 21600);
+  return { r: q.r, gid: q.gid };
+}
 /** รูปที่ส่งในกลุ่ม: ถ้าคนส่งยังค้างอยู่ และเป็นสลิปที่ยอดตรง = ติ๊กจ่ายให้เอง (รูปอื่นไม่เก็บ) */
 function grpSlipImage_(ev, gid, uid, src) {
   const due = grpBills_(gid).map(b => ({ b: b, list: grpMine_(b, uid, '').filter(m => m.st !== 'ok') })).filter(x => x.list.length);
-  if (!due.length) return;   // ไม่ได้ค้างใคร = ไม่เปิดดูรูป
+  if (!due.length) { try { CacheService.getScriptCache().put('rcimg:' + gid.slice(-16) + uid.slice(-16), String(ev.message.id), 180); } catch (e) {} return; }   // ไม่ได้ค้างใคร = ไม่อ่าน · จำรูปล่าสุดไว้ 3 นาที เผื่อพิมพ์ "หาร" (ใบเสร็จ)
   const res = UrlFetchApp.fetch('https://api-data.line.me/v2/bot/message/' + ev.message.id + '/content', { headers: { Authorization: 'Bearer ' + props.getProperty('LINE_TOKEN') }, muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) return;
   const bytes = res.getBlob().getBytes();
   const hash = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('').slice(0, 32);
   const o = hkSlipRead_(bytes);
+  if (o && /^(receipt|tax_invoice)$/.test(o.kind)) { try { CacheService.getScriptCache().put('rcimg:' + gid.slice(-16) + uid.slice(-16), String(ev.message.id), 180); } catch (e) {} return; }   // 🧾 ใบเสร็จ = เงียบ รอพิมพ์ หาร (เจ้าของสั่ง: ต้องมีคีย์เวิร์ด)
   if (!o || o.kind !== 'slip') return;   // ไม่ใช่สลิป = เงียบ
   const amt = Math.round(Number(o.amount || 0) * 100);
   const name = grpName_(src, uid);

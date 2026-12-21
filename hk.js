@@ -260,6 +260,8 @@ async function boot() {
     if (Q.get('sq')) await openSlipQ(Q.get('sq'), Q.get('to'));
     else if (Q.get('f')) await openFriends(true, Q.get('f'));
     else if (Q.get('fr')) await openFriends(true);
+    else if (Q.get('rc') && home.group) await openRcq(Q.get('rc'));
+    else if (Q.get('pd')) show({ name: 'pd', id: Q.get('pd') }, true);
     else if (Q.get('b')) { await openBill(Q.get('b'), true); if (Q.get('ok')) okFromCard(Q.get('ok')); }
     else if (Q.get('p')) await openPool(Q.get('p'), true);
     else if (Q.get('act')) show({ name: 'act' }, true);
@@ -389,7 +391,7 @@ function draw() {
   $('#foot').classList.add('hide');
   scrollTo(0, 0);
   const A = $('#app'); A.classList.remove('enter'); void A.offsetWidth; A.classList.add('enter'); clearTimeout(draw.t); draw.t = setTimeout(() => A.classList.remove('enter'), 600);
-  ({ slipq: drawSlipQ, act: drawAct, friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool }[view.name] || drawHome)();
+  ({ pd: () => openPd(view.id), slipq: drawSlipQ, act: drawAct, friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool }[view.name] || drawHome)();
 }
 function foot(html) { $('#footIn').innerHTML = html; $('#foot').classList.remove('hide'); }
 
@@ -895,6 +897,23 @@ function partsBar() {
     <label class="field"><span class="lbl">ชื่อบิล (ขึ้นในการ์ดในกลุ่ม)</span><input id="cBill" type="text" maxlength="60" placeholder="${esc(autoTitle())}" value="${esc(cs.billTitle)}"></label>
   </div>`;
 }
+/** 🙋 เลือกคนจ่ายก่อน: ฉัน (ปกติ) หรือเพื่อนในกลุ่ม = เปิดบิลแทน ต้องให้เพื่อนคนนั้นกดยืนยันก่อนบิลจะเริ่มทวง */
+function pickPayer() {
+  const ms = cs.people.filter(p => !p.me && p.uid && !p.out);
+  dlg(`<h1 style="font-size:18px">ใครจ่ายไปก่อน?</h1>
+    <div class="lbl">ถ้าเพื่อนเป็นคนจ่าย คุณเปิดบิลแทนได้ · บิลจะยังไม่ทวงใคร จนกว่าคนจ่ายก่อนกดยืนยัน (เงินเข้าบัญชีของคนนั้น)</div>
+    <div class="sec list" style="margin-top:8px"><button type="button" class="row-btn item" data-pp=""><div class="mid"><div class="nm">ฉันจ่ายเอง</div></div>${cs.forUid ? '' : '<span class="pill ok">เลือกอยู่</span>'}</button>
+    ${ms.map(p => `<button type="button" class="row-btn item" data-pp="${esc(p.uid)}">${avatar(p.name)}<div class="mid"><div class="nm">${esc(p.name)}</div></div>${cs.forUid === p.uid ? '<span class="pill ok">เลือกอยู่</span>' : ''}</button>`).join('')}</div>
+    <button class="btn" type="button" id="ppNo">ปิด</button>`, d => {
+    $('#ppNo').onclick = () => d.close();
+    d.querySelectorAll('[data-pp]').forEach(x => x.onclick = () => {
+      const u = x.dataset.pp, p = cs.people.find(q => q.uid === u);
+      cs.forUid = u || ''; cs.forName = p ? p.name : '';
+      if (p && !p.on) p.on = true;   // คนจ่ายก่อนส่วนใหญ่หารด้วย (เอาติ๊กออกได้)
+      d.close(); drawCreate();
+    });
+  });
+}
 /** ⚙️ หน้าสร้างบิลสั้นลง (v214): ค่าอะไร · ยอด · ใครหาร ก่อน ที่เหลือพับใน "ตัวเลือกเพิ่มเติม" (เปิดเองเมื่อใช้อยู่) */
 function crMoreOpen() { return cs.moreOpen != null ? cs.moreOpen : !!(cs.hideOthers || cs.repeat || cs.edit); }
 function crMoreSum() {
@@ -906,7 +925,7 @@ function drawCreate() {
   $('#ttl').textContent = cs.edit ? 'แก้บิล' : 'สร้างบิล';
   const mem = cs.people.filter(p => !p.me && !p.out);
   $('#app').innerHTML = `
-    <div class="cr-head"><div><h1>${cs.edit ? 'แก้บิล' : 'สร้างบิล'}</h1><div class="sub">${home.group && home.group.name ? esc(home.group.name) + ' · ' : ''}${cs.pool ? 'จ่ายจากกองกลาง' : 'คุณจ่ายไปก่อน เพื่อนโอนคืน'}</div></div><span class="pill ink">${cs.pool ? '🏦 จ่ายจากกอง' : 'คนจ่ายก่อน'}</span></div>
+    <div class="cr-head"><div><h1>${cs.edit ? 'แก้บิล' : 'สร้างบิล'}</h1><div class="sub">${home.group && home.group.name ? esc(home.group.name) + ' · ' : ''}${cs.pool ? 'จ่ายจากกองกลาง' : cs.forUid ? esc(cs.forName) + ' จ่ายไปก่อน · ส่งให้ ' + esc(cs.forName) + ' ยืนยัน' : 'คุณจ่ายไปก่อน เพื่อนโอนคืน'}</div></div>${cs.pool ? '<span class="pill ink">🏦 จ่ายจากกอง</span>' : cs.edit || cs.parts || cs.pdId ? '<span class="pill ink">คนจ่ายก่อน</span>' : `<button type="button" class="pill ink" id="crPayer" aria-label="เลือกคนจ่ายก่อน" style="border:0;cursor:pointer;min-height:32px">จ่ายก่อน: ${cs.forUid ? esc(cs.forName) : 'ฉัน'} ▾</button>`}</div>
     ${cs.pool ? `<div class="sec" style="padding:10px 14px"><div class="nm">🏦 จ่ายจากกองกลาง "${esc(cs.poolName)}"</div><div class="lbl">${cs.poolEq ? 'กองนี้หารเท่ากันทั้งกอง: บิลนี้หารเท่ากันทุกคนในกอง ' + cs.poolN + ' คน' : 'ไม่มีใครต้องโอน ระบบจดว่าแต่ละคนใช้เงินกองเท่าไหร่ ไว้คิดตอนปิดกอง'} · ส่งการ์ดแจ้งในกลุ่มให้เอง</div></div>` : ''}
     ${partsBar()}
     <div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
@@ -946,6 +965,7 @@ function drawCreate() {
     ${cs.pool ? '' : payBlock()}
     </details>`;
   bindCreate();
+  const cp = $('#crPayer'); if (cp) cp.onclick = pickPayer;
   const cm = $('#crMore'); if (cm) cm.ontoggle = () => { cs.moreOpen = cm.open; };
   const rp = $('#cRep'); if (rp) { rp.onchange = () => { cs.repeat = rp.checked; }; $('#cRepDay').oninput = e => { cs.repeatDay = Math.min(28, Math.max(1, Number(e.target.value) || 1)); }; }
   if (again) { const cr = $('#catRow'); if (cr) cr.scrollLeft = keepX; window.scrollTo(0, keepY); }
@@ -974,7 +994,7 @@ function histBlock() {
   return h ? `<div class="sec" style="padding:10px 0 6px;display:flex;flex-direction:column;gap:6px">${h}</div>` : '';
 }
 function rcptBlock() {
-  const has = cs.rcptImg || (cs.hadRcpt && !cs.rcpt);
+  const has = cs.rcptImg || cs.rcpt || (cs.hadRcpt && !cs.rcpt);
   return `<div class="sec item" style="padding:10px 14px;gap:12px">
     ${cs.rcptImg ? `<img src="${cs.rcptImg}" alt="รูปใบเสร็จ" style="width:46px;height:46px;object-fit:cover;border-radius:8px;flex:none">` : `<span class="tile-ic" aria-hidden="true">${ICO(IC.receipt, 22)}</span>`}
     <div class="mid"><div class="nm">${has ? 'แนบรูปใบเสร็จแล้ว' : 'รูปใบเสร็จ'}</div><div class="lbl">${has ? 'เพื่อนในบิลกดดูรูปได้' : 'AI อ่านยอดและเมนูให้ เพื่อนในบิลกดดูรูปได้'}</div></div>
@@ -989,7 +1009,8 @@ function avatar(name, me) {
 function personRow(p) {
   const i = cs.people.indexOf(p);
   let sub = '';
-  if (p.me) sub = 'คุณจ่ายก่อน' + (p.on ? '' : ' · ไม่ได้หารด้วย');
+  if (p.me) sub = (cs.forUid ? 'ส่วนของคุณ (คุณเปิดบิลแทน)' : 'คุณจ่ายก่อน') + (p.on ? '' : ' · ไม่ได้หารด้วย');
+  else if (cs.forUid && p.uid === cs.forUid) sub = '💳 จ่ายก่อน · ' + (p.on ? 'หารด้วย' : 'ไม่ได้หารด้วย');
   else if (p.out) sub = `ไม่อยู่ในกลุ่ม · <button type="button" class="lnk" data-by="${i}" style="padding:0;font-size:12px">${p.byUid ? esc(byName(p.byUid)) + ' จ่ายแทน' : 'ตามเก็บเอง'} (เปลี่ยน)</button>`;
   return `<div class="item ${p.on ? '' : 'off'}">
     <button type="button" class="chk${cs.popI === i ? ' pop' : ''}" data-on="${i}" aria-pressed="${p.on}" aria-label="${p.on ? 'เอาออก' : 'ใส่'} ${esc(p.name)}">${CHECK}</button>
@@ -1112,6 +1133,7 @@ function refresh() {
   // คนที่จ่ายแทนคนนอกกลุ่ม: บอกยอดที่ต้องโอนรวม
   cs.people.forEach((p, i) => {
     if (p.me || p.out || !p.on) return;
+    if (cs.forUid && p.uid === cs.forUid) return;   // 🙋 คนจ่ายก่อน (เปิดบิลแทน) ไม่มีปุ่มให้คนอื่นจ่ายแทน
     const prox = cs.people.filter(o => o.on && o !== p && o.byUid && o.byUid === p.uid);   // 🤝 คนที่ p จ่ายแทน (นอกกลุ่ม + เพื่อนในกลุ่ม)
     const el = $(`[data-sub="${i}"]`);
     if (!el) return;
@@ -1131,7 +1153,8 @@ function refresh() {
     return r;
   }
   const ee = $('#eqEach'); if (ee) ee.textContent = r.T ? 'คนละ ' + baht(Math.floor(r.T / Math.max(1, cs.poolN))) : '';
-  if (fl) fl.textContent = cs.pool ? 'จ่ายจากกอง · ' + (others.length + 1) + ' คนใช้ร่วมกัน' : others.length + ' คนต้องจ่ายให้คุณ · รวม ' + baht(others.reduce((s, p) => s + (r.amt[p.key] || 0), 0));
+  const owers = cs.forUid ? cs.people.filter(p => p.on && p.uid !== cs.forUid && p.byUid !== cs.forUid) : others;   // 🙋 เปิดบิลแทน: คนที่ต้องโอนให้คนจ่ายก่อน (รวมตัวเรา)
+  if (fl) fl.textContent = cs.pool ? 'จ่ายจากกอง · ' + (others.length + 1) + ' คนใช้ร่วมกัน' : owers.length + ' คนต้องจ่ายให้' + (cs.forUid ? ' ' + cs.forName : 'คุณ') + ' · รวม ' + baht(owers.reduce((s, p) => s + (r.amt[p.key] || 0), 0));
   const anyone = others.some(p => (r.amt[p.key] || 0) > 0);
   // แบบรายคน: ติ๊กเพื่อนแต่ยังไม่ใส่ยอด = ยังส่งไม่ได้ (เดิมส่งได้ เพื่อนได้บิล ฿0)
   const zero = cs.mode === 'custom' && !cs.pool ? others.filter(p => !(r.amt[p.key] > 0)) : [];
@@ -1204,6 +1227,70 @@ async function readReceipt(b) {
     // 🔍 AI อ่าน 5–10 วิ: แมวนักสืบเต็มจอ (เดิมบอกแค่ข้อความบนปุ่ม)
     const ov = window.MKCat && MKCat.overlay ? MKCat.overlay('detective', 'ส่องใบเสร็จทีละบรรทัด… รอสักครู่นะ', 300) : null;
     let r; try { r = await call('hk_read', { data: data, keep: true }); } finally { if (ov) ov(); }
+    applyReceipt(r);
+  } catch (e) { toast(e.message); }
+  drawCreate();
+}
+/** 🧾 ใบเสร็จที่ส่งในกลุ่ม (การ์ด "หารบิลนี้" ?rc=) → หน้าสร้างบิลที่กรอกให้แล้ว · เฉพาะคนส่งรูป */
+async function openRcq(id) {
+  $('#app').innerHTML = loader('c', true);
+  try {
+    const d = await call('hk_rcq', { id: id });
+    if (d.notyou) { toast('ใบเสร็จนี้ของ ' + d.who + ' · ให้ ' + d.who + ' แตะ "หารบิลนี้" เอง'); return show('home', true); }
+    openCreate(null, true);
+    applyReceipt(d.r);
+  } catch (e) { toast(e.message); show('home', true); }
+}
+/** 🙋 ข้อเสนอเปิดบิลแทน (?pd=): คนจ่ายก่อน = ตรวจแล้วยืนยัน/ไม่ใช่ · คนเปิด = รอ/ยกเลิก · คนอื่น = ดูอย่างเดียว */
+async function openPd(id, root) {
+  $('#app').innerHTML = loader('c', true);
+  let d; try { d = (await call('hk_pd', { id: id, op: 'view' })).pd; } catch (e) { toast(e.message); stack = []; view = { name: 'home' }; return draw(); }
+  $('#ttl').textContent = 'เปิดบิลแทน';
+  const P = esc(d.forName), rows = [`<div class="item"><div class="mid"><div class="nm">${P} (จ่ายก่อน)</div></div><div class="amt">${d.payerShareS ? baht(d.payerShareS) : '—'}</div></div>`]
+    .concat(d.rows.map(r => `<div class="item"><div class="mid"><div class="nm">${esc(r.name)}</div><div class="lbl">โอนให้ ${P}</div></div><div class="amt">${baht(r.amtS)}</div></div>`)).join('');
+  $('#app').innerHTML = `<div class="cr-head"><div style="min-width:0"><h1>${esc(d.title)}</h1><div class="sub">${esc(d.by)} เปิดบิลนี้แทน ${P} · ยอดรวม ${baht(d.totalS)}</div></div></div>
+    <div class="sec" style="padding:12px 14px"><div class="nm">${d.mine ? '🙋 ตรวจว่าถูกต้องไหม' : '⏳ รอ ' + P + ' ยืนยัน'}</div><div class="lbl">${d.mine ? 'กดยืนยัน = บิลนี้เป็นของคุณ เพื่อนโอนเข้าบัญชีคุณ แมวตรวจสลิปและทวงให้ · ยอดผิด ยืนยันแล้วกดแก้บิลได้' : 'บิลยังไม่ทวงใคร จนกว่า ' + P + ' จะกดยืนยัน (ภายใน 3 วัน)'}</div></div>
+    <div class="sec list"><div class="sec-h">ยอดของแต่ละคน</div>${rows}</div>
+    ${d.mine ? '<button class="btn ink" type="button" id="pdOk">✅ ถูกต้อง เปิดบิลเลย</button><button class="btn" type="button" id="pdEd">✏️ แก้ไขก่อนยืนยัน</button><button class="btn ghost" type="button" id="pdNo">ไม่ใช่บิลที่ฉันจ่าย</button>' : d.maker ? '<button class="btn" type="button" id="pdNo">ยกเลิกบิลที่เปิดแทน</button>' : ''}
+    <button class="btn ghost" type="button" id="pdHome">กลับหน้าแรก</button>`;
+  $('#foot').classList.add('hide');
+  $('#pdHome').onclick = () => { stack = []; view = { name: 'home' }; draw(); };
+  const ok = $('#pdOk'); if (ok) ok.onclick = async () => {
+    busy(ok, true);
+    try {
+      const r = await call('hk_pd', { id: id, op: 'ok', inChat: inChat() });
+      fxBurst(ok, 22); const sent = await postToChat(r.msg);
+      toast(sent ? 'เปิดบิลแล้ว ส่งเข้ากลุ่มแล้ว' : 'เปิดบิลแล้ว');
+      await loadHome(); stack = [{ name: 'home' }]; view = { name: 'track', bill: r.bill, unsent: !sent ? r.msg : null }; draw();
+    } catch (e) { toast(e.message); busy(ok, false); }
+  };
+  const ed = $('#pdEd'); if (ed) ed.onclick = () => pdEdit(id, d);
+  const no = $('#pdNo'); if (no) no.onclick = async () => {
+    if (!(await askOk(d.mine ? 'บอกกลุ่มว่าบิล "' + d.title + '" ไม่ใช่บิลที่คุณจ่ายก่อน? ข้อเสนอนี้จะถูกลบ' : 'ยกเลิกบิล "' + d.title + '" ที่เปิดแทน ' + d.forName + '?', { danger: true }))) return;
+    busy(no, true);
+    try { const r = await call('hk_pd', { id: id, op: 'no', inChat: inChat() }); if (r.msg) postToChat(r.msg).catch(() => {}); toast('ลบแล้ว'); stack = []; view = { name: 'home' }; draw(); }
+    catch (e) { toast(e.message); busy(no, false); }
+  };
+}
+/** ✏️ แก้ข้อเสนอก่อนยืนยัน: เปิดหน้าสร้างบิลแบบ "รายคน" ใส่ยอดเดิมของทุกคนไว้ให้ · กดส่ง = ยืนยันด้วยยอดที่แก้ (hk_pd ok + edit) */
+function pdEdit(id, d) {
+  const e = d.edit || {};
+  openCreate();
+  cs.pdId = id; cs.title = e.title || d.title; cs.total = plain(e.totalS || d.totalS); cs.touched = true; cs.mode = 'custom';
+  cs.cat = e.cat || cs.cat; cs.hideOthers = !!e.hideOthers; if (e.rcpt) cs.rcpt = e.rcpt;
+  const me = cs.people.find(p => p.me); me.on = (e.payerShareS || 0) > 0; me.custom = plain(e.payerShareS || 0);
+  cs.people.forEach(p => { if (!p.me) { p.on = false; p.custom = ''; } });
+  (e.members || []).forEach(x => {
+    let p = x.uid ? cs.people.find(q => q.uid === x.uid) : null;
+    if (!p) { p = { key: x.uid || 'o:' + x.name, uid: x.uid || '', name: x.name || 'เพื่อน', out: !x.uid, units: 2, custom: '' }; cs.people.push(p); }
+    p.on = true; p.custom = plain(x.amtS || 0); p.byUid = x.byUid || '';
+  });
+  drawCreate();
+  toast('แก้ยอดได้เลย กดส่ง = ยืนยันเปิดบิลด้วยยอดใหม่');
+}
+/** ใส่ผลอ่านใบเสร็จลงฟอร์มสร้างบิล (จากรูปที่เลือกเอง หรือใบเสร็จที่ส่งในกลุ่ม) */
+function applyReceipt(r) {
+  try {
     if (r.rcpt) cs.rcpt = r.rcpt;
     if (!r.ok2) { if (r.rcpt) toast('เก็บรูปใบเสร็จแล้ว แต่ AI อ่านไม่ได้ ใส่ยอดเองได้เลย'); drawCreate(); return; }
     let discTotal = 0, billDisc = 0;
@@ -1274,6 +1361,20 @@ async function sendCreate(payload, btn) {
   if (!cs.edit) { cs.rid = cs.rid || (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)); payload.rid = cs.rid; }
   busy(btn, true);
   try {
+    if (cs.pdId) {   // ✏️ แก้ข้อเสนอแล้วยืนยัน (ฉันเป็นคนจ่ายก่อน)
+      const d = await call('hk_pd', { id: cs.pdId, op: 'ok', edit: payload, inChat: inChat() });
+      cs.sent = true; fxBurst(btn, 22);
+      const sent = await postToChat(d.msg);
+      toast(sent ? 'เปิดบิลแล้ว ส่งเข้ากลุ่มแล้ว' : 'เปิดบิลแล้ว');
+      await loadHome(); stack = [{ name: 'home' }]; view = { name: 'track', bill: d.bill, unsent: !sent ? d.msg : null }; return draw();
+    }
+    if (cs.forUid && !cs.edit && !cs.pool && !cs.parts) {   // 🙋 เปิดบิลแทน = ส่งข้อเสนอให้คนจ่ายก่อนยืนยัน
+      const d = await call('hk_propose', Object.assign({}, payload, { forUid: cs.forUid }));
+      cs.sent = true;
+      const sent = await postToChat(d.msg);
+      toast(sent ? 'ส่งให้ ' + d.forName + ' ยืนยันในกลุ่มแล้ว' : 'บันทึกแล้ว · บอก ' + d.forName + ' ให้เปิดลิงก์ยืนยัน');
+      stack = [{ name: 'home' }]; view = { name: 'pd', id: d.pd }; await loadHome().catch(() => {}); return draw();
+    }
     const d = await call(cs.edit ? 'hk_edit' : 'hk_create', payload);
     cs.sent = true;
     try { if (!cs.edit && !cs.parts && G) localStorage.setItem('hk:mode:' + G, JSON.stringify({ mode: cs.mode, unit: cs.unit })); } catch (e) {}
