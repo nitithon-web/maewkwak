@@ -77,4 +77,22 @@ ok(/บุษบา/.test(ctx.__U.Unew.acctName||''),'คนจ่ายก่�
 const b8=run('hkCreate_')(P('Unew'),grp,{title:'ข้าว2',totalS:20000,mode:'custom',payerShareS:10000,members:[{uid:'Ujo',amtS:10000}],cat:'food'}).bill.id;
 pay('Ujo',b8,slip('นาย ติณณภพ อ','น.ส. บุษบา ร***','SCB0004561'),'h9');
 ok(row(b8,'Ujo').st==='ok','บิลถัดไปของคนจ่ายก่อนคนนั้น = ผ่านเอง');
+// 10) ✅ ปุ่ม "ได้รับเงินแล้ว" บนการ์ดแจ้งจ่าย (postback gok)
+run(`globalThis.__RP=[]; grpReplyMsgs_=(t,m)=>{__RP.push(m)}; reply_=(t,x)=>{__RP.push([{type:'text',text:x}])};`);
+const b9=bill(); pay('Ujo',b9,slip('นาย ใครไม่รู้ ก','นาย อนุชา ก***','SCB0005550'),'h10');
+const card=run('hkPaid_')(P('Uez'),run('grpBill_')(b9),{b:b9,via:'transfer',inChat:true});
+const ev=d=>({replyToken:'rt',postback:{data:d}});
+ok(row(b9,'Ujo').st==='told','บิลทดสอบปุ่ม: จอแจ้งจ่ายค้างอยู่');
+const msg=run('grpPaidMsg_')('🧾 จอ แจ้งจ่ายแล้ว','x',false,{bid:b9,who:'Ujo'});
+const btn=JSON.stringify(msg).match(/"data":"(gok\|[^"]+)"/); ok(!!btn,'การ์ดแจ้งจ่ายมีปุ่ม ได้รับเงินแล้ว');
+run('grpOkBtn_')(ev(btn[1]),'G1','Ujo','จอ',btn[1]); ok(/ปุ่มนี้สำหรับ AG/.test(JSON.stringify(ctx.__RP.pop())) && row(b9,'Ujo').st==='told','คนอื่นกด = บอกว่าปุ่มของคนจ่ายก่อน ไม่เปลี่ยนสถานะ');
+run('grpOkBtn_')(ev(btn[1]),'G1','Uag','AG🦁',btn[1]); const rp=JSON.stringify(ctx.__RP.pop());
+ok(row(b9,'Ujo').st==='ok' && /จ่ายแล้ว ✓/.test(rp),'คนจ่ายก่อนกด = ยืนยัน + ตอบการ์ด "จ่ายแล้ว ✓" ในแชท');
+ok(row(b9,'Uez').st!=='ok','กดแล้วยืนยันเฉพาะคนในการ์ด (EZP ไม่ถูกติ๊กไปด้วย)');
+run('grpOkBtn_')(ev(btn[1]),'G1','Uag','AG🦁',btn[1]); ok(/ยืนยันไปแล้ว/.test(JSON.stringify(ctx.__RP.pop())),'กดซ้ำ = บอกว่ายืนยันไปแล้ว');
+ok(!/gok/.test(JSON.stringify(run('grpPaidMsg_')('✅ จอ จ่ายแล้ว','x',true,{bid:b9,who:'Ujo'}))),'การ์ดจ่ายแล้ว (ติ๊กแล้ว) ไม่มีปุ่ม');
+// 11) การ์ดที่เว็บส่งผ่าน liff = ปุ่มเป็นลิงก์ ?ok=<uid> (postback ใช้ไม่ได้) และรอด oaUriOnly_
+run(`grpEnsureTok_=()=>'TOK'; props.getProperty=k=>k==='LIFF_ID'?'1234-abc':null;`);
+const m2=run('oaUriOnly_')(run('grpPaidMsg_')('🧾 จอ แจ้งจ่ายแล้ว','x',false,{bid:'B1',who:'Ujo',gid:'G1'}));
+ok(/liff\.line\.me\/1234-abc\?g=TOK&b=B1&ok=Ujo/.test(JSON.stringify(m2)),'การ์ดจากเว็บ: ปุ่มได้รับเงินแล้วเป็นลิงก์ และไม่ถูกตัดทิ้ง');
 console.log(`\n${pass} ผ่าน / ${fail} ไม่ผ่าน`);

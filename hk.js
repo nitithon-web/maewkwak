@@ -260,7 +260,7 @@ async function boot() {
     if (Q.get('sq')) await openSlipQ(Q.get('sq'), Q.get('to'));
     else if (Q.get('f')) await openFriends(true, Q.get('f'));
     else if (Q.get('fr')) await openFriends(true);
-    else if (Q.get('b')) await openBill(Q.get('b'), true);
+    else if (Q.get('b')) { await openBill(Q.get('b'), true); if (Q.get('ok')) okFromCard(Q.get('ok')); }
     else if (Q.get('p')) await openPool(Q.get('p'), true);
     else if (Q.get('act')) show({ name: 'act' }, true);
     else if (Q.get('v') === 'new' && home.group) openCreate(null, true);
@@ -1718,6 +1718,16 @@ function askReject(k, name, sumS, btn) {
       catch (e) { toast(e.message); busy(ok, false); }
     };
   });
+}
+/** ✅ จากปุ่ม "ได้รับเงินแล้ว" ในการ์ดแจ้งจ่าย (ลิงก์ ?b=&ok=<uid>) = ถามยืนยันครั้งเดียวแล้วติ๊กให้ */
+async function okFromCard(uid) {
+  if (!view || view.name !== 'track' || !view.bill) return;
+  const x = groupsOf(view.bill).find(g => g.k === 'r:' + uid);
+  if (!x) return;
+  if (x.st === 'ok') return toast('✓ ยืนยันได้รับเงินจาก ' + x.name + ' ไปแล้ว');
+  if (x.st !== 'told') return toast(x.name + ' ยกเลิกการแจ้งจ่ายแล้ว');
+  if (!(await askOk('ได้รับเงินจาก ' + x.name + ' ' + baht(x.sumS) + ' แล้วใช่ไหม?\nเช็กในแอปธนาคารก่อนกดยืนยันนะครับ', { ok: 'ได้รับแล้ว' }))) return;
+  setOk(x.k, false, document.querySelector('[data-ok="' + CSS.escape(x.k) + '"]') || document.createElement('button'));
 }
 async function setOk(k, undo, btn) {
   busy(btn, true);
