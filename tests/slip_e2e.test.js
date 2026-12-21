@@ -1,0 +1,80 @@
+// E2E: สลิปจริงผ่าน hkPaid_ → ค้าง → ใส่ชื่อ (hkMeSet_) → ตรวจใหม่อัตโนมัติ / ส่งซ้ำ / ยืนยันแล้วจำชื่อ
+const fs=require('fs'),vm=require('vm');
+const src=fs.readFileSync(process.argv[2]||'out/รหัส.gs','utf8');
+const store={LINE_USER_ID:'Uowner'};
+const ctx={console,Math,JSON,Date,Object,Array,String,Number,RegExp,Error,Set,Map,Buffer,
+ PropertiesService:{getScriptProperties:()=>({getProperty:k=>store[k]??null,setProperty:(k,v)=>store[k]=v,deleteProperty:k=>delete store[k],getProperties:()=>({...store})})},
+ CacheService:{getScriptCache:()=>({get:()=>null,getAll:()=>({}),put(){},putAll(){},remove(){}})},
+ Utilities:{getUuid:()=>Math.random().toString(16).slice(2)+Math.random().toString(16).slice(2),formatDate:()=>'2026-12-21',newBlob:(b,t,n)=>({b,t,n})},
+ LockService:{getScriptLock:()=>({hasLock:()=>false,tryLock:()=>true,releaseLock(){}}),getUserLock:()=>({tryLock:()=>true,releaseLock(){}})},
+ SpreadsheetApp:{},DriveApp:{},UrlFetchApp:{},ContentService:{},ScriptApp:{},Session:{},Logger:{log(){}}};
+vm.createContext(ctx); vm.runInContext(src,ctx);
+const run=s=>vm.runInContext(s,ctx);
+run(`
+globalThis.__B={}; globalThis.__POST=[];
+globalThis.__U={Uag:{uid:'Uag',name:'AG🦁',qrFile:'Q',snd:hkSndParse_('')},Ujo:{uid:'Ujo',name:'จอ',snd:hkSndParse_('')},Uez:{uid:'Uez',name:'EZP',snd:hkSndParse_('')}};
+hkUsers_=()=>globalThis.__U; hkUser_=u=>globalThis.__U[u]||{uid:u,snd:hkSndParse_('')}; hkUserSave_=(u,p)=>{globalThis.__U[u]=Object.assign({uid:u},globalThis.__U[u]||{},p);return globalThis.__U[u];};
+globalThis.__CFG={G1:{seen:{Uag:'AG🦁',Ujo:'จอ',Uez:'EZP'},name:'แก๊ง',type:'group',admin:'Uag'}};
+grpCfg_=()=>globalThis.__CFG; grpCfgSave_=()=>{}; adminSeen_=()=>{}; grpLocked_=(t,f)=>f(); grpArcRows_=()=>[];
+grpSave_=b=>{__B[b.id]=JSON.parse(JSON.stringify(b));}; grpBill_=id=>__B[id]?JSON.parse(JSON.stringify(__B[id])):null; grpRows_=()=>Object.values(__B);
+todayStr_=()=>'2026-12-21'; stamp_=()=>'2026-12-21 10:00';
+hkFolder_=()=>({createFile:()=>({getId:()=>'F'+Math.random().toString(36).slice(2,8)})});
+line_=()=>{}; pushFunOk_=()=>false; grpHistAdd_=()=>{}; grpPodiumPush_=()=>{}; gachaPodium_=()=>{}; gachaPayEvent_=()=>[]; gachaStat_=()=>{}; gachaChance_=()=>null; hkCardFlex_=()=>({});
+oweAll_=()=>[]; oweSave_=d=>d; oweDelete_=()=>{}; moneySave_=t=>t; moneyDelete_=()=>{}; moneyAll_=()=>[]; frNotify_=()=>{}; lnkRows_=()=>[]; lnkSave_=x=>x;
+`);
+let pass=0,fail=0; const ok=(c,t)=>{console.log((c?'✅ ':'❌ ')+t); c?pass++:fail++;};
+const grp={gid:'G1',g:ctx.__CFG.G1}, P=u=>({uid:u,disp:ctx.__U[u].name});
+const bill=()=>run('hkCreate_')(P('Uag'),grp,{title:'ชาบู',totalS:30000,mode:'custom',payerShareS:10000,members:[{uid:'Ujo',amtS:10000},{uid:'Uez',amtS:10000}],cat:'food'}).bill.id;
+const slip=(fr,to,ref)=>({kind:'slip',amount:100,date:'2026-12-21',time:'09:40',ref,bank:'SCB',payer:fr,payee:to});
+const pay=(u,id,o,h)=>run('hkPaid_')(P(u),run('grpBill_')(id),{b:id,via:'transfer',__bytes:Buffer.from('x'+h),__hash:h,__slip:o,inChat:true});
+const row=(id,u)=>run('grpBill_')(id).members.find(m=>m.uid===u);
+
+// 1) คนจ่ายก่อน (AG) อัป QR อย่างเดียว ไม่มีชื่อจริง · ทุกคนตั้งชื่อจริงแล้ว
+run(`hkMeSet_({uid:'Ujo',disp:'จอ'},{snd:{thF:'ติณณภพ',thL:'อาทิตย์กวิน',enF:'Tinnapop',enL:'Arthitkawin'}},{gid:'G1',g:__CFG.G1})`);
+run(`hkMeSet_({uid:'Uez',disp:'EZP'},{snd:{thF:'นิติธร',thL:'สีดำ'}},{gid:'G1',g:__CFG.G1})`);
+const b1=bill();
+pay('Ujo',b1,slip('MR. TINNAPOP A','นาย อนุชา ก***','SCB0001112'),'h1');
+pay('Uez',b1,slip('นาย นิติธร ส','นาย อนุชา ก***','KB00022233'),'h2');
+let r=row(b1,'Ujo'); ok(r.st==='told' && /ยังไม่ได้ใส่ชื่อบัญชีรับเงิน/.test(r.slipWhy||''),'AG ไม่มีชื่อจริง: สลิปค้าง + เหตุผลบอกตรงๆ ('+r.slipWhy+')');
+// 2) คนโอนกดตรวจใหม่ตอน AG ยังไม่ใส่ชื่อ = ยังไม่ผ่าน (ถูกต้อง)
+ok(!run('hkSndRecheck_')(P('Ujo'),{}).length,'คนโอนกดตรวจใหม่ ตอน AG ยังไม่ใส่ชื่อ = ยังไม่ผ่าน');
+// 3) AG ใส่ชื่อจริงในแผ่นสั้น (snd + holder) → สลิปที่ค้างทั้งบิลติ๊กเอง
+const res=run('hkMeSet_')({uid:'Uag',disp:'AG🦁'},{snd:{thF:'อนุชา',thL:'กล้าหาญ'},holder:'อนุชา กล้าหาญ'},{gid:'G1',g:ctx.__CFG.G1});
+ok((res.rechk||[]).length===1 && row(b1,'Ujo').st==='ok' && row(b1,'Uez').st==='ok','AG ใส่ชื่อจริง → สลิปที่ค้างของจอ+EZP ติ๊กเองทั้งคู่');
+// 4) บิลใหม่หลังจากนี้ = ผ่านทันที (สลิปไทย/อังกฤษ)
+const b2=bill();
+pay('Ujo',b2,slip('MR. TINNAPOP A','MR. ANUCHA K','SCB0003334'),'h3'); pay('Uez',b2,slip('นาย นิติธร ส***','นาย อนุชา ก***','KB00044455'),'h4');
+ok(row(b2,'Ujo').st==='told','สลิปขึ้นชื่อผู้รับเป็นอังกฤษ แต่ AG ใส่แค่ไทย = ค้าง ('+row(b2,'Ujo').slipWhy+')');
+run('hkOk_')(P('Uag'),run('grpBill_')(b2),{k:row(b2,'Ujo').k,inChat:true});
+const b2b=bill(); pay('Ujo',b2b,slip('MR. TINNAPOP A','MR. ANUCHA K','SCB0003399'),'h3b');
+ok(row(b2b,'Ujo').st==='ok','AG กด ✓ ครั้งเดียว → สลิปชื่ออังกฤษใบถัดไปผ่านเอง ('+row(b2b,'Ujo').slipWhy+')'); ok(row(b2,'Uez').st==='ok','บิลใหม่: สลิปไทย (EZP) ผ่านทันที ('+row(b2,'Uez').slipWhy+')');
+// 5) ชื่อผู้โอนตั้งผิด → แก้ชื่อ → ตรวจใหม่ผ่าน
+const b3=bill();
+run(`globalThis.__U.Uez.snd = hkSndParse_(JSON.stringify({s:['นิติพล สีขาว'],at:'2026-12-21',chg:['2026-12-21'],by:{}}))`);
+pay('Uez',b3,slip('นาย นิติธร ส','นาย อนุชา ก***','KB00066677'),'h5');
+ok(row(b3,'Uez').st==='told','ตั้งชื่อตัวเองผิด = ค้าง ('+row(b3,'Uez').slipWhy+')');
+const r5=run('hkMeSet_')({uid:'Uez',disp:'EZP'},{snd:{thF:'นิติธร',thL:'สีดำ'}},{gid:'G1',g:ctx.__CFG.G1});
+ok(row(b3,'Uez').st==='ok','แก้ชื่อเป็นชื่อจริง → ตรวจใหม่ติ๊กเอง');
+// 6) จอส่งสลิปเดิมซ้ำในบิลเดิม (ตอนยังค้าง) = ไม่โดน "เคยส่งมาแล้ว"
+const b4=bill();
+run(`globalThis.__U.Ujo.snd = hkSndParse_(JSON.stringify({s:['ติณณ ผิด'],at:'2026-12-21',chg:['2026-12-21'],by:{}}))`);
+pay('Ujo',b4,slip('นาย ติณณภพ อ','นาย อนุชา ก***','SCB0007778'),'h6'); const w1=row(b4,'Ujo').slipWhy;
+run(`globalThis.__U.Ujo.snd = hkSndParse_(JSON.stringify({s:['ติณณภพ อาทิตย์กวิน'],at:'2026-12-21',chg:['2026-12-21'],by:{}}))`);
+pay('Ujo',b4,slip('นาย ติณณภพ อ','นาย อนุชา ก***','SCB0007778'),'h6');
+ok(row(b4,'Ujo').st==='ok','ส่งสลิปเดิมซ้ำหลังแก้ชื่อ = ผ่าน (รอบแรก: '+w1+')');
+// 7) คนอื่นเอาสลิปใบเดียวกันไปใช้ = โดนกัน
+const b5=bill(); pay('Uez',b5,slip('นาย ติณณภพ อ','นาย อนุชา ก***','SCB0007778'),'h6');
+ok(row(b5,'Uez').st==='told' && /เคยส่งมาแล้ว|เคยใช้/.test(row(b5,'Uez').slipWhy||''),'คนอื่นใช้สลิปซ้ำ = โดนกัน ('+row(b5,'Uez').slipWhy+')');
+// 8) ยอดไม่ตรง = ไม่ผ่าน แม้ชื่อตรง
+const b6=bill(); pay('Ujo',b6,Object.assign(slip('นาย ติณณภพ อ','นาย อนุชา ก***','SCB0009990'),{amount:90}),'h7');
+ok(row(b6,'Ujo').st!=='ok','ยอดไม่ตรง = ไม่ติ๊กให้ แม้ชื่อตรง');
+// 9) ไม่ใส่ชื่อ แต่คนจ่ายก่อนกด ✓ → แมวจำชื่อบัญชีคนจ่ายก่อนเอง
+run(`globalThis.__U.Unew={uid:'Unew',name:'BB',qrFile:'Q',snd:hkSndParse_('')}; __CFG.G1.seen.Unew='BB'`);
+const b7=run('hkCreate_')(P('Unew'),grp,{title:'ข้าว',totalS:20000,mode:'custom',payerShareS:10000,members:[{uid:'Ujo',amtS:10000}],cat:'food'}).bill.id;
+pay('Ujo',b7,slip('นาย ติณณภพ อ','น.ส. บุษบา ร***','SCB0001239'),'h8');
+const k7=row(b7,'Ujo').k; run('hkOk_')(P('Unew'),run('grpBill_')(b7),{k:k7,inChat:true});
+ok(/บุษบา/.test(ctx.__U.Unew.acctName||''),'คนจ่ายก่อนกด ✓ ครั้งเดียว → จำชื่อบัญชี ('+ctx.__U.Unew.acctName+')');
+const b8=run('hkCreate_')(P('Unew'),grp,{title:'ข้าว2',totalS:20000,mode:'custom',payerShareS:10000,members:[{uid:'Ujo',amtS:10000}],cat:'food'}).bill.id;
+pay('Ujo',b8,slip('นาย ติณณภพ อ','น.ส. บุษบา ร***','SCB0004561'),'h9');
+ok(row(b8,'Ujo').st==='ok','บิลถัดไปของคนจ่ายก่อนคนนั้น = ผ่านเอง');
+console.log(`\n${pass} ผ่าน / ${fail} ไม่ผ่าน`);

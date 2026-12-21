@@ -526,6 +526,22 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   run(`globalThis.__RB.members[0].st='told'; globalThis.__RB.members[0].slipFrom='สมชาย รักดี'`);
   ok(!run('hkSndRecheck_')({ uid: 'Ujo', disp: 'จอ' }).length && run('globalThis.__RB.members[0].st') === 'told', 'ชื่อในสลิปเป็นคนอื่น = ยังไม่ติ๊ก');
 }
+// 🔄 ติดชื่อผู้รับ (คนจ่ายก่อนอัป QR อย่างเดียว) → คนจ่ายก่อนใส่ชื่อจริง = ตรวจใหม่ติ๊กให้ · ทั้งสองฝั่งต้องตรงจึงผ่าน
+{
+  const B = { id: 'rb2', gid: 'G1', status: 'open', title: 'ชาบู', payer: { uid: 'Uag', name: 'AG🦁' },
+    members: [{ k: 'Ujo', uid: 'Ujo', name: 'จอ', st: 'told', slipTo: 'นาย อนุชา ก***', slipO: { to: 'นาย อนุชา ก***', fr: 'MR. TINNAPOP J', ref: 'REFAG7777' }, amtS: 5000 },
+              { k: 'Uben', uid: 'Uben', name: 'เบน', st: 'told', slipO: { to: 'นาย อนุชา ก***', fr: 'นาย สมศักดิ์ ม***', ref: 'REFAG8888' }, amtS: 5000 }] };
+  run(`globalThis.__U = { Ujo: { uid: 'Ujo', name: 'จอ', snd: { s: ['ติณณภพ อาทิตย์กวิน', 'Tinnapop Arthitkawin'], at: '', by: {} } }, Uag: { uid: 'Uag', name: 'AG🦁', snd: { s: [], by: {} } }, Uben: { uid: 'Uben', name: 'เบน', snd: { s: ['เบญจ ใจดี'], at: '', by: {} } } };
+    hkUsers_=()=>globalThis.__U; hkUser_=u=>globalThis.__U[u]||{uid:u}; hkManual_=()=>false;
+    globalThis.__RB = ${JSON.stringify(B)}; grpRows_=()=>[globalThis.__RB]; grpSetSt_=(b,l,st)=>l.forEach(m=>{m.st=st;}); grpSave_=()=>{};`);
+  ok(!run('hkSndRecheck_')({ uid: 'Ujo', disp: 'จอ' }).length, 'คนจ่ายก่อนยังไม่ใส่ชื่อ = ตรวจใหม่ก็ยังไม่ผ่าน');
+  run(`globalThis.__U.Uag.acctName = 'อนุชา กล้าหาญ'`);
+  const r = run('hkSndRecheck_')({ uid: 'Uag', disp: 'AG🦁' });
+  ok(r.length === 1 && run('globalThis.__RB.members[0].st') === 'ok' && run('globalThis.__RB.members[0].slipRef') === 'REFAG7777', 'คนจ่ายก่อนใส่ชื่อจริงแล้ว = สลิปที่ค้าง (ผู้โอนตรง) ติ๊กให้');
+  ok(run('globalThis.__RB.members[1].st') === 'told', 'ผู้รับตรงแต่ชื่อผู้โอนไม่ตรง = ยังไม่ติ๊ก');
+  run(`globalThis.__U.Uben.snd.s = ['สมศักดิ์ มั่นคง']`);
+  ok(run('hkSndRecheck_')({ uid: 'Uben', disp: 'เบน' }).length === 1 && run('globalThis.__RB.members[1].st') === 'ok', 'แล้วคนโอนแก้ชื่อตัวเอง = ติ๊กให้');
+}
 // ✅ คนรับเงินกดยืนยัน = มีการ์ด "จ่ายแล้ว ✓" ส่งเข้ากลุ่ม (ในแชท: เว็บส่งเอง · นอกแชท: push)
 {
   const fn = n => { const i = src.indexOf('function ' + n + '('); let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && !--d) break; } return src.slice(i, j + 1); };

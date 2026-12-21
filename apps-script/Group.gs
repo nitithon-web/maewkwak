@@ -1158,7 +1158,7 @@ function grpAppPaidGuard_(list) {
   if (x) throw new Error('จดรับคืนจาก ' + (x.by ? x.by.name : x.name) + ' ในแอปแมวกวักไว้แล้ว ถ้ายังไม่ได้เงินจริง ลบรายการรับคืนในแอป (ค้างกัน) แล้วบิลนี้จะกลับเป็นยังไม่จ่ายเอง');
 }
 let GRP_CARRY = null;
-const HK_EDIT_KEEP = ['paidAt', 'slipTime', 'via', 'slipHash', 'slipRef', 'slipRefP', 'auto', 'slipAmt', 'slipWant', 'slipWhy', 'slipFrom', 'slipTo', 'rej', 'rejSlips', 'defer', 'deferAt', 'tk', 'netAmt', 'byPay'];
+const HK_EDIT_KEEP = ['paidAt', 'slipTime', 'via', 'slipHash', 'slipRef', 'slipRefP', 'auto', 'slipAmt', 'slipWant', 'slipWhy', 'slipFrom', 'slipTo', 'slipO', 'rej', 'rejSlips', 'defer', 'deferAt', 'tk', 'netAmt', 'byPay'];
 /** แก้บิล: ใส่รายการคืนที่จดเองไว้กลับเข้ารายการค้างกันใหม่ของแถวเดิม */
 function grpOweCarry_(b) {
   const c = GRP_CARRY; GRP_CARRY = null;
@@ -1435,23 +1435,27 @@ function hkRoute_(a, me, grp, body) {
 /** 🧾 ใส่ชื่อบัญชีที่ใช้โอนแล้ว → สลิปของคนนี้ที่ค้าง "แจ้งจ่ายแล้ว" เพราะชื่อผู้โอนไม่ตรงอย่างเดียว (ผ่านข้ออื่นครบแล้ว) ตรวจชื่อใหม่
    ตรง + ไม่ชนเพื่อนคนอื่นในบิล + เลขอ้างอิงยังไม่ถูกใช้ = ติ๊กให้ (คนจ่ายก่อนตั้ง ✋ ยืนยันเอง = ขึ้นป้ายสลิปดูถูกต้อง รอเขากด) */
 function hkSndRecheck_(me, p) {
+  // 🔄 สลิปที่ผ่านทุกข้อแล้ว ติดแค่ชื่อ (ผู้โอน หรือ ผู้รับ) → ตรวจชื่อใหม่ทั้งสองฝั่ง · เรียกเมื่อคนโอนหรือคนจ่ายก่อนใส่/แก้ชื่อจริง หรือกดตรวจใหม่
   const out = [], all = grpRows_();
   all.filter(b => b.status === 'open').forEach(b => {
-    const mine = (b.members || []).filter(m => grpResp_(m) === me.uid && m.st === 'told' && m.slipFrom && (!m.slipWant || m.slipAmt === m.slipWant));
-    if (!mine.length) return;
-    const snd = hkSenderOf_(me.uid, me.disp, b.payer.uid, b), done = [];
-    mine.forEach(m => {
-      if (!hkNameHit_(snd.names, m.slipFrom)) return;
-      if ((snd.others || []).some(x => x.names.length && hkNameHit_(x.names, m.slipFrom))) return;
-      const ref = m.slipRef || m.slipRefP || '';
+    const rows = (b.members || []).filter(m => m.st === 'told' && (m.slipO || m.slipFrom) && (grpResp_(m) === me.uid || b.payer.uid === me.uid) && (!m.slipWant || m.slipAmt === m.slipWant));
+    if (!rows.length) return;
+    const payee = hkPayeeOf_(b), done = [];
+    rows.forEach(m => {
+      const o = m.slipO || { to: '', fr: m.slipFrom, ref: m.slipRefP || '' }, who = grpResp_(m);
+      if (o.to && !hkNameHit_(payee.names, o.to)) return;
+      const snd = hkSenderOf_(who, (hkUser_(who) || {}).name || m.name, b.payer.uid, b);
+      if (snd.names.length && !hkNameHit_(snd.names, o.fr)) return;
+      if ((snd.others || []).some(x => x.names.length && hkNameHit_(x.names, o.fr))) return;
+      const ref = m.slipRef || o.ref || '';
       if (ref && all.some(x => (x.members || []).some(y => y !== m && y.slipRef === ref))) return;
-      m.slipRef = ref; m.auto = true; delete m.slipFrom; delete m.slipRefP; delete m.slipWhy;
+      m.slipRef = ref; m.auto = true; delete m.slipFrom; delete m.slipRefP; delete m.slipWhy; delete m.slipTo; delete m.slipO;
       done.push(m);
     });
     if (!done.length) return;
-    const man = hkManual_(b.payer.uid);
+    const man = hkManual_(b.payer.uid), nm = [...new Set(done.map(m => (m.by && m.by.name) || m.name))].slice(0, 8).join(', ');
     if (man) grpSave_(b); else grpSetSt_(b, done, 'ok');
-    out.push({ title: b.title, payer: b.payer.name, ok: !man, msg: man ? null : hkTell_(b.gid, p, grpPaidMsg_(me.disp + ' จ่ายแล้ว ✓', b.title + ' → ' + b.payer.name + ' · แมวตรวจสลิปผ่านหลังใส่ชื่อจริง', true)) });
+    out.push({ title: b.title, payer: b.payer.name, ok: !man, msg: man ? null : hkTell_(b.gid, p, grpPaidMsg_(nm + ' จ่ายแล้ว ✓', b.title + ' → ' + b.payer.name + ' · แมวตรวจสลิปผ่านหลังใส่ชื่อจริง', true)) });
   });
   return out;
 }
@@ -1639,7 +1643,7 @@ function hkMeSet_(me, p, grp) {
   if (p.hide != null) patch.hide = [].concat(p.hide).map(String).filter(x => x === 'qr' || x === 'bank').slice(0, 1).join(',');   // 👁 ซ่อนได้ทีละช่องทาง (ต้องเหลือให้เพื่อนโอนอย่างน้อย 1)   // 🤖/✋ ให้แมวตรวจสลิปให้ หรือยืนยันเองทุกใบ
   hkUserSave_(me.uid, patch);
   if (grp && patch.nick) claim = hkClaim_(grp.gid, me.uid, '', '');   // ตั้งชื่อเล่นเอง = ไม่ผูกแถวของคนอื่นอัตโนมัติ (ใช้ ✋ นี่คือฉัน แทน)
-  const rechk = reSnd ? hkSndRecheck_(me, p) : null;   // 🧾 ใส่ชื่อจริงแล้ว = ตรวจสลิปที่ค้างเพราะชื่อไม่ตรงอีกรอบ
+  const rechk = (reSnd || patch.acctName) ? hkSndRecheck_(me, p) : null;   // 🧾 ใส่ชื่อจริงแล้ว = ตรวจสลิปที่ค้างเพราะชื่อไม่ตรงอีกรอบ
   return Object.assign(hkMeView_(me, grp), { claimed: claim.replace(/^\n/, ''), rechk: rechk });
 }
 function hkCrcOk_(s) {
@@ -2338,7 +2342,7 @@ function hkPaid_(me, b, p) {
     }
   }
   const okNow = !!(v && v.ok && !v.man);
-  mine.forEach(m => { delete m.rej; delete m.slipWhy; m.via = cash ? 'cash' : 'transfer'; if (slip) { m.slipTime = hkSlipTime_(p.__slip); m.slip = slip; m.slipHash = p.__hash || ''; m.slipRef = v && v.ok ? v.ref : ''; m.auto = !!(v && v.ok); if (v && v.man) { m.slipAmt = v.amt || 0; m.slipWant = v.want || 0; } if (v && !v.ok && v.why) m.slipWhy = v.why; if (v && v.from) { m.slipFrom = v.from; m.slipRefP = v.ref || ''; } else { delete m.slipFrom; delete m.slipRefP; } if (v && v.to) m.slipTo = v.to; else delete m.slipTo; } });
+  mine.forEach(m => { delete m.rej; delete m.slipWhy; m.via = cash ? 'cash' : 'transfer'; if (slip) { m.slipTime = hkSlipTime_(p.__slip); m.slip = slip; m.slipHash = p.__hash || ''; m.slipRef = v && v.ok ? v.ref : ''; m.auto = !!(v && v.ok); if (v && v.man) { m.slipAmt = v.amt || 0; m.slipWant = v.want || 0; } if (v && !v.ok && v.why) m.slipWhy = v.why; if (v && v.from) { m.slipFrom = v.from; m.slipRefP = v.ref || ''; } else { delete m.slipFrom; delete m.slipRefP; } if (v && v.to) m.slipTo = v.to; else delete m.slipTo; if (v && v.o2) m.slipO = v.o2; else delete m.slipO; } });
   grpSetSt_(b, mine, okNow ? 'ok' : 'told');   // 🔍 ผ่านการตรวจละเอียด = ติ๊กให้ (คนจ่ายก่อนกด ✓ ได้รับแล้ว เพื่อยกเลิกได้) · ไม่ผ่าน = รอยืนยัน
   const ticket = (b._tk || []).indexOf(me.uid) >= 0 ? 1 : 0;   // 🎰 ได้ตั๋วจากบิลนี้ (grpSetSt_ → gachaPayEvent_)
   return { bill: hkView_(b, me), auto: okNow, why: v && v.man ? 'ส่งสลิปแล้ว รอ ' + b.payer.name + ' ยืนยัน' : v && !v.ok ? v.why : '', ticket: ticket,
@@ -2373,6 +2377,7 @@ function hkOk_(me, b, p) {
   if (!p.undo) {   // 🧾 คนจ่ายก่อนยืนยันสลิปที่ติดเพราะไม่รู้ชื่อบัญชีเขา = จำชื่อผู้รับในสลิปเป็นชื่อบัญชีรับเงิน (ยังไม่เคยใส่เท่านั้น)
     const to = (list.find(m => m.slipTo) || {}).slipTo, u = hkUser_(b.payer.uid);
     if (to && !String(u.acctName || '').trim()) { try { hkUserSave_(b.payer.uid, { acctName: to.replace(/[<>"'`]/g, '').trim() }); } catch (e) { console.warn('acct learn: ' + e); } }
+    else if (to && !hkNameHit_(hkPayeeOf_(b).names, to)) { try { hkSndLearn_(b.payer.uid, to, b.gid); } catch (e) { console.warn('payee learn: ' + e); } }   // มีชื่อไทยแล้ว แต่สลิปธนาคารนี้ขึ้นอังกฤษ = จำเพิ่ม (ในกลุ่มนี้)
     list.forEach(m => { delete m.slipTo; });
   }
   if (!p.undo) list.forEach(m => { if (m.slipFrom) { try { hkSndLearn_(grpResp_(m), m.slipFrom, b.gid); } catch (e) { console.warn('snd: ' + e); } delete m.slipFrom; } });   // 🧾 คนรับยืนยันแล้ว = ชื่อในสลิปเป็นของคนนี้ ครั้งหน้าแมวติ๊กให้
@@ -2488,7 +2493,7 @@ function hkSlipRead_(bytes) {
 /** ชื่อที่ควรเป็นผู้รับเงินของคนจ่ายก่อน (ชื่อบัญชี / ชื่อ LINE / ชื่อเล่น) */
 function hkPayeeOf_(b) {
   const u = hkUser_(b.payer.uid) || {};
-  const real = [u.acctName].concat((u.snd || {}).s || []).map(x => String(x || '').trim()).filter(x => x.length >= 2);
+  const real = [u.acctName].concat((u.snd || {}).s || [], ((u.snd || {}).by || {})[b.gid || ''] || []).map(x => String(x || '').trim()).filter(x => x.length >= 2);
   const names = real.concat([u.name, u.nick, b.payer.name]).map(x => String(x || '').trim()).filter(x => x.length >= 2);
   return { names: [...new Set(names)], label: b.payer.name, real: real.length > 0 };   // real = รู้ชื่อจริงตามบัญชี (ไม่ใช่แค่ชื่อ LINE)
 }
@@ -2532,8 +2537,9 @@ function hkSlipVerdict_(o, dueS, billDate, hash, payee, sender, self) {
   if (!String(o.bank || '').trim()) return { ok: false, amt: amt, why: 'อ่านชื่อธนาคารในสลิปไม่ได้' };
   if (!payee || !payee.names.length) return { ok: false, amt: amt, why: 'ยังไม่รู้ชื่อบัญชีของ ' + (payee ? payee.label : 'คนจ่ายก่อน') + ' ให้ตรวจ' };
   // 🧾 คนจ่ายก่อนยังไม่ใส่ชื่อบัญชี (อัป QR อย่างเดียว) = บอกตรงๆ ว่าขาดอะไร · จำ o.payee ไว้ (to) ให้คนจ่ายก่อนกด ✓ ครั้งเดียวแล้วแมวจำชื่อบัญชีเอง (AG 21 ธ.ค. 2569)
-  if (!hkNameHit_(payee.names, o.payee)) return { ok: false, amt: amt, to: o.payee ? String(o.payee).slice(0, 60) : '', why: !o.payee ? 'อ่านชื่อผู้รับในสลิปไม่ได้' : payee.real === false ? payee.label + ' ยังไม่ได้ใส่ชื่อบัญชีรับเงิน แมวเลยเทียบชื่อผู้รับไม่ได้' : 'ชื่อผู้รับในสลิปไม่ตรงกับ ' + payee.label };
-  if (sender && sender.names.length && !hkNameHit_(sender.names, o.payer)) return { ok: false, amt: amt, ref: ref, from: o.payer ? String(o.payer).slice(0, 60) : '', why: o.payer ? 'ชื่อผู้โอนในสลิป (' + String(o.payer).slice(0, 40) + ') ไม่ตรงกับ ' + sender.label : 'อ่านชื่อผู้โอนในสลิปไม่ได้' };   // from = ผ่านทุกข้อยกเว้นชื่อผู้โอน → คนรับยืนยันแล้วแมวจำชื่อ
+  const o2 = { to: String(o.payee || '').slice(0, 60), fr: String(o.payer || '').slice(0, 60), ref: ref };   // 🔄 ผ่านทุกข้อแล้วเหลือแค่ชื่อ = เก็บไว้ตรวจใหม่หลังใส่ชื่อ
+  if (!hkNameHit_(payee.names, o.payee)) return { ok: false, amt: amt, o2: o.payee ? o2 : null, to: o.payee ? String(o.payee).slice(0, 60) : '', why: !o.payee ? 'อ่านชื่อผู้รับในสลิปไม่ได้' : payee.real === false ? payee.label + ' ยังไม่ได้ใส่ชื่อบัญชีรับเงิน แมวเลยเทียบชื่อผู้รับไม่ได้' : 'ชื่อผู้รับในสลิปไม่ตรงกับ ' + payee.label };
+  if (sender && sender.names.length && !hkNameHit_(sender.names, o.payer)) return { ok: false, amt: amt, ref: ref, o2: o2, from: o.payer ? String(o.payer).slice(0, 60) : '', why: o.payer ? 'ชื่อผู้โอนในสลิป (' + String(o.payer).slice(0, 40) + ') ไม่ตรงกับ ' + sender.label : 'อ่านชื่อผู้โอนในสลิปไม่ได้' };   // from = ผ่านทุกข้อยกเว้นชื่อผู้โอน → คนรับยืนยันแล้วแมวจำชื่อ
   const twin = sender && (sender.others || []).find(x => x.names.length && hkNameHit_(x.names, o.payer));
   if (twin) return { ok: false, amt: amt, why: 'ชื่อผู้โอนในสลิปตรงกับ ' + twin.label + ' ที่อยู่ในบิลนี้ด้วย · เช็กว่าใครโอนก่อนกด ✓' };   // 🛡 เอาสลิปเพื่อนในบิลเดียวกันมาแจ้งแทน
   return { ok: true, amt: amt, ref: ref };
@@ -2780,7 +2786,7 @@ function grpSlipRun_(gid, uid, name, amt, hash, o, pk, fid, bytes, fromQ) {
     plan.forEach(x => {
       const b = grpBill_(x.id), rows = grpMine_(b, uid, '').filter(m => m.st === 'wait');
       if (!rows.length) return;
-      rows.forEach(m => { m.via = 'transfer'; m.slipTime = hkSlipTime_(o); m.slip = fid; m.slipHash = hash; m.slipRef = String(o.ref || '').replace(/\s/g, ''); m.slipAmt = amt; m.slipWant = x.a; m.slipWhy = v.why; if (v.from) m.slipFrom = v.from; if (v.to) m.slipTo = v.to; });
+      rows.forEach(m => { m.via = 'transfer'; m.slipTime = hkSlipTime_(o); m.slip = fid; m.slipHash = hash; m.slipRef = String(o.ref || '').replace(/\s/g, ''); m.slipAmt = amt; m.slipWant = x.a; m.slipWhy = v.why; if (v.from) m.slipFrom = v.from; if (v.to) m.slipTo = v.to; if (v.o2) m.slipO = v.o2; });
       grpSetSt_(b, rows, 'told'); told.push(b.title);
     });
     return { res: told.length ? 'told' : 'none', why: v.why, msgs: told.length ? [grpPaidMsg_('🧾 ' + name + ' แจ้งจ่ายแล้ว', told.map(t => t + ' → ' + b0.payer.name).join('\n') + '\nแมวตรวจสลิปไม่ผ่าน (' + v.why + ') · ' + b0.payer.name + ' เช็กเงินเข้าแล้วกดยืนยันในหน้าบิล')] : [] };
