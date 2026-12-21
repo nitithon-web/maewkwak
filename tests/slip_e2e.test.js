@@ -97,4 +97,13 @@ ok(!/gok/.test(JSON.stringify(run('grpPaidMsg_')('✅ จอ จ่ายแล�
 run(`grpEnsureTok_=()=>'TOK'; props.getProperty=k=>k==='LIFF_ID'?'1234-abc':null;`);
 const m2=run('oaUriOnly_')(run('grpPaidMsg_')('🧾 จอ แจ้งจ่ายแล้ว','x',false,{bid:'B1',who:'Ujo',gid:'G1'}));
 ok(/liff\.line\.me\/1234-abc\?g=TOK&b=B1&ok=Ujo/.test(JSON.stringify(m2)),'การ์ดจากเว็บ: ปุ่มได้รับเงินแล้วเป็นลิงก์ และไม่ถูกตัดทิ้ง');
+// 12) 🤝 จ่ายแทนเพื่อน: จอโอนรวมของ EZP ด้วยสลิปเดียว → ตรวจชื่อจอ (คนโอน) ทั้งสองแถว · ปุ่มได้รับเงินยืนยันทั้งสองแถว
+const b12=bill(); const kEz=row(b12,'Uez').k;
+run('hkPaid_')(P('Ujo'),run('grpBill_')(b12),{b:b12,via:'transfer',for:[kEz],__bytes:Buffer.from('x12'),__hash:'h12',__slip:Object.assign(slip('นาย ติณณภพ อ','MR. ANUCHA K','SCB0012121'),{amount:200}),inChat:true});
+ok(row(b12,'Ujo').st==='ok' && row(b12,'Uez').st==='ok','จ่ายแทนเพื่อน: สลิปยอดรวม ชื่อตรง = ติ๊กให้ทั้งของตัวเองและของเพื่อน');
+const b13=bill(); const k13=row(b13,'Uez').k;
+run('hkPaid_')(P('Ujo'),run('grpBill_')(b13),{b:b13,via:'transfer',for:[k13],__bytes:Buffer.from('x13'),__hash:'h13',__slip:Object.assign(slip('นาย คนอื่น ข','MR. ANUCHA K','SCB0013131'),{amount:200}),inChat:true});
+ok(row(b13,'Ujo').st==='told' && row(b13,'Uez').st==='told','จ่ายแทนเพื่อน: ชื่อไม่ตรง = ค้างทั้งสองแถว');
+run('grpOkBtn_')(ev('gok|'+b13+'|Ujo'),'G1','Uag','AG🦁','gok|'+b13+'|Ujo');
+ok(row(b13,'Ujo').st==='ok' && row(b13,'Uez').st==='ok','ปุ่มได้รับเงินแล้ว (การ์ดของจอ) ยืนยันแถวที่จอจ่ายแทนด้วย');
 console.log(`\n${pass} ผ่าน / ${fail} ไม่ผ่าน`);
