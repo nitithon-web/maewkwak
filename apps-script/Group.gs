@@ -1861,7 +1861,7 @@ const eatNorm_ = x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 40);
 function eatView_(id, q, me) {
   const cnt = q.opts.map(() => 0), who = q.opts.map(() => []);
   Object.keys(q.votes || {}).forEach(u => { const i = q.votes[u]; if (cnt[i] != null) { cnt[i]++; who[i].push((q.names || {})[u] || 'เพื่อน'); } });
-  return { id: id, kind: q.kind, title: q.title, by: q.by.name, mine: me.uid === q.by.uid, end: q.end || 0, now: Date.now(), st: q.st, win: q.win == null ? -1 : q.win, how: q.how || '', sty: q.sty || '',
+  return { id: id, kind: q.kind, title: q.title, by: q.by.name, mine: me.uid === q.by.uid, end: q.end || 0, now: Date.now(), st: q.st, mode: q.mode || 'vote', win: q.win == null ? -1 : q.win, how: q.how || '', sty: q.sty || '',
     opts: q.opts.map((o, i) => ({ n: o.n, by: o.by, c: cnt[i], who: who[i].slice(0, 12) })), my: (q.votes || {})[me.uid] == null ? -1 : q.votes[me.uid], voters: Object.keys(q.votes || {}).length };
 }
 function eatWinner_(q, spin) {
@@ -1881,9 +1881,10 @@ function eatCard_(id, gid, q, done) {
         : { label: 'กินเสร็จแล้ว หารร้านนี้', action: { type: 'uri', uri: hkUrl_(tok, '', 'v=new&t=' + encodeURIComponent(w.n)) } }] });
   }
   const left = q.end ? Math.max(1, Math.round((q.end - Date.now()) / 60000)) : 0;
-  return oaCard_({ theme: 'night', hero: '2', alt: q.title, kicker: q.kind === 'type' ? '🍜 กินอะไรดี · โหวตประเภท' : '🍜 กินร้านไหนดี · โหวตร้าน',
-    title: q.title, sub: q.by.name + ' เปิดโหวต · ใครก็เสนอ' + (q.kind === 'type' ? 'ประเภท' : 'ร้าน') + 'และโหวตได้' + (left ? ' · ปิดใน ' + left + ' นาที' : ''),
-    btns: [{ label: '🗳 เสนอ / โหวต', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=' + id) } }] });
+  const sp = q.mode === 'spin', what = q.kind === 'type' ? 'ประเภท' : 'ร้าน';
+  return oaCard_({ theme: 'night', hero: '2', alt: q.title, kicker: (q.kind === 'type' ? '🍜 กินอะไรดี' : '🍜 กินร้านไหนดี') + (sp ? ' · 🎲 สุ่ม' + what : ' · 🗳 โหวต' + what),
+    title: q.title, sub: q.by.name + (sp ? ' จะสุ่มให้ · ใครก็เสนอ' + what + 'เข้าวงล้อได้' + (left ? ' · สุ่มใน ' + left + ' นาที' : '') : ' เปิดโหวต · ใครก็เสนอ' + what + 'และโหวตได้' + (left ? ' · ปิดใน ' + left + ' นาที' : '')),
+    btns: [{ label: sp ? '➕ เสนอเข้าวงล้อ' : '🗳 เสนอ / โหวต', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=' + id) } }] });
 }
 function hkEat_(me, grp, p) {
   if (!grp) throw new Error('เปิดจากในกลุ่มก่อน');
@@ -1893,7 +1894,8 @@ function hkEat_(me, grp, p) {
     const seed = (Array.isArray(p.opts) ? p.opts : kind === 'type' ? EAT_TYPES : []).map(eatNorm_).filter(Boolean), opts = [];
     seed.forEach(n => { if (opts.length < 30 && !opts.some(o => o.n.toLowerCase() === n.toLowerCase())) opts.push({ n: n, by: me.disp }); });
     const id = 'eat' + Utilities.getUuid().replace(/-/g, '').slice(0, 12);
-    const q = { k: 'eat', kind: kind, title: eatNorm_(p.title) || (kind === 'type' ? 'มื้อนี้กินอะไรดี' : 'มื้อนี้กินร้านไหนดี'), by: { uid: me.uid, name: me.disp }, gid: grp.gid, at: Date.now(), end: mins ? Date.now() + mins * 60000 : 0, opts: opts, votes: {}, names: {}, st: 'open' };
+    const mode = p.mode === 'spin' ? 'spin' : 'vote';
+    const q = { k: 'eat', kind: kind, mode: mode, title: eatNorm_(p.title) || (kind === 'type' ? 'มื้อนี้กินอะไรดี' : 'มื้อนี้กินร้านไหนดี'), by: { uid: me.uid, name: me.disp }, gid: grp.gid, at: Date.now(), end: mins ? Date.now() + mins * 60000 : 0, opts: opts, votes: {}, names: {}, st: 'open' };
     grpLocked_(null, () => { const qq = grpSlipQ_(); qq[id] = q; grpSlipQSave_(qq); });
     return { eat: eatView_(id, q, me), msg: eatCard_(id, grp.gid, q, false) };
   }
@@ -1906,7 +1908,7 @@ function hkEat_(me, grp, p) {
     if (q.gid !== grp.gid) throw new Error('โหวตนี้เป็นของกลุ่มอื่น');
     let msg = null, ch = false;
     const finish = spin => { const w = eatWinner_(q, spin); q.win = w.i; q.how = w.how; q.st = 'done'; if (!q.sty) q.sty = ['slot', 'wheel', 'gacha', 'box', 'lights', 'ang'][Math.floor(Math.random() * 6)]; ch = true; };
-    if (q.st === 'open' && q.end && Date.now() >= q.end && q.opts.length) finish(false);   // ⏰ หมดเวลา = ปิดเอง
+    if (q.st === 'open' && q.end && Date.now() >= q.end && q.opts.length) finish(q.mode === 'spin');   // ⏰ หมดเวลา = ปิดเอง (แบบสุ่ม = แมวสุ่มให้)
     if (op === 'add') {
       if (q.st !== 'open') throw new Error('ปิดโหวตแล้ว');
       const n = eatNorm_(p.name); if (!n) throw new Error('พิมพ์ชื่อก่อน');
@@ -1914,8 +1916,13 @@ function hkEat_(me, grp, p) {
       if (i < 0) { if (q.opts.length >= 30) throw new Error('ตัวเลือกครบ 30 แล้ว'); q.opts.push({ n: n, by: me.disp }); }
       if (p.vote) { q.votes[me.uid] = i < 0 ? q.opts.length - 1 : i; q.names[me.uid] = me.disp; }
       ch = true;
+    } else if (op === 'mode') {   // 🔁 คนเปิดเปลี่ยนใจ: โหวต ↔ สุ่ม (ตัวเลือกเดิมอยู่ครบ)
+      if (me.uid !== q.by.uid) throw new Error('เปลี่ยนได้เฉพาะ ' + q.by.name + ' (คนเปิด)');
+      if (q.st !== 'open') throw new Error('ได้ผลแล้ว');
+      q.mode = p.mode === 'spin' ? 'spin' : 'vote'; ch = true;
     } else if (op === 'vote') {
       if (q.st !== 'open') throw new Error('ปิดโหวตแล้ว');
+      if (q.mode === 'spin') throw new Error('รอบนี้เป็นแบบสุ่ม ช่วยเสนอตัวเลือกได้ แต่ไม่ต้องโหวต');
       const i = Number(p.i);
       if (!(i >= 0 && i < q.opts.length)) throw new Error('ไม่พบตัวเลือกนี้');
       if (q.votes[me.uid] === i) delete q.votes[me.uid]; else { q.votes[me.uid] = i; q.names[me.uid] = me.disp; }
@@ -1942,7 +1949,7 @@ function eatDue_(gid) {
     const qq = grpSlipQ_(); let ch = false;
     Object.keys(qq).forEach(id => { const q = qq[id];
       if (out.length >= 1 || !q || q.k !== 'eat' || q.gid !== gid || q.told || q.st !== 'open' || !q.end || Date.now() < q.end || !q.opts.length) return;
-      const w = eatWinner_(q, false); q.win = w.i; q.how = w.how; q.st = 'done'; q.told = 1; ch = true; out.push(eatCard_(id, gid, q, true)); });
+      const w = eatWinner_(q, q.mode === 'spin'); q.win = w.i; q.how = w.how; q.st = 'done'; q.told = 1; if (!q.sty) q.sty = ['slot', 'wheel', 'gacha', 'box', 'lights', 'ang'][Math.floor(Math.random() * 6)]; ch = true; out.push(eatCard_(id, gid, q, true)); });
     if (ch) grpSlipQSave_(qq);
   });
   return out;

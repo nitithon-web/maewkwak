@@ -165,4 +165,22 @@ run('grpDaily_')(); ok(!JSON.parse(ctx.__P.GRP_NAGQ||'{}').G1,'ตั้งท�
 run(`__HR='18'`); run('grpDaily_')(); ok(JSON.parse(ctx.__P.GRP_NAGQ||'{}').G1==='2026-12-21' && ctx.__NP===0,'18:00 เข้าคิวรอตอบกลับ (ยังไม่ push)');
 run(`__HR='21'`); run('grpDaily_')(); ok(ctx.__NP===1 && !JSON.parse(ctx.__P.GRP_NAGQ||'{}').G1,'21:00 ยังเงียบ = ทวงเอง 1 ครั้ง');
 run(`__HR='21'`); run('grpDaily_')(); ok(ctx.__NP===1,'ไม่ทวงซ้ำในวันเดียวกัน');
+// 18) 🍜 กินไหนดี: โหวต/สุ่ม + เปลี่ยนใจ + ปิดเอง
+run(`__RP=[]; globalThis.__SQ={}; grpSlipQ_=()=>__SQ; grpSlipQSave_=q=>{__SQ=q;}; hkTell_=(g,p,m)=>m;`);
+const ev1=run('hkEat_')(P('Ujo'),grp,{op:'new',kind:'shop',mode:'vote',opts:['ชาบูชิ','สุกี้ตี๋น้อย']}).eat;
+ok(ev1.opts.length===2 && ev1.mode==='vote','เปิดโหวตร้าน: มีตัวเลือกเริ่มต้น');
+run('hkEat_')(P('Uez'),grp,{op:'add',id:ev1.id,name:'หมูกระทะ ลาดพร้าว',vote:1});
+run('hkEat_')(P('Uag'),grp,{op:'vote',id:ev1.id,i:2});
+let e5=''; try{ run('hkEat_')(P('Uez'),grp,{op:'close',id:ev1.id}); }catch(e){ e5=e.message; } ok(/เฉพาะ จอ/.test(e5),'คนอื่นปิดโหวตไม่ได้');
+const cl=run('hkEat_')(P('Ujo'),grp,{op:'close',id:ev1.id});
+ok(cl.eat.st==='done' && cl.eat.opts[cl.eat.win].n==='หมูกระทะ ลาดพร้าว' && cl.eat.how==='vote' && cl.msg,'ปิดโหวต = ร้านที่ได้ 2 เสียงชนะ + การ์ดประกาศผล');
+const ev2=run('hkEat_')(P('Ujo'),grp,{op:'new',kind:'type',mode:'spin'}).eat;
+ok(ev2.opts.length===12 && ev2.mode==='spin','เปิดแบบสุ่มประเภท: มี 12 ประเภทให้');
+let e6=''; try{ run('hkEat_')(P('Uez'),grp,{op:'vote',id:ev2.id,i:0}); }catch(e){ e6=e.message; } ok(/แบบสุ่ม/.test(e6),'แบบสุ่ม = โหวตไม่ได้ (เสนอได้)');
+run('hkEat_')(P('Ujo'),grp,{op:'mode',id:ev2.id,mode:'vote'}); ok(run('hkEat_')(P('Uez'),grp,{op:'vote',id:ev2.id,i:3}).eat.my===3,'เปลี่ยนใจเป็นโหวต = โหวตได้ ตัวเลือกเดิมอยู่ครบ');
+const sp2=run('hkEat_')(P('Ujo'),grp,{op:'spin',id:ev2.id,sty:'wheel'});
+ok(sp2.eat.st==='done' && sp2.eat.how==='spin' && sp2.eat.sty==='wheel','สุ่ม = ได้ผล + ทุกคนเห็นฉากเดียวกัน (wheel)');
+const ev3=run('hkEat_')(P('Ujo'),grp,{op:'new',kind:'type',mode:'spin',mins:10}).eat; ctx.__SQ[ev3.id].end=Date.now()-1000;
+const v3=run('hkEat_')(P('Uez'),grp,{op:'view',id:ev3.id});
+ok(v3.eat.st==='done' && v3.eat.how==='spin' && v3.msg,'แบบสุ่มหมดเวลา = แมวสุ่มให้เองตอนมีคนเปิด');
 console.log(`\n${pass} ผ่าน / ${fail} ไม่ผ่าน`);

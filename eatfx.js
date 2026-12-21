@@ -92,6 +92,12 @@
 .rf-coin{position:fixed;top:-40px;z-index:10000;font-size:26px;pointer-events:none;animation:rfFall linear forwards}
 @keyframes rfFall{to{transform:translateY(110vh) rotate(720deg)}}
 .rf-skip{position:absolute;right:12px;top:10px;z-index:6;background:rgba(0,0,0,.35);color:#fff;border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;min-height:32px}
+.rf .eat-ic{width:34px;height:34px;border-radius:10px;display:inline-grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 18%,#fff8e6);color:var(--c)}
+.rf .eat-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rf-wl .eat-ic{width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.7)}.rf-wl .eat-ic svg{width:14px;height:14px}
+.rf-fly .eat-ic{width:18px;height:18px;border-radius:5px;vertical-align:middle}.rf-fly .eat-ic svg{width:13px;height:13px}
+.rf-gc b{font-size:0}.rf-gc .eat-ic{width:36px;height:36px}
+.rf-card .e{font-size:0}.rf-card .e .eat-ic{width:86px;height:86px;border-radius:24px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.08)}.rf-card .e .eat-ic svg{width:58px;height:58px;stroke-width:2}
 @media (prefers-reduced-motion:reduce){.rf,.rf *{animation:none!important;transition:none!important}}
 `;
   function inject() { if (document.getElementById('rfcss')) return; const s = document.createElement('style'); s.id = 'rfcss'; s.textContent = CSS; document.head.appendChild(s); }

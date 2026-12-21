@@ -1325,23 +1325,25 @@ function drawEatNew() {
   const paint = (hist, types) => {
     const pool = k === 'type' ? types : hist;
     $('#app').innerHTML = `<div class="eat-hero"><div class="eat-k">🍜 กินไหนดี · เปิดโหวตให้ทุกคนในกลุ่ม</div><h1 class="eat-t">${k === 'type' ? 'มื้อนี้กินอะไรดี?' : 'มื้อนี้กินร้านไหนดี?'}</h1><div class="eat-meta"><span>ใครก็เสนอได้</span><span>คนละ 1 เสียง</span><span>สุ่มหรือปิดโหวตได้</span></div></div>
-      <div class="tabs" role="group" aria-label="แบบโหวต"><button type="button" class="tab" data-ek="type" aria-pressed="${k === 'type'}">🍜 ประเภทอาหาร</button><button type="button" class="tab" data-ek="shop" aria-pressed="${k === 'shop'}">🏪 ร้าน</button></div>
+      <div class="eat-modes" role="group" aria-label="วิธีเลือก"><button type="button" class="eat-md" data-emd="vote" aria-pressed="${view.mode !== 'spin'}"><b>🗳 โหวต</b><span>ทุกคนเสนอ + โหวต<br>เสียงมากสุดชนะ</span></button><button type="button" class="eat-md" data-emd="spin" aria-pressed="${view.mode === 'spin'}"><b>🎲 สุ่ม</b><span>ทุกคนเสนอเข้าวงล้อ<br>แมวสุ่มให้</span></button></div>
+      <div class="tabs" role="group" aria-label="เลือกอะไร"><button type="button" class="tab" data-ek="type" aria-pressed="${k === 'type'}">🍜 ประเภทอาหาร</button><button type="button" class="tab" data-ek="shop" aria-pressed="${k === 'shop'}">🏪 ร้าน</button></div>
       <div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
         <label class="field"><span class="lbl">หัวข้อ</span><input id="eTitle" type="text" maxlength="40" placeholder="${k === 'type' ? 'มื้อนี้กินอะไรดี' : 'มื้อนี้กินร้านไหนดี'}" value="${esc(view.t ? 'ร้าน' + view.t + 'ร้านไหนดี' : '')}"></label>
-        <div><div class="lbl">ปิดโหวตใน</div><div class="chips">${[0, 10, 15, 30, 60].map(m => `<button type="button" class="chip" data-em="${m}" aria-pressed="${view.mins === m}">${m ? m + ' นาที' : 'ไม่ตั้งเวลา'}</button>`).join('')}</div></div>
+        <div><div class="lbl">${view.mode === 'spin' ? 'สุ่มเองเมื่อครบเวลา (หรือกดสุ่มก่อนก็ได้)' : 'ปิดโหวตใน'}</div><div class="chips">${[0, 10, 15, 30, 60].map(m => `<button type="button" class="chip" data-em="${m}" aria-pressed="${view.mins === m}">${m ? m + ' นาที' : 'ไม่ตั้งเวลา'}</button>`).join('')}</div></div>
       </div>
       <div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><div class="nm">${k === 'type' ? 'ประเภทเริ่มต้น' : 'ร้านที่เคยไปกัน'} <span class="lbl">แตะเพื่อเลือก/เอาออก · เพื่อนเพิ่มเองได้ทีหลัง</span></div>
-        <div class="chips">${pool.length ? pool.map(n => `<button type="button" class="chip" data-es="${esc(n)}" aria-pressed="${view.seed.indexOf(n) > -1}">${esc(n)}</button>`).join('') : '<span class="lbl">ยังไม่มีประวัติร้านในกลุ่มนี้ เพื่อนช่วยกันเสนอในหน้าโหวตได้เลย</span>'}</div></div>`;
-    foot(`<button class="btn ink" type="button" id="eGo">เปิดโหวตในกลุ่ม</button>`);
-    document.querySelectorAll('[data-ek]').forEach(b => b.onclick = () => { view.k = b.dataset.ek; view.seed = null; drawEatNew(); });
+        <div class="chips">${pool.length ? pool.map(n => `<button type="button" class="chip" data-es="${esc(n)}" aria-pressed="${view.seed.indexOf(n) > -1}">${eatEmo(n, k, 1)}${esc(n)}</button>`).join('') : '<span class="lbl">ยังไม่มีประวัติร้านในกลุ่มนี้ เพื่อนช่วยกันเสนอในหน้าโหวตได้เลย</span>'}</div></div>`;
+    foot(`<button class="btn ink" type="button" id="eGo">${view.mode === 'spin' ? '🎲 ชวนเพื่อนเสนอแล้วสุ่ม' : '🗳 เปิดโหวตในกลุ่ม'}</button>`);
+    document.querySelectorAll('[data-emd]').forEach(b => b.onclick = () => { view.mode = b.dataset.emd; paint(hist, types); });
+    document.querySelectorAll('[data-ek]').forEach(b => b.onclick = () => { view.k = b.dataset.ek; view.seed = view.k === 'type' && view.hist ? view.hist.types.slice() : []; drawEatNew(); });
     document.querySelectorAll('[data-em]').forEach(b => b.onclick = () => { view.mins = +b.dataset.em; paint(hist, types); });
     document.querySelectorAll('[data-es]').forEach(b => b.onclick = () => { const n = b.dataset.es, i = view.seed.indexOf(n); if (i > -1) view.seed.splice(i, 1); else view.seed.push(n); b.setAttribute('aria-pressed', i < 0); });
     $('#eGo').onclick = async () => {
       const btn = $('#eGo'); busy(btn, true);
       try {
-        const d = await call('hk_eat', { op: 'new', kind: k, title: $('#eTitle').value, mins: view.mins, opts: view.seed, inChat: inChat() });
+        const d = await call('hk_eat', { op: 'new', kind: k, mode: view.mode === 'spin' ? 'spin' : 'vote', title: $('#eTitle').value, mins: view.mins, opts: view.seed, inChat: inChat() });
         const sent = await postToChat(d.msg);
-        toast(sent ? 'เปิดโหวตในกลุ่มแล้ว' : 'เปิดโหวตแล้ว');
+        toast(sent ? 'ส่งเข้ากลุ่มแล้ว' : 'เปิดแล้ว');
         view = { name: 'eat', id: d.eat.id, eat: d.eat }; stack = [{ name: 'home' }]; draw();
       } catch (e) { toast(e.message); busy(btn, false); }
     };
@@ -1350,8 +1352,29 @@ function drawEatNew() {
   $('#app').innerHTML = loader('c', true);
   call('hk_eat', { op: 'hist' }).then(h => { view.hist = h; if (!view.seed.length) view.seed = (view.k === 'type' ? h.types : []).slice(); paint(h.hist, h.types); }).catch(e => { toast(e.message); paint([], []); });
 }
-const EAT_EMO = [[/ชาบู|สุกี้/, '🍲'], [/หมูกระทะ/, '🥓'], [/ปิ้งย่าง|ย่าง|bbq/i, '🍖'], [/ส้มตำ|อีสาน/, '🥗'], [/ญี่ปุ่น|ซูชิ|ราเมง/, '🍣'], [/เกาหลี/, '🥘'], [/ก๋วยเตี๋ยว|บะหมี่/, '🍜'], [/ตามสั่ง|ข้าว/, '🍳'], [/บุฟเฟ่ต์/, '🍽'], [/ทะเล|กุ้ง|ปู/, '🦐'], [/คาเฟ่|หวาน|เค้ก|ไอติม/, '🍰'], [/ฟาสต์|เบอร์เกอร์|พิซซ่า|ไก่ทอด/, '🍔'], [/หม่าล่า|จีน|ติ่มซำ/, '🥟'], [/สเต๊ก/, '🥩'], [/กาแฟ/, '☕']];
-const eatEmo = (n, k) => (EAT_EMO.find(x => x[0].test(n)) || [0, k === 'type' ? '🍴' : '🏪'])[1];
+/* 🍽 ไอคอนเส้นชุดเดียว (viewBox 32 · เส้น 2) ในกรอบมนสีอ่อนตามประเภท · ร้าน = หน้าร้านหูแมว */
+const EAT_ICO = [
+  [/ชาบู|สุกี้/, '#e5533d', 'M5 15h22v3a9 9 0 0 1-9 9h-4a9 9 0 0 1-9-9zM3 16h2M27 16h2M16 15v12M11 11c-1.2-1.6.8-2.6-.2-5M16 11c-1.2-1.6.8-2.6-.2-5M21 11c-1.2-1.6.8-2.6-.2-5'],
+  [/หมูกระทะ/, '#d9672a', 'M3 23h26M6 23a10 10 0 0 1 20 0M11 15l2 3M16 13v4M21 15l-2 3M8 27h16'],
+  [/ปิ้งย่าง|ย่าง|bbq|เนื้อย่าง/i, '#c2491d', 'M5 19h22M8 19l2 8M24 19l-2 8M10 27h12M6 6l20 7M11 7.2l3 1-1 3-3-1zM17.5 9.4l3 1-1 3-3-1z'],
+  [/ส้มตำ|อีสาน/, '#3f9b48', 'M5 17h22l-3 9H8zM21 3l-5 12M14 9c-3-1-5 1-5 4 3 0 5-1 5-4z'],
+  [/ญี่ปุ่น|ซูชิ|ราเมง|ญป/, '#d6455f', 'M6 19h20v5a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM5 19c3-6 19-6 22 0M15 19v7M12 15.5l2 2.5M18 14.5l2 2.5'],
+  [/เกาหลี/, '#e07b2d', 'M5 15h22c0 7-5 11-11 11S5 22 5 15zM13 12.5a3 2 0 1 0 6 0 3 2 0 1 0-6 0M9 15l2-3M23 15l-2-3M25 3l-5 9'],
+  [/ก๋วยเตี๋ยว|บะหมี่|เส้น/, '#c98a12', 'M5 16h22c0 6-5 10-11 10S5 22 5 16zM8 16c2-2.5 3.5 2.5 5.5 0s3.5 2.5 5.5 0 3.5 2.5 5 0M19 3l-3 11M25 4l-5 10'],
+  [/ตามสั่ง|ข้าว|กะเพรา/, '#d8a20e', 'M3 21c0-3.3 5.8-6 13-6s13 2.7 13 6-5.8 6-13 6-13-2.7-13-6zM10 17c0-3 3-5 6-5s6 2 6 5M16 11a2.5 2.5 0 1 0 .01 0'],
+  [/บุฟเฟ่ต์/, '#8b5bd6', 'M4 23h24M6 23a10 10 0 0 1 20 0M16 11v2M13.5 11h5M7 27h18'],
+  [/ทะเล|กุ้ง|ปู|หอย/, '#2f86c9', 'M24 8c-8 0-14 5-14 12 0 3 2 5 5 5M14 13l3 3M12 17l4 1M12 21l4-1M15 25l-3 3M15 25l1 4M24 8l4-3M24 8l4 1M21 11.5h.01'],
+  [/คาเฟ่|หวาน|เค้ก|ไอติม|ขนม/, '#a0643a', 'M6 14h16v6a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM22 16h2a3 3 0 0 1 0 6h-2M14 11l-2-2a1.6 1.6 0 0 1 2-2.4 1.6 1.6 0 0 1 2 2.4z'],
+  [/ฟาสต์|เบอร์เกอร์|พิซซ่า|ไก่ทอด/, '#e0582f', 'M6 15a10 7 0 0 1 20 0zM6 18c2 1.2 3-1 5 0s3-1 5 0 3-1 5 0 3-1 5 0M5 21h22M7 24h18a2 2 0 0 1-2 3H9a2 2 0 0 1-2-3z'],
+  [/หม่าล่า|จีน|ติ่มซำ|เสฉวน/, '#d1352b', 'M20 8c-6 2-11 8-12 16 5-3 11-8 13-14zM20 8c1-2 3-3 5-3M6 27l3-3'],
+  [/สเต๊ก|เนื้อ/, '#9c4a2a', 'M6 13c4-5 15-6 20 0 3 4 0 10-6 11-8 1-17-4-14-11zM12 15a3 3 0 1 0 6 0 3 3 0 1 0-6 0'],
+  [/กาแฟ|ชา|เครื่องดื่ม/, '#7a5230', 'M7 12h14l-2 15H9zM21 15h2a3 3 0 0 1 0 6h-3M12 8c-1-1.5 1-2.5 0-4M16 8c-1-1.5 1-2.5 0-4']];
+const EAT_ICO_FOOD = ['#c9921a', 'M10 4v8a3 3 0 0 0 6 0V4M13 4v24M22 4c-3 0-4 4-4 7s2 4 4 4 4-1 4-4-1-7-4-7zM22 15v13'];
+const EAT_ICO_SHOP = ['#b3261e', 'M5 10h22l-2-5H7zM5 10a2.75 2.75 0 0 0 5.5 0 2.75 2.75 0 0 0 5.5 0 2.75 2.75 0 0 0 5.5 0 2.75 2.75 0 0 0 5.5 0M7 13v13h18V13M13 26v-7h6v7M7.5 5l1.5-3 1.5 3M21.5 5l1.5-3 1.5 3'];
+function eatEmo(n, k, sm) {
+  const hit = EAT_ICO.find(x => x[0].test(n)), c = hit ? hit[1] : (k === 'type' ? EAT_ICO_FOOD : EAT_ICO_SHOP)[0], d = hit ? hit[2] : (k === 'type' ? EAT_ICO_FOOD : EAT_ICO_SHOP)[1];
+  return `<span class="eat-ic${sm ? ' sm' : ''}" style="--c:${c}"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="${d}"/></svg></span>`;
+}
 const eatAv = n => `<span class="eat-av" title="${esc(n)}">${esc(String(n || '?').trim().slice(0, 1).toUpperCase())}</span>`;
 function paintEat() {
   $('#foot').classList.add('hide');
@@ -1359,28 +1382,29 @@ function paintEat() {
   const order = e.opts.map((o, i) => i); if (!open) order.sort((a, b) => e.opts[b].c - e.opts[a].c);   // จบแล้ว = เรียงคะแนน
   const left = e.end ? Math.max(0, e.end - e.now - (Date.now() - (view.eatAt || (view.eatAt = Date.now())))) : 0;
   const mmss = ms => { const t = Math.ceil(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
-  const W = !open && e.win > -1 ? e.opts[e.win] : null, grid = e.kind === 'type' || e.opts.length > 6;
+  const W = !open && e.win > -1 ? e.opts[e.win] : null, grid = e.kind === 'type' || e.opts.length > 6, SP = e.mode === 'spin', what = e.kind === 'type' ? 'ประเภท' : 'ร้าน';
   $('#app').innerHTML = `
     <div class="eat-hero${W ? ' done' : ''}">
-      <div class="eat-k">${e.kind === 'type' ? '🍜 โหวตประเภทอาหาร' : '🏪 โหวตร้าน'} · ${esc(e.by)} เปิด</div>
+      <div class="eat-k">${SP ? '🎲 สุ่ม' : '🗳 โหวต'}${what === 'ประเภท' ? 'ประเภทอาหาร' : 'ร้าน'} · ${esc(e.by)} เปิด</div>
       <h1 class="eat-t">${esc(e.title)}</h1>
-      <div class="eat-meta"><span>🗳 ${e.voters} คนโหวตแล้ว</span><span>${e.opts.length} ตัวเลือก</span>${open && e.end ? `<span class="eat-clock" aria-live="polite">⏳ <b>${mmss(left)}</b></span>` : open ? '<span>ไม่จำกัดเวลา</span>' : '<span>ปิดโหวตแล้ว</span>'}</div>
+      <div class="eat-meta">${SP ? '' : `<span>🗳 ${e.voters} คนโหวตแล้ว</span>`}<span>${e.opts.length} ตัวเลือก</span>${open && e.end ? `<span class="eat-clock" aria-live="polite">⏳ <b>${mmss(left)}</b></span>` : open ? '<span>ไม่จำกัดเวลา</span>' : '<span>ได้ผลแล้ว</span>'}</div>
     </div>
     ${W ? `<div class="eat-win" role="status"><img src="jod-cheer.png?v=3" alt="" width="84" height="84"><div class="eat-wk">${e.how === 'spin' ? '🎲 แมวสุ่มได้' : e.how === 'tie' ? '⚖️ คะแนนเสมอ แมวสุ่มชี้ขาด' : '🗳 ชนะโหวต'}</div>
       <div class="eat-wn"><span aria-hidden="true">${eatEmo(W.n, e.kind)}</span> ${esc(W.n)}</div><div class="eat-wv">${W.c} เสียง${W.who.length ? ' · ' + esc(W.who.join(', ')) : ''}</div>
       <button class="btn ink" type="button" id="eNext">${e.kind === 'type' ? '🏪 เลือกร้าน' + esc(W.n) + 'ต่อ' : '🧾 กินเสร็จแล้ว หารร้านนี้'}</button></div>` : ''}
     ${open ? `<div class="eat-add"><input id="eAdd" type="text" maxlength="40" aria-label="เสนอ${e.kind === 'type' ? 'ประเภท' : 'ร้าน'}" placeholder="${e.kind === 'type' ? '＋ เสนอประเภท เช่น หม่าล่า' : '＋ เสนอร้าน เช่น ชาบูชิ สยาม'}"><button class="btn sm ink" type="button" id="eAddGo">เสนอ</button></div>
-      <div class="eat-hint">${e.my > -1 ? '✓ คุณโหวต <b>' + esc(e.opts[e.my].n) + '</b> · แตะอันอื่นเพื่อเปลี่ยน' : 'แตะเพื่อโหวต · คนละ 1 เสียง'}</div>` : ''}
+      <div class="eat-hint">${SP ? 'ใครก็เสนอ' + what + 'เข้าวงล้อได้ · ' + esc(e.by) + ' จะกดสุ่ม' + (e.end ? ' (หมดเวลาแมวสุ่มให้เอง)' : '') : e.my > -1 ? '✓ คุณโหวต <b>' + esc(e.opts[e.my].n) + '</b> · แตะอันอื่นเพื่อเปลี่ยน' : 'แตะเพื่อโหวต · คนละ 1 เสียง'}</div>` : ''}
     <div class="${grid ? 'eat-grid' : 'eat-list'}" id="eList">${e.opts.length ? order.map(i => {
       const o = e.opts[i], lead = o.c > 0 && o.c === max;
-      return `<button type="button" class="eat-o${e.my === i ? ' me' : ''}${e.win === i ? ' win' : ''}${lead ? ' lead' : ''}" data-ev="${i}" ${open ? '' : 'disabled'} aria-pressed="${e.my === i}" aria-label="${esc(o.n)} ${o.c} เสียง">
-        <span class="eat-e" aria-hidden="true">${eatEmo(o.n, e.kind)}</span>${lead && !W ? '<span class="eat-crown" aria-hidden="true">👑</span>' : ''}${e.my === i ? '<span class="eat-ck" aria-hidden="true">✓</span>' : ''}
+      return `<button type="button" class="eat-o${e.my === i ? ' me' : ''}${e.win === i ? ' win' : ''}${lead ? ' lead' : ''}" data-ev="${i}" ${open && !SP ? '' : 'disabled'} aria-pressed="${e.my === i}" aria-label="${esc(o.n)} ${o.c} เสียง">
+        <span class="eat-e" aria-hidden="true">${eatEmo(o.n, e.kind)}</span>${lead && !W && !SP ? '<span class="eat-crown" aria-hidden="true">👑</span>' : ''}${e.my === i ? '<span class="eat-ck" aria-hidden="true">✓</span>' : ''}
         <span class="eat-n">${esc(o.n)}</span>
-        <span class="eat-bar"><i style="width:${max ? Math.round(o.c / max * 100) : 0}%"></i></span>
-        <span class="eat-f"><span class="eat-avs">${o.who.slice(0, 4).map(eatAv).join('')}${o.who.length > 4 ? '<span class="eat-av more">+' + (o.who.length - 4) + '</span>' : ''}</span><b class="eat-c">${o.c}</b></span>
+        ${SP && !W ? `<span class="lbl">เสนอโดย ${esc(o.by)}</span>` : `<span class="eat-bar"><i style="width:${max ? Math.round(o.c / max * 100) : 0}%"></i></span>
+        <span class="eat-f"><span class="eat-avs">${o.who.slice(0, 4).map(eatAv).join('')}${o.who.length > 4 ? '<span class="eat-av more">+' + (o.who.length - 4) + '</span>' : ''}</span><b class="eat-c">${o.c}</b></span>`}
       </button>`; }).join('') : '<div class="empty">ยังไม่มีตัวเลือก ช่วยกันเสนอได้เลย</div>'}</div>`;
-  if (open && e.mine) foot(`<div class="row2"><button class="btn" type="button" id="eSpin">🎲 สุ่มเลย</button><button class="btn ink" type="button" id="eClose">🛑 ปิดโหวต สรุป</button></div>`);
-  else if (open) foot(`<div class="lbl" style="text-align:center">${esc(e.by)} จะกดสุ่มหรือปิดโหวต${e.end ? ' · หมดเวลาแมวสรุปให้เอง' : ''}</div>`);
+  if (open && e.mine) foot(SP ? `<div class="row2"><button class="btn" type="button" id="eMode" data-to="vote">🗳 เปลี่ยนเป็นโหวต</button><button class="btn ink" type="button" id="eSpin">🎲 สุ่มเลย</button></div>`
+    : `<div class="row2"><button class="btn" type="button" id="eSpin">🎲 สุ่มแทน</button><button class="btn ink" type="button" id="eClose">🛑 ปิดโหวต สรุป</button></div>`);
+  else if (open) foot(`<div class="lbl" style="text-align:center">${SP ? esc(e.by) + ' จะกดสุ่ม' : esc(e.by) + ' จะปิดโหวตหรือสุ่ม'}${e.end ? ' · หมดเวลาแมว' + (SP ? 'สุ่ม' : 'สรุป') + 'ให้เอง' : ''}</div>`);
   const act = async (op, x, btn) => {
     if (btn) busy(btn, true);
     try {
@@ -1393,7 +1417,7 @@ function paintEat() {
     } catch (err) { toast(err.message); if (btn) busy(btn, false); }
   };
   document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => act('vote', { i: +b.dataset.ev }));
-  const ad = $('#eAddGo'); if (ad) { const go = () => { const v = $('#eAdd').value.trim(); if (v) act('add', { name: v, vote: 1 }, ad); }; ad.onclick = go; $('#eAdd').onkeydown = ev => { if (ev.key === 'Enter') go(); }; }
+  const ad = $('#eAddGo'); if (ad) { const go = () => { const v = $('#eAdd').value.trim(); if (v) act('add', { name: v, vote: e.mode === 'spin' ? 0 : 1 }, ad); }; ad.onclick = go; $('#eAdd').onkeydown = ev => { if (ev.key === 'Enter') go(); }; }
   const sp = $('#eSpin'); if (sp) sp.onclick = () => {   // 🎲 เลือกวิธีสุ่ม (6 แบบ หรือให้แมวเลือก)
     eatFx().catch(() => {});
     const ST = [['', '🐱', 'ให้แมวเลือกวิธีให้'], ['slot', '🎰', 'สล็อตแมวกวัก'], ['wheel', '🎡', 'วงล้อนำโชค'], ['gacha', '🥚', 'ตู้กาชาปอง'], ['box', '📦', 'กล่องจับฉลาก'], ['lights', '💡', 'ไฟวิ่ง'], ['ang', '🧧', 'ซองแดงนำโชค']];
@@ -1404,6 +1428,7 @@ function paintEat() {
       d.querySelectorAll('[data-sty]').forEach(b => b.onclick = () => { d.close(); act('spin', { sty: b.dataset.sty }, sp); });
     });
   };
+  const md = $('#eMode'); if (md) md.onclick = () => act('mode', { mode: md.dataset.to }, md);
   const cl = $('#eClose'); if (cl) cl.onclick = async () => { if (await askOk('ปิดโหวตแล้วสรุปเลย? (ร้านที่ได้เสียงมากสุดชนะ · เสมอ = แมวสุ่มชี้ขาด)', { ok: 'ปิดโหวต' })) act('close', null, cl); };
   const nx = $('#eNext'); if (nx) nx.onclick = () => { if (e.kind === 'type') { view = { name: 'eat', id: 'new', k: 'shop', t: W.n }; draw(); } else { openCreate(); cs.title = W.n; drawCreate(); } };
   if (open) {
