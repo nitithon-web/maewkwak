@@ -552,13 +552,43 @@ function acctAskOnce() {
   const needRecv = !m.holder && !(m.bank && m.bank.holder), needSnd = !(m.snd || []).length;
   if (!needRecv && !needSnd) return;
   try { localStorage.setItem('hk:acctAsk', '1'); } catch (e) {}
+  nameForm();
+}
+/** 🧾 แผ่นเล็ก: ชื่อจริงตามบัญชีธนาคาร = ข้อมูลเดียวที่แมวใช้ตรวจสลิป (ทั้งตอนเราโอน และตอนเพื่อนโอนให้เรา)
+   กรอกน้อยที่สุด: ชื่อ + นามสกุลภาษาไทย · อังกฤษซ่อนไว้ เปิดเฉพาะคนที่สลิปขึ้นชื่ออังกฤษ (เจ้าของสั่ง 21 ธ.ค. 2569) */
+function nameForm(done) {
+  const m = (home && home.me) || {};
+  const sp = t => { const i = String(t || '').indexOf(' '); return i < 0 ? [t || '', ''] : [t.slice(0, i), t.slice(i + 1)]; };
+  const th = sp((m.snd || [])[0] || m.holder || ''), en = sp((m.snd || [])[1]), lock = m.sndNext;
+  const inp = (id, ph, v, lang) => `<input id="${id}" type="text" maxlength="30" lang="${lang}" ${lang === 'en' ? 'autocapitalize="words"' : ''} placeholder="${ph}" value="${esc(v)}" ${lock ? 'readonly' : ''} style="flex:1;min-width:0;min-height:44px">`;
   dlg(`<div style="text-align:center">${window.MKCat ? MKCat.html('detective', { small: true, calm: true }) : ''}</div>
-    <h1 style="font-size:18px;text-align:center">ใส่ชื่อบัญชีไว้ก่อนดีไหม</h1>
-    <div class="lbl" style="line-height:1.6">${needRecv ? '• <b>ชื่อบัญชีที่รับเงิน</b> เพื่อนเช็กได้ว่าโอนถูกคน<br>' : ''}${needSnd ? '• <b>ชื่อบัญชีที่ใช้โอน</b> แมวกวักติ๊กสลิปของคุณให้เองได้ทันที ไม่ต้องรอเพื่อนกดยืนยัน<br>' : ''}ใช้เวลาไม่ถึงนาที · เปลี่ยนทีหลังได้ที่ปุ่ม "ชื่อและช่องทางรับเงิน"</div>
-    <div class="row2"><button class="btn" type="button" id="aaLater">ไว้ทีหลัง</button><button class="btn ink" type="button" id="aaGo">ใส่ตอนนี้</button></div>`, d => {
-    d.querySelectorAll('.say').forEach(x => x.remove());   // คำพูดแมวสลับเองไปเรื่องใบเสร็จ = ไม่ตรงเรื่อง
-    $('#aaLater').onclick = () => d.close();
-    $('#aaGo').onclick = () => { d.close(); setTimeout(openMe, 200); };
+    <h1 style="font-size:18px;text-align:center">ชื่อจริงตามบัญชีธนาคาร</h1>
+    <div class="lbl" style="text-align:center;line-height:1.5">ใส่ครั้งเดียว แมวตรวจสลิปให้อัตโนมัติ ทั้งตอนคุณโอน และตอนเพื่อนโอนให้คุณ</div>
+    <div style="display:flex;gap:8px;margin-top:10px">${inp('nfF', 'ชื่อ', th[0], 'th')}${inp('nfL', 'นามสกุล', th[1], 'th')}</div>
+    <div id="nfEn" ${en[0] ? '' : 'hidden'} style="margin-top:8px"><div class="lbl">ชื่อภาษาอังกฤษ (ถ้าสลิปธนาคารของคุณขึ้นเป็นอังกฤษ)</div><div style="display:flex;gap:8px">${inp('nfEF', 'First name', en[0], 'en')}${inp('nfEL', 'Last name', en[1], 'en')}</div></div>
+    ${en[0] ? '' : `<button type="button" class="lnk" id="nfEnBtn" style="min-height:40px;align-self:center">+ สลิปของฉันขึ้นชื่อภาษาอังกฤษ</button>`}
+    ${lock ? `<div class="lbl" style="text-align:center">แก้ได้อีกครั้งวันที่ ${esc(lock)}</div>` : ''}
+    <div class="row2"><button class="btn" type="button" id="nfNo">${lock ? 'ปิด' : 'ไว้ทีหลัง'}</button>${lock ? '' : '<button class="btn ink" type="button" id="nfGo">บันทึก</button>'}</div>`, d => {
+    d.querySelectorAll('.say').forEach(x => x.remove());
+    const eb = $('#nfEnBtn'); if (eb) eb.onclick = () => { $('#nfEn').hidden = false; eb.remove(); $('#nfEF').focus(); };
+    $('#nfNo').onclick = () => d.close();
+    const go = $('#nfGo'); if (go) go.onclick = async () => {
+      const v = id => ($('#' + id) ? $('#' + id).value : '').trim().replace(/\s+/g, ' ');
+      const snd = { thF: v('nfF'), thL: v('nfL'), enF: v('nfEF'), enL: v('nfEL') };
+      if (!snd.thF && !snd.enF) return toast('ใส่ชื่อก่อนครับ');
+      const p = { snd: snd, inChat: inChat() };
+      if (!m.holder && snd.thF && snd.thL) p.holder = snd.thF + ' ' + snd.thL;   // ชื่อบัญชีรับเงิน = ชื่อเดียวกัน (ยังไม่เคยใส่)
+      busy(go, true);
+      try {
+        const res = await call('hk_me_set', p); home.me = res.me; d.close();
+        const rc = res.me.rechk || [], okN = rc.filter(x => x.ok).length;
+        rc.forEach(x => { if (x.msg) postToChat(x.msg).catch(() => {}); });
+        toast(okN ? '✓ บันทึกแล้ว · แมวตรวจสลิปผ่าน ติ๊กจ่ายให้ ' + okN + ' บิล' : '✓ บันทึกแล้ว แมวจะตรวจสลิปให้อัตโนมัติ');
+        if (okN) fxBurst(document.body, 16);
+        if (view.name === 'pay' && view.bill) { try { const d2 = await call('hk_bill', { b: view.bill.id }); view.bill = d2.bill; } catch (e) {} }
+        loadHome().catch(() => {}); draw(); done && done();
+      } catch (e) { toast(e.message); busy(go, false); }
+    };
   });
 }
 
@@ -1792,7 +1822,7 @@ function drawPay() {
       drawPay();
     } catch (e) { toast(e.message); busy(rck, false); }
   };
-  const gsn = $('#goSnd'); if (gsn) gsn.onclick = () => { openMe(); setTimeout(() => { const f = $('#mThF'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } }, 300); };
+  const gsn = $('#goSnd'); if (gsn) gsn.onclick = () => nameForm();
   const mb = $('#moreBtn'); if (mb) mb.onclick = () => { view.more = !view.more; const y = scrollY; drawPay(); scrollTo(0, y); };
   if (st === 'wait') {
     foot(`<button class="btn ink" type="button" id="paid">${cash ? 'ฉันจ่ายเงินสดแล้ว' : 'ฉันจ่ายแล้ว'}</button>`);
@@ -1809,7 +1839,7 @@ function drawPay() {
     if (!cash && home.me && !(home.me.snd || []).length && !(() => { try { return localStorage.getItem('hk:sndAsk'); } catch (e) { return 1; } })() && sl) {
       const tip = document.createElement('button'); tip.type = 'button'; tip.className = 'lnk'; tip.style.cssText = 'display:block;margin:8px auto 0;min-height:44px';
       tip.textContent = '🧾 ใส่ชื่อบัญชีที่ใช้โอน ให้แมวยืนยันสลิปได้ทันที';
-      tip.onclick = () => { try { localStorage.setItem('hk:sndAsk', '1'); } catch (e) {} openMe(); };
+      tip.onclick = () => { try { localStorage.setItem('hk:sndAsk', '1'); } catch (e) {} nameForm(); };
       sl.after(tip);
     }
     const sq = $('#saveQr'); if (sq) sq.onclick = saveQr;
