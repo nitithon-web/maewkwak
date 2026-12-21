@@ -284,7 +284,7 @@ function handleLine_(events, verified) {
     }
     if (uid !== owner) {   // เพื่อนที่แอด OA ทักมา = ตอบต้อนรับ + ปุ่มเปิดเว็บ (แชทนี้จดเงินได้เฉพาะเจ้าของ)
       try { frOaSet_(uid, true); } catch (e) {}
-      if (ev.type === 'message') frWelcome_(ev.replyToken, ev.message && ev.message.text);
+      if (ev.type === 'message') frWelcome_(ev.replyToken, ev.message && ev.message.text, uid);
       return;
     }
 

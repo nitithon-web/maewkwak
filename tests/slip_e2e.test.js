@@ -147,4 +147,22 @@ const pr6=run('hkPropose_')(P('Ujo'),grp,{forUid:'Uag',title:'ลืมยืน
 ctx.__SQ[pr6.pd].at=Date.now()-2*864e5;
 const ng=run('hkPdNag_')('G1');
 ok(ng.length===1 && /ยังรอ AG/.test(JSON.stringify(ng[0])),'ข้อเสนอค้างเกิน 1 วัน = แทรกการ์ดเตือนตอนมีคนพิมพ์');
+// 16) 💬 แชท LINE: ชิปลัด · การ์ดยืนยันรวม · ค้างใครบ้าง
+run(`globalThis.__LR=[]; line_=(k,o)=>{__LR.push([k,o])};`);
+vm.runInContext(src.match(/function grpReplyMsgs_\(token, msgs\) \{[\s\S]*?\n\}/)[0].replace('function grpReplyMsgs_','globalThis.__realReply = function'),ctx); run('__realReply')('rt',[{type:'text',text:'x'}]);
+ok(JSON.stringify(ctx.__LR.pop()).includes('ใครค้าง'),'ตอบในกลุ่มมีชิปลัด ใครยังค้าง/สร้างบิล/สรุปกลุ่ม/วิธีใช้');
+run(`__CFG.G1.seen.Unew='BB'`); const b16=run('hkCreate_')(P('Uag'),grp,{title:'สามคน',totalS:40000,mode:'custom',payerShareS:10000,members:[{uid:'Ujo',amtS:10000},{uid:'Uez',amtS:10000},{uid:'Unew',amtS:10000}],cat:'food'}).bill.id;
+const bb16=run('grpBill_')(b16); bb16.members.forEach(m=>{m.st='told'}); run('grpSave_')(bb16);
+const k1=row(b16,'Ujo').k, k2=row(b16,'Uez').k;
+run('hkOk_')(P('Uag'),run('grpBill_')(b16),{k:k1,inChat:true});
+const o2=run('hkOk_')(P('Uag'),run('grpBill_')(b16),{k:k2,inChat:true});
+console.log('OKMSG', JSON.stringify(o2.okMsg||'').match(/"text":"[^"]*จ่ายแล้ว[^"]*"/g), 'status', run('grpBill_')(b16).status); ok(/จอ, EZP|EZP, จอ/.test(JSON.stringify(o2.okMsg||'')),'ยืนยันติดกัน 2 คน = การ์ดใบหลังมีชื่อทั้ง 2 คน');
+const mf=JSON.stringify(run('hkMyFlex_')('Ujo'));
+ok(/ยอดของฉัน/.test(mf),'แชทส่วนตัว ค้างใครบ้าง = การ์ดสรุปยอดทุกกลุ่ม');
+// 17) ⏰ เวลาทวงรายกลุ่ม
+run(`globalThis.__HR='10'; Utilities.formatDate=(d,tz,f)=>f==='H'?__HR:'2026-12-21'; globalThis.__P={}; props.getProperty=k=>__P[k]??null; props.setProperty=(k,v)=>{__P[k]=v}; grpNagTop_=()=>1; globalThis.__NP=0; grpNagPush_=()=>{__NP++;return true}; __CFG.G1.on=true; __CFG.G1.nag=true; __CFG.G1.nagH=18;`);
+run('grpDaily_')(); ok(!JSON.parse(ctx.__P.GRP_NAGQ||'{}').G1,'ตั้งทวงตอนเย็น: 10 โมงยังไม่ทวง');
+run(`__HR='18'`); run('grpDaily_')(); ok(JSON.parse(ctx.__P.GRP_NAGQ||'{}').G1==='2026-12-21' && ctx.__NP===0,'18:00 เข้าคิวรอตอบกลับ (ยังไม่ push)');
+run(`__HR='21'`); run('grpDaily_')(); ok(ctx.__NP===1 && !JSON.parse(ctx.__P.GRP_NAGQ||'{}').G1,'21:00 ยังเงียบ = ทวงเอง 1 ครั้ง');
+run(`__HR='21'`); run('grpDaily_')(); ok(ctx.__NP===1,'ไม่ทวงซ้ำในวันเดียวกัน');
 console.log(`\n${pass} ผ่าน / ${fail} ไม่ผ่าน`);

@@ -219,7 +219,12 @@ function busy(btn, on) { if (!btn) return; btn.disabled = on; if (on) { btn.data
 /** อยู่ในแชทกลุ่มของ LINE ที่ส่งข้อความเองได้ไหม (ใช้บอกหลังบ้านว่าไม่ต้อง push) */
 function inChat() { try { const c = LIFF && liff.isInClient() && liff.getContext && liff.getContext(); return !!(c && /^(group|room)$/.test(c.type)); } catch (e) { return false; } }
 /** 🏆 การ์ดโพเดียมจากหลังบ้าน → ส่งเองในแชท (ไม่กินโควตา) · ส่งไม่ได้ = ให้หลังบ้าน push */
-async function podiumOut(d, bid) { if (d && d.okMsg && !d.podium) { postToChat(d.okMsg); return; } if (!d || !d.podium) return; if (!(await postToChat(d.podium))) { try { await call('hk_podium', { b: bid }); } catch (e) {} } }
+/** 🧺 ยืนยันหลายคนติดกัน = ส่งการ์ด "จ่ายแล้ว ✓" ใบเดียว (ใบล่าสุดมีชื่อทุกคนที่ยืนยันในช่วงนั้นแล้ว) · รอ 4 วิ · ออกจากหน้า = ส่งทันที */
+let okQ = null;
+function okFlush() { if (!okQ) return; clearTimeout(okQ.t); const m = okQ.m; okQ = null; postToChat(m); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) okFlush(); });
+function okLater(msg) { if (okQ) clearTimeout(okQ.t); okQ = { m: msg, t: setTimeout(okFlush, 4000) }; }
+async function podiumOut(d, bid) { if (d && d.okMsg && !d.podium) { okLater(d.okMsg); return; } if (d && d.podium) okQ = (okQ && clearTimeout(okQ.t), null); if (!d || !d.podium) return; if (!(await postToChat(d.podium))) { try { await call('hk_podium', { b: bid }); } catch (e) {} } }
 async function postToChat(msgs) {
   if (!LIFF || !liff.isInClient()) return false;
   const ctx = liff.getContext && liff.getContext();

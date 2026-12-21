@@ -528,10 +528,11 @@ function oaUnknownFlex_(text) {
 function oaHelpUserFlex_() {   // #2 ปุ่มคีย์บอร์ด อุ้งเท้าลังเลเลือก
   return oaCard_({ theme: 'shop', hero: '2', alt: 'คำสั่งแมวกวัก', kicker: 'เลือกอันไหนดี', title: 'อยากทำอะไร มีคำสั่งให้ครบ', sub: 'พิมพ์คำในช่องในกลุ่มที่มีแมวกวัก หรือกดปุ่มด้านล่าง',
     body: [{ t: 'tiles', r: [['🍜', 'หาร · แมวกวัก', 'สร้างบิล / ยอดฉัน'], ['📋', 'ค้าง', 'ใครยังไม่จ่าย'], ['📣', 'ทวง', 'ทวงตอนนี้เลย'], ['✅', 'จ่ายแล้ว', 'แนบสลิปได้']] }],
-    btns: [{ label: 'เปิดแมวกวัก', action: { type: 'uri', uri: frUrl_('') } }, { label: 'เพื่อน · ยืม-คืน', action: { type: 'uri', uri: frUrl_('fr=1') } }] });
+    btns: [{ label: '💬 ค้างใครบ้าง (ทุกกลุ่ม)', action: { type: 'message', label: 'ค้างใครบ้าง', text: 'ค้างใครบ้าง' } }, { label: 'เปิดแมวกวัก', action: { type: 'uri', uri: frUrl_('') } }, { label: 'เพื่อน · ยืม-คืน', action: { type: 'uri', uri: frUrl_('fr=1') } }] });
 }
-function frWelcome_(token, text) {
+function frWelcome_(token, text, uid) {
   const t = String(text || '').trim();
+  if (uid && /^(ค้างใครบ้าง|ค้างใคร|ยอดของฉัน|ยอดฉัน|ค้าง|สรุปยอด)$/.test(t)) { try { return line_('reply', { replyToken: token, messages: [hkMyFlex_(uid)] }); } catch (e) { console.warn('my: ' + e); } }
   const msg = /^(เพิ่มเข้ากลุ่ม|เพิ่มแมวกวักเข้ากลุ่ม|เชิญเข้ากลุ่ม)$/.test(t) ? oaAddGroupFlex_(false) : /วิธีใช้|ช่วย|help|ทำอะไร|คำสั่ง/i.test(t) ? oaHelpUserFlex_()
     : !t || /^(สวัสดี|หวัดดี|ดีจ้า|ดีครับ|ดีค่ะ|hi|hello|hey|เริ่ม|start|แมวกวัก)/i.test(t) ? oaWelcomeFlex_() : oaUnknownFlex_(t);
   line_('reply', { replyToken: token, messages: [msg] });
