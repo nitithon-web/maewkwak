@@ -2402,7 +2402,7 @@ function hkOk_(me, b, p) {
   if (!p.undo) {   // 🧾 คนจ่ายก่อนยืนยันสลิปที่ติดเพราะไม่รู้ชื่อบัญชีเขา = จำชื่อผู้รับในสลิปเป็นชื่อบัญชีรับเงิน (ยังไม่เคยใส่เท่านั้น)
     const to = (list.find(m => m.slipTo) || {}).slipTo, u = hkUser_(b.payer.uid);
     if (to && !String(u.acctName || '').trim()) { try { hkUserSave_(b.payer.uid, { acctName: to.replace(/[<>"'`]/g, '').trim() }); } catch (e) { console.warn('acct learn: ' + e); } }
-    else if (to && !hkNameHit_(hkPayeeOf_(b).names, to)) { try { hkSndLearn_(b.payer.uid, to, b.gid); } catch (e) { console.warn('payee learn: ' + e); } }   // มีชื่อไทยแล้ว แต่สลิปธนาคารนี้ขึ้นอังกฤษ = จำเพิ่ม (ในกลุ่มนี้)
+    else if (to && !hkNameHit_(hkPayeeOf_(b).names, to)) { try { hkSndLearn_(b.payer.uid, to, '*'); } catch (e) { console.warn('payee learn: ' + e); } }   // มีชื่อไทยแล้ว แต่สลิปธนาคารนี้ขึ้นอังกฤษ = จำเพิ่ม ใช้ทุกกลุ่ม ('*' · ชื่อบัญชีรับเงินของคนจ่ายก่อนเอง ที่เขายืนยันเองว่าเงินเข้า)
     list.forEach(m => { delete m.slipTo; });
   }
   if (!p.undo) list.forEach(m => { if (m.slipFrom) { try { hkSndLearn_(grpResp_(m), m.slipFrom, b.gid); } catch (e) { console.warn('snd: ' + e); } delete m.slipFrom; } });   // 🧾 คนรับยืนยันแล้ว = ชื่อในสลิปเป็นของคนนี้ ครั้งหน้าแมวติ๊กให้
@@ -2518,7 +2518,7 @@ function hkSlipRead_(bytes) {
 /** ชื่อที่ควรเป็นผู้รับเงินของคนจ่ายก่อน (ชื่อบัญชี / ชื่อ LINE / ชื่อเล่น) */
 function hkPayeeOf_(b) {
   const u = hkUser_(b.payer.uid) || {};
-  const real = [u.acctName].concat((u.snd || {}).s || [], ((u.snd || {}).by || {})[b.gid || ''] || []).map(x => String(x || '').trim()).filter(x => x.length >= 2);
+  const real = [u.acctName].concat((u.snd || {}).s || [], ((u.snd || {}).by || {})[b.gid || ''] || [], ((u.snd || {}).by || {})['*'] || []).map(x => String(x || '').trim()).filter(x => x.length >= 2);
   const names = real.concat([u.name, u.nick, b.payer.name]).map(x => String(x || '').trim()).filter(x => x.length >= 2);
   return { names: [...new Set(names)], label: b.payer.name, real: real.length > 0 };   // real = รู้ชื่อจริงตามบัญชี (ไม่ใช่แค่ชื่อ LINE)
 }

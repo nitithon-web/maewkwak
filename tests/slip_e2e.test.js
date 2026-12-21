@@ -47,7 +47,9 @@ pay('Ujo',b2,slip('MR. TINNAPOP A','MR. ANUCHA K','SCB0003334'),'h3'); pay('Uez'
 ok(row(b2,'Ujo').st==='told','สลิปขึ้นชื่อผู้รับเป็นอังกฤษ แต่ AG ใส่แค่ไทย = ค้าง ('+row(b2,'Ujo').slipWhy+')');
 run('hkOk_')(P('Uag'),run('grpBill_')(b2),{k:row(b2,'Ujo').k,inChat:true});
 const b2b=bill(); pay('Ujo',b2b,slip('MR. TINNAPOP A','MR. ANUCHA K','SCB0003399'),'h3b');
-ok(row(b2b,'Ujo').st==='ok','AG กด ✓ ครั้งเดียว → สลิปชื่ออังกฤษใบถัดไปผ่านเอง ('+row(b2b,'Ujo').slipWhy+')'); ok(row(b2,'Uez').st==='ok','บิลใหม่: สลิปไทย (EZP) ผ่านทันที ('+row(b2,'Uez').slipWhy+')');
+ok(row(b2b,'Ujo').st==='ok','AG กด ✓ ครั้งเดียว → สลิปชื่ออังกฤษใบถัดไปผ่านเอง ('+row(b2b,'Ujo').slipWhy+')');
+ok(JSON.stringify((ctx.__U.Uag.snd.by||{})['*']||[]).includes('ANUCHA'),'ชื่ออังกฤษที่จำได้ เก็บแบบใช้ทุกกลุ่ม');
+ok(run('hkPayeeOf_')({gid:'G_OTHER',payer:{uid:'Uag',name:'AG🦁'}}).names.some(n=>/ANUCHA/.test(n)),'กลุ่มอื่นของ AG ก็รู้ชื่ออังกฤษนี้'); ok(row(b2,'Uez').st==='ok','บิลใหม่: สลิปไทย (EZP) ผ่านทันที ('+row(b2,'Uez').slipWhy+')');
 // 5) ชื่อผู้โอนตั้งผิด → แก้ชื่อ → ตรวจใหม่ผ่าน
 const b3=bill();
 run(`globalThis.__U.Uez.snd = hkSndParse_(JSON.stringify({s:['นิติพล สีขาว'],at:'2026-12-21',chg:['2026-12-21'],by:{}}))`);
