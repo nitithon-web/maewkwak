@@ -1790,7 +1790,7 @@ function drawTrack() {
         let qr = ''; if (txt) { try { qr = `<img alt="QR คืนเงิน ${baht(o.rs)} ให้ ${n}" src="${qrCanvas(txt, 'คืน ' + baht(o.rs), n).toDataURL('image/png')}" style="width:180px;align-self:center">`; } catch (e) {} }
         return `<div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px"><div><b>💸 ต้องโอนคืน ${n} ${baht(o.rs)}</b><div class="lbl">${n} โอนเกินมาแล้วขอเงินส่วนเกินคืน${o.rst === 'told' ? ' · แจ้งว่าโอนคืนแล้ว รอ ' + n + ' ยืนยัน' : ''}</div></div>${qr}${o.rst === 'wait' && pay.bank ? `<div class="lbl">${esc(pay.bank.name)} ${esc(fmtAcct(pay.bank.acct))}</div>` : ''}${o.rst === 'wait' ? `<button type="button" class="btn sm ink" data-ov="${esc(o.k)}" data-op="sent">โอนคืนแล้ว</button>` : ''}</div>`; }
       return `<div class="lbl" style="padding:0 4px">🪙 ${n} โอนเกิน ${baht(o.s)} · ${o.st === 'ask' ? 'รอ ' + n + ' เลือกว่าขอคืน เก็บไว้หักบิลหน้า หรือไม่ต้องคืน' : o.st === 'keep' ? '🐷 เก็บไว้หักบิลหน้า' : o.st === 'gift' ? '🎁 ไม่ต้องคืน' : '✅ คืนแล้ว'}</div>`; }).join('')}
-    ${(() => { const ready = gs.filter(x => x.st === 'told' && x.rows.some(r => r.auto) && !x.rows.some(r => r.slipFrom)); return ready.length >= 2 ? `<button class="btn ink" type="button" id="okAll" data-ks="${esc(ready.map(x => x.k).join('|'))}" style="min-height:48px">✓ ยืนยันทุกคนที่สลิปผ่าน (${ready.length} คน · ${baht(ready.reduce((a, x) => a + x.sumS, 0))})</button>` : ''; })()}
+    ${(() => { const ready = gs.filter(x => x.st === 'told'); return ready.length >= 2 ? `<button class="btn ink" type="button" id="okAll" data-ks="${esc(ready.map(x => x.k).join('|'))}" style="min-height:48px">✓ ยืนยันทุกคนที่แจ้งจ่าย (${ready.length} คน · ${baht(ready.reduce((a, x) => a + x.sumS, 0))})</button>` : ''; })()}
     <div class="sec list"><div class="sec-h">แต่ละคน</div>${gs.map(row).join('') || '<div class="empty">ไม่มีใครต้องจ่าย</div>'}</div>
     <div class="row2"><button class="btn" type="button" id="nag">${ICO(IC.bell, 18)}ทวงในกลุ่ม</button><button class="btn" type="button" id="edit">${ICO(IC.pen, 18)}แก้บิล</button></div>
     <button class="btn" type="button" id="card">${ICO(IC.send, 18)}ส่งการ์ดบิลอีกครั้ง</button>
@@ -1798,9 +1798,10 @@ function drawTrack() {
     <button class="lnk" type="button" id="del" style="color:var(--bad);align-self:center;padding:12px 8px">🗑 ลบบิลนี้</button>
     <div class="lbl" style="padding:0 4px">ทวงในกลุ่มจะแท็กเฉพาะคนที่ยังไม่จ่าย และไม่โชว์ยอดของใคร</div>`;
   const A = $('#app');
-  const oa = $('#okAll'); if (oa) oa.onclick = async () => {   // ✓ ยืนยันหลายคนทีเดียว (เฉพาะที่แมวตรวจสลิปผ่านแล้ว)
-    const ks = oa.dataset.ks.split('|');
-    if (!(await askOk('เช็กว่าเงินเข้าครบแล้ว แล้วยืนยันทั้ง ' + ks.length + ' คน?', { ok: 'ยืนยันทั้งหมด' }))) return;
+  const oa = $('#okAll'); if (oa) oa.onclick = async () => {   // ✓ ยืนยันทุกคนที่แจ้งจ่ายทีเดียว (โชว์รายชื่อ+สถานะสลิปให้เช็กก่อน)
+    const ks = oa.dataset.ks.split('|'), G2 = groupsOf(view.bill).filter(x => ks.indexOf(x.k) > -1);
+    const tag = x => x.rows.some(r => r.auto) && !x.rows.some(r => r.slipFrom || r.slipWhy) ? '✅ สลิปผ่าน' : x.rows.some(r => r.slip) ? '⚠️ สลิปยังไม่ผ่าน' : x.rows.some(r => r.via === 'cash') ? '💵 เงินสด' : '❔ ไม่มีสลิป';
+    if (!(await askOk('เช็กในแอปธนาคารว่าเงินเข้าครบแล้ว\n\n' + G2.map(x => '• ' + x.name + ' ' + baht(x.sumS) + ' · ' + tag(x)).join('\n') + '\n\nยืนยันทั้ง ' + ks.length + ' คน? (ถ้าไม่แน่ใจบางคน กดยืนยันทีละคนที่แถวของคนนั้นแทน)', { ok: 'ยืนยันทั้งหมด' }))) return;
     busy(oa, true);
     try { const bid = view.bill.id, d = await call('hk_ok', { b: bid, ks: ks, inChat: inChat() }); fxBurst(oa, 20); view.bill = d.bill; podiumOut(d, bid); loadHome().catch(() => {}); drawTrack(); }
     catch (e) { toast(e.message); busy(oa, false); }
