@@ -465,6 +465,24 @@ function drawSlipQ() {
 
 /* ===================== ยอดของฉัน ===================== */
 /** หน้าแรก: ทางลัดย่อเป็นไอคอนแถวเดียว (เดิมเป็นแถวยาวทีละอัน ดัน "ต้องจ่าย" ลงไปไกล) */
+/** 📌 รอคุณ: สิ่งที่ต้องทำตอนนี้ รวมไว้บนสุด แตะแล้วไปทำได้ทันที (เจ้าของสั่ง 21 ธ.ค. 2569) */
+function todoBox() {
+  const t = [], cf = (home.get || []).filter(x => x.toldN), pay = (home.owe || []).filter(x => x.st === 'wait');
+  const nCf = cf.reduce((a, x) => a + x.toldN, 0), sPay = pay.reduce((a, x) => a + x.dueS, 0);
+  if (nCf) t.push(['cf', '✅', `ยืนยันว่าได้เงิน ${nCf} คน`, cf.length === 1 ? cf[0].title : `${cf.length} บิล · เช็กยอดในแอปธนาคารแล้วกดยืนยัน`]);
+  if (pay.length) t.push(['pay', '💸', `จ่าย ${baht(sPay)}`, pay.length === 1 ? 'ให้ ' + pay[0].payer + ' · ' + pay[0].title : pay.length + ' บิล']);
+  if (home.me && !(home.me.snd || []).length) t.push(['name', '✍️', 'ใส่ชื่อจริงตามบัญชีธนาคาร', 'ครั้งเดียว แมวตรวจสลิปให้อัตโนมัติ']);
+  if (!t.length) return '';
+  return `<div class="sec list todo"><div class="sec-h">รอคุณ<span class="cnt">${t.length}</span></div>${t.map(x => `<button class="row-btn item" type="button" data-todo="${x[0]}"><span class="todo-ic" aria-hidden="true">${x[1]}</span><div class="mid"><div class="nm">${esc(x[2])}</div><div class="lbl">${esc(x[3])}</div></div><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>`;
+}
+function todoGo(k) {
+  const cf = (home.get || []).filter(x => x.toldN), pay = (home.owe || []).filter(x => x.st === 'wait');
+  if (k === 'name') return nameForm();
+  const list = k === 'cf' ? cf : pay;
+  if (list.length === 1) return openBill(list[0].id);
+  const sec = [...document.querySelectorAll('#app .sec-h')].find(h => h.textContent.indexOf(k === 'cf' ? 'รอรับคืน' : 'ต้องจ่าย') === 0);
+  if (sec) { sec.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' }); sec.parentElement.classList.add('flash'); setTimeout(() => sec.parentElement.classList.remove('flash'), 1400); }
+}
 function quickTiles() {
   const f = home.fr || {}, fr = f.req ? '🤝 ' + f.req + ' คำขอ' : f.pend ? '📨 ' + f.pend : f.wait ? 'รอยืนยัน ' + f.wait : f.getS || f.oweS ? baht((f.getS || 0) - (f.oweS || 0)) : f.n ? f.n + ' คน' : 'ชวนเพื่อน';
   const t = (id, ic, nm, sub, dot) => `<button type="button" class="qt qt-${id}" id="${id}"><span class="qi" aria-hidden="true">${ICO(IC[ic], 22)}</span><b>${nm}</b><small>${esc(sub)}</small>${dot ? '<i class="qd" aria-label="มีเรื่องใหม่"></i>' : ''}</button>`;
@@ -495,6 +513,7 @@ function drawHome() {
       <div class="sec"><div class="lbl hl">ต้องจ่าย<span class="hi out">${ICO(IC.out, 16)}</span></div><div class="big">${baht(due)}</div><div class="lbl">${home.owe.filter(x => x.st === 'wait').length} บิล</div></div>
       <div class="dark"><div class="lbl hl">รอรับคืน<span class="hi in">${ICO(IC.in, 16)}</span></div><div class="big">${baht(get)}</div><div class="lbl">${home.get.filter(x => x.leftS).length} บิล · ฉันจ่ายก่อน</div></div>
     </div>
+    ${todoBox()}
     ${(home.unclaimed || []).length ? `<div class="sec list"><div class="sec-h">✋ ชื่อในบิลที่ยังไม่มีเจ้าของ</div><div class="lbl" style="padding:2px 16px 8px">คนจ่ายก่อนพิมพ์ชื่อไว้ ถ้าเป็นคุณ กด "นี่คือฉัน" ยอดจะย้ายมาเป็นของคุณ</div>${home.unclaimed.map((x, i) => `<div class="item"><div class="mid"><div class="nm">${esc(x.name)} · ${baht(x.amtS)}</div><div class="lbl">${esc(x.title)} · ${esc(x.payer)}จ่ายก่อน${x.date ? ' · ' + thDate(x.date) : ''}</div></div><button type="button" class="btn sm" data-claim="${i}">นี่คือฉัน</button></div>`).join('')}</div>` : ''}
     <div class="sec list"><div class="sec-h">ต้องจ่าย${home.owe.length ? `<span class="cnt">${home.owe.length}</span>` : ''}</div>${oweRows || '<div class="empty">ไม่มียอดที่ต้องจ่าย</div>'}</div>
     <div class="sec list"><div class="sec-h">รอรับคืน (ฉันจ่ายก่อน)${home.get.length ? `<span class="cnt">${home.get.length}</span>` : ''}</div>${getRows || '<div class="empty">ยังไม่มีบิลที่คุณจ่ายก่อน</div>'}</div>
@@ -513,6 +532,7 @@ function drawHome() {
     try { const r = await call('hk_claim', { b: x.b, k: x.k }); home = r.home; toast(r.claimed); drawHome(); }
     catch (e) { btn.disabled = false; toast(e.message); }
   });
+  $('#app').querySelectorAll('[data-todo]').forEach(b => b.onclick = () => todoGo(b.dataset.todo));
   $('#app').querySelectorAll('[data-pool]').forEach(b => b.onclick = () => openPool(b.dataset.pool));
   const gs = $('#gSum'); if (gs) gs.onclick = () => openGsum();
   $('#app').querySelectorAll('[data-rec]').forEach(b => b.onclick = () => recMenu((home.recs || []).find(x => x.id === b.dataset.rec)));
