@@ -739,8 +739,9 @@ function openCreate(bill, root) {
   const me = { key: 'me', uid: '', name: (home.me.disp || 'ฉัน'), me: true, on: true, units: 2, custom: '' };
   if (!bill) {
     let lastM = null; try { lastM = JSON.parse(localStorage.getItem('hk:mode:' + G) || 'null'); } catch (e) {}
+    let lastP = []; try { lastP = JSON.parse(localStorage.getItem('hk:ppl:' + G) || '[]') || []; } catch (e) {}
     if (lastM && !/^(equal|share|hours)$/.test(lastM.mode)) lastM = null;   // เมนู/รายคน ต้องกรอกใหม่ทุกบิล ไม่จำ
-    cs = { fx: null, edit: null, title: '', total: '', touched: false, mode: lastM ? lastM.mode : 'equal', unit: lastM && lastM.unit || 'ชม.', selfUnits: true, cat: '', calc: false, rate: '', qty: '', parts: null, cur: 0, billTitle: '', rcpt: '', rcptImg: '', hadRcpt: false, items: [], people: [me].concat(mem.map(m => ({ key: m.uid, uid: m.uid, name: m.name, on: false, units: 2, custom: '' }))) };
+    cs = { fx: null, edit: null, title: '', total: '', touched: false, mode: lastM ? lastM.mode : 'equal', unit: lastM && lastM.unit || 'ชม.', selfUnits: true, cat: '', calc: false, rate: '', qty: '', parts: null, cur: 0, billTitle: '', rcpt: '', rcptImg: '', hadRcpt: false, items: [], people: [me].concat(mem.map(m => ({ key: m.uid, uid: m.uid, name: m.name, on: lastP.indexOf(m.uid) > -1, units: 2, custom: '' }))) };
   } else {
     const rows = bill.rows || [];
     cs = { edit: bill.id, title: bill.title, total: plain(bill.totalS), touched: true, mode: bill.mode, unit: bill.unit || 'ชม.', selfUnits: !!bill.selfUnits, hideOthers: !!bill.hideOthers, cat: bill.cat || '', rcpt: '', rcptImg: '', hadRcpt: !!bill.rcpt,
@@ -930,6 +931,7 @@ function drawCreate() {
     ${cs.mode === 'hours' && !cs.parts ? `<label class="cr-opt"><input type="checkbox" id="selfU" ${cs.selfUnits ? 'checked' : ''}> ให้เพื่อนกดแก้ชั่วโมงของตัวเองได้ (จนกว่าจะมีคนจ่าย)</label>` : ''}
     ${cs.mode === 'items' ? itemsBlock() : ''}
     <div class="sec list" id="people">
+      ${(() => { const ms = cs.people.filter(p => !p.me && !p.out && !p.byUid); if (ms.length < 2 || cs.poolEq) return ''; const all = ms.every(p => p.on); return `<button type="button" class="row-btn item" id="pAll" style="justify-content:space-between"><span class="lbl">${ms.filter(p => p.on).length}/${ms.length} คนในกลุ่ม</span><span class="lnk" style="padding:0">${all ? 'เอาออกทั้งหมด' : '✓ เลือกทุกคน'}</span></button>`; })()}
       ${cs.people.map(personRow).join('')}
       <button type="button" class="row-btn item" id="addOut"><span class="lnk" style="padding:0">+ เพิ่มคนนอกกลุ่ม</span></button>
     </div>
@@ -1063,6 +1065,11 @@ function bindCreate() {
     drawCreate();
   });
   A.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { cs.mode = b.dataset.mode; if (cs.mode === 'items' && !cs.items.length) { cs.items.push({ name: '', price: '', who: [] }); cs.touched = !!toS(cs.total); } drawCreate(); });
+  const pa = $('#pAll'); if (pa) pa.onclick = () => {   // 👥 เลือก/เอาออกทุกคนในกลุ่มทีเดียว
+    const ms = cs.people.filter(p => !p.me && !p.out && !p.byUid), on = !ms.every(p => p.on);
+    ms.forEach(p => { p.on = on; if (!on) cs.items.forEach(it => { it.who = it.who.filter(k => k !== p.key); }); });
+    drawCreate();
+  };
   A.querySelectorAll('[data-on]').forEach(b => b.onclick = () => { const p = cs.people[+b.dataset.on]; p.on = !p.on; if (!p.on) cs.items.forEach(it => { it.who = it.who.filter(k => k !== p.key); }); cs.popI = +b.dataset.on; drawCreate(); cs.popI = null; });
   A.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { const p = cs.people[+b.dataset.inc]; p.units = Math.min(24, p.units + 0.5); drawCreate(); });
   A.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { const p = cs.people[+b.dataset.dec]; p.units = Math.max(0.5, p.units - 0.5); drawCreate(); });
@@ -1130,7 +1137,7 @@ function refresh() {
   const zero = cs.mode === 'custom' && !cs.pool ? others.filter(p => !(r.amt[p.key] > 0)) : [];
   const ready = r.T && r.diff === 0 && !r.orphan && anyone && !zero.length;
   if (fr) { fr.textContent = !r.T ? 'ใส่ยอดรวม' : zero.length && r.diff === 0 ? 'ยังไม่ใส่ยอดของ ' + zero.map(p => p.name).slice(0, 3).join(', ') + ' (เอาติ๊กออกถ้าไม่ต้องจ่าย)' : r.orphan ? 'เมนูที่ยังไม่เลือกคน ' + r.orphan + ' รายการ' : r.diff > 0 ? 'ยังขาด ' + baht(r.diff) : r.diff < 0 ? 'เกิน ' + baht(-r.diff) : !anyone ? 'ติ๊กเพื่อนที่หารด้วย' : 'ยอดครบ ' + baht(r.T); fr.style.color = ready ? 'var(--ok)' : r.diff < 0 ? 'var(--bad)' : 'var(--hint)'; }
-  const s = $('#send'); if (s) s.disabled = !ready;
+  const s = $('#send'); if (s) { if (!s.dataset.lbl) s.dataset.lbl = s.textContent; s.disabled = !ready; s.textContent = ready ? s.dataset.lbl : (fr && fr.textContent && !/^ยอดครบ/.test(fr.textContent) ? fr.textContent : s.dataset.lbl); }   // ปุ่มกดไม่ได้ = บอกว่าขาดอะไร
   return r;
 }
 /* แผ่น (dialog) = 1 ขั้นใน history → ปุ่มย้อนของเครื่องปิดแผ่น (เดิมบนหน้าแรกกดย้อนแล้วเว็บปิด) */
@@ -1269,7 +1276,8 @@ async function sendCreate(payload, btn) {
   try {
     const d = await call(cs.edit ? 'hk_edit' : 'hk_create', payload);
     cs.sent = true;
-    try { if (!cs.edit && !cs.parts && G) localStorage.setItem('hk:mode:' + G, JSON.stringify({ mode: cs.mode, unit: cs.unit })); } catch (e) {}   // จำวิธีหารล่าสุดของกลุ่มนี้
+    try { if (!cs.edit && !cs.parts && G) localStorage.setItem('hk:mode:' + G, JSON.stringify({ mode: cs.mode, unit: cs.unit })); } catch (e) {}
+    try { if (!cs.edit && !cs.pool && G) localStorage.setItem('hk:ppl:' + G, JSON.stringify(cs.people.filter(p => p.on && p.uid && !p.me).map(p => p.uid))); } catch (e) {}   // 👥 จำคนหารบิลล่าสุดของกลุ่ม   // จำวิธีหารล่าสุดของกลุ่มนี้
     if (window.MKCat) MKCat.ding();
     if (d.pool) {   // 🏦 บิลจากกอง: แจ้งกลุ่ม แล้วกลับหน้ากอง (ส่งไม่ออก = มีปุ่มส่งอีกครั้ง)
       const sent = await postToChat(d.msg);
@@ -1541,7 +1549,7 @@ function madBanner(b, st) {
   const days = Math.round((Date.parse(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) - Date.parse(b.date)) / 864e5);
   if (days < 3) return '';
   const lv3 = days >= 5;
-  const live = window.MKCat && MKCat.mood ? MKCat.mood(lv3 ? 'mad2' : 'mad1', { w: lv3 ? 82 : 70 }) : '';   // 🐱 แมวขยับได้ (mkcat.js)
+  const live = window.MKCat && MKCat.mood ? MKCat.mood(lv3 ? 'mad2' : 'mad1', { w: 46 }) : '';   // 🐱 แมวขยับได้ (mkcat.js)
   return `<div class="mad${lv3 ? ' lv3' : ''}${live ? ' live' : ''}" role="status">${live || (lv3 ? '<span class="mcat"><img src="jod-mad.png?v=3" alt=""><span class="st l"><i></i><i></i><i></i></span><span class="st r"><i></i><i></i><i></i></span></span>' : '<img src="jod-flex.png?v=3" alt="">')}<div><b>${lv3 ? '💢 แมวกวักโกรธแล้ว!' : '😾 ผ่านมา ' + days + ' วันแล้วนะ'}</b><span>ค้าง ${esc(b.payer)} มา ${days} วัน${lv3 ? ' จ่ายด่วนเลย' : ' จ่ายหน่อยนะ'}</span></div></div>`;
 }
 /** 🔎 ยอดรวมบิล (ตัวเลข) + ดูเพิ่มเติม = ที่มาของยอด + ยอดของทุกคน · คนในบิลเท่านั้น (หลังบ้านส่ง b.full มาให้) */
@@ -1839,7 +1847,7 @@ function drawPay() {
       <div class="due">${baht(st === 'wait' ? due : b.sumS)}</div>
       <div class="brk">${brk}${st === 'wait' ? brkCov + partLn : ''}</div>${st === 'wait' && b.partS ? '<div class="lbl" style="text-align:center">ยังขาดอีก ' + baht(due) + ' · โอนส่วนที่ขาดแล้วแนบสลิปได้เลย</div>' : ''}${ovLn}
       ${uNote}
-      ${qr ? `<div style="margin-top:10px">${qr}</div>${payCanvas ? `<button class="btn sm" type="button" id="saveQr" style="align-self:center;margin-top:8px">${ICO(IC.qr, 16)}บันทึกรูป QR</button>` : ''}` : ''}
+      ${qr ? `<div style="margin-top:10px">${qr}</div>${payCanvas ? `<button class="btn sm" type="button" id="saveQr" style="align-self:center;margin-top:8px">${ICO(IC.qr, 16)}บันทึกรูป QR</button>` : ''}${!payCanvas && pay.qrImg ? `<button class="btn sm ink" type="button" id="cpAmt2" style="align-self:center;margin-top:8px">คัดลอกยอด ${baht(due)} ไว้ใส่ตอนโอน</button>` : ''}` : ''}
       ${qrNote ? `<div class="lbl" style="text-align:center">${qrNote}</div>` : ''}
     </div>
     ${bankCard}
@@ -1894,6 +1902,7 @@ function drawPay() {
     const sq = $('#saveQr'); if (sq) sq.onclick = saveQr;
     const ca = $('#cpAcct'); if (ca) ca.onclick = () => copyText(pay.bank.acct, 'คัดลอกเลขบัญชีแล้ว');
     const cm = $('#cpAmt'); if (cm) cm.onclick = () => copyText(plain(due), 'คัดลอกยอดแล้ว');
+    const cm2 = $('#cpAmt2'); if (cm2) cm2.onclick = () => copyText(plain(due), 'คัดลอกยอดแล้ว · วางตอนโอนในแอปธนาคาร');
     if (!cash && pay.qrImg && !pay.qr && !pay.pp) loadQrImg();
   }
   $('#app').querySelectorAll('[data-ovp]').forEach(x => x.onclick = () => overAct(b, 'r:me', x.dataset.ovp, drawPay));
