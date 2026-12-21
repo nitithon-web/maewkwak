@@ -29,7 +29,7 @@ const HK_WEB = 'https://nitithon-web.github.io/maewkwak/';   // แอปเล�
 const HK_FOLDER = 'แมวกวัก - หารกลุ่ม';
 // 🏷 หมวดของบิลในเว็บ (แอปเล็ก) → หมวดรายจ่ายส่วนของเจ้าของ · ตรงกับ SCATS ในแอป
 const HK_CAT_MONEY = { food: 'อาหาร', mart: 'อาหาร', sport: 'ออกกำลังกาย', play: 'บันเทิง', karaoke: 'หนัง/คอนเสิร์ต', drink: 'เหล้า/เบียร์', ride: 'เดินทาง', trip: 'เที่ยว/ที่พัก', movie: 'หนัง/คอนเสิร์ต', sub: 'สตรีมมิ่ง/แอป', home: 'ค่าบิล', buy: 'ของใช้', gift: 'ของขวัญ' };
-const GRP_CMD = /^(เวลาทวง|ทำเนียบ|สรุปปี|แมวกวัก|น้องแมว|หาร|หารกัน|ค้าง|ใครค้าง|ใครยังไม่จ่าย|ยังไม่จ่าย|ทวง|#ทวง|ทวงหน่อย|จ่ายแล้ว|โอนแล้ว|ลบบิล|ยกเลิกบิล|พร้อมเพย์|พร้อมเพ|ชื่อ|วิธีใช้|ช่วย|help|เตือนทุกวัน|เปิดหาร|ปิดหาร|กองกลาง|กอง|สรุปกลุ่ม|สรุปเดือน)/i;
+const GRP_CMD = /^(กินไหนดี|กินอะไรดี|กินร้านไหนดี|สุ่มร้าน|สุ่มอาหาร|เวลาทวง|ทำเนียบ|สรุปปี|แมวกวัก|น้องแมว|หาร|หารกัน|ค้าง|ใครค้าง|ใครยังไม่จ่าย|ยังไม่จ่าย|ทวง|#ทวง|ทวงหน่อย|จ่ายแล้ว|โอนแล้ว|ลบบิล|ยกเลิกบิล|พร้อมเพย์|พร้อมเพ|ชื่อ|วิธีใช้|ช่วย|help|เตือนทุกวัน|เปิดหาร|ปิดหาร|กองกลาง|กอง|สรุปกลุ่ม|สรุปเดือน)/i;
 
 const GRP_HELP = [
   '👥 หารกันในกลุ่ม',
@@ -299,7 +299,7 @@ function grpEnsureTok_(gid) {
 }
 
 let GRP_REPLY_QR = true;
-const GRP_QR = [['📋 ใครยังค้าง', 'ใครค้าง'], ['🧾 สร้างบิล', 'หาร'], ['📊 สรุปกลุ่ม', 'สรุปกลุ่ม'], ['❔ วิธีใช้', 'วิธีใช้']];
+const GRP_QR = [['📋 ใครยังค้าง', 'ใครค้าง'], ['🧾 สร้างบิล', 'หาร'], ['🍜 กินไหนดี', 'กินไหนดี'], ['📊 สรุปกลุ่ม', 'สรุปกลุ่ม'], ['❔ วิธีใช้', 'วิธีใช้']];
 /** ตอบกลับในกลุ่ม + ชิปลัดใต้ข้อความสุดท้าย (คนจำคำสั่งไม่ได้ก็แตะได้ · ไม่กินโควตา) */
 function grpReplyMsgs_(token, msgs) {
   const ms = [].concat(msgs).filter(Boolean).slice(0, 5), last = ms[ms.length - 1];
@@ -467,6 +467,12 @@ function grpHandle_(ev) {
       grpReplyMsgs_(ev.replyToken, /^✅/.test(out) ? grpPaidMsg_('✅ ' + name + ' แจ้งจ่ายแล้ว', out.replace(/^✅ [^\n]*?แจ้งจ่ายแล้ว\s*/, '').trim()) : grpText_(out));
     });
   }
+  if (ev.type === 'postback' && String(ev.postback && ev.postback.data) === 'eatr') {   // 🎲 สุ่มประเภทอาหารทันที (ตอบในแชท ไม่ต้องเปิดเว็บ)
+    const t = EAT_TYPES[Math.floor(Math.random() * EAT_TYPES.length)], tok = grpEnsureTok_(gid) || '';
+    return grpReplyMsgs_(ev.replyToken, [oaCard_({ theme: 'pop', hero: '32', alt: 'วันนี้กิน ' + t, kicker: '🎲 แมวสุ่มให้แล้ว', title: 'วันนี้กิน: ' + t,
+      sub: 'ไม่ชอบ? กดสุ่มใหม่ได้ · หรือเปิดโหวตร้าน' + t + 'ให้ทุกคนเลือก',
+      btns: [{ label: '🎲 สุ่มใหม่', action: { type: 'postback', data: 'eatr', displayText: '🎲 สุ่มใหม่' } }, { label: 'โหวตร้าน' + t.slice(0, 12), action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=shop&t=' + encodeURIComponent(t)) } }] })]);
+  }
   if (ev.type === 'postback' && /^gok\|/.test(String(ev.postback && ev.postback.data))) {   // ✅ ได้รับเงินแล้ว จากการ์ดแจ้งจ่าย
     return grpLocked_(ev.replyToken, () => { try { grpOkBtn_(ev, gid, uid, name, ev.postback.data); } catch (e) { reply_(ev.replyToken, '🐱 ' + e.message); } });
   }
@@ -514,7 +520,7 @@ function grpHandle_(ev) {
   if (!text || (!GRP_CMD.test(text) && !tagBot)) {   // คุยกันทั่วไป = ไม่ยุ่ง
     // 📣 วันนี้มีทวงรอส่งในกลุ่มนี้ → ตอบกลับข้อความนี้แทน push (reply ไม่นับโควตา)
     if (ev.replyToken) {   // 📨 + ข้อความที่รอส่งในกลุ่มนี้ (กลุ่มใหญ่/ครบโควตาวัน) → ตอบกลับพร้อมกันทีเดียว
-      try { const n = grpNagTake_(gid) ? grpAutoNag_(gid) || [] : [], p = grpPendTake_(gid), pd = (() => { try { return hkPdNag_(gid); } catch (e) { return []; } })(), all = n.slice(0, 2).concat(p, pd).slice(0, 5); if (all.length) grpReplyMsgs_(ev.replyToken, all); } catch (e) { console.warn('nag reply: ' + e); }
+      try { const n = grpNagTake_(gid) ? grpAutoNag_(gid) || [] : [], p = grpPendTake_(gid), pd = (() => { try { return hkPdNag_(gid); } catch (e) { return []; } })(), ea = (() => { try { return eatDue_(gid); } catch (e) { return []; } })(), all = n.slice(0, 2).concat(p, ea, pd).slice(0, 5); if (all.length) grpReplyMsgs_(ev.replyToken, all); } catch (e) { console.warn('nag reply: ' + e); }
     }
     return;
   }
@@ -529,6 +535,11 @@ function grpHandle_(ev) {
   if (/^(กองกลาง|กอง)$/.test(text)) {   // 🏦 สรุปกองกลางที่เปิดอยู่ในกลุ่มนี้
     const rows = grpRows_(true), pls = poolList_(gid, rows).filter(x => x.status === 'open');
     return grpReplyMsgs_(ev.replyToken, pls.length ? pls.slice(0, 5).map(x => poolFlex_(x, null, '', rows)) : [grpText_('ยังไม่มีกองกลางที่เปิดอยู่ในกลุ่มนี้\nสร้างได้ในหน้าหารกัน: พิมพ์ แมวกวัก แล้วกด ยอดของฉัน → + สร้างกองกลาง')]);
+  }
+  if (/^(กินไหนดี|กินอะไรดี|กินร้านไหนดี|สุ่มร้าน|สุ่มอาหาร)$/.test(text)) {   // 🍜 ชวนเปิดโหวต
+    const tok = grpEnsureTok_(gid) || '';
+    return grpReplyMsgs_(ev.replyToken, [oaCard_({ theme: 'night', hero: '2', alt: 'กินไหนดี', kicker: '🍜 กินไหนดี', title: 'เปิดโหวตให้ทุกคนเลือก', sub: 'เลือกโหวตประเภทอาหาร หรือโหวตร้าน · ใครก็เสนอได้ · ตั้งเวลานับถอยหลัง แล้วสุ่มหรือปิดโหวตสรุป',
+      btns: [{ label: '🎲 สุ่มประเภททันที', action: { type: 'postback', data: 'eatr', displayText: '🎲 สุ่มประเภทอาหาร' } }, { label: '🍜 โหวตประเภท', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=type') } }, { label: '🏪 โหวตร้าน', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=shop') } }] })]);
   }
   if (/^(หาร|หารบิล|หารกัน)$/.test(text) && uid) {   // 🧾 ส่งรูปใบเสร็จแล้วพิมพ์ หาร (ภายใน 3 นาที) หรือตอบกลับรูปด้วย หาร = แมวอ่านใบเสร็จ
     const ck = 'rcimg:' + gid.slice(-16) + uid.slice(-16), mid = String(ev.message.quotedMessageId || CacheService.getScriptCache().get(ck) || '');
@@ -1412,6 +1423,7 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_create': return hkCreate_(me, grp, body);
       case 'hk_propose': return hkPropose_(me, grp, body);
       case 'hk_pd':     return hkPd_(me, grp, body);
+      case 'hk_eat':    return hkEat_(me, grp, body);
       case 'hk_edit':   return hkCreate_(me, grp, body, hkGet_(body.b, grp));
       case 'hk_paid':   return hkPaid_(me, hkGet_(body.b, grp), body);
       case 'hk_ok':     return hkOk_(me, hkGet_(body.b, grp), body);
@@ -1839,6 +1851,101 @@ function hkCreate_(me, grp, p, old) {
   let gacha = null;   // 🎰 สร้างบิลหาร = ลุ้นตั๋ววันละครั้ง
   if (!old) { try { gacha = gachaChance_(me.uid, 'create'); } catch (e) { console.warn('gacha: ' + e); } }
   return { bill: hkView_(b, me), msg: hkCardFlex_(b, old ? 'แก้บิล' : 'บิลใหม่'), gacha: gacha };
+}
+
+/* ===================== 🍜 กินไหนดี: เสนอ + โหวต + สุ่ม (BACKEND 87 · เจ้าของสั่ง 21 ธ.ค. 2569 · ไอเดียจอ) =====================
+ * เก็บใน SlipQ k:'eat' (3 วัน) { kind:'shop'|'type', title, by{uid,name}, gid, at, end(ms|0), opts[{n,by}], votes{uid:i}, names{uid:name}, st:'open'|'done', win, how:'vote'|'spin'|'tie', told }
+ * ใครในกลุ่มก็เปิด/เสนอ/โหวตได้ · คนเปิดเท่านั้นกด สุ่ม / ปิดโหวต · หมดเวลา = ปิดเองตอนมีคนเปิดหน้า (ประกาศผลด้วย reply/liff ไม่กินโควตา · ไม่มีคนเปิด = grpPush_ ตามกติกาประหยัดโควตา) */
+const EAT_TYPES = ['ชาบู/สุกี้', 'หมูกระทะ', 'ปิ้งย่าง', 'ส้มตำ/อีสาน', 'ญี่ปุ่น', 'เกาหลี', 'ก๋วยเตี๋ยว', 'อาหารตามสั่ง', 'บุฟเฟ่ต์', 'อาหารทะเล', 'คาเฟ่/ของหวาน', 'ฟาสต์ฟู้ด'];
+const eatNorm_ = x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+function eatView_(id, q, me) {
+  const cnt = q.opts.map(() => 0), who = q.opts.map(() => []);
+  Object.keys(q.votes || {}).forEach(u => { const i = q.votes[u]; if (cnt[i] != null) { cnt[i]++; who[i].push((q.names || {})[u] || 'เพื่อน'); } });
+  return { id: id, kind: q.kind, title: q.title, by: q.by.name, mine: me.uid === q.by.uid, end: q.end || 0, now: Date.now(), st: q.st, win: q.win == null ? -1 : q.win, how: q.how || '', sty: q.sty || '',
+    opts: q.opts.map((o, i) => ({ n: o.n, by: o.by, c: cnt[i], who: who[i].slice(0, 12) })), my: (q.votes || {})[me.uid] == null ? -1 : q.votes[me.uid], voters: Object.keys(q.votes || {}).length };
+}
+function eatWinner_(q, spin) {
+  if (!q.opts.length) throw new Error('ยังไม่มีตัวเลือก เสนอก่อนอย่างน้อย 1 อย่าง');
+  if (spin) return { i: Math.floor(Math.random() * q.opts.length), how: 'spin' };
+  const cnt = q.opts.map(() => 0); Object.keys(q.votes || {}).forEach(u => { if (cnt[q.votes[u]] != null) cnt[q.votes[u]]++; });
+  const top = Math.max.apply(null, cnt), tie = cnt.map((c, i) => c === top ? i : -1).filter(i => i > -1);
+  return { i: tie[Math.floor(Math.random() * tie.length)], how: top === 0 ? 'spin' : tie.length > 1 ? 'tie' : 'vote' };
+}
+function eatCard_(id, gid, q, done) {
+  const tok = grpEnsureTok_(gid) || '', w = done ? q.opts[q.win] : null;
+  if (done) {
+    const howT = q.how === 'spin' ? '🎲 แมวสุ่มได้' : q.how === 'tie' ? '⚖️ คะแนนเสมอ แมวสุ่มชี้ขาด' : '🗳 โหวตชนะ';
+    return oaCard_({ theme: 'pop', hero: '32', alt: 'ได้แล้ว ' + w.n, kicker: (q.kind === 'type' ? 'ได้ประเภทแล้ว' : 'ได้ร้านแล้ว') + ' · ' + howT, title: '🍽 ' + w.n,
+      sub: q.title + ' · โหวต ' + Object.keys(q.votes || {}).length + ' คน', btns: [q.kind === 'type'
+        ? { label: 'เลือกร้าน' + w.n.slice(0, 12) + 'ต่อ', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=shop&t=' + encodeURIComponent(w.n)) } }
+        : { label: 'กินเสร็จแล้ว หารร้านนี้', action: { type: 'uri', uri: hkUrl_(tok, '', 'v=new&t=' + encodeURIComponent(w.n)) } }] });
+  }
+  const left = q.end ? Math.max(1, Math.round((q.end - Date.now()) / 60000)) : 0;
+  return oaCard_({ theme: 'night', hero: '2', alt: q.title, kicker: q.kind === 'type' ? '🍜 กินอะไรดี · โหวตประเภท' : '🍜 กินร้านไหนดี · โหวตร้าน',
+    title: q.title, sub: q.by.name + ' เปิดโหวต · ใครก็เสนอ' + (q.kind === 'type' ? 'ประเภท' : 'ร้าน') + 'และโหวตได้' + (left ? ' · ปิดใน ' + left + ' นาที' : ''),
+    btns: [{ label: '🗳 เสนอ / โหวต', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=' + id) } }] });
+}
+function hkEat_(me, grp, p) {
+  if (!grp) throw new Error('เปิดจากในกลุ่มก่อน');
+  const op = String(p.op || 'view');
+  if (op === 'new') {
+    const kind = p.kind === 'type' ? 'type' : 'shop', mins = [0, 5, 10, 15, 30, 60, 120].indexOf(Number(p.mins)) > -1 ? Number(p.mins) : 0;
+    const seed = (Array.isArray(p.opts) ? p.opts : kind === 'type' ? EAT_TYPES : []).map(eatNorm_).filter(Boolean), opts = [];
+    seed.forEach(n => { if (opts.length < 30 && !opts.some(o => o.n.toLowerCase() === n.toLowerCase())) opts.push({ n: n, by: me.disp }); });
+    const id = 'eat' + Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+    const q = { k: 'eat', kind: kind, title: eatNorm_(p.title) || (kind === 'type' ? 'มื้อนี้กินอะไรดี' : 'มื้อนี้กินร้านไหนดี'), by: { uid: me.uid, name: me.disp }, gid: grp.gid, at: Date.now(), end: mins ? Date.now() + mins * 60000 : 0, opts: opts, votes: {}, names: {}, st: 'open' };
+    grpLocked_(null, () => { const qq = grpSlipQ_(); qq[id] = q; grpSlipQSave_(qq); });
+    return { eat: eatView_(id, q, me), msg: eatCard_(id, grp.gid, q, false) };
+  }
+  if (op === 'hist') { const h = grpHistList_(grp.gid); return { hist: h.top.concat(h.recent).filter(x => !x.cat || x.cat === 'food').map(x => x.name).slice(0, 12), types: EAT_TYPES }; }
+  const id = String(p.id || '');
+  let out = null;
+  grpLocked_(null, () => {
+    const qq = grpSlipQ_(), q = qq[id];
+    if (!q || q.k !== 'eat') throw new Error('โหวตนี้หมดเวลาแล้ว (เก็บไว้ 3 วัน) เปิดใหม่ได้เลย');
+    if (q.gid !== grp.gid) throw new Error('โหวตนี้เป็นของกลุ่มอื่น');
+    let msg = null, ch = false;
+    const finish = spin => { const w = eatWinner_(q, spin); q.win = w.i; q.how = w.how; q.st = 'done'; if (!q.sty) q.sty = ['slot', 'wheel', 'gacha', 'box', 'lights', 'ang'][Math.floor(Math.random() * 6)]; ch = true; };
+    if (q.st === 'open' && q.end && Date.now() >= q.end && q.opts.length) finish(false);   // ⏰ หมดเวลา = ปิดเอง
+    if (op === 'add') {
+      if (q.st !== 'open') throw new Error('ปิดโหวตแล้ว');
+      const n = eatNorm_(p.name); if (!n) throw new Error('พิมพ์ชื่อก่อน');
+      const i = q.opts.findIndex(o => o.n.toLowerCase() === n.toLowerCase());
+      if (i < 0) { if (q.opts.length >= 30) throw new Error('ตัวเลือกครบ 30 แล้ว'); q.opts.push({ n: n, by: me.disp }); }
+      if (p.vote) { q.votes[me.uid] = i < 0 ? q.opts.length - 1 : i; q.names[me.uid] = me.disp; }
+      ch = true;
+    } else if (op === 'vote') {
+      if (q.st !== 'open') throw new Error('ปิดโหวตแล้ว');
+      const i = Number(p.i);
+      if (!(i >= 0 && i < q.opts.length)) throw new Error('ไม่พบตัวเลือกนี้');
+      if (q.votes[me.uid] === i) delete q.votes[me.uid]; else { q.votes[me.uid] = i; q.names[me.uid] = me.disp; }
+      ch = true;
+    } else if (op === 'spin' || op === 'close') {
+      if (me.uid !== q.by.uid) throw new Error('กดได้เฉพาะ ' + q.by.name + ' (คนเปิดโหวต)');
+      if (q.st !== 'open') throw new Error('ปิดโหวตไปแล้ว');
+      q.sty = /^(slot|wheel|gacha|box|lights|ang)$/.test(String(p.sty || '')) ? String(p.sty) : ['slot', 'wheel', 'gacha', 'box', 'lights', 'ang'][Math.floor(Math.random() * 6)];   // 🎊 ฉากจับฉลาก (ทุกคนเห็นแบบเดียวกัน)
+      finish(op === 'spin');
+    } else if (op !== 'view') throw new Error('คำสั่งไม่ถูกต้อง');
+    if (q.st === 'done' && !q.told) { q.told = 1; ch = true; msg = eatCard_(id, q.gid, q, true); }
+    if (ch) { qq[id] = q; grpSlipQSave_(qq); }
+    out = { eat: eatView_(id, q, me), msg: msg ? hkTell_(q.gid, p, msg) : null };
+  });
+  return out;
+}
+/** ⏰ หมดเวลาแล้วยังไม่มีใครเปิดหน้า = ประกาศผลตอนมีคนพิมพ์ในกลุ่ม (reply ไม่กินโควตา) · เช็กชีตไม่เกิน 10 นาทีละครั้ง/กลุ่ม */
+function eatDue_(gid) {
+  const c = CacheService.getScriptCache(), ck = 'eatchk:' + gid.slice(-16);
+  if (c.get(ck)) return [];
+  c.put(ck, '1', 600);
+  const out = [];
+  grpLocked_(null, () => {
+    const qq = grpSlipQ_(); let ch = false;
+    Object.keys(qq).forEach(id => { const q = qq[id];
+      if (out.length >= 1 || !q || q.k !== 'eat' || q.gid !== gid || q.told || q.st !== 'open' || !q.end || Date.now() < q.end || !q.opts.length) return;
+      const w = eatWinner_(q, false); q.win = w.i; q.how = w.how; q.st = 'done'; q.told = 1; ch = true; out.push(eatCard_(id, gid, q, true)); });
+    if (ch) grpSlipQSave_(qq);
+  });
+  return out;
 }
 
 /* ===================== 🙋 เปิดบิลแทนเพื่อน (BACKEND 87 · เจ้าของสั่ง 21 ธ.ค. 2569) =====================
