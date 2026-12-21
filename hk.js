@@ -1789,11 +1789,12 @@ function drawPay() {
     } else if (pay.qrImg) { qr = '<div id="qrImg"><div class="spin" role="status" aria-label="กำลังโหลด QR"></div></div>'; qrNote = 'QR ของ ' + esc(b.payer) + ' · ตอนโอนพิมพ์ยอด ' + baht(due) + ' เอง'; }
     else if (!pay.bank) qrNote = esc(b.payer) + ' ยังไม่ได้ตั้ง QR พร้อมเพย์ หรือเลขบัญชี ถามช่องทางโอนจากเจ้าตัวได้เลย';
   }
-  const bankCard = st === 'wait' && !cash && pay.bank ? `<div class="sec" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+  // 🏦 บัญชีแบบแถวเดียว (v213 · หน้าจ่ายจบในจอเดียว)
+  const bankCard = st === 'wait' && !cash && pay.bank ? `<div class="sec bankrow">
       <div class="lbl">${qr ? 'หรือโอนเข้าบัญชี' : 'โอนเข้าบัญชี'}</div>
-      <div style="display:flex;align-items:center;gap:12px">${bankBadge(pay.bank.code, 44)}<div style="flex:1;min-width:0"><div class="nm" style="font-weight:600">${esc(pay.bank.name)}</div>
-        <div class="h num" style="font-size:20px;font-weight:700;letter-spacing:.5px">${esc(fmtAcct(pay.bank.acct))}</div>${pay.bank.holder ? `<div class="lbl">${esc(pay.bank.holder)}</div>` : ''}</div></div>
-      <div class="row2"><button class="btn sm" type="button" id="cpAcct">คัดลอกเลขบัญชี</button><button class="btn sm" type="button" id="cpAmt">คัดลอกยอด ${baht(due)}</button></div>
+      <div style="display:flex;align-items:center;gap:10px">${bankBadge(pay.bank.code, 36)}<div style="flex:1;min-width:0"><div class="h num" style="font-size:17px;font-weight:700;letter-spacing:.3px">${esc(fmtAcct(pay.bank.acct))}</div><div class="lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(pay.bank.name)}${pay.bank.holder ? ' · ' + esc(pay.bank.holder) : ''}</div></div>
+        <button class="btn sm" type="button" id="cpAcct">คัดลอก</button></div>
+      <button class="lnk" type="button" id="cpAmt" style="align-self:flex-start;padding:0;min-height:32px">คัดลอกยอด ${baht(due)}</button>
     </div>` : '';
   const others = (b.others || []).map(o => `<div class="item" style="padding:8px 14px"><div class="mid">${esc(o.name)}</div><span class="pill ${o.st === 'wait' ? 'warn' : 'ok'}">${o.st === 'wait' ? 'ยังไม่จ่าย' : o.st === 'ok' ? 'ได้รับแล้ว' : 'จ่ายแล้ว'}</span></div>`).join('');
   $('#app').innerHTML = `
@@ -1810,12 +1811,10 @@ function drawPay() {
       <div class="due">${baht(st === 'wait' ? due : b.sumS)}</div>
       <div class="brk">${brk}${st === 'wait' ? brkCov + partLn : ''}</div>${st === 'wait' && b.partS ? '<div class="lbl" style="text-align:center">ยังขาดอีก ' + baht(due) + ' · โอนส่วนที่ขาดแล้วแนบสลิปได้เลย</div>' : ''}${ovLn}
       ${uNote}
-      ${qr ? `<div style="margin-top:10px">${qr}</div>` : ''}
+      ${qr ? `<div style="margin-top:10px">${qr}</div>${payCanvas ? `<button class="btn sm" type="button" id="saveQr" style="align-self:center;margin-top:8px">${ICO(IC.qr, 16)}บันทึกรูป QR</button>` : ''}` : ''}
       ${qrNote ? `<div class="lbl" style="text-align:center">${qrNote}</div>` : ''}
     </div>
     ${bankCard}
-    ${st === 'wait' && !cash ? `<div class="row2">${payCanvas ? `<button class="btn" type="button" id="saveQr">${ICO(IC.qr, 18)}บันทึกรูป QR</button>` : ''}<button class="btn" type="button" id="slip">${ICO(IC.slip, 18)}แนบสลิป</button></div>
-      <div class="lbl" id="slipOk" style="text-align:center">แนบสลิปแล้วแมวกวักตรวจให้ ยอดตรงติ๊กจ่ายให้เลย ไม่ต้องรอ ${esc(b.payer)} ยืนยัน</div>` : ''}
     ${st === 'told' && !b.mine.some(m => m.via === 'cash') ? `<button class="btn" type="button" id="slip2">ส่งสลิปให้แมวกวักตรวจ</button>` : ''}
     ${st === 'wait' && !(b.mine || []).some(m => m.defer && m.defer >= todayTH()) ? `<button type="button" class="btn ghost" id="defer">${ICO(IC.clock, 18)}ขอเลื่อนจ่าย</button>` : ''}
     ${st === 'told' ? '<button type="button" class="lnk" id="unpaid" style="align-self:center">ยังไม่ได้จ่าย? ยกเลิกการแจ้งจ่าย</button>' : ''}
@@ -1845,7 +1844,9 @@ function drawPay() {
   const gsn = $('#goSnd'); if (gsn) gsn.onclick = () => nameForm();
   const mb = $('#moreBtn'); if (mb) mb.onclick = () => { view.more = !view.more; const y = scrollY; drawPay(); scrollTo(0, y); };
   if (st === 'wait') {
-    foot(`<button class="btn ink" type="button" id="paid">${cash ? 'ฉันจ่ายเงินสดแล้ว' : 'ฉันจ่ายแล้ว'}</button>`);
+    // 📎 โอนเสร็จ = แนบสลิปปุ่มเดียว ส่งให้แมวตรวจทันที (ไม่ต้องกดซ้ำ) · ไม่มีสลิปค่อยกดว่าจ่ายแล้ว
+    foot(cash ? `<button class="btn ink" type="button" id="paid">ฉันจ่ายเงินสดแล้ว</button>`
+      : `<button class="btn ink" type="button" id="slip">${ICO(IC.slip, 18)}โอนแล้ว · แนบสลิป</button><button class="lnk" type="button" id="paid" style="display:block;margin:4px auto 0;min-height:36px">ไม่มีสลิป? กดว่าจ่ายแล้ว</button>`);
     $('#paid').onclick = async () => { if ((await askOk('แจ้ง ' + (b.payer || 'คนจ่ายก่อน') + ' ว่าจ่าย ' + baht(due) + (cash ? ' เป็นเงินสด' : '') + ' แล้ว?' + (cash || slipData ? '' : '\n(แนบสลิปด้วยได้ ระบบตรวจให้อัตโนมัติ)')))) markPaid(); };
     $('#app').querySelectorAll('[data-m]').forEach(t => t.onclick = () => { view.method = t.dataset.m; drawPay(); });
     const gn = $('#goNet'); if (gn) gn.onclick = async () => {   // 🔁 ไปหน้ารวมยอดกับคนจ่ายก่อน (ดึงหน้าแรกใหม่ถ้ายังไม่มีข้อมูล)
@@ -1860,7 +1861,7 @@ function drawPay() {
       const tip = document.createElement('button'); tip.type = 'button'; tip.className = 'lnk'; tip.style.cssText = 'display:block;margin:8px auto 0;min-height:44px';
       tip.textContent = '🧾 ใส่ชื่อบัญชีที่ใช้โอน ให้แมวยืนยันสลิปได้ทันที';
       tip.onclick = () => { try { localStorage.setItem('hk:sndAsk', '1'); } catch (e) {} nameForm(); };
-      sl.after(tip);
+      const qb = $('#app .qrbox'); if (qb) qb.after(tip);
     }
     const sq = $('#saveQr'); if (sq) sq.onclick = saveQr;
     const ca = $('#cpAcct'); if (ca) ca.onclick = () => copyText(pay.bank.acct, 'คัดลอกเลขบัญชีแล้ว');
@@ -1911,8 +1912,7 @@ async function attachSlip() {
   const f = await pickFile();
   if (!f) return;
   slipData = await shrink(f, 1200, 0.8);
-  const el = $('#slipOk'); if (el) el.textContent = 'แนบสลิปแล้ว กด ฉันจ่ายแล้ว ให้แมวกวักตรวจได้เลย';
-  const sb = $('#slip'); if (sb) sb.innerHTML = ICO(IC.slip, 18) + 'เปลี่ยนสลิป';
+  const sb = $('#footIn #slip'); if (sb && !$('#foot').classList.contains('hide')) return markPaid(sb);   // แนบแล้วส่งเลย แมวตรวจให้ทันที
 }
 async function markPaid(b2) {
   const btn = b2 && b2.nodeType ? b2 : $('#paid'); busy(btn, true);

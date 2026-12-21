@@ -541,6 +541,7 @@
     /* 👆 ปุ่มแตะง่าย ≥44px (v197) */
     .tab { min-height: 44px; display: flex; align-items: center; justify-content: center; }
     .lnk.tap { display: inline-flex; align-items: center; min-height: 44px; }
+    .bankrow{padding:10px 14px;display:flex;flex-direction:column;gap:6px}
     /* 📌 รอคุณ (v212) */
     .todo{border:1.5px solid color-mix(in srgb,var(--gold,#e0a526) 55%,var(--line,#ddd))}
     .todo .todo-ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:color-mix(in srgb,var(--gold,#e0a526) 16%,var(--card,#fff));flex:none}
@@ -549,7 +550,7 @@
     @keyframes hkFlash{0%,60%{box-shadow:0 0 0 3px color-mix(in srgb,var(--gold,#e0a526) 70%,transparent)}100%{box-shadow:none}}
     @media (prefers-reduced-motion:reduce){.sec.flash{animation:none}}
   </style>
-  <script src="hkhead.js?v=212"></script>
+  <script src="hkhead.js?v=213"></script>
 </head>
 <body>
   <header class="top">
@@ -558,13 +559,13 @@
     <button class="ib" id="meBtn" type="button" aria-label="ชื่อและช่องทางรับเงินของฉัน"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </header>
   <main id="app"><div class="ld a" role="status" data-k="a" data-t0=""><div class="cat"><img src="jod.png?v=3" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>แมวกวักกำลังนับเหรียญ…</span></div></div></main>
-  <script src="mkcat.js?v=212"></script>
-  <script src="hkld.js?v=212"></script>
+  <script src="mkcat.js?v=213"></script>
+  <script src="hkld.js?v=213"></script>
   <div class="foot hide" id="foot"><div id="footIn"></div></div>
   <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
   <input type="file" id="file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="qrcode.js?v=212"></script>
-  <script src="hk.js?v=212"></script>
+  <script src="qrcode.js?v=213"></script>
+  <script src="hk.js?v=213"></script>
 </body>
 </html>
