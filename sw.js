@@ -1,16 +1,16 @@
-/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v216)
+/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v217)
  * เปิดจากเครื่องทันที (ไม่รอเน็ต) · ติดตั้งเวอร์ชันใหม่เบื้องหลัง: ดึงทุกไฟล์สด แล้วเช็กลายนิ้วมือ (SHA-1) ต้องตรงชุดทุกไฟล์ ไม่ตรง = ไม่ติดตั้ง (กันไฟล์เก่า/ใหม่ปนกัน)
  * ติดตั้งเสร็จแล้วรอ (หน้าแอปขึ้นแถบ "มีเวอร์ชันใหม่" → แตะ = ข้อความ skip) · hk.html/hk.js (แอปเล็กใน LINE) ใช้เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง
  * ไฟล์นี้สร้างด้วย build_sw.py (อย่าแก้ HASH เอง) */
-const VER = '216';
+const VER = '217';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
  "bgpat.css": "07587d6af1c5",
- "money.html": "0f01821bb330",
- "split.html": "69ff215be391",
- "vault.html": "3e638440f310",
- "hk.html": "b626828e93bb",
- "hk.js": "c08fccd2f5ce",
+ "money.html": "9c261388a8d2",
+ "split.html": "d11d85fb9f13",
+ "vault.html": "ac15bf07d46b",
+ "hk.html": "70a09d549ee2",
+ "hk.js": "a57be8d4f871",
  "hkhead.js": "6ca89cd3309a",
  "hkld.js": "0fe207cc1780",
  "jod.png": "71ef6400d87f",
@@ -35,7 +35,7 @@ const HASH = {
  "scat.js": "e948cb655edc",
  "qrcode.js": "e84be42f244b",
  "vault.js": "252c48c22962",
- "admin.html": "fc3954a41b7d",
+ "admin.html": "afc4e657276b",
  "admin.js": "9ba684b2882a",
  "acct.js": "09c14cfbde1d",
  "mkcat.js": "c7f509d532d2",
@@ -44,9 +44,9 @@ const HASH = {
  "mkgame.js": "1313b6b35389",
  "mkpair.js": "b8b051eed608",
  "eventbg.js": "173a56d4ccc8",
- "activity.html": "0b6f073bbbda",
+ "activity.html": "e540b96a823b",
  "activity.js": "5fa0072e1bcf",
- "me.html": "c718ca1edc71",
+ "me.html": "33c0c964751a",
  "me.js": "4b63e6dfab20",
  "mkscene.js": "5bd0bc909d5c",
  "mextra.js": "7878a6f7dff9",

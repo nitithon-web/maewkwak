@@ -1542,6 +1542,22 @@ function askDefer(b) {
 /** ⚡🐢 รูประดับความไวแบบขยับได้ (mkcat.js MKCat.tier) · '' = ใช้รูปเดิม */
 function tierPic(tr, w) { return tr && window.MKCat && MKCat.tier ? MKCat.tier(tr.name, { w }) : ''; }
 /** 💢 ค้างนาน: 3 วัน = แมวเบ่ง · 5 วันขึ้นไป = แมวโกรธหน้าแดงควันออกหู */
+/** 🧭 สลิปไม่ผ่าน → บอกว่าต้องทำอะไรต่อ ตามเหตุผล (v217 · เหตุผลจากคำตอบตอนส่ง เก็บในเครื่อง 3 วัน) */
+function whyBox(b, st) {
+  if (st !== 'told' || (b.mine || []).some(r => r.nameMiss) || (b.mine || []).every(m => m.via === 'cash')) return '';
+  let x = null; try { x = JSON.parse(localStorage.getItem('hk:why:' + b.id) || 'null'); } catch (e) {}
+  if (!x || !x.w || Date.now() - x.at > 3 * 864e5) return '';
+  const w = x.w, P = esc(b.payer), re = '<button class="btn sm ink" type="button" data-why-re>ส่งสลิปใหม่</button>';
+  const [t, d, btn] = /ยังไม่ได้ใส่ชื่อบัญชีรับเงิน|ชื่อผู้รับ/.test(w) ? ['ไม่ต้องทำอะไรเพิ่ม', 'แมวยังไม่รู้ชื่อบัญชีของ ' + P + ' เลยติ๊กให้เองไม่ได้ · ' + P + ' เช็กเงินเข้าแล้วกดยืนยันเอง', '']
+    : /ชื่อผู้โอน/.test(w) ? ['ใส่ชื่อจริงตามบัญชีที่ใช้โอน', 'แล้วแมวจะตรวจใหม่ให้เอง', '<button class="btn sm ink" type="button" data-why-name>ใส่ชื่อจริง</button>']
+    : /อ่าน.*ไม่ได้|ไม่ชัด/.test(w) ? ['แมวอ่านสลิปไม่ออก', 'ส่งรูปสลิปจากแอปธนาคารแบบเต็มใบ ไม่ครอป ไม่ถ่ายจากจอ', re]
+    : /เคยส่งมาแล้ว|เคยใช้/.test(w) ? ['สลิปนี้เคยใช้แล้ว', 'ถ้าโอนบิลนี้แยกอีกครั้ง ส่งสลิปของรอบนี้ · ถ้าส่งผิดรูป เลือกรูปใหม่', re]
+    : /วันที่|เก่ากว่า/.test(w) ? ['วันที่ในสลิปไม่ตรงกับบิล', 'ถ้าส่งสลิปผิดใบ เลือกรูปใหม่ · ถ้าถูกแล้ว รอ ' + P + ' ยืนยันได้เลย', re]
+    : /ยอด/.test(w) ? ['ยอดในสลิปไม่ตรงกับที่ต้องจ่าย', 'ถ้าส่งสลิปผิดใบ เลือกรูปใหม่ · ถ้าโอนไม่ครบ โอนเพิ่มแล้วส่งสลิปใบใหม่', re]
+    : /ครบแล้ว|วันละ/.test(w) ? ['วันนี้แมวตรวจสลิปครบโควตาแล้ว', P + ' เช็กเงินเข้าแล้วกดยืนยันเองได้', '']
+    : ['แมวยังติ๊กให้ไม่ได้', P + ' เช็กเงินเข้าแล้วกดยืนยันเองได้ · หรือส่งสลิปใหม่', re];
+  return `<div class="sec item" role="note" style="gap:10px;flex-wrap:wrap"><div class="mid" style="flex:1 1 200px"><div class="nm">🧭 ${t}</div><div class="lbl">เหตุผล: ${esc(w)} · ${d}</div></div>${btn}</div>`;
+}
 function madBanner(b, st) {
   if (st !== 'wait' || !b.date) return '';
   const df = (b.mine || []).map(m => m.defer || '').filter(d => d >= todayTH()).sort()[0];
@@ -1838,6 +1854,7 @@ function drawPay() {
     ${st === 'wait' && (b.mine || []).some(r => r.rej) ? `<div class="err" role="status">↩ ${esc(b.payer)} แจ้งว่า${esc(REJ_TXT[(b.mine.find(r => r.rej) || {}).rej] || 'การจ่ายไม่ผ่าน')} · ลองเช็กการโอนอีกครั้ง แล้วแจ้งจ่ายใหม่ (ถ้าโอนแล้วจริง แนบสลิปตัวจริงหรือคุยกับ ${esc(b.payer)})</div>` : ''}
     ${madBanner(b, st)}
     ${st === 'told' && (b.mine || b.rows || []).some(r => r.nameMiss) ? `<div class="sec item" role="note" style="gap:10px;flex-wrap:wrap"><div class="mid" style="flex:1 1 200px"><div class="nm">🧾 แมวยังไม่ติ๊กให้ เพราะชื่อผู้โอนในสลิปไม่ตรงกับชื่อของคุณ</div><div class="lbl">แมวอ่านชื่อในสลิปได้ว่า <b>${esc(((b.mine || b.rows || []).find(r => r.myFrom) || {}).myFrom || '')}</b> · ใส่ชื่อจริงตามบัญชีของคุณ แล้วกดตรวจใหม่ (หรือรอ ${esc(b.payer)} กดยืนยันเอง)</div></div><div class="row2" style="flex:1 1 100%"><button type="button" class="btn sm" id="goSnd" style="min-height:44px">ใส่/แก้ชื่อจริง</button><button type="button" class="btn sm ink" id="reChk" style="min-height:44px">🔄 ให้แมวตรวจใหม่</button></div></div>` : ''}
+    ${whyBox(b, st)}
     ${st === 'wait' && b.net ? `<div class="sec item" role="note" style="gap:10px"><div class="mid"><div class="nm">🔁 มีบิลที่ ${esc(b.payer)} ค้างคุณ ${baht(b.net.theyOweS)}</div><div class="lbl">${b.net.netS > 0 ? 'หักกันแล้วโอนแค่ ' + baht(b.net.netS) + ' ได้ (ปิดทุกบิลกับ ' + esc(b.payer) + ' พร้อมกัน)' : b.net.netS < 0 ? 'หักกันแล้วคุณไม่ต้องโอน · ' + esc(b.payer) + ' โอนให้คุณ ' + baht(-b.net.netS) : 'หักกันแล้วพอดี ไม่ต้องโอนสักบาท'}</div></div><button type="button" class="btn sm ink" id="goNet" style="min-height:44px">ไปหน้ารวมยอด</button></div>` : ''}
     ${st === 'wait' ? covBox : ''}
     <div class="sec qrbox">
@@ -1878,6 +1895,8 @@ function drawPay() {
     } catch (e) { toast(e.message); busy(rck, false); }
   };
   const gsn = $('#goSnd'); if (gsn) gsn.onclick = () => nameForm();
+  document.querySelectorAll('#app [data-why-re]').forEach(x => x.onclick = () => { const s2 = $('#slip2'); if (s2) s2.click(); });
+  document.querySelectorAll('#app [data-why-name]').forEach(x => x.onclick = () => nameForm());
   const mb = $('#moreBtn'); if (mb) mb.onclick = () => { view.more = !view.more; const y = scrollY; drawPay(); scrollTo(0, y); };
   if (st === 'wait') {
     // 📎 โอนเสร็จ = แนบสลิปปุ่มเดียว ส่งให้แมวตรวจทันที (ไม่ต้องกดซ้ำ) · ไม่มีสลิปค่อยกดว่าจ่ายแล้ว
@@ -1957,6 +1976,7 @@ async function markPaid(b2) {
     const cash = view.method === 'cash';
     const d = await call('hk_paid', { b: view.bill.id, slip: cash ? '' : slipData || '', via: cash ? 'cash' : 'transfer', inChat: inChat(), for: (view.covBill === view.bill.id && view.cov) || [] });
     view.cov = [];
+    try { const kk = 'hk:why:' + view.bill.id; if (d.why && !d.auto && !d.part && !d.over) localStorage.setItem(kk, JSON.stringify({ w: String(d.why).slice(0, 200), at: Date.now() })); else localStorage.removeItem(kk); } catch (e) {}   // 🧭 เก็บเหตุผลที่สลิปไม่ผ่าน ไว้บอกว่าต้องทำอะไรต่อ
     slipData = '';
     if (window.MKCat) MKCat.ding(!!d.auto);
     fxBurst(btn, 18);
