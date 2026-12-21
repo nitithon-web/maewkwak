@@ -618,8 +618,21 @@
     .sec.flash{animation:hkFlash 1.3s ease}
     @keyframes hkFlash{0%,60%{box-shadow:0 0 0 3px color-mix(in srgb,var(--gold,#e0a526) 70%,transparent)}100%{box-shadow:none}}
     @media (prefers-reduced-motion:reduce){.sec.flash{animation:none}}
+    /* 🧹 v219 หน้าแรกกระชับ: ต้องจ่ายพับได้ · ปุ่มสร้างบิลลอยหดได้ */
+    details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;padding-bottom:10px}
+    details.fold>summary::-webkit-details-marker{display:none}
+    details.fold .fold-s{margin-left:auto;font-weight:600;color:var(--ink,#222);font-size:calc(13px * var(--fs,1))}
+    details.fold .fold-s::after{content:' ▾';color:var(--mute,#888)}
+    details.fold[open] .fold-s::after{content:' ▴'}
+    .foot.fab{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;pointer-events:none}
+    .foot.fab>div{align-items:flex-end}
+    .foot.fab #newBill{pointer-events:auto;width:auto;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:14px 20px;box-shadow:0 10px 24px -8px rgba(29,26,22,.55);transition:padding .2s ease,width .2s ease}
+    .foot.fab .fab-p{font-size:20px;line-height:1;font-weight:700}
+    .foot.fab.mini #newBill{width:58px;height:58px;padding:0;justify-content:center}
+    .foot.fab.mini .fab-t{display:none}
+    @media (prefers-reduced-motion:reduce){.foot.fab #newBill{transition:none}}
   </style>
-  <script src="hkhead.js?v=218"></script>
+  <script src="hkhead.js?v=219"></script>
 </head>
 <body>
   <header class="top">
@@ -628,13 +641,13 @@
     <button class="ib" id="meBtn" type="button" aria-label="ชื่อและช่องทางรับเงินของฉัน"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </header>
   <main id="app"><div class="ld a" role="status" data-k="a" data-t0=""><div class="cat"><img src="jod.png?v=3" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>แมวกวักกำลังนับเหรียญ…</span></div></div></main>
-  <script src="mkcat.js?v=218"></script>
-  <script src="hkld.js?v=218"></script>
+  <script src="mkcat.js?v=219"></script>
+  <script src="hkld.js?v=219"></script>
   <div class="foot hide" id="foot"><div id="footIn"></div></div>
   <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
   <input type="file" id="file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="qrcode.js?v=218"></script>
-  <script src="hk.js?v=218"></script>
+  <script src="qrcode.js?v=219"></script>
+  <script src="hk.js?v=219"></script>
 </body>
 </html>

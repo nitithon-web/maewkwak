@@ -282,10 +282,14 @@ window.mxPaint = function (v) {
   const tools = document.createElement('div'); tools.className = 'mx-tools';
   const n = trash().length;
   tools.innerHTML = `<button type="button" class="ghost" data-mx="year">📅 รายงานปี</button><button type="button" class="ghost" data-mx="trash">🗑 ถังขยะ${n ? ' (' + n + ')' : ''}</button>`;
-  box.prepend(tools);
-  const mc = mealCard(); if (mc) box.prepend(mc);
+  /* 📊 v219 กราฟ/งบขึ้นก่อน เครื่องมือไปล่างสุด: สัปดาห์นี้ → (งบ กราฟหมวด …) → มื้ออาหาร → กระเป๋า → ปุ่มเครื่องมือ */
+  const wc = walletCard(), hasW = W().length;
+  if (hasW) box.prepend(wc);
   if (month === today().slice(0, 7)) box.prepend(weekCard());
-  box.prepend(walletCard());
+  const mc = mealCard(); if (mc) box.append(mc);
+  if (!hasW) box.append(wc);
+  const mo = box.querySelector('.mo-tools'); if (mo) box.append(mo);
+  box.append(tools);
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-mx]'); if (!b) return;

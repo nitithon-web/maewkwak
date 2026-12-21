@@ -189,14 +189,14 @@ function personCard(p, closed) {
     <div class="ow-mid"><b>${esc(p.name)}</b> ${tag}<div class="meta">${closed ? 'ไม่มียอดค้าง' : esc(sub)}${p.due && !closed ? (p.due < today() ? ` · <span class="due late">เลยนัด ${Math.round((new Date(today() + 'T00:00:00') - new Date(p.due + 'T00:00:00')) / 864e5)} วัน</span>` : ' · นัดคืน ' + fmtD(p.due)) : ''}${!closed && !p.due && p.they && oldDays(p.old) >= OLD_DAYS ? ` · <span class="due late">ค้างมา ${oldDays(p.old)} วัน</span>` : ''}</div></div>
     ${closed ? '' : `<b class="${net >= 0 ? 'in' : 'out'}">${bahtS(Math.abs(net))}</b>`}</div>
     ${closed ? '' : `<div class="ow-bar"><i style="width:${pct}%"></i></div>
-    <div class="btns"><button type="button" class="mini p">💵 ${net >= 0 ? 'รับคืน' : 'จ่ายคืน'}</button><button type="button" class="mini d">✅ ครบแล้ว</button>${net > 0 ? '<button type="button" class="mini n">💬 ทวง</button>' : ''}</div>${wait ? `<button type="button" class="mini pri ow-wait">${esc(wait)}</button>` : ''}`}`;
+    <div class="btns"><button type="button" class="mini p">💵 ${net >= 0 ? 'รับคืน' : 'จ่ายคืน'}</button>${net > 0 ? '<button type="button" class="mini n">💬 ทวง</button>' : ''}</div>${wait ? `<button type="button" class="mini pri ow-wait">${esc(wait)}</button>` : ''}`}`;
   // 🔗 ชื่อตรงกับเพื่อนในแมวกวักแต่ยังไม่ได้เชื่อม = ชวนเชื่อม (แตะเดียว)
   const sg = !closed && !p.alias && FRD && FRD.friends.find(f => nk(f.name) === nk(p.name) && !persons().some(a => a.uid === f.uid));
   if (sg) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mini ow-sg'; b.textContent = '🔗 น่าจะเป็น ' + sg.name + ' ในแมวกวัก · เชื่อม'; b.onclick = ev => { ev.stopPropagation(); pName = p.name; linkPerson(p.name); }; el.querySelector('.ow-mid').appendChild(b); }
   el.querySelector('.ow-row').onclick = () => openPerson(p.name);
   if (!closed) {
     el.querySelector('.p').onclick = () => openPerson(p.name, true);
-    el.querySelector('.d').onclick = () => settleAll(p.name);
+    // ✅ ครบแล้ว ย้ายไปอยู่ในแผ่นรับคืน (ปุ่ม "ทั้งหมด ฿…") v219 · การ์ดเหลือ 2 ปุ่ม กันกดพลาด
     const nb = el.querySelector('.n'); if (nb) nb.onclick = () => openPerson(p.name, false, true);
     const wb = el.querySelector('.ow-wait'); if (wb) wb.onclick = () => openPerson(p.name);
   }
@@ -321,8 +321,8 @@ function paintPerson() {
   $('#pPayTitle').textContent = dir === 'they' ? '💵 รับคืนเงิน' : '💵 เราจ่ายคืน';
   const left = Math.abs(net);
   const opts = [...new Set([left, ...[100, 200, 500, 1000].map(x => x * 100).filter(x => x < left)].slice(0, 4))];
-  $('#pAmts').innerHTML = opts.map(s => `<button type="button" data-s="${s}">${s === left ? 'ทั้งหมด ' : ''}${bahtS(s)}</button>`).join('');
-  $('#pAmts').onclick = e => { const b = e.target.closest('button'); if (b) { $('#pAmt').value = fromS(+b.dataset.s); $('#pAmts').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); } };
+  $('#pAmts').innerHTML = opts.map(s => `<button type="button" data-s="${s}">${s === left ? 'ทั้งหมด ' : ''}${bahtS(s)}</button>`).join('') + (p.open.length ? `<button type="button" data-all="1">✅ ${dir === 'they' ? 'ได้คืนครบแล้ว' : 'คืนครบแล้ว'}</button>` : '');
+  $('#pAmts').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.all) { $('#pDlg').close(); settleAll(pName); return; } if (b) { $('#pAmt').value = fromS(+b.dataset.s); $('#pAmts').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); } };
   $('#pAmt').value = ''; $('#pDate').value = today();
   // ที่ยังค้าง
   $('#pOpen').innerHTML = p.open.length ? '' : '<p class="hint">—</p>';
@@ -982,6 +982,7 @@ function renderSplits() {
   const M = -nets.filter(n => n < 0).reduce((s, n) => s + n, 0);
   $('#spThey').textContent = bahtS(T); $('#spMe').textContent = bahtS(M);
   $('#spThey').classList.toggle('zero', !T); $('#spMe').classList.toggle('zero', !M);
+  const hero = $('#spThey').closest('.ow-hero'); if (hero) hero.hidden = !all.length && !T && !M;   // 🧹 v219 ยังไม่มีบิล = ไม่โชว์ ฿0/฿0 ให้ปุ่มเริ่มหารขึ้นบนสุด
   renderBalances();
   if ($('#owPeople')) $('#owPeople').innerHTML = peopleAll().map(p => `<option value="${esc(p)}">`).join('');
   const box = $('#spList');

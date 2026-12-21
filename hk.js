@@ -399,7 +399,9 @@ function draw() {
   const A = $('#app'); A.classList.remove('enter'); void A.offsetWidth; A.classList.add('enter'); clearTimeout(draw.t); draw.t = setTimeout(() => A.classList.remove('enter'), 600);
   ({ eat: drawEat, pd: () => openPd(view.id), slipq: drawSlipQ, act: drawAct, friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool }[view.name] || drawHome)();
 }
-function foot(html) { $('#footIn').innerHTML = html; $('#foot').classList.remove('hide'); }
+function foot(html) { $('#footIn').innerHTML = html; $('#foot').classList.remove('hide', 'fab', 'mini'); }
+/* ➕ หน้าแรก: ปุ่มสร้างบิลลอยมุมขวา เลื่อนลง = หดเป็นปุ่มกลม ＋ เลื่อนขึ้น = กางคืน (ไม่บังรายการ) */
+(() => { let y0 = 0; addEventListener('scroll', () => { const f = $('#foot'); if (!f || !f.classList.contains('fab')) return; const y = scrollY; if (y > 140 && y > y0 + 4) f.classList.add('mini'); else if (y < y0 - 4 || y < 60) f.classList.remove('mini'); y0 = y; }, { passive: true }); })();
 
 /* ===================== 🧾 สลิปที่ดูไม่ออกว่าโอนให้ใคร (ปุ่ม "โอนให้ X" ในการ์ด #30-3) =====================
  * เปิดจาก ?sq=<id>&to=<ลำดับ> · คนส่งสลิป = เลือก/ยืนยันผู้รับ → แมวตรวจสลิปกับบิลของคนนั้น · คนอื่น = หน้า "ปุ่มนี้สำหรับ X" (ไม่ส่งอะไรในกลุ่ม) */
@@ -488,6 +490,7 @@ function todoGo(k) {
   if (k === 'name') return nameForm();
   const list = k === 'cf' ? cf : pay;
   if (list.length === 1) return openBill(list[0].id);
+  const fd = $('#oweFold'); if (k === 'pay' && fd) fd.open = true;
   const sec = [...document.querySelectorAll('#app .sec-h')].find(h => h.textContent.indexOf(k === 'cf' ? 'รอรับคืน' : 'ต้องจ่าย') === 0);
   if (sec) { sec.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' }); sec.parentElement.classList.add('flash'); setTimeout(() => sec.parentElement.classList.remove('flash'), 1400); }
 }
@@ -512,9 +515,12 @@ function drawHome() {
   const oweRows = home.owe.map(x => `<button class="row-btn item" type="button" data-bill="${esc(x.id)}">
       ${avatar(x.payer)}<div class="mid"><div class="nm">${esc(x.title)}</div><div class="lbl">จ่ายให้ ${esc(x.payer)} · ${esc([x.group, thDate(x.date)].filter(Boolean).join(' · '))}${x.partS && x.st === 'wait' ? ' · 💸 จ่ายมาแล้ว ' + baht(x.partS) : ''}</div></div>
       ${x.st === 'wait' ? `<div class="amt">${baht(x.dueS)}</div>` : `<span class="pill ${x.st === 'ok' ? 'ok' : 'soft'}">${x.st === 'ok' ? 'ได้รับแล้ว' : 'แจ้งจ่ายแล้ว'}</span>`}</button>`).join('');
-  const getRows = home.get.map(x => `<button class="row-btn item" type="button" data-bill="${esc(x.id)}">
+  const getL = home.get.filter(x => x.n || x.leftS), getN = getL.length;   // 0/0 (ไม่มีใครต้องจ่าย เช่น กองกลางที่ยังไม่มีคนลง) ไม่ขึ้น · กองกลางอยู่กล่องกองกลางแล้ว
+  const getRows = getL.map(x => `<button class="row-btn item" type="button" data-bill="${esc(x.id)}">
       <span class="ring" style="--p:${x.n ? Math.round(x.okN / x.n * 100) : 100}" aria-hidden="true"><b>${x.okN}/${x.n}</b></span><div class="mid"><div class="nm">${esc(x.title)}</div><div class="lbl">${esc([x.group, thDate(x.date)].filter(Boolean).join(' · '))}<span class="sr"> · ได้แล้ว ${x.okN}/${x.n}</span>${x.toldN ? ' · แจ้งโอน ' + x.toldN + ' คน' : ''}</div></div>
       ${x.leftS ? `<div class="amt">${baht(x.leftS)}</div>` : '<span class="pill ok">ครบแล้ว</span>'}</button>`).join('');
+  // กล่อง "รอคุณ" บอกยอดต้องจ่ายแล้ว = พับรายการต้องจ่ายไว้ (แตะ "จ่าย ฿…" ในกล่องรอคุณ = กางให้)
+  const oweFold = home.owe.length > 0 && home.owe.some(x => x.st === 'wait') && /data-todo="pay"/.test(todoBox());
   $('#app').innerHTML = `
     <h1>ยอดของฉัน</h1>
     <div class="hero">
@@ -523,8 +529,8 @@ function drawHome() {
     </div>
     ${todoBox()}
     ${(home.unclaimed || []).length ? `<div class="sec list"><div class="sec-h">✋ ชื่อในบิลที่ยังไม่มีเจ้าของ</div><div class="lbl" style="padding:2px 16px 8px">คนจ่ายก่อนพิมพ์ชื่อไว้ ถ้าเป็นคุณ กด "นี่คือฉัน" ยอดจะย้ายมาเป็นของคุณ</div>${home.unclaimed.map((x, i) => `<div class="item"><div class="mid"><div class="nm">${esc(x.name)} · ${baht(x.amtS)}</div><div class="lbl">${esc(x.title)} · ${esc(x.payer)}จ่ายก่อน${x.date ? ' · ' + thDate(x.date) : ''}</div></div><button type="button" class="btn sm" data-claim="${i}">นี่คือฉัน</button></div>`).join('')}</div>` : ''}
-    <div class="sec list"><div class="sec-h">ต้องจ่าย${home.owe.length ? `<span class="cnt">${home.owe.length}</span>` : ''}</div>${oweRows || '<div class="empty">ไม่มียอดที่ต้องจ่าย</div>'}</div>
-    <div class="sec list"><div class="sec-h">รอรับคืน (ฉันจ่ายก่อน)${home.get.length ? `<span class="cnt">${home.get.length}</span>` : ''}</div>${getRows || '<div class="empty">ยังไม่มีบิลที่คุณจ่ายก่อน</div>'}</div>
+    ${oweFold ? `<details class="sec list fold" id="oweFold"><summary class="sec-h">ต้องจ่าย<span class="cnt">${home.owe.length}</span><span class="fold-s">${baht(due)} · ดูรายการ</span></summary>${oweRows}</details>` : `<div class="sec list"><div class="sec-h">ต้องจ่าย${home.owe.length ? `<span class="cnt">${home.owe.length}</span>` : ''}</div>${oweRows || '<div class="empty">ไม่มียอดที่ต้องจ่าย</div>'}</div>`}
+    <div class="sec list"><div class="sec-h">รอรับคืน (ฉันจ่ายก่อน)${getN ? `<span class="cnt">${getN}</span>` : ''}</div>${getRows || '<div class="empty">ยังไม่มีบิลที่คุณจ่ายก่อน</div>'}</div>
     ${(home.over || []).length ? `<div class="sec list"><div class="sec-h">🪙 เงินที่โอนเกิน</div>${home.over.map(x => `<button class="row-btn item" type="button" data-bill="${esc(x.id)}"><div class="mid"><div class="nm">${esc(overLine(x))}</div><div class="lbl">${esc(x.title)}</div></div><div class="amt">${baht(x.st === 'keep' ? x.creditS : x.s)}</div></button>`).join('')}</div>` : ''}
     ${netBlock()}
     ${quickTiles()}
@@ -550,7 +556,7 @@ function drawHome() {
   const fe = $('#frGo'); if (fe) fe.onclick = () => openFriends();
   const ag = $('#appGo'); if (ag) ag.onclick = () => openApp('money.html');
   foot(home.group ? '<button class="btn ink" type="button" id="newBill">สร้างบิลใหม่ (ฉันจ่ายก่อน)</button>' : '<div class="lbl" style="text-align:center">สร้างบิลได้จากในกลุ่ม: พิมพ์ หาร แล้วกดสร้างบิลใหม่</div>');
-  const nb = $('#newBill'); if (nb) nb.onclick = () => openCreate();
+  const nb = $('#newBill'); if (nb) { nb.onclick = () => openCreate(); nb.setAttribute('aria-label', 'สร้างบิลใหม่ (ฉันจ่ายก่อน)'); nb.innerHTML = '<span class="fab-p" aria-hidden="true">＋</span><span class="fab-t">สร้างบิลใหม่ (ฉันจ่ายก่อน)</span>'; $('#foot').classList.add('fab'); }
   $('#app').insertAdjacentHTML('beforeend', fbLink());
   fbNewsBanner();
   introOnce();
@@ -1636,7 +1642,7 @@ function poolPig(P) {
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } return null; };
   const sk = 'hk:poolSeen:' + P.id, ids = (P.bills || []).map(b => b.id);
   let seen = null; try { seen = JSON.parse(LS(sk) || 'null'); } catch (e) { }
-  const o = { w: 300, leftS: cash, fullS: full, label: `เหลือในกอง ${baht(cash)}${full ? ' จาก ' + baht(full) : ''}` };
+  const o = { w: 200, leftS: cash, fullS: full, label: `เหลือในกอง ${baht(cash)}${full ? ' จาก ' + baht(full) : ''}` };
   if (P.status !== 'open') {
     const mk = 'hk:poolSmash:' + P.id, back = P.rows.filter(x => x.balS > 0 && !x.holder).reduce((s, x) => s + x.balS, 0);
     o.closed = { smash: !LS(mk), rows: P.rows.map(x => ({ name: x.name, amtS: x.balS, holder: x.holder, me: x.me })) };
@@ -1861,6 +1867,31 @@ function slipHint(x) {
   if (amt && amt !== x.sumS) return '🔍 แมวอ่านสลิปได้ ' + baht(amt) + ' (ต้องจ่าย ' + baht(x.sumS) + ') · เช็กเงินเข้าก่อนกด ✓';
   return '🔍 แมวดูสลิปแล้ว ยอด ชื่อ วันที่ตรง · เช็กเงินเข้าแล้วกด ✓';
 }
+/** 🏷 ป้ายสั้นในแถวหน้าติดตาม (v219) · รายละเอียดเต็มอยู่ในแผ่น trackDetail */
+function slipTag(x) {
+  const r = x.rows.find(r => r.auto), why = x.rows.some(r => r.slipWhy), from = x.rows.some(r => r.slipFrom);
+  if (!r && from) return '⚠️ ชื่อในสลิปไม่ตรง';
+  if (!r && why) return '⚠️ สลิปยังไม่ผ่าน';
+  if (!r) return x.slip ? '🧾 แนบสลิปแล้ว' : '🧾 แจ้งจ่ายแล้ว';
+  const amt = x.rows.reduce((s, q) => Math.max(s, q.slipAmt || 0), 0);
+  return amt && amt !== x.sumS ? '⚠️ สลิป ' + baht(amt) : '✅ สลิปตรง';
+}
+/** 📋 แผ่นรายละเอียดของคนที่แจ้งจ่าย: เหตุผลเต็ม · ดูสลิป · ยืนยัน · ไม่ผ่าน (ย้ายออกจากแถว กันกดพลาด) */
+function trackDetail(k) {
+  const x = groupsOf(view.bill).find(g => g.k === k); if (!x) return;
+  const cash = x.rows.some(r => r.via === 'cash');
+  dlg(`<div class="nm" style="font:600 17px Anuphan,sans-serif">${esc(x.name)} แจ้งจ่าย ${baht(x.sumS)}</div>
+    <div class="lbl" style="font-size:14px;line-height:1.55">${cash ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : slipHint(x)}</div>
+    ${x.slip ? `<button type="button" class="btn" id="tdSlip">🧾 ดูสลิป</button>` : ''}
+    <button type="button" class="btn ink" id="tdOk">ยืนยันได้เงิน</button>
+    <button type="button" class="btn" id="tdRej" style="color:var(--red,#c94a3a)">ยังไม่ได้รับเงิน / สลิปไม่ผ่าน</button>
+    <button type="button" class="lnk" id="tdNo" style="align-self:center">ปิด</button>`, d => {
+    $('#tdNo').onclick = () => d.close();
+    const sl = $('#tdSlip'); if (sl) sl.onclick = () => showSlip(k);   // แผ่นเดิมเปลี่ยนเนื้อหา (ไม่ปิด-เปิดใหม่ กันชน history)
+    $('#tdOk').onclick = () => { d.close(); setOk(k, false, document.querySelector('[data-ok="' + CSS.escape(k) + '"]') || document.createElement('button')); };
+    $('#tdRej').onclick = () => askReject(k, x.name, x.sumS, null);
+  });
+}
 /** 🧾 ชื่อจริงที่แมวจำไว้ในกลุ่มนี้ + ✕ ลบ (จำผิด) */
 function sndLine(r, who) {
   if (!r || !(r.sndG || []).length) return '';
@@ -1919,10 +1950,10 @@ function drawTrack() {
   const total = gs.reduce((s, x) => s + x.sumS, 0), got = gs.reduce((s, x) => s + (x.st === 'ok' ? x.sumS : Math.min(x.sumS, (b.part || {})[x.k] || 0)), 0);   // 💸 จ่ายมาบางส่วนนับด้วย
   const row = x => `<div class="item">
     ${avatar(x.name)}<div class="mid"><div class="nm">${esc(x.name)} <span class="num h">${baht(x.sumS)}</span></div>
-      <div class="lbl">${x.extra.length ? 'รวมของ' + esc(x.extra.join(', ')) + ' · ' : ''}${x.st === 'ok' ? (x.rows.some(r => r.auto) ? `🔍 แมวกวักตรวจสลิปแล้ว · เงินไม่เข้า? <button type="button" class="lnk" data-rej="${esc(x.k)}" data-nm="${esc(x.name)}" data-s="${x.sumS}" style="padding:0;font-size:12.5px;color:var(--red,#c94a3a)">แจ้งไม่ผ่าน</button>` : 'ยืนยันแล้ว') : x.st === 'told' ? (x.rows.some(r => r.via === 'cash') ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : slipHint(x)) : ((b.part || {})[x.k] ? '💸 จ่ายมาแล้ว ' + baht(b.part[x.k]) + ' · ขาดอีก ' + baht(Math.max(0, x.sumS - b.part[x.k])) : x.rows.some(r => r.rej) ? '↩ ตีกลับแล้ว · ' + esc(REJ_TXT[x.rows.find(r => r.rej).rej] || '') + ' · รอแจ้งจ่ายใหม่' : x.rows.find(r => r.defer && r.defer >= todayTH()) ? '🙏 ขอเลื่อนจ่ายถึง ' + esc(thDate(x.rows.find(r => r.defer && r.defer >= todayTH()).defer)) : 'ยังไม่จ่าย')}
-      ${x.slip ? ` · <button type="button" class="lnk" data-slip="${esc(x.k)}" style="padding:0;font-size:12.5px">ดูสลิป</button>` : ''}</div>
+      <div class="lbl">${x.extra.length ? 'รวมของ' + esc(x.extra.join(', ')) + ' · ' : ''}${x.st === 'ok' ? (x.rows.some(r => r.auto) ? `🔍 แมวกวักตรวจสลิปแล้ว · เงินไม่เข้า? <button type="button" class="lnk" data-rej="${esc(x.k)}" data-nm="${esc(x.name)}" data-s="${x.sumS}" style="padding:0;font-size:12.5px;color:var(--red,#c94a3a)">แจ้งไม่ผ่าน</button>` : 'ยืนยันแล้ว') : x.st === 'told' ? (x.rows.some(r => r.via === 'cash') ? '💵 แจ้งว่าจ่ายเงินสด' : slipTag(x)) + ` · <button type="button" class="lnk" data-tkd="${esc(x.k)}" style="padding:0;font-size:12.5px;min-height:32px">รายละเอียด</button>` : ((b.part || {})[x.k] ? '💸 จ่ายมาแล้ว ' + baht(b.part[x.k]) + ' · ขาดอีก ' + baht(Math.max(0, x.sumS - b.part[x.k])) : x.rows.some(r => r.rej) ? '↩ ตีกลับแล้ว · ' + esc(REJ_TXT[x.rows.find(r => r.rej).rej] || '') + ' · รอแจ้งจ่ายใหม่' : x.rows.find(r => r.defer && r.defer >= todayTH()) ? '🙏 ขอเลื่อนจ่ายถึง ' + esc(thDate(x.rows.find(r => r.defer && r.defer >= todayTH()).defer)) : 'ยังไม่จ่าย')}
+      ${x.slip && x.st !== 'told' ? ` · <button type="button" class="lnk" data-slip="${esc(x.k)}" style="padding:0;font-size:12.5px">ดูสลิป</button>` : ''}</div>
       ${sndLine(x.rows.find(r => (r.sndG || []).length), x.name) || (b.isPayer && x.st === 'ok' && x.rows.some(r => r.uid) ? (x.slip ? `<button type="button" class="lnk" data-sndslip="${esc((x.rows.find(r => r.slip) || x.rows[0]).k)}" style="padding:0;min-height:36px;font-size:13px">🧾 ให้แมวจำชื่อจากสลิปนี้</button> · ` : '') + `<button type="button" class="lnk" data-sndadd="${esc(x.rows[0].k)}" data-who="${esc(x.name)}" style="padding:0;min-height:36px;font-size:13px">✍️ ใส่ชื่อจริง</button>` : '')}</div>
-    ${x.st === 'ok' ? `<button type="button" class="pill ok" data-undo="${esc(x.k)}" style="border:0;cursor:pointer" aria-label="ยกเลิกการยืนยันของ ${esc(x.name)}">✓ ได้รับแล้ว</button>` : `<span class="tk-act"><button type="button" class="btn sm ${x.st === 'told' ? 'ink' : ''}" data-ok="${esc(x.k)}" data-st="${esc(x.st)}" data-nm="${esc(x.name)}">ยืนยันได้เงิน</button>${x.st === 'told' ? `<button type="button" class="lnk tk-rej" data-rej="${esc(x.k)}" data-nm="${esc(x.name)}" data-s="${x.sumS}">ไม่ผ่าน</button>` : ''}</span>`}
+    ${x.st === 'ok' ? `<button type="button" class="pill ok" data-undo="${esc(x.k)}" style="border:0;cursor:pointer" aria-label="ยกเลิกการยืนยันของ ${esc(x.name)}">✓ ได้รับแล้ว</button>` : `<span class="tk-act"><button type="button" class="btn sm ${x.st === 'told' ? 'ink' : ''}" data-ok="${esc(x.k)}" data-st="${esc(x.st)}" data-nm="${esc(x.name)}">ยืนยันได้เงิน</button></span>`}
   </div>`;
   $('#app').innerHTML = `
     <div class="cr-head"><div style="min-width:0"><h1>${esc(b.title)}</h1><div class="sub">${esc([b.group, thDate(b.date)].filter(Boolean).join(' · '))} · คุณจ่ายก่อน</div></div><span class="pill ink">คนจ่ายก่อน</span></div>
@@ -1958,6 +1989,7 @@ function drawTrack() {
   A.querySelectorAll('[data-rej]').forEach(x => x.onclick = () => askReject(x.dataset.rej, x.dataset.nm, +x.dataset.s, x));
   A.querySelectorAll('[data-undo]').forEach(x => x.onclick = async () => { if ((await askOk('ยกเลิกการยืนยันว่าได้เงินแล้ว?'))) setOk(x.dataset.undo, true, x); });
   A.querySelectorAll('[data-slip]').forEach(x => x.onclick = () => showSlip(x.dataset.slip));
+  A.querySelectorAll('[data-tkd]').forEach(x => x.onclick = () => trackDetail(x.dataset.tkd));
   A.querySelectorAll('[data-ov]').forEach(x => x.onclick = () => overAct(b, x.dataset.ov, x.dataset.op, drawTrack));   // 🪙 คนได้เงินกดโอนคืนแล้ว
   A.querySelectorAll('[data-cl]').forEach(x => x.onclick = async () => {   // ✋ ยืนยันคำขอ "นี่คือฉัน"
     try { const d = await call('hk_claim_ok', { b: b.id, k: x.dataset.cl, ok: x.dataset.clok === '1' }); view.bill = d.bill; toast(x.dataset.clok === '1' ? 'ยืนยันแล้ว' : 'ปฏิเสธแล้ว'); drawTrack(); } catch (e) { toast(e.message); }
@@ -2284,7 +2316,7 @@ function openMe() {
     <button class="btn" type="button" id="mQr">อัปรูป QR รับเงิน (จากแอปธนาคาร)</button>
     <label class="field"><span class="lbl">หรือใส่พร้อมเพย์ (เบอร์ 10 หลัก / เลข 13 หลัก)</span><input id="mPp" type="text" inputmode="numeric" placeholder="08xxxxxxxx"></label>
     <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">2. บัญชีธนาคาร <span class="lbl" style="font-weight:400">(มีพร้อมกับ QR ได้)</span></div>
-    <div role="group" aria-label="เลือกธนาคาร" id="mBanks" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${BANKS.map(b => `<button type="button" class="chip" data-bank="${b[0]}" aria-pressed="${pick === b[0]}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:12px;text-align:center">${bankBadge(b[0], 30)}<span style="font-size:11px;line-height:1.2">${esc(b[1])}</span></button>`).join('')}</div>
+    <div role="group" aria-label="เลือกธนาคาร" id="mBanks" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${BANKS.map((b, i) => `<button type="button" class="chip" data-bank="${b[0]}" aria-pressed="${pick === b[0]}" data-more="${i >= 7 ? 1 : ''}" style="display:${i >= 7 && BANKS.findIndex(x => x[0] === pick) < 7 ? 'none' : 'flex'};flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:12px;text-align:center">${bankBadge(b[0], 30)}<span style="font-size:11px;line-height:1.2;overflow-wrap:anywhere">${esc(b[1])}</span></button>`).join('')}${BANKS.findIndex(x => x[0] === pick) < 7 ? `<button type="button" class="chip" id="mBankMore" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 2px;border-radius:12px;font-size:12px">⋯<span style="font-size:11px">ธนาคารอื่น</span></button>` : ''}</div>
     <label class="field"><span class="lbl">เลขบัญชี</span><input id="mAcct" class="num" type="text" inputmode="numeric" placeholder="xxx-x-xxxxx-x" value="${esc(m.bank ? fmtAcct(m.bank.acct) : '')}"></label>
     <label class="field"><span class="lbl">ชื่อบัญชีที่รับเงิน (ให้เพื่อนเช็กก่อนโอน + แมวกวักใช้ตรวจสลิป)</span><input id="mHolder" type="text" maxlength="60" placeholder="เช่น นาย ก. ใจดี" value="${esc(m.holder || (m.bank ? m.bank.holder : ''))}"></label>
     ${m.bank ? '<button class="lnk" type="button" id="mNoBank" style="align-self:flex-start">ลบบัญชีธนาคาร</button>' : ''}
@@ -2311,6 +2343,7 @@ function openMe() {
     let man = !!m.man, hide = (m.hide || [])[0] || '';
     document.querySelectorAll('#mShow [data-hide]').forEach(b => b.onclick = () => { hide = b.dataset.hide; document.querySelectorAll('#mShow [data-hide]').forEach(x => { const on = x.dataset.hide === hide; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });
     document.querySelectorAll('#mMan [data-man]').forEach(b => b.onclick = () => { man = b.dataset.man === '1'; document.querySelectorAll('#mMan [data-man]').forEach(x => { const on = (x.dataset.man === '1') === man; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });
+    const bm = $('#mBankMore'); if (bm) bm.onclick = () => { document.querySelectorAll('#mBanks [data-more="1"]').forEach(x => x.style.display = 'flex'); bm.remove(); };   // 🏦 v219 โชว์ 7 ธนาคารหลัก + ⋯
     document.querySelectorAll('#mBanks [data-bank]').forEach(b => b.onclick = () => { pick = b.dataset.bank; document.querySelectorAll('#mBanks [data-bank]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     const nb = $('#mNoBank'); if (nb) nb.onclick = async () => { try { const res = await call('hk_me_set', { acct: '' }); home.me = res.me; d.close(); toast('ลบบัญชีธนาคารแล้ว'); draw(); } catch (e) { toast(e.message); } };
     $('#mQr').onclick = async () => {
@@ -2430,7 +2463,21 @@ function drawFriends() {
       ${g.list.map(x => `<div class="item"><div class="mid"><div class="nm">${x.dir === 'me' ? 'ฉันยืม ' + esc(g.name) : esc(g.name) + ' ยืมฉัน'} ${baht(x.leftS)}</div><div class="lbl">${esc([x.title, thDate(x.date), x.paidS ? 'คืนแล้ว ' + baht(x.paidS) : ''].filter(Boolean).join(' · '))}</div></div>
         <button class="btn sm" type="button" data-fpno="${esc(x.id)}">ไม่ใช่ของฉัน</button><button class="btn sm ink" type="button" data-fpok="${esc(x.id)}">ถูกต้อง</button></div>`).join('')}
       ${g.list.length > 1 ? `<div style="padding:8px 16px 12px"><button class="btn ink" type="button" style="width:100%" data-fpall="${esc(u)}">ถูกต้องทั้งหมด</button></div>` : ''}</div>`; }).join('');
-  $('#app').innerHTML = `
+  /* 👋 v219 ยังไม่มีเพื่อนและยังไม่มีรายการ = ชวนเพื่อนขึ้นก่อน ไม่โชว์ยอด ฿0 กับกล่องว่าง */
+  const fresh = !F.friends.length && !F.debts.length && !(F.reqIn || []).length;
+  const inviteHtml = `
+    <div class="sec" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+      <div class="sec-h" style="padding:0;align-self:flex-start">ชวนเพื่อน</div>
+      <div id="frQr" style="width:180px"></div>
+      <div class="lbl" style="text-align:center">ให้เพื่อนสแกน หรือส่งลิงก์ไปในแชท เพื่อนกดแล้วเป็นเพื่อนกันทันที</div>
+      <div class="row2" style="width:100%"><button class="btn" type="button" id="frCopy">คัดลอกลิงก์</button><button class="btn ink" type="button" id="frShare">ส่งลิงก์ชวน</button></div>
+      <button class="lnk" type="button" id="frRenew">ขอลิงก์ใหม่ (ลิงก์เก่าจะใช้ไม่ได้)</button>
+    </div>
+`, sugHtml = `    ${F.suggest.length ? `<div class="sec list"><div class="sec-h">คนที่เคยอยู่กลุ่มเดียวกัน</div>${F.suggest.map(s => `<div class="item"><div class="mid"><div class="nm">${esc(s.name)} ${frTag(s)}</div><div class="lbl">${esc(s.groups.join(' · '))}</div></div>${s.sent ? '<span class="pill soft">ส่งคำขอแล้ว</span>' : `<button class="btn sm" type="button" data-fradd="${esc(s.uid)}">+ ขอเป็นเพื่อน</button>`}</div>`).join('')}</div>` : ''}`;
+  $('#app').innerHTML = fresh ? `
+    <h1>เพื่อนในแมวกวัก</h1>
+    <div class="lbl" style="padding:0 2px">เป็นเพื่อนกันแล้วจดยืม-คืนกันได้ ยอดขึ้นตรงกันทั้งสองฝั่ง</div>
+${inviteHtml}${sugHtml}` : `
     <h1>เพื่อนในแมวกวัก</h1>
     <div class="hero"><div class="sec"><div class="lbl">เพื่อนค้างฉัน</div><div class="big">${baht(get)}</div></div><div class="dark"><div class="lbl">ฉันค้างเพื่อน</div><div class="big">${baht(owe)}</div></div></div>
     ${(F.reqIn || []).length ? `<div class="sec list"><div class="sec-h">🤝 ขอเป็นเพื่อนกับคุณ</div>${F.reqIn.map(s => `<div class="item"><div class="mid"><div class="nm">${esc(s.name)}</div><div class="lbl">ส่งคำขอมาในแมวกวัก</div></div><button class="btn sm ghost" type="button" data-frno="${esc(s.uid)}">ไม่รับ</button><button class="btn sm ink" type="button" data-frok="${esc(s.uid)}">รับ</button></div>`).join('')}</div>` : ''}
@@ -2444,14 +2491,7 @@ function drawFriends() {
       ${F.friends.length ? '<div class="lbl" style="padding:2px 16px 6px">✅ ใช้แล้ว · 🔕 ใช้แล้วแต่ยังไม่ได้แอด OA (ไม่ได้รับแจ้งเตือน) · ⏳ ยังไม่เคยเปิดเว็บ</div>' : ''}
       ${F.friends.map(f => `<div class="item"><div class="mid"><div class="nm">${esc(f.name)} ${frTag(f)}</div>${f.since ? `<div class="lbl">เป็นเพื่อนตั้งแต่ ${thDate(f.since)}</div>` : ''}</div>${frNudge(f)}<button class="btn sm" type="button" data-frdel="${esc(f.uid)}" aria-label="ลบ ${esc(f.name)} ออกจากเพื่อน">ลบ</button></div>`).join('') || '<div class="empty">ยังไม่มีเพื่อน ส่งลิงก์ชวนด้านล่าง หรือเพิ่มจากคนที่เคยหารด้วย</div>'}
     </div>
-    <div class="sec" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
-      <div class="sec-h" style="padding:0;align-self:flex-start">ชวนเพื่อน</div>
-      <div id="frQr" style="width:180px"></div>
-      <div class="lbl" style="text-align:center">ให้เพื่อนสแกน หรือส่งลิงก์ไปในแชท เพื่อนกดแล้วเป็นเพื่อนกันทันที</div>
-      <div class="row2" style="width:100%"><button class="btn" type="button" id="frCopy">คัดลอกลิงก์</button><button class="btn ink" type="button" id="frShare">ส่งลิงก์ชวน</button></div>
-      <button class="lnk" type="button" id="frRenew">ขอลิงก์ใหม่ (ลิงก์เก่าจะใช้ไม่ได้)</button>
-    </div>
-    ${F.suggest.length ? `<div class="sec list"><div class="sec-h">คนที่เคยอยู่กลุ่มเดียวกัน</div>${F.suggest.map(s => `<div class="item"><div class="mid"><div class="nm">${esc(s.name)} ${frTag(s)}</div><div class="lbl">${esc(s.groups.join(' · '))}</div></div>${s.sent ? '<span class="pill soft">ส่งคำขอแล้ว</span>' : `<button class="btn sm" type="button" data-fradd="${esc(s.uid)}">+ ขอเป็นเพื่อน</button>`}</div>`).join('')}</div>` : ''}`;
+${inviteHtml}${sugHtml}`;
   const c = qrCanvas(F.url, 'แมวกวัก', 'เป็นเพื่อนกับ ' + F.name); c.style.width = '100%'; c.style.height = 'auto'; c.setAttribute('aria-label', 'QR ชวนเป็นเพื่อน'); $('#frQr').appendChild(c);
   $('#frCopy').onclick = () => copyText(F.url, 'คัดลอกลิงก์ชวนแล้ว');
   $('#frShare').onclick = () => frShare();
