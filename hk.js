@@ -1729,7 +1729,7 @@ function drawPay() {
     : `<div class="lbl">💸 ขอคืนแล้ว รอ ${esc(b.payer)} โอนคืน ${baht(ov.rs)}</div>`}</div>` : '';
   const uNote = own ? `<div class="lbl" style="text-align:center">${view.uDraft !== own.units ? `<button class="btn sm ink" type="button" id="uSave">อัปเดตเป็น ${view.uDraft} ${esc(b.unit)}</button>` : `มาน้อยกว่านี้/นานกว่านี้? กด − + แก้ชั่วโมงของคุณได้ จนกว่าจะมีคนจ่าย`}</div>` : '';
   let qr = '', qrNote = '';
-  payCanvas = null;
+  payCanvas = null; payQrImg = "";
   const cash = view.method === 'cash';
   if (st === 'wait' && cash) qrNote = 'ยื่นเงินสดให้ ' + esc(b.payer) + ' แล้วกด ฉันจ่ายแล้ว · ' + esc(b.payer) + ' จะกดยืนยันว่าได้รับ';
   else if (st === 'wait') {
@@ -1750,7 +1750,7 @@ function drawPay() {
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="lbl">${esc([b.title, b.group].filter(Boolean).join(' · '))}${b.full ? '' : ' · เห็นเฉพาะยอดของคุณ'}</div><span class="pill soft">คนที่ต้องจ่าย</span></div>
     ${st === 'wait' && (b.mine || []).some(r => r.rej) ? `<div class="err" role="status">↩ ${esc(b.payer)} แจ้งว่า${esc(REJ_TXT[(b.mine.find(r => r.rej) || {}).rej] || 'การจ่ายไม่ผ่าน')} · ลองเช็กการโอนอีกครั้ง แล้วแจ้งจ่ายใหม่ (ถ้าโอนแล้วจริง แนบสลิปตัวจริงหรือคุยกับ ${esc(b.payer)})</div>` : ''}
     ${madBanner(b, st)}
-    ${st === 'told' && (b.mine || b.rows || []).some(r => r.nameMiss) ? `<div class="sec item" role="note" style="gap:10px"><div class="mid"><div class="nm">🧾 แมวยังไม่ติ๊กให้ เพราะชื่อในสลิปไม่ตรงกับชื่อ LINE</div><div class="lbl">ใส่ชื่อจริงตามบัญชีของคุณ แมวจะตรวจสลิปนี้ใหม่ให้ทันที (หรือรอ ${esc(b.payer)} กดยืนยันเอง)</div></div><button type="button" class="btn sm" id="goSnd" style="min-height:44px">ใส่ชื่อจริง</button></div>` : ''}
+    ${st === 'told' && (b.mine || b.rows || []).some(r => r.nameMiss) ? `<div class="sec item" role="note" style="gap:10px;flex-wrap:wrap"><div class="mid" style="flex:1 1 200px"><div class="nm">🧾 แมวยังไม่ติ๊กให้ เพราะชื่อผู้โอนในสลิปไม่ตรงกับชื่อของคุณ</div><div class="lbl">แมวอ่านชื่อในสลิปได้ว่า <b>${esc(((b.mine || b.rows || []).find(r => r.myFrom) || {}).myFrom || '')}</b> · ใส่ชื่อจริงตามบัญชีของคุณ แล้วกดตรวจใหม่ (หรือรอ ${esc(b.payer)} กดยืนยันเอง)</div></div><div class="row2" style="flex:1 1 100%"><button type="button" class="btn sm" id="goSnd" style="min-height:44px">ใส่/แก้ชื่อจริง</button><button type="button" class="btn sm ink" id="reChk" style="min-height:44px">🔄 ให้แมวตรวจใหม่</button></div></div>` : ''}
     ${st === 'wait' && b.net ? `<div class="sec item" role="note" style="gap:10px"><div class="mid"><div class="nm">🔁 มีบิลที่ ${esc(b.payer)} ค้างคุณ ${baht(b.net.theyOweS)}</div><div class="lbl">${b.net.netS > 0 ? 'หักกันแล้วโอนแค่ ' + baht(b.net.netS) + ' ได้ (ปิดทุกบิลกับ ' + esc(b.payer) + ' พร้อมกัน)' : b.net.netS < 0 ? 'หักกันแล้วคุณไม่ต้องโอน · ' + esc(b.payer) + ' โอนให้คุณ ' + baht(-b.net.netS) : 'หักกันแล้วพอดี ไม่ต้องโอนสักบาท'}</div></div><button type="button" class="btn sm ink" id="goNet" style="min-height:44px">ไปหน้ารวมยอด</button></div>` : ''}
     ${st === 'wait' ? covBox : ''}
     <div class="sec qrbox">
@@ -1779,6 +1779,18 @@ function drawPay() {
   const ub = $('#unpaid'); if (ub) ub.onclick = async () => {   // ↩️ กดฉันจ่ายแล้วผิด
     if (!(await askOk('ยกเลิกการแจ้งจ่าย ' + b.title + '? ' + b.payer + ' จะเห็นว่ายังไม่ได้จ่าย'))) return;
     try { const d = await call('hk_paid', { b: b.id, undo: true, inChat: inChat() }); if (d.msg) postToChat(d.msg).catch(() => {}); view.bill = d.bill; toast('ยกเลิกการแจ้งจ่ายแล้ว'); loadHome().catch(() => {}); drawPay(); } catch (e) { toast(e.message); }
+  };
+  const rck = $('#reChk'); if (rck) rck.onclick = async () => {   // 🔄 ตรวจชื่อในสลิปใหม่ (หลังแก้ชื่อ)
+    busy(rck, true);
+    try {
+      const d = await call('hk_recheck', { b: view.bill.id, inChat: inChat() });
+      (d.rechk || []).forEach(x => { if (x.msg) postToChat(x.msg).catch(() => {}); });
+      const okN = (d.rechk || []).filter(x => x.ok).length;
+      if (d.bill) view.bill = d.bill;
+      if (okN) { toast('✓ แมวตรวจผ่านแล้ว ติ๊กจ่ายให้ ' + okN + ' บิล'); fxBurst(document.body, 16); loadHome().catch(() => {}); }
+      else await uiAlert('ชื่อยังไม่ตรงครับ\nชื่อที่แมวรู้จักของคุณ: ' + ((d.names || []).join(', ') || '(ยังไม่มี)') + '\nใส่ชื่อให้ตรงกับในสลิป (ชื่อจริงตามบัญชีธนาคาร) แล้วกดตรวจใหม่');
+      drawPay();
+    } catch (e) { toast(e.message); busy(rck, false); }
   };
   const gsn = $('#goSnd'); if (gsn) gsn.onclick = () => { openMe(); setTimeout(() => { const f = $('#mThF'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } }, 300); };
   const mb = $('#moreBtn'); if (mb) mb.onclick = () => { view.more = !view.more; const y = scrollY; drawPay(); scrollTo(0, y); };
@@ -1828,16 +1840,21 @@ async function showRcpt(b) {
   } catch (e) { $('#dlg').close(); toast(e.message); }
 }
 async function loadQrImg() {
-  try { const d = await call('hk_qrimg', { b: view.bill.id }); const el = $('#qrImg'); if (el) el.innerHTML = `<img class="photo" alt="QR รับเงินของ ${esc(view.bill.payer)}" src="data:image/jpeg;base64,${d.data}">`; }
+  try { const d = await call('hk_qrimg', { b: view.bill.id }); const el = $('#qrImg'); if (el) { payQrImg = 'data:image/jpeg;base64,' + d.data; el.innerHTML = `<img class="photo" alt="QR รับเงินของ ${esc(view.bill.payer)}" src="${payQrImg}"><button class="btn" type="button" id="saveQrImg" style="margin-top:10px;width:100%;min-height:44px">${ICO(IC.qr, 18)}บันทึกรูป QR</button>`; const sb = $('#saveQrImg'); if (sb) sb.onclick = saveQr; } }
   catch (e) { const el = $('#qrImg'); if (el) el.textContent = e.message; }
 }
+let payQrImg = '';   // 🖼 QR ที่คนจ่ายก่อนอัปเป็นรูป (ไม่ใช่ QR ที่แมวสร้างจากพร้อมเพย์) · บันทึก/แชร์ได้เหมือนกัน (เจ้าของแจ้ง 21 ธ.ค. 2569)
 function saveQr() {
-  payCanvas.toBlob(async blob => {
-    const file = new File([blob], 'qr-' + plain(view.bill ? view.bill.dueS : view.x ? view.x.netS : 0) + '.png', { type: 'image/png' });
+  if (!payCanvas && payQrImg) { fetch(payQrImg).then(r => r.blob()).then(b => qrOut(b, 'jpg')); return; }
+  payCanvas.toBlob(blob => qrOut(blob, 'png'));
+}
+async function qrOut(blob, ext) {
+  {
+    const file = new File([blob], 'qr-' + plain(view.bill ? view.bill.dueS : view.x ? view.x.netS : 0) + '.' + ext, { type: ext === 'jpg' ? 'image/jpeg' : 'image/png' });
     try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     toast('ถ้าบันทึกไม่ได้ ให้กดค้างที่รูป QR แล้วเลือกบันทึกรูป');
-  });
+  }
 }
 let slipData = '';
 async function attachSlip() {
@@ -1911,7 +1928,7 @@ function openMe() {
     ${m.bank ? '<button class="lnk" type="button" id="mNoBank" style="align-self:flex-start">ลบบัญชีธนาคาร</button>' : ''}
     ${(() => { const sp = t => { const i = String(t || '').indexOf(' '); return i < 0 ? [t || '', ''] : [t.slice(0, i), t.slice(i + 1)]; }, th = sp((m.snd || [])[0]), en = sp((m.snd || [])[1]), ro = m.sndNext ? 'readonly' : '';
       const f = (id, lab, v, ph, im) => `<label class="field" style="flex:1;min-width:0"><span class="lbl">${lab}</span><input id="${id}" type="text" maxlength="30" ${im} placeholder="${ph}" value="${esc(v)}" ${ro}></label>`;
-      return `<div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">ชื่อบัญชีที่ฉันใช้โอน</div><div class="lbl" style="margin-top:-4px">ชื่อจริงตามสลิป ให้แมวติ๊กสลิปของฉันได้เอง · เปลี่ยนได้ทุก 30 วัน</div>
+      return `<div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">ชื่อบัญชีที่ฉันใช้โอน</div><div class="lbl" style="margin-top:-4px">ชื่อจริงตามสลิป ให้แมวติ๊กสลิปของฉันได้เอง · เปลี่ยนได้ 3 ครั้งใน 30 วัน</div>
       <div style="display:flex;gap:8px">${f('mThF', 'ชื่อ (ไทย)', th[0], 'ติณณภพ', 'lang="th"')}${f('mThL', 'นามสกุล (ไทย)', th[1], 'ใจดี', 'lang="th"')}</div>
       <div style="display:flex;gap:8px">${f('mEnF', 'ชื่อ (อังกฤษ)', en[0], 'Tinnapop', 'lang="en" autocapitalize="words"')}${f('mEnL', 'นามสกุล (อังกฤษ)', en[1], 'Jaidee', 'lang="en" autocapitalize="words"')}</div>
       ${m.sndNext ? `<div class="lbl">เปลี่ยนได้อีกครั้ง ${esc(m.sndNext)}</div>` : ''}

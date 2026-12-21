@@ -428,9 +428,9 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   run('globalThis.__U.Uben.snd = hkSndParse_("")');
   let err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: { thF: 'ติณณภพ', thL: 'สมใจ' } }, {}); } catch (e) { err = e.message; }
   ok(/มีคนอื่นใช้แล้ว/.test(err), 'ใส่ชื่อจริงของเพื่อนเป็นชื่อตัวเองไม่ได้');
-  run('globalThis.__U.Uben.snd = {s:["เบญจ ใจดี"], at:"2026-11-20", by:{}}');
+  run('globalThis.__U.Uben.snd = {s:["เบญจ ใจดี"], at:"2026-11-20", chg:["2026-11-20","2026-11-25","2026-11-28"], by:{}}');
   err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: { thF: 'เบญจมาศ', thL: 'ใจดี' } }, {}); } catch (e) { err = e.message; }
-  ok(/เปลี่ยนได้อีกครั้ง/.test(err), 'เปลี่ยนชื่อที่ใส่เองได้ทุก 30 วัน');
+  ok(/เปลี่ยนได้อีกครั้ง/.test(err), 'เปลี่ยนชื่อที่ใส่เองได้ 3 ครั้งใน 30 วัน (ครบแล้ว = รอ)');
   run('globalThis.__U.Uben.snd = hkSndParse_("")');
   err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: { thF: 'เบญจ' } }, {}); } catch (e) { err = e.message; }
   ok(/นามสกุล/.test(err), 'ต้องใส่นามสกุลด้วย');
@@ -608,4 +608,11 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   const u5 = run('hkOk_')({ uid: 'Up', disp: 'EZP' }, b5, { k: 'a', undo: true });
   ok(!u5.okMsg && run('globalThis.__PUSH.length') === 1, 'กดนอกแชท = แมว push เข้ากลุ่มให้');
   ok(/hkTell_\(b\.gid, body, grpText_\('🗑 '/.test(src), 'ลบบิล = บอกกลุ่มว่าไม่ต้องจ่าย');
+}
+// ✏️ พิมพ์ชื่อผิดแก้ได้ (3 ครั้งใน 30 วัน)
+{
+  run(`globalThis.__U = { Uben: { uid: 'Uben', name: 'เบน', snd: hkSndParse_('') } }; hkUsers_=()=>globalThis.__U; hkUser_=u=>globalThis.__U[u]||{uid:u,snd:hkSndParse_('')}; hkUserSave_=(u,p)=>{globalThis.__U[u]=Object.assign({uid:u},globalThis.__U[u]||{},p);return globalThis.__U[u];}; hkSndRecheck_=()=>[];`);
+  run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: { thF: 'เบญจ', thL: 'ใจด' } }, {});
+  let err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: { thF: 'เบญจ', thL: 'ใจดี' } }, {}); } catch (e) { err = e.message; }
+  ok(!err && run('globalThis.__U.Uben.snd.s[0]') === 'เบญจ ใจดี', 'พิมพ์ชื่อผิดแล้วแก้ได้ทันที');
 }

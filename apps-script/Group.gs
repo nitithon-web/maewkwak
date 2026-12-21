@@ -190,13 +190,14 @@ function hkUser_(uid) { return hkUsers_()[uid] || { uid: uid, name: '', nick: ''
 /* 🧾 ชื่อบัญชีที่ใช้โอน (เจ้าของตัดสิน 11 ธ.ค. 2569):
    s = ชื่อที่เจ้าตัวใส่เอง (เปลี่ยนได้ทุก 30 วัน `at` · ห้ามซ้ำชื่อที่คนอื่นใช้) · by[gid] = ชื่อที่คนรับเงินในกลุ่มนั้นกด ✓ ยืนยันแล้ว (ยืนยันครั้งเดียว ใช้ได้ทั้งกลุ่ม · เจ้าของตัดสิน)
    ชื่อใน by ใช้ได้เฉพาะกลุ่มนั้น (กันสมคบกันในกลุ่มหนึ่งแล้วเอาไปใช้กลุ่มอื่น) */
-const HK_SND_DAYS = 30;
+const HK_SND_DAYS = 30, HK_SND_CHG = 3;   // เปลี่ยนชื่อที่ใส่เองได้ 3 ครั้งใน 30 วัน (เดิม 1 ครั้ง = พิมพ์ผิดแล้วติด 30 วัน · เจ้าของแจ้ง 21 ธ.ค. 2569)
+function hkSndChg_(snd) { const t = todayStr_(); return (snd.chg || (snd.at ? [snd.at] : [])).filter(d => daysBetween_(d, t) < HK_SND_DAYS); }
 function hkSndParse_(v) {
   let o; try { o = JSON.parse(v || '{}'); } catch (e) { o = {}; }
   if (Array.isArray(o)) o = { s: o };   // v193 เก็บเป็น array
   const arr = a => (Array.isArray(a) ? a : []).filter(x => typeof x === 'string').slice(0, 6);
   const by = {}; Object.keys(o && o.by || {}).slice(-40).forEach(k => { by[k] = arr(o.by[k]); });
-  return { s: arr(o && o.s), at: String(o && o.at || ''), by: by };
+  return { s: arr(o && o.s), at: String(o && o.at || ''), chg: (Array.isArray(o && o.chg) ? o.chg : []).filter(x => typeof x === 'string').slice(-HK_SND_CHG), by: by };
 }
 function hkSndClean_(x) { return String(x || '').replace(/[<>"'`\u0000-\u001f​-‏‪-‮]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60); }
 /** คนรับเงินในกลุ่ม gid ยืนยันสลิปแล้ว = ชื่อในสลิปเป็นของ uid ในกลุ่มนั้น */
@@ -1400,6 +1401,10 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_rcptimg': return hkRcptImg_(me, hkGet_(body.b, grp));
       case 'hk_me_set': return { me: hkMeSet_(me, body, grp) };
       case 'hk_snd_del': return hkSndDel_(me, grp, body);
+      case 'hk_recheck': {   // 🔄 คนโอนกด "ให้แมวตรวจใหม่" (สลิปที่ติดเรื่องชื่อ · หลังแก้ชื่อ) · คืนชื่อที่แมวรู้จักด้วย ให้เห็นว่าไม่ตรงตรงไหน
+        const out = hkSndRecheck_(me, body), b = body.b ? hkGet_(body.b, grp) : null;
+        return { rechk: out, names: b ? hkSenderOf_(me.uid, me.disp, b.payer.uid, b).names : [], bill: b ? hkView_(b, me) : null };
+      }
       case 'hk_snd_add': {   // ✍️ คนจ่ายก่อนใส่ชื่อจริงตามบัญชีให้เพื่อนในบิล (ไม่มีสลิปในระบบ · เท่ากับกดยืนยันสลิปที่เห็นเอง) · จำเฉพาะกลุ่มนี้
         const b = hkGet_(body.b, grp), m = b.members.find(x => x.k === String(body.k || '')), name = hkSndClean_(body.n);
         if (!m || b.payer.uid !== me.uid) throw new Error('ทำได้เฉพาะ ' + b.payer.name + ' (คนจ่ายก่อน)');
@@ -1476,7 +1481,7 @@ function hkView_(b, me) {
   const mine = isPayer ? [] : grpMine_(b, me.uid, '');
   if (!isPayer && !mine.length) throw new Error('คุณไม่ได้อยู่ในบิลนี้');
   const g = grpCfg_()[b.gid] || {};
-  const row = m => ({ rej: m.rej && m.st === 'wait' ? m.rej.w : '', k: m.k, uid: m.uid || '', name: m.name, claimReq: isPayer && m.claimReq ? m.claimReq.name || 'เพื่อน' : '', out: !!m.out, by: m.by ? m.by.name : '', byUid: m.by ? m.by.uid : '', byMe: !!(m.by && m.by.uid === me.uid), amtS: m.amtS, units: m.units || 0, items: m.items || [], st: m.st, at: m.at || '', defer: m.st === 'wait' ? m.defer || '' : '', slip: !!m.slip, auto: !!m.auto, slipAmt: isPayer ? m.slipAmt || 0 : 0, slipWant: isPayer ? m.slipWant || 0 : 0, slipWhy: isPayer ? m.slipWhy || '' : '', slipFrom: isPayer ? m.slipFrom || '' : '', nameMiss: !isPayer && grpResp_(m) === me.uid && !!m.slipFrom, sndG: isPayer && grpResp_(m) ? ((hkUser_(grpResp_(m)) || {}).snd || { by: {} }).by[b.gid] || [] : [], via: m.via || '' });
+  const row = m => ({ rej: m.rej && m.st === 'wait' ? m.rej.w : '', k: m.k, uid: m.uid || '', name: m.name, claimReq: isPayer && m.claimReq ? m.claimReq.name || 'เพื่อน' : '', out: !!m.out, by: m.by ? m.by.name : '', byUid: m.by ? m.by.uid : '', byMe: !!(m.by && m.by.uid === me.uid), amtS: m.amtS, units: m.units || 0, items: m.items || [], st: m.st, at: m.at || '', defer: m.st === 'wait' ? m.defer || '' : '', slip: !!m.slip, auto: !!m.auto, slipAmt: isPayer ? m.slipAmt || 0 : 0, slipWant: isPayer ? m.slipWant || 0 : 0, slipWhy: isPayer ? m.slipWhy || '' : '', slipFrom: isPayer ? m.slipFrom || '' : '', nameMiss: !isPayer && grpResp_(m) === me.uid && !!m.slipFrom, myFrom: !isPayer && grpResp_(m) === me.uid ? m.slipFrom || '' : '', sndG: isPayer && grpResp_(m) ? ((hkUser_(grpResp_(m)) || {}).snd || { by: {} }).by[b.gid] || [] : [], via: m.via || '' });
   const v = { id: b.id, title: b.title, date: b.date, mode: b.mode || 'equal', unit: b.unit || 'ชม.', status: b.status, group: g.name || '', payer: b.payer.name, isPayer: isPayer, created: b.created, totalS: b.totalS,
     cat: b.cat || '', rcpt: !!b.rcpt, selfUnits: !!b.selfUnits, hideOthers: !!b.hideOthers, canUnits: hkUnitsOpen_(b) && !isPayer && mine.some(m => !m.by), calc: b.calc || null, fx: b.fx || null };
   if (b.parts) v.parts = isPayer ? b.parts : b.parts.map(pt => ({ name: pt.name, cat: pt.cat, mode: pt.mode, unit: pt.unit, rateS: pt.rateS, qty: pt.qty,
@@ -1570,7 +1575,7 @@ function hkMeView_(me, grp) {
   const u = hkUser_(me.uid), owner = me.uid === props.getProperty('LINE_USER_ID');
   let pp = u.pp;
   if (!pp && owner && !u.qr && !u.qrFile && !u.acct) { try { pp = moneyCfg_().pp || ''; } catch (e) {} }
-  return { uid: me.uid, name: me.name, nick: u.nick || '', holder: u.acctName || '', man: !!u.man, hide: String(u.hide || '').split(',').filter(Boolean), snd: (u.snd || {}).s || [], sndG: grp ? ((u.snd || {}).by || {})[grp.gid] || [] : [], sndNext: (u.snd || {}).at && daysBetween_((u.snd || {}).at, todayStr_()) < HK_SND_DAYS ? addDays_(u.snd.at, HK_SND_DAYS) : '', disp: u.nick || me.name || me.disp, pp: pp ? grpMask_(pp) : '', ppSet: !!pp, qr: !!u.qr, qrImg: !!u.qrFile,
+  return { uid: me.uid, name: me.name, nick: u.nick || '', holder: u.acctName || '', man: !!u.man, hide: String(u.hide || '').split(',').filter(Boolean), snd: (u.snd || {}).s || [], sndG: grp ? ((u.snd || {}).by || {})[grp.gid] || [] : [], sndNext: (() => { const c = hkSndChg_(u.snd || {}); return c.length >= HK_SND_CHG ? addDays_(c[0], HK_SND_DAYS) : ''; })(), disp: u.nick || me.name || me.disp, pp: pp ? grpMask_(pp) : '', ppSet: !!pp, qr: !!u.qr, qrImg: !!u.qrFile,
     bank: u.acct ? { code: u.bank || 'other', name: HK_BANKS[u.bank] || 'ธนาคาร', acct: u.acct, holder: u.acctName || '' } : null };
 }
 
@@ -1612,13 +1617,13 @@ function hkMeSet_(me, p, grp) {
     if ((q.thF && !q.thL) || (q.enF && !q.enL)) throw new Error('ใส่นามสกุลด้วย (ให้แมวแยกคนชื่อซ้ำได้)');
     const list = [th, en].map(x => x.length >= 2 ? x : ''), snd = hkUser_(me.uid).snd || hkSndParse_('');
     if (list.join(',') !== [(snd.s || [])[0] || '', (snd.s || [])[1] || ''].join(',')) {
-      if (snd.at && daysBetween_(snd.at, todayStr_()) < HK_SND_DAYS) throw new Error('ชื่อบัญชีที่ใช้โอนเปลี่ยนได้อีกครั้งวันที่ ' + addDays_(snd.at, HK_SND_DAYS) + ' (กันเอาชื่อคนอื่นมาใส่)');
+      const chg = hkSndChg_(snd); if (chg.length >= HK_SND_CHG) throw new Error('ชื่อบัญชีที่ใช้โอนเปลี่ยนได้อีกครั้งวันที่ ' + addDays_(chg[0], HK_SND_DAYS) + ' (เปลี่ยนได้ ' + HK_SND_CHG + ' ครั้งใน ' + HK_SND_DAYS + ' วัน · กันเอาชื่อคนอื่นมาใส่)');
       const all = hkUsers_();
       list.filter(Boolean).forEach(n => {
         const hit = Object.keys(all).find(k => k !== me.uid && [all[k].acctName].concat((all[k].snd || {}).s || [], ...Object.values((all[k].snd || {}).by || {})).some(x => x && hkSameName_(x, n)));
         if (hit) throw new Error('ชื่อ "' + n + '" มีคนอื่นใช้แล้ว · ถ้าเป็นชื่อของคุณจริง ให้คนรับเงินกด ✓ ยืนยันสลิปแทน แมวจะจำเอง');
       });
-      patch.snd = Object.assign({}, snd, { s: list, at: list.some(Boolean) ? todayStr_() : snd.at });
+      patch.snd = Object.assign({}, snd, { s: list, at: list.some(Boolean) ? todayStr_() : snd.at, chg: list.some(Boolean) ? hkSndChg_(snd).concat([todayStr_()]).slice(-HK_SND_CHG) : hkSndChg_(snd) });
       reSnd = true;
     }
   }
