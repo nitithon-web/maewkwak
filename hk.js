@@ -894,6 +894,12 @@ function partsBar() {
     <label class="field"><span class="lbl">ชื่อบิล (ขึ้นในการ์ดในกลุ่ม)</span><input id="cBill" type="text" maxlength="60" placeholder="${esc(autoTitle())}" value="${esc(cs.billTitle)}"></label>
   </div>`;
 }
+/** ⚙️ หน้าสร้างบิลสั้นลง (v214): ค่าอะไร · ยอด · ใครหาร ก่อน ที่เหลือพับใน "ตัวเลือกเพิ่มเติม" (เปิดเองเมื่อใช้อยู่) */
+function crMoreOpen() { return cs.moreOpen != null ? cs.moreOpen : !!(cs.hideOthers || cs.repeat || cs.edit); }
+function crMoreSum() {
+  const c = catOf(cs.cat), on = [c ? c[1] + ' ' + c[2] : '', cs.hideOthers ? '🙈 ซ่อนยอด' : '', cs.repeat ? '🔁 ทุกเดือน' : ''].filter(Boolean);
+  return on.length ? on.join(' · ') : 'หมวด · หลายรายการ · ซ่อนยอด · ทำซ้ำทุกเดือน · ช่องทางรับเงิน';
+}
 function drawCreate() {
   const again = !!$('#cTitle'), keepX = ($('#catRow') || {}).scrollLeft || 0, keepY = window.scrollY;   // แตะหมวดแล้วไม่เด้งกลับหน้าสุด
   $('#ttl').textContent = cs.edit ? 'แก้บิล' : 'สร้างบิล';
@@ -914,9 +920,9 @@ function drawCreate() {
         <label class="field" style="flex:1;min-width:80px"><span class="lbl">ใช้ไปกี่${esc(cs.unit)}</span><input id="cQty" class="num" type="text" inputmode="decimal" placeholder="${cs.mode === 'hours' ? String(calcQty() || 0) : '0'}" value="${esc(cs.qty)}"></label>
         <button type="button" class="lnk" id="calcOff" style="padding:0 0 8px">ใส่ยอดเอง</button>
       </div>${cs.mode === 'hours' ? '<div class="lbl">ไม่ใส่จำนวน = ใช้เวลาของคนที่อยู่นานสุด แล้วหารตามชั่วโมงของแต่ละคน</div>' : ''}` : `<button type="button" class="lnk" id="calcOn" style="align-self:flex-start;padding:0">🧮 คิดจากราคาต่อหน่วย (เช่น ลูกละ 80 × 4 ลูก)</button>`}
-      ${cs.pool && cs.fx ? '' : fxBlock()}
+      ${cs.pool && cs.fx ? '' : (cs.calc || cs.fx) ? fxBlock() : ''}
     </div>
-    ${catBlock()}
+    ${cs.edit ? '' : histBlock()}
     ${rcptBlock()}
     ${cs.poolEq ? `<div class="sec list" id="people"><div class="item"><div class="mid"><div class="nm">หารเท่ากัน ${cs.poolN} คน</div><div class="lbl">${esc(cs.people.filter(p => p.on).map(p => p.me ? 'ฉัน' : p.name).join(', '))}</div></div><div class="amt" id="eqEach"></div></div></div>` : `<div class="tabs" role="group" aria-label="วิธีหาร">${MODES.map(([k, l]) => `<button type="button" class="tab" data-mode="${k}" aria-pressed="${cs.mode === k}">${l}</button>`).join('')}</div>
     ${cs.mode === 'items' && cs.touched && itemsTotal() && itemsTotal() !== toS(cs.total) ? `<div class="lbl" style="margin:-4px 4px 0">เมนูรวม ${baht(itemsTotal())} ไม่เท่ายอดบิล ส่วนต่าง (ค่าบริการ/ส่วนลด) แบ่งตามสัดส่วนที่แต่ละคนกิน</div>` : ''}
@@ -928,11 +934,17 @@ function drawCreate() {
       <button type="button" class="row-btn item" id="addOut"><span class="lnk" style="padding:0">+ เพิ่มคนนอกกลุ่ม</span></button>
     </div>
     ${mem.length ? '<div class="lbl" style="padding:0 4px">ไม่เห็นชื่อใคร ให้คนนั้นแตะ "✋ ฉันอยู่ในกลุ่มนี้" ในการ์ดของแมวกวัก หรือเพิ่มเป็นคนนอกกลุ่มไปก่อน</div>' : '<div class="lbl" style="padding:0 4px">ยังไม่มีชื่อเพื่อนในกลุ่ม ให้เพื่อนแตะ "✋ ฉันอยู่ในกลุ่มนี้" ในการ์ดของแมวกวัก (พิมพ์ แมวกวัก ในกลุ่มเพื่อเรียกการ์ด) แล้วกลับมาที่หน้านี้ใหม่</div>'}`}
-    ${cs.poolEq ? '' : cs.parts ? '<div class="sec list" id="allSum"></div>' : `<button type="button" class="row-btn item" id="partAdd" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit"><span class="mid" style="display:flex;flex-direction:column;gap:2px"><span class="nm">+ เพิ่มรายการในบิลนี้</span><span class="lbl">เช่น ค่าคอร์ท + ค่าลูก + ข้าว + ค่ารถ แต่ละรายการเลือกหมวดและวิธีหารเองได้</span></span></button>`}
+    ${cs.parts ? '<div class="sec list" id="allSum"></div>' : ''}
+    <details class="cr-more" id="crMore" ${crMoreOpen() ? 'open' : ''}><summary><span class="nm">ตัวเลือกเพิ่มเติม</span><span class="lbl">${esc(crMoreSum())}</span></summary>
+    ${(cs.calc || cs.fx || cs.pool) ? '' : `<div class="sec" style="padding:10px 14px">${fxBlock()}</div>`}
+    ${catBlock()}
+    ${cs.poolEq || cs.parts ? '' : `<button type="button" class="row-btn item" id="partAdd" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:inherit"><span class="mid" style="display:flex;flex-direction:column;gap:2px"><span class="nm">+ เพิ่มรายการในบิลนี้</span><span class="lbl">เช่น ค่าคอร์ท + ค่าลูก + ข้าว + ค่ารถ แต่ละรายการเลือกหมวดและวิธีหารเองได้</span></span></button>`}
     ${cs.pool ? '' : `<div class="sec cr-rep"><input type="checkbox" id="cHide" ${cs.hideOthers ? 'checked' : ''} aria-labelledby="cHideT"><span class="mid"><label class="nm" id="cHideT" for="cHide" style="display:block;cursor:pointer">🙈 ซ่อนยอดของคนอื่น</label><span class="lbl" style="display:block">เพื่อนเห็นแค่ยอดของตัวเอง ไม่เห็นยอดรวม</span></span></div>`}
     ${cs.pool || cs.edit ? '' : `<div class="sec cr-rep"><input type="checkbox" id="cRep" ${cs.repeat ? 'checked' : ''} aria-labelledby="cRepT"><span class="mid"><label class="nm" id="cRepT" for="cRep" style="display:block;cursor:pointer">🔁 ทำซ้ำทุกเดือน</label><span class="lbl" style="display:block">แมวกวักสร้างบิลนี้ใหม่และส่งเข้ากลุ่มให้ทุกเดือน</span><label class="day">ส่งทุกวันที่ <input id="cRepDay" class="num" type="number" inputmode="numeric" min="1" max="28" value="${cs.repeatDay || Math.min(28, new Date().getDate())}"> ของเดือน</label></span></div>`}
-    ${cs.pool ? '' : payBlock()}`;
+    ${cs.pool ? '' : payBlock()}
+    </details>`;
   bindCreate();
+  const cm = $('#crMore'); if (cm) cm.ontoggle = () => { cs.moreOpen = cm.open; };
   const rp = $('#cRep'); if (rp) { rp.onchange = () => { cs.repeat = rp.checked; }; $('#cRepDay').oninput = e => { cs.repeatDay = Math.min(28, Math.max(1, Number(e.target.value) || 1)); }; }
   if (again) { const cr = $('#catRow'); if (cr) cr.scrollLeft = keepX; window.scrollTo(0, keepY); }
   const su = $('#selfU'); if (su) su.onchange = () => { cs.selfUnits = su.checked; };
@@ -948,10 +960,16 @@ function catBlock() {
   const mine = c ? (H.top.concat(H.recent)).filter(x => x.cat === cs.cat && !c[3].some(d => d[0] === x.name)) : [];
   const row = (label, list, key) => list.length ? `<div class="lbl" style="padding:0 14px">${label}</div><div class="chips" style="flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none">${list.map((x, i) => histChip(x, i, key)).join('')}</div>` : '';
   return `<div class="sec" style="padding:12px 0 2px;display:flex;flex-direction:column;gap:6px">
-    ${row('ใช้บ่อยในกลุ่มนี้', H.top, 'top')}${row('ล่าสุด', H.recent, 'recent')}
     <div class="lbl" style="padding:0 14px">หมวด</div>
     <div class="chips" id="catRow" style="flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none">${HK_CATS.map(x => `<button type="button" class="chip" data-cat="${x[0]}" aria-pressed="${cs.cat === x[0]}" style="flex:none">${x[1]} ${esc(x[2])}</button>`).join('')}</div>
     ${c ? `<div class="chips">${c[3].map((x, i) => `<button type="button" class="chip" data-subcat="${i}" aria-pressed="${cs.title === x[0]}">${esc(x[0])}${x[3] ? ' · ราคาต่อ' + esc(x[2]) : x[1] === 'hours' ? ' · ต่อ' + esc(x[2]) : ''}</button>`).join('')}${mine.map(x => `<button type="button" class="chip" data-hist="cat:${esc(x.name)}" aria-pressed="${cs.title === x.name}">${esc(x.name)}</button>`).join('')}<button type="button" class="chip" id="ownName">+ ตั้งชื่อเอง</button></div>` : ''}</div>`;
+}
+/** ⚡ บิลที่ใช้บ่อย/ล่าสุด แตะแล้วกรอกให้ (อยู่นอกตัวเลือกเพิ่มเติม · ช่วยให้สร้างเร็ว) */
+function histBlock() {
+  const H = home.hist || { top: [], recent: [] };
+  const row = (label, list, key) => list.length ? `<div class="lbl" style="padding:0 14px">${label}</div><div class="chips" style="flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none">${list.map((x, i) => histChip(x, i, key)).join('')}</div>` : '';
+  const h = row('ใช้บ่อยในกลุ่มนี้', H.top, 'top') + row('ล่าสุด', H.recent, 'recent');
+  return h ? `<div class="sec" style="padding:10px 0 6px;display:flex;flex-direction:column;gap:6px">${h}</div>` : '';
 }
 function rcptBlock() {
   const has = cs.rcptImg || (cs.hadRcpt && !cs.rcpt);
