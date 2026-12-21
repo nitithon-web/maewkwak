@@ -585,7 +585,7 @@ function nameForm(done) {
         rc.forEach(x => { if (x.msg) postToChat(x.msg).catch(() => {}); });
         toast(okN ? '✓ บันทึกแล้ว · แมวตรวจสลิปผ่าน ติ๊กจ่ายให้ ' + okN + ' บิล' : '✓ บันทึกแล้ว แมวจะตรวจสลิปให้อัตโนมัติ');
         if (okN) fxBurst(document.body, 16);
-        if (view.name === 'pay' && view.bill) { try { const d2 = await call('hk_bill', { b: view.bill.id }); view.bill = d2.bill; } catch (e) {} }
+        if (view.bill && view.bill.id) { try { const d2 = await call('hk_bill', { b: view.bill.id }); view.bill = d2.bill; } catch (e) {} }
         loadHome().catch(() => {}); draw(); done && done();
       } catch (e) { toast(e.message); busy(go, false); }
     };
@@ -1938,7 +1938,7 @@ function gachaBoot() {
   });
 }
 
-document.addEventListener('click', e => { if (e.target && e.target.id === 'needAcct') openMe(); });
+document.addEventListener('click', e => { if (e.target && e.target.id === 'needAcct') nameForm(); });
 /* ===================== ชื่อ + ช่องทางรับเงิน ===================== */
 function openMe() {
   if (!home) { toast('รอโหลดข้อมูลก่อนนะ'); return; }
@@ -2014,7 +2014,7 @@ function openMe() {
         toast(res.me.claimed || (rc.length ? '✓ แมวตรวจสลิปใหม่แล้ว · ' + (okN ? 'ติ๊กจ่ายให้ ' + okN + ' บิล' : '') + (rc.length - okN ? (okN ? ' · ' : '') + 'รอ ' + rc.find(x => !x.ok).payer + ' กดยืนยัน ' + (rc.length - okN) + ' บิล' : '') : 'บันทึกแล้ว'));
         if (okN && window.fxBurst) fxBurst(document.body, 16);
         await loadHome();
-        if (view.name === 'pay' && view.bill) { try { const d2 = await call('hk_bill', { b: view.bill.id }); view.bill = d2.bill; } catch (e) {} }
+        if (view.bill && view.bill.id) { try { const d2 = await call('hk_bill', { b: view.bill.id }); view.bill = d2.bill; } catch (e) {} }
         draw();
       }
       catch (e) { toast(e.message); }
