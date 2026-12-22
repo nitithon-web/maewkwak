@@ -1323,7 +1323,7 @@ function eatFx() {   // 🎊 ฉากจับฉลาก (eatfx.js โหล�
 async function eatShow(e) {
   if (!e || e.st !== 'done' || e.win < 0 || e.how === 'vote') return;
   const k = 'hk:eatSeen:' + e.id; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (er) {}
-  try { const F = await eatFx(); await F.play(e.sty, e.opts.map(o => ({ n: o.n, e: eatEmo(o.n, e.kind) })), e.win, { title: e.title, how: e.how }); } catch (er) { console.warn(er); }
+  try { const F = await eatFx(); await F.play(e.sty, e.opts.map(o => ({ n: o.n, e: eatEmo(o.n, e.kind) })), e.win, { title: e.title, how: e.how, seed: e.id }); } catch (er) { console.warn(er); }
 }
 function eatStop() { clearInterval(eatTimer); eatTimer = null; }
 async function drawEat() {
@@ -1464,7 +1464,7 @@ function paintEat() {
   const sp = $('#eSpin'); if (sp) sp.onclick = () => {
     if (e.opts.length < 2) { toast('ใส่อย่างน้อย 2 ' + what + 'ก่อนสุ่มนะ'); const i = $('#eAdd'); if (i) i.focus(); return; }   // 🎲 เลือกวิธีสุ่ม (6 แบบ หรือให้แมวเลือก)
     eatFx().catch(() => {});
-    const ST = [['', '🐱', 'ให้แมวเลือกวิธีให้'], ['slot', '🎰', 'สล็อตแจ็กพอต'], ['wheel', '🎡', 'วงล้อนำโชค'], ['gacha', '🥚', 'ตู้กาชาปอง'], ['box', '🎟', 'ตู้เป่าฉลาก'], ['lights', '💡', 'ป้ายไฟตลาดนัด'], ['ang', '🧧', 'ต้นส้มซองแดง']];
+    const ST = [['', '🐱', 'ให้แมวเลือกวิธีให้'], ['slot', '🃏', 'ลุ้นไพ่รอยัล'], ['wheel', '🎡', 'วงล้อนำโชค'], ['gacha', '🥚', 'ตู้กาชาปอง'], ['box', '🎟', 'ตู้เป่าฉลาก'], ['lights', '💡', 'ป้ายไฟตลาดนัด'], ['ang', '🧧', 'ต้นส้มซองแดง']];
     dlg(`<h1 style="font-size:18px">🎊 สุ่มแบบไหนดี?</h1><div class="lbl">ทุกคนจะเห็นฉากเดียวกัน · ผลสุ่มยุติธรรมทุกแบบ</div>
       <div class="eat-sty">${ST.map(x => `<button type="button" class="eat-sb" data-sty="${x[0]}"><span>${x[1]}</span>${esc(x[2])}</button>`).join('')}</div>
       <button class="btn" type="button" id="styNo">ยกเลิก</button>`, d => {

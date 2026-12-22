@@ -1,12 +1,12 @@
 /* 🎊 แมวกวักจับฉลาก (กินไหนดี) — ฉากสุ่ม 6 แบบ (v225) · หลัก: ทุกอย่างต้องมีเหตุผล ของออกมาเพราะกลไกในฉาก ไม่มีมือ/แขนลอยมาหยิบ
- * slot เครื่องบนเคาน์เตอร์ ได้แล้วเหรียญไหลลงถาด · wheel หมุดบนขอบดีดลิ้นชี้ · gacha ไข่หายจากโหล 1 ลูก ตกลงถาด เปิดมีกระดาษชื่อ
+ * slot (ชื่อคีย์เดิม · v226 เจ้าของให้เปลี่ยนจากสล็อตเป็นลุ้นไพ่) ชื่อร้านอยู่บนไพ่คนละใบ แจก 1 ใบ มือมี A♠ กองกลาง 10 J Q♠ บี้ลุ้น K♠ · wheel หมุดบนขอบดีดลิ้นชี้ · gacha ไข่หายจากโหล 1 ลูก ตกลงถาด เปิดมีกระดาษชื่อ
  * box ตู้เป่าลม ฉลากปลิว ใบเดียวขึ้นปล่อง · lights ป้ายไฟใหญ่มีเสา ไฟวิ่ง · ang ต้นส้มมงคล ลมพัด ซองหล่น 1 ซอง
  * EatFX.play(style, items[{n,e}], win, {title, how}) → Promise (ปิดเมื่อกด "เยี่ยม!" หรือ 9 วิ)
  * ผลมาจากหลังบ้านเสมอ (win) · ฉากแค่แสดง · style ว่าง/'auto' = แมวเลือกให้ · ลดการเคลื่อนไหว = ข้ามไปประกาศผล
  * เวทีวาดที่ 360×420 แล้วย่อ/ขยายทั้งก้อนตามจอ (.rf-st) พื้น/ผนังวาดล้นเวทีให้เต็มจอ (ของจึงวางบนพื้นตรงทุกขนาดจอ) · โหลดตอนใช้ (hk.js eatFx()) · ห้ามใส่ใน hk.html
- * แมวมีเฉพาะรูปปั้นบนเครื่องสล็อต + ตอนประกาศผล (เจ้าของ: ไม่ต้องมีแมวทุกฉาก) */
+ * แมวมีเฉพาะตอนประกาศผล (เจ้าของ: ไม่ต้องมีแมวทุกฉาก) */
 (function () {
-  const STY = [['slot', '🎰', 'สล็อตแจ็กพอต'], ['wheel', '🎡', 'วงล้อนำโชค'], ['gacha', '🥚', 'ตู้กาชาปอง'], ['box', '🎟', 'ตู้เป่าฉลาก'], ['lights', '💡', 'ป้ายไฟตลาดนัด'], ['ang', '🧧', 'ต้นส้มซองแดง']];
+  const STY = [['slot', '🃏', 'ลุ้นไพ่รอยัล'], ['wheel', '🎡', 'วงล้อนำโชค'], ['gacha', '🥚', 'ตู้กาชาปอง'], ['box', '🎟', 'ตู้เป่าฉลาก'], ['lights', '💡', 'ป้ายไฟตลาดนัด'], ['ang', '🧧', 'ต้นส้มซองแดง']];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const rnd = (a, b) => a + Math.random() * (b - a), ri = n => Math.floor(Math.random() * n);
@@ -50,13 +50,13 @@
 .rf .eat-ic svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;overflow:visible;position:static}
 @keyframes rfB{50%{opacity:.25}}
 .rf-bl{animation:rfB .9s steps(1) infinite}.rf-bl.o{animation-delay:-.45s}
-/* 🎰 */
-.t-slot{--bg:#2a1157;--tt:#ffe27a}
-.sl-w{top:134px;width:86px;height:124px;border-radius:12px;overflow:hidden;background:#fffaf0;border:4px solid ${INK};box-sizing:border-box}
-.sl-w::after{content:'';position:absolute;inset:0;border-radius:8px;box-shadow:inset 0 16px 14px -8px rgba(42,23,18,.5),inset 0 -16px 14px -8px rgba(42,23,18,.5)}
-.sl-w.hit{animation:slHit .3s ease 4 alternate}@keyframes slHit{to{background:#ffe27a}}
-.sl-c{height:116px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:${INK};font-weight:700;line-height:1.2;white-space:nowrap}
-.sl-name{left:36px;top:284px;width:272px;height:46px;border-radius:10px;background:#1c0b3d;border:3px solid ${INK};box-sizing:border-box;display:grid;place-items:center;color:#ffe27a;font-weight:700;font-size:18px}
+/* 🃏 */
+.t-slot{--bg:#0f5a41;--tt:#ffe08a}
+.pk{left:0;top:0;width:112px;height:158px;transform-origin:0 0;will-change:transform}.pk>svg{position:absolute;left:0;top:0;filter:drop-shadow(0 3px 0 rgba(0,0,0,.28))}
+.pk .f{display:none}.pk.up .f{display:block}.pk.up .b{display:none}
+.pk-sq{left:0;top:0;width:112px;height:158px;transform-origin:0 0}.pk-sq>div{position:absolute;left:0;top:0;width:112px;overflow:hidden}.pk-sq svg{display:block}
+.pk-r{left:20px;top:140px;width:320px;height:40px;display:grid;place-items:center;font-weight:700;font-size:20px;color:#ffe9b0;opacity:0}
+.pk.gl>svg{filter:drop-shadow(0 0 9px #ffd34d) drop-shadow(0 0 3px #ffd34d)}
 /* 🎡 */
 .t-wheel{--bg:#8c1417;--tt:#ffe08a}
 /* 🥚 */
@@ -114,32 +114,57 @@
 
   /* ---------- ฉาก ---------- */
   const SCENES = {
-    /* เครื่องตั้งบนเคาน์เตอร์ โยกคันโยก → 3 รีลหยุดทีละช่อง → เหรียญไหลลงถาด */
-    async slot(st, items, w, say) {
-      const bulb = (x, y, i) => `<circle class="rf-bl ${i % 2 ? 'o' : ''}" cx="${x}" cy="${y}" r="5.5" fill="#fff3b0" stroke="${INK}" stroke-width="2"/>`;
-      const pile = [[118, 0], [136, 0], [154, 0], [172, 0], [190, 0], [208, 0], [226, 0], [127, 9], [145, 9], [163, 9], [181, 9], [199, 9], [217, 9]];
-      st.innerHTML = SVG(`<defs><pattern id="slQ" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#43208a"/><path d="M0 0L30 30 0 60zM60 0L30 30 60 60z" fill="#3b1b7c"/><path d="M0 0L60 60M60 0L0 60" stroke="#2c1263" stroke-width="3"/><circle cx="30" cy="30" r="3.500" fill="#ffc93d"/><circle r="3.500" fill="#ffc93d"/><circle cx="60" r="3.500" fill="#ffc93d"/><circle cy="60" r="3.500" fill="#ffc93d"/><circle cx="60" cy="60" r="3.500" fill="#ffc93d"/></pattern><radialGradient id="slL"><stop offset="0" stop-color="#ff8fd0" stop-opacity=".55"/><stop offset="1" stop-color="#ff8fd0" stop-opacity="0"/></radialGradient></defs>
-          ${area(-600, 1000, 'url(#slQ)')}<ellipse cx="172" cy="190" rx="330" ry="300" fill="url(#slL)"/>
-          ${area(392, 26, '#8a4a2a', 5)}<path d="M${X0} 400h${FW}" stroke="#b5683c" stroke-width="5"/>${area(418, 700, '#4a2417', 5)}<path d="M${X0} 482h${FW}" stroke="#ff5fa8" stroke-width="5" opacity=".85"/><ellipse cx="172" cy="396" rx="182" ry="7" fill="${INK}" opacity=".4"/>
-          <path d="M44 70Q172 34 300 70V118H44Z" fill="#ff5fa8" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>${reps(9, i => bulb(60 + i * 28, 78 - 12 * Math.sin((i + .5) / 9 * Math.PI), i))}${TX(172, 107, 23, 'แจ็กพอตมื้อนี้', '#fff', `stroke="${INK}" stroke-width="4" paint-order="stroke"`)}
-          <rect x="24" y="114" width="296" height="232" rx="18" fill="#ffc93d" stroke="${INK}" stroke-width="5"/><path d="M34 334V132" stroke="#fff0b8" stroke-width="5" stroke-linecap="round"/><rect x="36" y="124" width="272" height="146" rx="14" fill="#d23c86" stroke="${INK}" stroke-width="4"/>
-          <path d="M14 344h316l12 50H2z" fill="#7a3cc9" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M20 352h304" stroke="#a673ea" stroke-width="5" stroke-linecap="round"/><clipPath id="slT"><rect x="100" y="358" width="144" height="27" rx="8"/></clipPath><rect x="98" y="356" width="148" height="31" rx="9" fill="#1d0a42" stroke="${INK}" stroke-width="4"/>
-          <g clip-path="url(#slT)">${pile.map(c => `<g class="cn" opacity="0"><circle cx="${c[0]}" cy="${377 - c[1]}" r="10" fill="#ffd34d" stroke="${INK}" stroke-width="2.500"/><circle cx="${c[0]}" cy="${377 - c[1]}" r="5" fill="none" stroke="#c98a1b" stroke-width="2"/></g>`).join('')}</g>
-          <g class="lv" style="transform-origin:334px 250px"><path d="M334 250V160" stroke="${INK}" stroke-width="15" stroke-linecap="round"/><path d="M334 250V160" stroke="#d8dce6" stroke-width="7" stroke-linecap="round"/><circle cx="334" cy="150" r="18" fill="#ff4d4d" stroke="${INK}" stroke-width="4"/><circle cx="328" cy="144" r="5" fill="#fff" opacity=".7"/></g><rect x="318" y="234" width="30" height="42" rx="9" fill="#8d94a8" stroke="${INK}" stroke-width="4"/>`)
-        + `<img src="jod.png?v=3" alt="" style="left:136px;top:-14px;width:74px;height:74px">${[0, 1, 2].map(i => `<div class="sl-w" style="left:${40 + i * 90}px"><div class="sl-s"></div></div>`).join('')}<div class="sl-name">? ? ?</div>`;
-      const ws = [...st.querySelectorAll('.sl-w')], lv = st.querySelector('.lv'), H = 116;
-      const strips = ws.map((b, k) => { const seq = []; let last = -1; const N = 14 + k * 9; for (let i = 0; i < N; i++) { let j = ri(items.length); if (j === last) j = (j + 1) % items.length; seq.push(items[j]); last = j; } seq.push(items[w], items[ri(items.length)]);
-        const s = b.firstChild; s.innerHTML = seq.map(x => `<div class="sl-c">${x.e}${nm(x, 72, 15, 10)}</div>`).join(''); return { s, to: N * H }; });
-      await wait(450); await go(lv, [{ transform: 'none' }, { transform: 'scaleY(-.55)' }], 240, { easing: 'ease-in' }); go(lv, [{ transform: 'scaleY(-.55)' }, { transform: 'none' }], 420, { easing: 'cubic-bezier(.3,1.7,.5,1)' });
-      say('หมุนแล้ว…');
-      await Promise.all(strips.map(async (o, k) => {
-        await run(o.s, 1700 + k * 1050, t => { const e = t < .82 ? t / .82 * .93 : .93 + .07 * back((t - .82) / .18); o.s.style.transform = `translateY(${-o.to * e}px)`; });
-        if (k === 1) say('ตรงกันสองช่องแล้ว อีกช่องเดียว…');
-        go(ws[k], [{ transform: 'none' }, { transform: 'translateY(4px)' }, { transform: 'none' }], 160);
-      }));
-      const f = fit(items[w].n, 250, 22, 13), n = st.querySelector('.sl-name'); n.textContent = f.t; n.style.fontSize = f.s + 'px'; ws.forEach(b => b.classList.add('hit')); say('ตรงกันทั้งสามช่อง!');
-      [...st.querySelectorAll('.cn')].forEach((c, i) => go(c, [{ transform: 'translateY(-34px)', opacity: 1 }, { transform: 'none', opacity: 1 }], 220, { delay: 120 + i * 65, easing: 'cubic-bezier(.4,0,.8,1.3)' }));
-      await wait(1500);
+    /* โต๊ะไพ่มองจากบน: ไพ่ชื่อร้านหงายให้เห็นครบ → คว่ำ สับ แจก 1 ใบ → กองกลาง 10 J Q♠ + 2 ใบ → บี้ใบคว่ำ (พับขอบล่างขึ้น เห็นมุมบนของหน้าไพ่ก่อน) */
+    async slot(st, items, w, say, seed) {
+      let h = 7; for (const c of String(seed || items.map(x => x.n).join('|') + w)) h = (h * 31 + c.codePointAt(0)) >>> 0;   // ไพ่ชุดเดียวกันทุกเครื่องในรอบเดียวกัน
+      const rn = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; }; rn(); rn();
+      const P = items.length > 12 ? items.slice(0, 12) : items.slice(); if (w > 11) { P[11] = items[w]; w = 11; } const n = P.length;
+      const pool = [['K', 'h'], ['K', 'd'], ['9', 's'], ['8', 's'], ['5', 's'], ['2', 's'], ['A', 'h'], ['A', 'd'], ['Q', 'h'], ['J', 'd'], ['10', 'h'], ['4', 's'], ['K', 'c']]; for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rn() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      const royal = n < 2 || rn() < Math.max(.3, 1 / n), ks = royal ? w : (w + 1 + Math.floor(rn() * (n - 1))) % n, card = P.map((x, i) => i === ks ? ['K', 's'] : pool.pop());   // K♠ อยู่ในสำรับเสมอ
+      const [R, S] = card[w], rank = royal ? 'รอยัลสเตรทฟลัช!' : R === 'K' ? 'สเตรท' : S === 's' ? 'ฟลัช' : 'คู่ ' + R;
+      const SUIT = { s: 'M0-16C8-6 16 0 16 7A7.500 7.500 0 0 1 2.500 10Q3 15 7 18H-7Q-3 15-2.500 10A7.500 7.500 0 0 1-16 7C-16 0-8-6 0-16Z', h: 'M0 16C-8 7-16 2-16-6A8 8 0 0 1 0-10A8 8 0 0 1 16-6C16 2 8 7 0 16Z', d: 'M0-18L13 0 0 18-13 0Z', c: 'M0-17a7.500 7.500 0 0 1 6.500 11.200A7.500 7.500 0 1 1 2.500 7Q3 14 7 18H-7Q-3 14-2.500 7A7.500 7.500 0 1 1-6.500-5.800A7.500 7.500 0 0 1 0-17Z' };
+      const col = q => q === 'h' || q === 'd' ? '#d42a2a' : '#1d1a24', su = (q, x, y, k, o) => `<path d="${SUIT[q]}" transform="translate(${x} ${y}) scale(${k})" fill="${col(q)}"${o ? ` opacity="${o}"` : ''}/>`;
+      const svg = (c, b) => `<svg class="${c}" width="112" height="158" viewBox="0 0 112 158"><rect x="2" y="2" width="108" height="154" rx="11" fill="#fffdf6" stroke="${INK}" stroke-width="4"/>${b}</svg>`;
+      const idx = (r0, q) => TX(20, 33, r0 === '10' ? 24 : 28, r0, col(q), r0 === '10' ? 'letter-spacing="-2"' : '') + su(q, 20, 47, .5);
+      const face = (r0, q, x) => { const i = idx(r0, q); let m; if (x) { const f = twoB(x.n, 94, 21, 16); m = su(q, 56, 79, 2.300, .1) + f.ls.map((l, k) => TX(56, (86 + (k - (f.ls.length - 1) / 2) * f.s * 1.35).toFixed(1), f.s, esc(l), INK)).join(''); } else m = su(q, 56, 80, 1.900); return svg('f', i + `<g transform="rotate(180 56 79)">${i}</g>` + m); };
+      const BK = svg('b', `<rect x="9" y="9" width="94" height="140" rx="6" fill="#b3202b"/><path d="${reps(9, i => `M${9 + i * 23.500 - 94} 149L${9 + i * 23.500} 9M${9 + i * 23.500} 149L${9 + i * 23.500 - 94} 9`)}" stroke="#d9525a" stroke-width="2.500" clip-path="url(#pkB)"/><rect x="9" y="9" width="94" height="140" rx="6" fill="none" stroke="#ffd34d" stroke-width="2.500"/><circle cx="56" cy="79" r="19" fill="#ffd34d" stroke="${INK}" stroke-width="3"/>${su('s', 56, 78, .72)}`);
+      const chip = (x, y, c, k) => `<g transform="translate(${x} ${y}) scale(${k || 1})"><circle cy="4" r="17" fill="${INK}" opacity=".35"/><circle r="17" fill="${c}" stroke="${INK}" stroke-width="3.500"/><circle r="13" fill="none" stroke="#fffaf0" stroke-width="5" stroke-dasharray="6.800 6.800"/><circle r="8" fill="${c}" stroke="#fffaf0" stroke-width="2"/></g>`;
+      const slots = [0, 1, 2, 3, 4].map(i => 18 + i * 66);
+      st.innerHTML = SVG(`<defs><radialGradient id="pkF"><stop offset="0" stop-color="#23936a"/><stop offset="1" stop-color="#0f5a41"/></radialGradient><clipPath id="pkB"><rect x="9" y="9" width="94" height="140" rx="6"/></clipPath></defs>${area(-600, 1700, '#0f5a41')}<circle cx="180" cy="190" r="430" fill="url(#pkF)"/>
+          <path d="M${X0} 500Q180 420 780 500V1100H${X0}z" fill="#7a3f1f" stroke="${INK}" stroke-width="6"/><path d="M${X0} 524Q180 444 780 524" fill="none" stroke="#a9612f" stroke-width="7"/>
+          <rect x="8" y="22" width="344" height="104" rx="14" fill="none" stroke="#7cc9a4" stroke-width="2.500" opacity=".7"/>${slots.map(x => `<rect x="${x}" y="33" width="58" height="82" rx="7" fill="#0c4d38" opacity=".55"/>`).join('')}${TX(180, 14, 14, 'กองกลาง', '#bfe9d3')}${chip(26, 208, '#d8342f')}${chip(48, 226, '#2f6fb5')}${chip(334, 186, '#ffb52e', .9)}`)
+        + `<div class="tb"></div><div class="pk-r"></div>`;
+      const tb = st.querySelector('.tb'), pr = st.querySelector('.pk-r'); tb.style.cssText = 'left:0;top:0';
+      const T = (x, y, k, a) => `translate(${x}px,${y}px) scale(${k}) rotate(${a || 0}deg)`;
+      const mk = (f, x, y, k, a) => { const d = document.createElement('div'); d.className = 'pk'; d.style.position = 'absolute'; d.innerHTML = BK + f; d.p = [x, y, k, a || 0]; d.style.transform = T(...d.p); tb.appendChild(d); return d; };
+      const mv = (d, x, y, k, a, ms, o) => { const f = T(...d.p); d.p = [x, y, k, a || 0]; return go(d, [{ transform: f }, { transform: T(...d.p) }], ms, Object.assign({ easing: 'cubic-bezier(.3,.8,.3,1)' }, o || {})); };
+      const flip = async (d, ms) => { const [x, y, k, a] = d.p, half = `translate(${x + 56 * k}px,${y}px) scale(${.02 * k},${k * 1.04}) rotate(${a}deg)`; await go(d, [{ transform: T(...d.p) }, { transform: half }], ms / 2, { easing: 'ease-in' }); d.classList.toggle('up'); await go(d, [{ transform: half }, { transform: T(...d.p) }], ms / 2, { easing: 'ease-out' }); };
+      // 1) ไพ่ทุกใบ หงายให้เห็นชื่อ
+      const cols = n <= 4 ? Math.min(n, n === 4 ? 2 : 3) : n <= 6 || n === 9 ? 3 : 4, rows = Math.ceil(n / cols), k0 = Math.min(cols > 3 ? .74 : .98, 392 / rows / 164), cw = 112 * k0 + 6, chh = 158 * k0 + 6;
+      const dim = document.createElement('div'); dim.style.cssText = 'position:absolute;left:-420px;top:-600px;width:1200px;height:1700px;background:rgba(6,40,29,.72)'; tb.appendChild(dim);
+      say(n > 1 ? 'หนึ่งในนี้คือ K♠' : 'ไพ่ใบเดียว'); const cs = P.map((x, i) => { const rw = Math.floor(i / cols), m = Math.min(cols, n - rw * cols), d = mk(face(card[i][0], card[i][1], x), 130, -460, k0, 0); d.classList.add('up'); mv(d, 180 + (i % cols - m / 2) * cw + 3, 205 + (rw - rows / 2) * chh + 3, k0, 0, 420, { delay: i * 55, fill: 'both' }); return d; });
+      await wait(1500 + n * 130);
+      // 2) คว่ำ รวม สับ แจก
+      await Promise.all(cs.map((d, i) => wait(i * 25).then(() => flip(d, 260)))); say('คว่ำ แล้วสับ…');
+      await Promise.all(cs.map((d, i) => mv(d, 141 + i * .8, 150 - i * .8, .7, 0, 340)));
+      for (let q = 0; q < 3; q++) { await Promise.all(cs.map((d, i) => mv(d, 141 + (i % 2 ? 48 : -48), 150 + (i % 2 ? 5 : -5), .7, i % 2 ? 7 : -7, 140))); cs.forEach(d => { d.style.zIndex = 1 + ri(9); }); await Promise.all(cs.map((d, i) => mv(d, 141 + i * .8, 150 - i * .8, .7, 0, 150))); }
+      const me = cs[w], ace = mk(face('A', 's'), 124, -460, .96, 0); go(dim, [{ opacity: 1 }, { opacity: 0 }], 300); me.style.zIndex = 12; ace.style.zIndex = 11; say('แจกเข้ามือ');
+      cs.forEach((d, i) => { if (i !== w) mv(d, 141, -460, .7, 0, 420, { delay: 180 }); }); await mv(me, 190, 224, .96, 3, 380); await mv(ace, 62, 226, .96, -3, 300); await flip(ace, 260); say('ในมือเปิด A♠ แล้ว 1 ใบ');
+      // 3) กองกลาง
+      const bd = [['10', 's'], ['J', 's'], ['Q', 's'], ['3', 'd'], ['7', 'c']].map((c, i) => mk(face(c[0], c[1]), 150, -460, .52, 0)); await Promise.all(bd.map((d, i) => mv(d, slots[i], 33, .52, 0, 300, { delay: i * 80, fill: 'both' })));
+      for (let i = 0; i < 5; i++) { await flip(bd[i], 250); if (i === 1) say('10♠ J♠ …'); if (i === 2) { say('10 J Q โพดำ!'); await wait(350); } }
+      say('ขาด K♠ ใบเดียว = รอยัล!'); await wait(500);
+      // 4) บี้: d = ส่วนที่พับขึ้นมา · ครีบที่พับ = ขอบบนของหน้าไพ่
+      mv(ace, 16, 244, .84, -5, 420); const Z = 1.32; await mv(me, 176, 196, Z, 0, 420);
+      const sq = document.createElement('div'); sq.className = 'pk-sq'; sq.style.cssText += `;position:absolute;z-index:13;transform:${T(176, 196, Z, 0)}`; sq.innerHTML = `<div class="k">${BK}</div><div class="v" style="filter:drop-shadow(0 -3px 3px rgba(0,0,0,.35))">${face(R, S, P[w])}</div><div class="fd" style="top:154px;height:4px;background:${INK}"></div>`; tb.appendChild(sq); me.style.opacity = 0; go(me, [{ opacity: 0 }, { opacity: 0 }], 1);
+      const bk = sq.querySelector('.k'), fl = sq.querySelector('.v'), fd = sq.querySelector('.fd'); let cur = 0;
+      const peel = d => { cur = d; const off = d; bk.style.height = Math.max(0, 158 - d) + 'px'; bk.style.transform = `translateY(${off}px)`; fl.style.height = d + 'px'; fl.style.transform = `translateY(${158 - d}px)`; fd.style.opacity = d > 2 && d < 146 ? 1 : 0; }; peel(0);
+      const to = (d, ms, e) => { const a = cur; return run(sq, ms, t => peel(a + (d - a) * (e ? e(t) : t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2))); };
+      say('ค่อยๆ บี้…'); await to(9, 700); await to(6, 260); await to(17, 900); say(S === 'h' || S === 'd' ? 'แดง…' : 'ดำ!'); await wait(260); await to(13, 260); await to(25, 900); await wait(250); await to(37, 700); say(R === 'K' ? 'K !!' : 'เลข ' + R); await wait(420); await to(62, 520); await wait(royal ? 420 : 200);
+      say(royal ? 'K♠ มาแล้ว!!' : 'ได้ ' + rank); await to(158, 420);
+      if (royal) { go(sq, [{ filter: 'none' }, { filter: 'drop-shadow(0 0 14px #ffd34d)' }], 300); [ace, bd[0], bd[1], bd[2]].forEach((d, i) => { d.classList.add('gl'); d.style.zIndex = 14; const q = T(...d.p); go(d, [{ transform: q }, { transform: q + ' translateY(-12px)' }, { transform: q }], 420, { delay: i * 90 }); }); }
+      pr.textContent = rank; pr.style.zIndex = 15; if (royal) { pr.style.fontSize = '27px'; pr.style.color = '#ffd34d'; } go(pr, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], 320, { easing: 'cubic-bezier(.3,1.7,.5,1)' });
+      await wait(royal ? 1900 : 1500); return rank;
     },
     /* วงล้อตั้งบนเวที หมุดที่ขอบหมุนไปกับวงล้อ ดีดลิ้นชี้ที่ติดกับเสาขวา · ช่องที่ได้อยู่ตรงลิ้น อ่านแนวนอนพอดี */
     async wheel(st, items, w, say) {
@@ -317,10 +342,10 @@
     const inn = root.querySelector('.rf-in'), hold = root.querySelector('.rf-hold'), st = root.querySelector('.rf-st'), say = t => { const s = root.querySelector('.rf-say'); if (s) s.textContent = t; };
     const size = () => { const k = Math.min(innerWidth * .95 / 360, (innerHeight - 170) / 420, 1.35); hold.style.width = 360 * k + 'px'; hold.style.height = 420 * k + 'px'; st.style.transform = `scale(${k})`; };
     size(); addEventListener('resize', size);
-    let skipped = false; const sk = root.querySelector('.rf-skip'); sk.onclick = () => { skipped = true; };
-    if (!RM()) { let t = 0; try { await Promise.race([SCENES[key](st, items, w, say), new Promise(r => { t = setInterval(() => { if (skipped) r(); }, 80); })]); } catch (e) { console.warn(e); } clearInterval(t); }
+    let skipped = false, lab = ''; const sk = root.querySelector('.rf-skip'); sk.onclick = () => { skipped = true; };
+    if (!RM()) { let t = 0; try { await Promise.race([SCENES[key](st, items, w, say, o.seed).then(x => { lab = x || ''; }), new Promise(r => { t = setInterval(() => { if (skipped) r(); }, 80); })]); } catch (e) { console.warn(e); } clearInterval(t); }
     removeEventListener('resize', size); sk.remove();
-    inn.innerHTML = `<div class="rf-ray" aria-hidden="true"></div><div class="rf-rv"><img class="rf-cat" src="jod-cheer.png?v=3" alt=""><div class="rf-card" role="status"><div class="k">${o.how === 'tie' ? 'เสมอกัน แมวชี้ให้' : 'ได้แล้ว!'}</div>${win.e}<div class="n">${esc(win.n)}</div></div><button type="button" class="rf-ok">เยี่ยม!</button></div>`;
+    inn.innerHTML = `<div class="rf-ray" aria-hidden="true"></div><div class="rf-rv"><img class="rf-cat" src="jod-cheer.png?v=3" alt=""><div class="rf-card" role="status"><div class="k">${o.how === 'tie' ? 'เสมอกัน แมวชี้ให้' : 'ได้แล้ว!'}${lab ? ' · ' + esc(lab.replace('!', '')) : ''}</div>${win.e}<div class="n">${esc(win.n)}</div></div><button type="button" class="rf-ok">เยี่ยม!</button></div>`;
     if (!RM()) confetti(root);
     await new Promise(ok => { const done = () => { clearTimeout(t); root.remove(); ok(); }; const t = setTimeout(done, 9000), b = root.querySelector('.rf-ok'); b.onclick = done; b.focus({ preventScroll: true }); });
   }
