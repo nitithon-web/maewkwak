@@ -36,7 +36,7 @@
   const twoB = (t, max, big, mid) => { const f = two(t, max, big, mid); return f.ls.some((l, i) => l.endsWith('…')) ? two(t, max, mid, 12) : f; };
   const CAPC = ['#ff6b6b', '#ffc23d', '#4aa8ff', '#45c98a', '#b07cf0', '#ff944d'];
   const CSS = `
-.rf{position:fixed;inset:0;z-index:9999;overflow:hidden;color:var(--fg,#fff);font-family:${FONT};background:var(--bg);animation:rfIn .3s ease;-webkit-user-select:none;user-select:none}
+.rf{touch-action:none;position:fixed;inset:0;z-index:9999;overflow:hidden;color:var(--fg,#fff);font-family:${FONT};background:var(--bg);animation:rfIn .3s ease;-webkit-user-select:none;user-select:none}
 @keyframes rfIn{from{opacity:0}}
 .rf-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:max(14px,env(safe-area-inset-top)) 0 max(14px,env(safe-area-inset-bottom));text-align:center}
 .rf-h{font-size:22px;font-weight:700;line-height:1.35;color:var(--tt,#ffd76a);max-width:88vw;position:relative;z-index:3;margin-bottom:8px}
@@ -57,6 +57,9 @@
 .pk-sq{touch-action:none;cursor:grab;z-index:5}.pk-sq>div{position:absolute;left:0;top:0;width:112px;height:158px;pointer-events:none}.pk-sq .v>div{position:absolute;left:0;top:0;width:112px;height:158px;transform-origin:0 0}
 .pk-sq .hit{left:-14px;top:-14px;width:140px;height:186px;pointer-events:auto}
 .pk-r{left:0;top:130px;width:360px;text-align:center;font-weight:700;font-size:22px;color:#ffe9b0;opacity:0;z-index:9;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+/* 👆 จุดชวนแตะ */
+.rf-tap{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px rgba(42,23,18,.55),inset 0 0 0 2px rgba(42,23,18,.35);pointer-events:none;z-index:8;animation:rfTap 1.1s ease-out infinite}
+@keyframes rfTap{0%{transform:scale(.45);opacity:0}30%{opacity:1}100%{transform:scale(1.15);opacity:0}}
 /* 🎡 */
 .t-wheel{--bg:#8c1417;--tt:#ffe08a}
 /* 🥚 */
@@ -111,6 +114,18 @@
   const area = (y, h, c, st) => `<rect x="${X0}" y="${y}" width="${FW}" height="${h}" fill="${c}"${st ? ` stroke="${INK}" stroke-width="${st}"` : ''}/>`;
   const SVG = (b, c) => `<svg class="${c || ''}" width="360" height="420" viewBox="0 0 360 420">${b}</svg>`;
   const TX = (x, y, s, t, c, e) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${s}" font-weight="700" fill="${c}" font-family='${FONT}' ${e || ''}>${t}</text>`;
+
+  /* ---------- 👆 เล่นเองได้ (v227): ไม่แตะ = ฉากเล่นต่อให้เอง · การเล่นไม่มีผลกับผลสุ่ม ---------- */
+  /** ฟังนิ้วทั้งเวที (พิกัด 360×420) ทีละนิ้ว → ฟังก์ชันเลิกฟัง */
+  function touch(st, on) {
+    let id = null, s0 = null, mv = 0; const at = e => { const q = st.getBoundingClientRect(), k = q.width / 360; return [(e.clientX - q.left) / k, (e.clientY - q.top) / k]; }, root = st.closest('.rf');
+    const dn = e => { if (id !== null || e.target.closest('button')) return; id = e.pointerId; s0 = at(e); mv = 0; try { root.setPointerCapture(id); } catch (x) {} if (on.down) on.down(s0); }, mo = e => { if (e.pointerId !== id) return; const q = at(e); mv = Math.max(mv, Math.hypot(q[0] - s0[0], q[1] - s0[1])); if (on.move) on.move(q, s0); }, up = e => { if (e.pointerId !== id) return; id = null; if (on.up) on.up(at(e), s0, mv < 8 && e.type === 'pointerup'); };
+    const L = [['pointerdown', dn], ['pointermove', mo], ['pointerup', up], ['pointercancel', up]]; L.forEach(x => root.addEventListener(x[0], x[1])); return () => L.forEach(x => root.removeEventListener(x[0], x[1]));
+  }
+  /** เดินทุกเฟรมจน f(dt วินาที, เวลารวม ms) คืน true */
+  const until = (st, f) => new Promise(ok => { const t0 = performance.now(); let l = t0; const s = now => { if (!st.isConnected) return ok(); const dt = Math.max(0, Math.min(.05, (now - l) / 1000)); l = now; if (f(dt, Math.max(0, now - t0))) return ok(); requestAnimationFrame(s); }; requestAnimationFrame(s); });
+  const ring = (st, x, y) => { const d = document.createElement('div'); d.className = 'rf-tap'; d.style.left = x + 'px'; d.style.top = y + 'px'; st.appendChild(d); return () => d.remove(); };
+  const adiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
   /* ---------- ฉาก ---------- */
   const SCENES = {
@@ -190,14 +205,19 @@
           ${P.list.map((x, i) => { const p = pt(i * seg - seg / 2, R + 8).split(' '); return `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#fffaf0" stroke="${INK}" stroke-width="3"/>`; }).join('')}<circle r="33" fill="#ffd34d" stroke="${INK}" stroke-width="5"/><path d="M0-19l5.600 12 13 1.500-9.600 9 2.600 13L0 10l-11.600 6.500 2.600-13-9.600-9 13-1.500z" fill="#e2443c" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></g></g>
         <g transform="translate(337.500 ${CY})"><g class="fp"><path d="M4-11H-10L-42 0-10 11H4z" fill="#fffaf0" stroke="${INK}" stroke-width="4.500" stroke-linejoin="round"/></g><circle r="8" fill="#e2443c" stroke="${INK}" stroke-width="4"/></g>
 `);
-      const wh = st.querySelector('.wh'), fp = st.querySelector('.fp'), end = 360 * 6 - P.wi * seg + rnd(-.3, .3) * seg, S = .1, K = 3.3, all = S / 2 + (1 - S) / K; let th = 0, last = -1, slow = 0;
-      await wait(500); say('หมุนแล้ว…');
-      await run(wh, 6000, t => {
-        const e = (t < S ? t * t / (2 * S) : S / 2 + (1 - S) / K * (1 - Math.pow(1 - (t - S) / (1 - S), K))) / all, a = end * e; wh.setAttribute('transform', `rotate(${a.toFixed(2)})`);
-        const q = (a + seg / 2) / seg, k = Math.floor(q), d = (q - k) * seg;   // องศาหลังหมุดผ่านระดับลิ้น: หมุดดันปลายลิ้นลง แล้วหลุด ลิ้นดีดกลับ
-        if (a > 1 && k > 0 && d < 4.5) th = -Math.max(6, d * 4.6); else if (k !== last && k > 0) th = -14; else th *= .62; last = k; fp.setAttribute('transform', `rotate(${th.toFixed(1)})`);
-        if (t > .66 && !slow) { slow = 1; say('ช้าลงแล้ว…'); }
-      });
+      const wh = st.querySelector('.wh'), fp = st.querySelector('.fp'), home = -P.wi * seg + rnd(-.3, .3) * seg, K = 3.3; let a = 0, th = 0, last = 0, slow = 0;
+      const show = na => { if (na !== a) { const s = na > a ? 1 : -1, q = (na + seg / 2) / seg, k = Math.floor(q), d = (s > 0 ? q - k : 1 - q + k) * seg;   // องศาหลังหมุดผ่านลิ้น: หมุดดันลิ้นไปทางที่หมุน แล้วหลุด ลิ้นดีดกลับ
+          if (d < 4.5) th = -s * Math.max(6, d * 4.6); else if (k !== last) th = -s * 14; else th *= .62; last = k; } else th *= .7;
+        a = na; wh.setAttribute('transform', `rotate(${a.toFixed(2)})`); fp.setAttribute('transform', `rotate(${th.toFixed(1)})`); };
+      let g = null, v = 0, tm = 0, sum = 0, idle = performance.now(), fire = 0, want = 0, hint = 0; const un = ring(st, CX + 92, CY - 66);
+      const ang = q => Math.atan2(q[1] - CY, q[0] - CX);
+      const off = touch(st, { down: q => { if (Math.hypot(q[0] - CX, q[1] - CY) > R + 40) return; un(); g = ang(q); v = sum = 0; tm = performance.now(); want = a; },
+        move: q => { if (g === null) return; const n0 = ang(q), da = adiff(n0, g) * 180 / Math.PI, t = performance.now(), dt = Math.max(4, t - tm); g = n0; tm = t; sum += da; want += da; v = v * .6 + da / dt * .4; },
+        up: () => { if (g === null) return; g = null; idle = performance.now(); if (performance.now() - tm > 130) v = 0; if (Math.abs(v) > .1) fire = v; else if (Math.abs(sum) > 50) fire = Math.sign(sum) * .3; } });
+      await until(st, (dt, t) => { if (t > 700 && !hint) { hint = 1; say('ปัดวงล้อหมุนเองได้เลย'); } show(want); return fire || (g === null && performance.now() - idle > 3200); }); off(); un();
+      const go1 = (s, min) => { let A = home; const t = a + s * min; A += Math.ceil((s > 0 ? t - A : A - t) / 360) * 360 * s; return A; }, a0 = a, tick = t => { if (t > .6 && !slow) { slow = 1; say('ช้าลงแล้ว…'); } };
+      if (fire) { const s = Math.sign(fire), sp = Math.min(1.7, Math.abs(fire)), A = go1(s, Math.max(620, Math.min(1900, sp * 1600))), D = Math.abs(A - a0), T = Math.max(3400, Math.min(6600, D * K / sp)); say(sp > 1 ? 'แรงมาก!' : 'หมุนแล้ว…'); await run(wh, T, t => { show(a0 + (A - a0) * (1 - Math.pow(1 - t, K))); tick(t); }); }
+      else { const A = go1(1, 1700), S = .1, all = S / 2 + (1 - S) / K; say('หมุนแล้ว…'); await run(wh, 5600, t => { show(a0 + (A - a0) * (t < S ? t * t / (2 * S) : S / 2 + (1 - S) / K * (1 - Math.pow(1 - (t - S) / (1 - S), K))) / all); tick(t); }); }
       fp.setAttribute('transform', ''); say('หยุดแล้ว!'); await wait(1000);
     },
     /* หยอดเหรียญ → บิด → ไข่ใบล่างจมลงช่อง (โหลเหลือน้อยลง 1) → ตกลงถาด → เปิดเจอกระดาษชื่อ */
@@ -215,25 +235,29 @@
           <path d="M108 70a80 80 0 0 1 42-42" stroke="#fff" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M128 14h104l-10-18h-84z" fill="#ffc93d" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
           <path d="M84 176h192l14 26v180q0 12-12 12H82q-12 0-12-12V202z" fill="#ff6b6b" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M72 204h216" stroke="${INK}" stroke-width="4"/><path d="M80 214v160" stroke="#ff9d9d" stroke-width="6" stroke-linecap="round"/>
           <rect x="222" y="222" width="42" height="56" rx="8" fill="#fffaf0" stroke="${INK}" stroke-width="4"/><path d="M243 234v32" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>${TX(243, 298, 13, '1 เหรียญ', '#fff')}
-          <circle cx="150" cy="250" r="36" fill="#fffaf0" stroke="${INK}" stroke-width="4"/><g class="kn" style="transform-origin:150px 250px"><rect x="120" y="239" width="60" height="22" rx="11" fill="#ffc93d" stroke="${INK}" stroke-width="4"/><circle cx="150" cy="250" r="7" fill="${INK}"/></g>
+          <circle cx="150" cy="250" r="36" fill="#fffaf0" stroke="${INK}" stroke-width="4"/><g transform="translate(150 250)"><g class="kn"><g transform="translate(-150 -250)"><rect x="120" y="239" width="60" height="22" rx="11" fill="#ffc93d" stroke="${INK}" stroke-width="4"/><circle cx="150" cy="250" r="7" fill="${INK}"/></g></g></g>
           <clipPath id="gcD"><path d="M106 304h88v84h-88z"/></clipPath><path d="M106 384v-62q0-18 18-18h52q18 0 18 18v62z" fill="#5c1f2a" stroke="${INK}" stroke-width="4"/><g clip-path="url(#gcD)"><g class="drop" transform="translate(150 270)">${cap(wc, 23)}</g></g><path d="M98 362h104v16q0 10-10 10h-84q-10 0-10-10z" fill="#ff9d9d" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
           <g class="coin" opacity="0"><circle r="18" fill="#ffd34d" stroke="${INK}" stroke-width="4"/><circle r="10" fill="none" stroke="#c98a1b" stroke-width="3"/></g>`)
         + `<div class="gc-dim"></div>` + `<svg class="big" width="360" height="420" viewBox="-180 -200 360 420" style="opacity:0"><g class="hb"><path d="M-84 0a84 84 0 0 0 168 0z" fill="#fffaf0" stroke="${INK}" stroke-width="5"/><path d="M-56 34q14 30 42 38" stroke="#eadfca" stroke-width="8" stroke-linecap="round" fill="none"/></g></svg><div class="gc-pp"></div><svg class="big" width="360" height="420" viewBox="-180 -200 360 420" style="opacity:0"><g class="ht"><path d="M-84 0a84 84 0 0 1 168 0z" fill="${wc}" stroke="${INK}" stroke-width="5"/><path d="M-50-38q16-24 44-28" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".85"/></g></svg>`;
       const Q = s => st.querySelector(s), caps = [...st.querySelectorAll('.caps>g')], coin = Q('.coin'), kn = Q('.kn'), drop = Q('.drop'), bigs = [...st.querySelectorAll('.big')], pp = Q('.gc-pp');
       await wait(350); say('หยอดเหรียญ…');
       await run(st, 800, t => { const k = 1 - Math.pow(1 - Math.min(1, t / .6), 3), z = t > .6 ? (t - .6) / .4 : 0; coin.setAttribute('opacity', z >= 1 ? 0 : Math.min(1, t * 6)); coin.setAttribute('transform', `translate(${(330 - 87 * k).toFixed(1)} ${(350 - 100 * k).toFixed(1)}) scale(${(1 - .82 * Math.min(1, z * 2)).toFixed(2)} ${(1 - .5 * Math.max(0, z * 2 - 1)).toFixed(2)})`); });
-      await wait(120); say('บิด… แกร๊ก…');
-      const k = go(kn, [0, 120, 110, 240, 230, 360].map((d, i) => ({ transform: `rotate(${d}deg)`, offset: [0, .28, .36, .62, .7, 1][i] })), 1700);
+      await wait(120); say('หมุนลูกบิดเองได้เลย');
       const place = (i, x, y, r) => caps[i].setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r.toFixed(0)})`);
-      await run(st, 1700, t => { const m = Math.sin(t * Math.PI); slots.forEach((p, i) => { const a = t * 26 + i * 1.9, dn = t > .55 ? Math.pow((t - .55) / .45, 1.6) : 0; if (i === 2) return place(i, p[0], p[1] + 46 * dn, rot[i] + 60 * dn); const s = i > 4 && Math.abs(p[0] - 180) < 40 ? dn * 9 : 0; place(i, p[0] + Math.sin(a) * 3.5 * m, p[1] + s - Math.abs(Math.sin(a * 1.3)) * 6 * m, rot[i] + Math.sin(a) * 14 * m); }); });
-      await k; caps[2].remove(); await wait(120);
+      const mix = t => { const m = Math.sin(t * Math.PI); slots.forEach((p, i) => { const a = t * 26 + i * 1.9, dn = t > .55 ? Math.pow((t - .55) / .45, 1.6) : 0; if (i === 2) return place(i, p[0], p[1] + 46 * dn, rot[i] + 60 * dn); const s = i > 4 && Math.abs(p[0] - 180) < 40 ? dn * 9 : 0; place(i, p[0] + Math.sin(a) * 3.5 * m, p[1] + s - Math.abs(Math.sin(a * 1.3)) * 6 * m, rot[i] + Math.sin(a) * 14 * m); }); };
+      let pg = 0, kr = 0, g = null, auto = 0, idle = performance.now(); const un = ring(st, 150, 250), ka = q => Math.atan2(q[1] - 250, q[0] - 150);
+      const off = touch(st, { down: q => { if (Math.hypot(q[0] - 150, q[1] - 250) < 80) { g = ka(q); un(); say('บิด… แกร๊ก…'); } }, move: q => { if (g === null || auto) return; const n = ka(q), d = adiff(n, g); g = n; kr += d * 180 / Math.PI; pg = Math.min(1, pg + Math.abs(d) / (Math.PI * 2)); }, up: (q, s0, tap) => { if (g !== null && tap) auto = 1; g = null; idle = performance.now(); } });
+      await until(st, dt => { if (!auto && g === null && performance.now() - idle > (pg ? 1100 : 2600)) { auto = 1; un(); say('บิด… แกร๊ก…'); } if (auto) { const d = Math.min(1 - pg, dt / 1.5); pg += d; kr += d * 360; } kn.setAttribute('transform', `rotate(${kr.toFixed(1)})`); mix(pg); return pg >= 1; }); off(); un();
+      caps[2].remove(); await wait(120);
       await run(drop, 900, t => { const y = t < .4 ? 270 + 87 * Math.pow(t / .4, 2) : 357 - Math.abs(Math.sin((t - .4) / .6 * Math.PI * 2)) * 16 * (1 - t); drop.setAttribute('transform', `translate(150 ${y.toFixed(1)}) rotate(${(-70 * (1 - t)).toFixed(0)})`); });
       say('ออกมาแล้ว ข้างในคืออะไรนะ…'); await wait(250);
       drop.setAttribute('opacity', 0); st.closest('.rf').classList.add('dim'); go(Q('.gc-dim'), [{ opacity: 0 }, { opacity: 1 }], 420);
       await Promise.all(bigs.map(b => go(b, [{ opacity: 1, transform: 'translate(-30px,157px) scale(.27)' }, { opacity: 1, transform: 'none' }], 560, { easing: 'cubic-bezier(.3,1.25,.5,1)' })));
-      await wait(200); await Promise.all(bigs.map(b => go(b, [0, -8, 8, -10, 10, -5, 0].map(d => ({ transform: `rotate(${d}deg)` })), 700)));
+      const ht = Q('.ht'); let lift = 0, tg = 0, pop = 0, hold = 0, id2 = performance.now(), wob = 0; const un2 = ring(st, 180, 150); say('ดึงฝาไข่ขึ้น หรือแตะเลย');
+      const off2 = touch(st, { down: () => { hold = 1; un2(); }, move: (q, s0) => { tg = Math.max(0, Math.min(70, s0[1] - q[1])); }, up: (q, s0, tap) => { hold = 0; id2 = performance.now(); if (tap) pop = 1; else tg = 0; } });
+      await until(st, dt => { const t = performance.now() - id2; if (!hold && t > 1300 && t < 2100) wob = Math.sin(t / 45) * 8; else wob = hold ? Math.sin(performance.now() / 30) * lift * .05 : 0; if (!hold && t > 2100) pop = 1; lift += (tg - lift) * Math.min(1, dt * 18); ht.setAttribute('transform', `translate(0 ${(-lift * .55).toFixed(1)}) rotate(${(-lift * .12).toFixed(1)})`); bigs.forEach(b => { b.style.rotate = wob.toFixed(1) + 'deg'; }); return pop || lift > 46; }); off2(); un2(); bigs.forEach(b => { b.style.rotate = ''; });
       const f = twoB(items[w].n, 172, 28, 20); pp.innerHTML = `<span style="font-size:${f.s}px">${f.ls.map(esc).join('<br>')}</span>`; say('เปิดดูเลย!');
-      go(Q('.ht'), [{ transform: 'none' }, { transform: 'translate(96px,-112px) rotate(48deg)' }], 460, { easing: 'cubic-bezier(.2,.8,.4,1)' }); go(Q('.hb'), [{ transform: 'none' }, { transform: 'translateY(52px)' }], 460);
+      go(Q('.ht'), [{ transform: `translate(0,${-lift * .55}px) rotate(${-lift * .12}deg)` }, { transform: 'translate(96px,-112px) rotate(48deg)' }], 460, { easing: 'cubic-bezier(.2,.8,.4,1)' }); go(Q('.hb'), [{ transform: 'none' }, { transform: 'translateY(52px)' }], 460);
       await go(pp, [{ opacity: 1, transform: 'translateY(58px) scale(.34,.2)' }, { opacity: 1, transform: 'translateY(0) scale(.5,.3)', offset: .4 }, { opacity: 1, transform: 'none' }], 700, { easing: 'cubic-bezier(.3,1.2,.5,1)' }); await wait(1000);
     },
     /* ตู้ใสมีพัดลมที่ฐาน: ฉลากกองอยู่ก้นตู้ → เปิดลม ปลิวทุกใบ (อ่านชื่อได้) → ใบเดียวเข้าปล่องด้านบน → ปิดลม ใบอื่นตกกอง → คลี่ */
@@ -258,17 +282,21 @@
       const order = ps.map((p, i) => i).sort(() => Math.random() - .5);
       ps.forEach((p, i) => { const o = order[i], row = Math.floor(o / 3); p.fy = LY - 2 - row * 15; p.x = 180 + (o % 3 - 1) * 62 + rnd(-8, 8); p.x = Math.min(300 - p.hw, Math.max(60 + p.hw, p.x)); p.y = p.fy; p.vx = p.vy = 0; p.b = rnd(-9, 9); p.a = p.b; p.s = rnd(0, 6); });
       const put = p => { p.d.style.transform = `translate(${(p.x - p.hw).toFixed(1)}px,${(p.y - p.hh).toFixed(1)}px) rotate(${p.a.toFixed(1)}deg)`; }; ps.forEach(put);
-      let pw = 0, on = 0, T = 0, fa = 0, lt = performance.now(), W = ps.find(p => p.win), held = false, live = true;
+      let F = null, pw = 0, on = 0, T = 0, fa = 0, lt = performance.now(), W = ps.find(p => p.win), held = false, live = true;
       const step = dt => { T += dt; pw += (on - pw) * Math.min(1, dt * (on ? 5 : 3)); fa += pw * dt * 1500;
         ps.forEach(p => { if (p === W && held) return; const dx = p.x - 180, u = Math.max(0, 1 - Math.abs(dx) / 75);
           const ax = pw * (Math.sin(T * 2.3 + p.s * 3) * 520 + (p.y < 130 ? Math.sign(dx || 1) * 420 : p.y > 200 ? -Math.sign(dx) * 620 : 0)), ay = 620 - pw * (u * 2050 + 170 + Math.sin(T * 3.1 + p.s * 5) * 330);
+          if (F) { const fx = p.x - F[0], fy = p.y - F[1], fr = Math.hypot(fx, fy) || 1; if (fr < 78) { const q = (1 - fr / 78) * 5200 * dt; p.vx += fx / fr * q; p.vy += fy / fr * q; } }   // 👆 นิ้วกวน = ลมผลักออก
           p.vx = (p.vx + ax * dt) * (1 - 1.6 * dt); p.vy = (p.vy + ay * dt) * (1 - 1.6 * dt); p.x += p.vx * dt; p.y += p.vy * dt;
           if (p.x < 60 + p.hw) { p.x = 60 + p.hw; p.vx = Math.abs(p.vx) * .7; } if (p.x > 300 - p.hw) { p.x = 300 - p.hw; p.vx = -Math.abs(p.vx) * .7; } if (p.y < 86 + p.hh) { p.y = 86 + p.hh; p.vy = Math.abs(p.vy) * .5; } if (p.y > p.fy) { p.y = p.fy; p.vy = -Math.abs(p.vy) * .15; if (!on) p.vx *= .8; }
           const air = Math.min(1, (p.fy - p.y) / 25); p.a += (p.b * (1 - air) + air * Math.sin(T * 3.4 + p.s * 4) * 24 - p.a) * Math.min(1, dt * 9); put(p); });
         fan.setAttribute('transform', `rotate(${(fa % 360).toFixed(0)})`); };
       const loop = now => { if (!live || !st.isConnected) return; const n = Math.min(4, Math.ceil(Math.max(0, now - lt) / 17)), dt = Math.min(.068, Math.max(0, (now - lt) / 1000)) / (n || 1); for (let i = 0; i < n; i++) step(dt); lt = now; requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-      await wait(800); Q('.sw').setAttribute('y', 337); Q('.sw').setAttribute('fill', '#45c98a'); Q('.led').setAttribute('fill', '#7dff9b'); on = 1; say('เปิดลม… ปลิวแล้ว!');
-      await wait(3300); say('ใบไหนจะขึ้นปล่อง…'); await wait(500);
+      let tapB = 0, seen = 0, lastT = 0; const off = touch(st, { down: q => { F = q; seen++; lastT = performance.now(); if (q[1] > 284) tapB = 1; }, move: q => { F = q; lastT = performance.now(); }, up: () => { F = null; lastT = performance.now(); } });
+      let un = ring(st, 202, 329); say('แตะ "จับฉลาก" เปิดลม'); await until(st, (dt, t) => tapB || t > 2600); un(); tapB = 0;
+      Q('.sw').setAttribute('y', 337); Q('.sw').setAttribute('fill', '#45c98a'); Q('.led').setAttribute('fill', '#7dff9b'); on = 1; say('เปิดลม… ปลิวแล้ว!');
+      let h1 = 0, h2 = 0; const c0 = seen; await until(st, (dt, t) => { if (t > 900 && !h1) { h1 = 1; say('เอานิ้วกวนฉลากได้เลย'); } if (t > 2300 && !h2) { h2 = 1; un = ring(st, 202, 329); say('พร้อมแล้วแตะ "จับฉลาก"'); } if (t < 1200) tapB = 0; return tapB || t > 11000 || (t > 5000 && (seen === c0 || performance.now() - lastT > 2600)); }); off(); F = null; un();
+      say('ใบไหนจะขึ้นปล่อง…'); await wait(450);
       held = true; const a = { x: W.x, y: W.y, a: W.a }, ez = t => t * t * (3 - 2 * t);
       await run(st, 620, t => { const k = ez(t); W.x = a.x + (180 - a.x) * k; W.y = a.y + (126 - a.y) * k; W.a = a.a + (-90 - a.a) * k; W.d.style.zIndex = 3; put(W); });
       await run(st, 520, t => { W.y = 126 - 102 * t * t; put(W); });
@@ -290,9 +318,13 @@
           <path d="M58 ${B}V398M302 ${B}V398" stroke="#0b1128" stroke-width="20"/><path d="M58 ${B}V398M302 ${B}V398" stroke="#7c88a8" stroke-width="10"/>${stall(-54, '#4c74d9', 1)}${stall(12, '#e8483f', .9)}${stall(118, '#2f9e8f', .9)}${stall(182, '#e08a1e', .95)}${stall(246, '#e8483f', .9)}${stall(350, '#4c74d9', .9)}${stall(416, '#2f9e8f', 1)}
           <path d="M80 ${top + 42}V${top + 12}q0-12 12-12h176q12 0 12 12v30z" fill="#e8483f" stroke="#0b1128" stroke-width="5"/>${TX(180, top + 32, 24, 'กินไหนดี', '#fff6d8')}
           <rect x="0" y="${top + 38}" width="360" height="${GH + 38}" rx="14" fill="#5a2230" stroke="#0b1128" stroke-width="5"/><rect x="15" y="${top + 52}" width="330" height="${GH + 10}" rx="8" fill="#0b1128"/>${chase.join('')}`)
+        + SVG(`<path d="M166 404h28v20h-28z" fill="#5b6684" stroke="#0b1128" stroke-width="4"/><ellipse cx="180" cy="404" rx="33" ry="13" fill="#7c88a8" stroke="#0b1128" stroke-width="4"/><g class="sb"><path d="M156 392v8a24 9 0 0 0 48 0v-8z" fill="#a3262b" stroke="#0b1128" stroke-width="4"/><ellipse cx="180" cy="391" rx="24" ry="10" fill="#ff4d4d" stroke="#0b1128" stroke-width="4"/><path d="M166 388q8-5 18-4" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/></g>`)
         + `<div class="lt-g${rows > 3 ? ' sm' : ''}" style="top:${top + 57}px">${P.list.map((x, i) => `<div class="lt-s" style="height:${h}px;width:${cw3 - .1}px">${x.e}${nm(x, cw3 - 12, cols < 3 ? 18 : 15, 11)}</div>`).join('')}</div>`;
-      const cs = [...st.querySelectorAll('.lt-s')], total = n * Math.max(2, Math.ceil(26 / n)) + P.wi; await wait(500); say('ไฟวิ่งแล้ว…');
-      for (let s = 0; s <= total && st.isConnected; s++) { cs.forEach(c => c.classList.remove('on')); cs[s % n].classList.add('on'); await wait(60 + Math.pow(s / total, 4) * 460); if (s === total - 3) say('จะหยุดช่องไหน…'); }
+      const cs = [...st.querySelectorAll('.lt-s')], lit = i => cs.forEach((c, j) => c.classList.toggle('on', j === i)); await wait(400); say('ไฟวิ่งแล้ว…');
+      let i = 0, stop = 0, h1 = 0, acc = 0; const un = ring(st, 180, 392), off = touch(st, { down: () => { stop = 1; } }); lit(0);
+      await until(st, (dt, t) => { if (t > 500 && !h1) { h1 = 1; say('กดปุ่มแดงหยุดไฟเองได้เลย'); } acc += dt; if (acc > .075) { acc = 0; i = (i + 1) % n; lit(i); } return (stop && t > 350) || t > 4600; }); off(); un();
+      const sb = st.querySelector('.sb'); go(sb, [{ transform: 'none' }, { transform: 'translateY(7px)' }, { transform: 'none' }], 260); say('ช้าลงแล้ว… จะหยุดช่องไหน'); let left = (P.wi - i + n) % n; while (left < 9) left += n; const total = left;
+      for (let s = 1; s <= total && st.isConnected; s++) { await wait(75 + Math.pow(s / total, 3) * 470); i = (i + 1) % n; lit(i); }
       await wait(350); cs.forEach((c, i) => { if (i !== P.wi) c.classList.add('off'); }); say('ไฟค้างที่ช่องนี้!');
       const c = cs[P.wi]; for (let i = 0; i < 3; i++) { c.classList.remove('on'); await wait(110); c.classList.add('on'); await wait(170); }
       await wait(900);
@@ -315,15 +347,17 @@
         + `<div class="gc-dim" style="background:rgba(70,8,8,.66)"></div><div class="an-b">${`<svg width="176" height="236" viewBox="0 0 176 236" style="overflow:visible"><rect x="4" y="4" width="168" height="228" rx="12" fill="#a5161a" stroke="${INK}" stroke-width="5"/><path class="fo" d="M6 8Q88-96 170 8z" fill="#c4221f" stroke="${INK}" stroke-width="5" stroke-linejoin="round" style="transform-origin:88px 8px;opacity:0"/></svg><div class="an-c"></div><svg width="176" height="236" viewBox="0 0 176 236"><path d="M4 12Q88 82 172 12V220q0 12-12 12H16q-12 0-12-12z" fill="#e8362d" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M18 40v178h140V40" fill="none" stroke="#ffd34d" stroke-width="3"/><g transform="translate(88 156)">${coin(30)}</g><g class="fc" style="transform-origin:88px 8px"><path d="M6 8Q88 112 170 8z" fill="#c4221f" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/></g></svg>`}</div>`;
       const Q = s => st.querySelector(s), es = [...st.querySelectorAll('.e')], tr = Q('.tr'), lf = Q('.lf'), an = Q('.an-b'); let wind = 0, goal = .35, live = true; const t0 = performance.now();
       const leaves = Array.from({ length: 12 }, (_, i) => { const g = document.createElementNS('http://www.w3.org/2000/svg', 'path'); g.setAttribute('d', 'M-8 0Q0-8 8 0 0 8-8 0z'); g.setAttribute('fill', i % 3 ? '#79c564' : '#ffd34d'); g.setAttribute('stroke', INK); g.setAttribute('stroke-width', '2'); lf.appendChild(g); return { g, o: rnd(0, 1), y: rnd(-60, 260), v: rnd(.7, 1.2) }; });
-      const loop = now => { if (!live || !st.isConnected) return; const T = (now - t0) / 1000; wind += (goal - wind) * .03; tr.style.transform = `skewX(${(-wind * 2.4 - Math.sin(T * 3.4) * wind * 1.5).toFixed(2)}deg)`;
-        es.forEach((e, i) => { if (e.gone) return; const k = 330 - pos[i][1], sx = Math.tan((wind * 2.4 + Math.sin(T * 3.4) * wind * 1.5) * Math.PI / 180) * k; e.setAttribute('transform', `translate(${sx.toFixed(1)} 0) rotate(${(-wind * 16 + Math.sin(T * 5.2 + i * 1.3) * wind * 17).toFixed(1)})`); });
-        leaves.forEach(l => { l.o += (.002 + .011 * wind) * l.v; const u = l.o % 1; l.g.setAttribute('opacity', Math.min(1, Math.max(0, wind * 2 - .8)).toFixed(2)); l.g.setAttribute('transform', `translate(${(-60 + u * 480).toFixed(1)} ${(l.y + Math.sin(u * 9 + l.y) * 26 + u * 60).toFixed(1)}) rotate(${(u * 900).toFixed(0)})`); }); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-      await wait(900); goal = 1; say('ลมมาแล้ว…'); await wait(2100); say('ซองไหนจะหล่น…'); goal = 1.25; await wait(1300);
+      const loop = now => { if (!live || !st.isConnected) return; const T = (now - t0) / 1000; wind += (goal - wind) * .05; tr.style.transform = `skewX(${(-wind * 2.4 - Math.sin(T * 3.4) * Math.abs(wind) * 1.5).toFixed(2)}deg)`;
+        es.forEach((e, i) => { if (e.gone) return; const k = 330 - pos[i][1], sx = Math.tan((wind * 2.4 + Math.sin(T * 3.4) * Math.abs(wind) * 1.5) * Math.PI / 180) * k; e.setAttribute('transform', `translate(${sx.toFixed(1)} 0) rotate(${(-wind * 16 + Math.sin(T * 5.2 + i * 1.3) * wind * 17).toFixed(1)})`); });
+        leaves.forEach(l => { l.o += (.002 + .011 * wind) * l.v; const u = ((l.o % 1) + 1) % 1; l.g.setAttribute('opacity', Math.min(1, Math.max(0, Math.abs(wind) * 2 - .8)).toFixed(2)); l.g.setAttribute('transform', `translate(${(-60 + u * 480).toFixed(1)} ${(l.y + Math.sin(u * 9 + l.y) * 26 + u * 60).toFixed(1)}) rotate(${(u * 900).toFixed(0)})`); }); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+      let en = 0, px = null, lm = 0, used = 0, auto = 0, h1 = 0; const un = ring(st, 180, 236);
+      const off = touch(st, { down: q => { px = q[0]; un(); }, move: q => { const d = q[0] - px; px = q[0]; if (Math.abs(d) > .5) { used = 1; en += Math.min(40, Math.abs(d)); goal = Math.sign(d) * Math.min(1.35, .55 + en / 700); lm = performance.now(); } }, up: () => { px = null; } });
+      await until(st, (dt, t) => { if (t > 600 && !h1) { h1 = 1; say('ปัดซ้าย-ขวา ให้ลมพัดซอง'); } if (!used && t > 3000) auto += dt; if (auto) { goal = auto > 1.7 ? 1.25 : 1; if (auto > .1 && h1 === 1) { h1 = 2; un(); say('ลมมาแล้ว…'); } } else if (used) { if (en > 480 && h1 < 3) { h1 = 3; say('แรงอีกนิด… ซองจะหล่นแล้ว'); } if (performance.now() - lm > 350) goal *= Math.pow(.25, dt); if (performance.now() - lm > 2600) { used = 0; auto = .2; } } return auto > 2.8 || (en > 1150 && t > 1900); }); off(); un();
       const e = es[wi], m = e.getAttribute('transform').match(/-?[\d.]+/g).map(Number), r0 = m[2], rr = r0 * Math.PI / 180, sx = pos[wi][0] + m[0] - Math.sin(rr) * 24, sy = pos[wi][1] + Math.cos(rr) * 24, F = Q('.fly'), b = e.querySelector('.b');
       e.gone = true; b.setAttribute('transform', ''); F.appendChild(b); e.setAttribute('opacity', 0); goal = .15; say('หล่นแล้ว!');
       const gx = wi === 1 ? 70 : wi === 2 ? 292 : 64, gy = 352;
       await run(st, 1150, t => { const k = t * t * .55 + t * .45; b.setAttribute('transform', `translate(${(sx + (gx - sx) * t + Math.sin(t * 9) * 16 * (1 - t)).toFixed(1)} ${(sy + (gy - sy) * k).toFixed(1)}) rotate(${(r0 * (1 - t) + Math.sin(t * 9) * 26 * (1 - t) + 6 * t).toFixed(1)})`); });
-      await run(st, 220, t => b.setAttribute('transform', `translate(${gx} ${gy - Math.sin(t * Math.PI) * 9}) rotate(6)`)); await wait(300);
+      await run(st, 220, t => b.setAttribute('transform', `translate(${gx} ${gy - Math.sin(t * Math.PI) * 9}) rotate(6)`)); say('แตะซองเปิดเลย'); { let tp = 0; const u2 = ring(st, gx, gy + 26), o2 = touch(st, { down: () => { tp = 1; } }); await until(st, (dt, t) => tp || t > 1900); u2(); o2(); }
       const f = twoB(items[w].n, 124, 27, 18); Q('.an-c').innerHTML = `<span style="font-size:${f.s}px">${f.ls.map(esc).join('<br>')}</span>`;
       b.setAttribute('opacity', 0); st.closest('.rf').classList.add('dim'); go(Q('.gc-dim'), [{ opacity: 0 }, { opacity: 1 }], 420); say('เปิดซอง…');
       await go(an, [{ opacity: 1, transform: `translate(${gx - 180}px,${gy + 27 - 268}px) scale(.23) rotate(6deg)` }, { opacity: 1, transform: 'none' }], 620, { easing: 'cubic-bezier(.3,1.15,.5,1)' }); await wait(250);
