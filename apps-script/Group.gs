@@ -1888,9 +1888,9 @@ function eatCard_(id, gid, q, done) {
   if (done) {
     const howT = q.how === 'spin' ? '🎲 แมวสุ่มได้' : q.how === 'tie' ? '⚖️ คะแนนเสมอ แมวสุ่มชี้ขาด' : '🗳 โหวตชนะ';
     return oaCard_({ theme: 'pop', hero: '32', alt: 'ได้แล้ว ' + w.n, kicker: (q.kind === 'type' ? 'ได้ประเภทแล้ว' : 'ได้ร้านแล้ว') + ' · ' + howT, title: '🍽 ' + w.n,
-      sub: q.title + ' · โหวต ' + Object.keys(q.votes || {}).length + ' คน', btns: [q.kind === 'type'
+      sub: q.title + (q.mode === 'spin' ? ' · จาก ' + q.opts.length + ' ตัวเลือก' : ' · โหวต ' + Object.keys(q.votes || {}).length + ' คน'), btns: [q.kind === 'type'
         ? { label: 'เลือกร้าน' + w.n.slice(0, 12) + 'ต่อ', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=shop&t=' + encodeURIComponent(w.n)) } }
-        : { label: 'กินเสร็จแล้ว หารร้านนี้', action: { type: 'uri', uri: hkUrl_(tok, '', 'v=new&t=' + encodeURIComponent(w.n)) } }] });
+        : { label: 'กินเสร็จแล้ว หารร้านนี้', action: { type: 'uri', uri: hkUrl_(tok, '', 'v=new&t=' + encodeURIComponent(w.n)) } }].concat({ label: q.how === 'vote' ? 'ดูผลโหวต' : '🎊 ดูฉากสุ่ม', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=' + id) } }) });
   }
   const left = q.end ? Math.max(1, Math.round((q.end - Date.now()) / 60000)) : 0;
   const sp = q.mode === 'spin', what = q.kind === 'type' ? 'ประเภท' : 'ร้าน';
@@ -1921,7 +1921,7 @@ function hkEat_(me, grp, p) {
     const mode = p.mode === 'spin' ? 'spin' : 'vote';
     const q = { k: 'eat', kind: kind, mode: mode, title: eatNorm_(p.title) || (kind === 'type' ? 'มื้อนี้กินอะไรดี' : 'มื้อนี้กินร้านไหนดี'), by: { uid: me.uid, name: me.disp }, gid: grp.gid, at: Date.now(), end: mins ? Date.now() + mins * 60000 : 0, opts: opts, votes: {}, names: {}, st: 'open' };
     grpLocked_(null, () => { const qq = grpSlipQ_(); qq[id] = q; grpSlipQSave_(qq); });
-    return { eat: eatView_(id, q, me), msg: eatCard_(id, grp.gid, q, false) };
+    return { eat: eatView_(id, q, me), msg: hkTell_(grp.gid, p, eatCard_(id, grp.gid, q, false)) };   // เปิดจากนอกแชทกลุ่ม = แมวส่งการ์ดชวนเข้ากลุ่มให้ (เดิมไม่มีใครรู้ว่าเปิด)
   }
   if (op === 'fav') return { favs: eatFavSet_(grp.gid, p.kind === 'type' ? 'type' : 'shop', p.name, !!p.on) };
   if (op === 'hist') { const h = grpHistList_(grp.gid); return { favs: eatFavs_(grp.gid), hist: h.top.concat(h.recent).filter(x => !x.cat || x.cat === 'food').map(x => x.name).slice(0, 12), types: EAT_TYPES }; }

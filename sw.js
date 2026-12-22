@@ -10,7 +10,7 @@ const HASH = {
  "split.html": "79591ead5114",
  "vault.html": "01432311962c",
  "hk.html": "04791ae626e8",
- "hk.js": "89a1d6a73a66",
+ "hk.js": "15bde3766dba",
  "hkhead.js": "6ca89cd3309a",
  "hkld.js": "0fe207cc1780",
  "jod.png": "71ef6400d87f",

@@ -1371,7 +1371,7 @@ function drawEatNew() {
       const btn = $('#eGo'); busy(btn, true);
       try {
         const d = await call('hk_eat', { op: 'new', kind: k, mode: view.mode === 'spin' ? 'spin' : 'vote', title: $('#eTitle').value, mins: view.mins, opts: view.seed, inChat: inChat() });
-        const sent = await postToChat(d.msg);
+        const sent = d.msg ? await postToChat(d.msg) : true;
         toast(sent ? 'ส่งเข้ากลุ่มแล้ว' : 'เปิดแล้ว');
         view = { name: 'eat', id: d.eat.id, eat: d.eat }; stack = [{ name: 'home' }]; draw();
       } catch (e) { toast(e.message); busy(btn, false); }
