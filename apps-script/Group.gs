@@ -1868,14 +1868,23 @@ function eatOpen_(gid, uid) {
  * เก็บใน SlipQ k:'eat' (3 วัน) { kind:'shop'|'type', title, by{uid,name}, gid, at, end(ms|0), opts[{n,by}], votes{uid:i}, names{uid:name}, st:'open'|'done', win, how:'vote'|'spin'|'tie', told }
  * ใครในกลุ่มก็เปิด/เสนอ/โหวตได้ · คนเปิดเท่านั้นกด สุ่ม / ปิดโหวต · หมดเวลา = ปิดเองตอนมีคนเปิดหน้า (ประกาศผลด้วย reply/liff ไม่กินโควตา · ไม่มีคนเปิด = grpPush_ ตามกติกาประหยัดโควตา) */
 const EAT_TYPES = ['ชาบู/สุกี้', 'หมูกระทะ', 'ปิ้งย่าง', 'ส้มตำ/อีสาน', 'ญี่ปุ่น', 'เกาหลี', 'ก๋วยเตี๋ยว', 'อาหารตามสั่ง', 'บุฟเฟ่ต์', 'อาหารทะเล', 'คาเฟ่/ของหวาน', 'ฟาสต์ฟู้ด'];
+const EAT_MAX = 12;   // ตัวเลือกต่อรอบ (เจ้าของ: 12 ก็เยอะแล้ว · ฉากสุ่มโชว์ครบทุกชื่อ)
 const eatNorm_ = x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 40);
 function eatView_(id, q, me) {
   const cnt = q.opts.map(() => 0), who = q.opts.map(() => []);
   Object.keys(q.votes || {}).forEach(u => { const i = q.votes[u]; if (cnt[i] != null) { cnt[i]++; who[i].push((q.names || {})[u] || 'เพื่อน'); } });
   return { id: id, kind: q.kind, title: q.title, by: q.by.name, mine: me.uid === q.by.uid, end: q.end || 0, now: Date.now(), st: q.st, mode: q.mode || 'vote', win: q.win == null ? -1 : q.win, how: q.how || '', sty: q.sty || '',
-    opts: q.opts.map((o, i) => ({ n: o.n, by: o.by, c: cnt[i], who: who[i].slice(0, 12) })), my: (q.votes || {})[me.uid] == null ? -1 : q.votes[me.uid], voters: Object.keys(q.votes || {}).length,
+    max: EAT_MAX, opts: q.opts.map((o, i) => ({ n: o.n, by: o.by, c: cnt[i], who: who[i].slice(0, 12), ed: eatCan_(q, i, me.uid) })), my: (q.votes || {})[me.uid] == null ? -1 : q.votes[me.uid], voters: Object.keys(q.votes || {}).length,
     fav: q.st === 'done' && q.opts[q.win] ? eatFavs_(q.gid)[q.kind].some(x => x.toLowerCase() === q.opts[q.win].n.toLowerCase()) : false };
 }
+/** ✏️ แก้/ลบตัวเลือกได้ไหม: คนเปิด = ทุกอัน · คนเสนอ = ของตัวเอง ตราบใดที่ยังไม่มีคนอื่นโหวต */
+function eatCan_(q, i, uid) {
+  if (q.st !== 'open' || !q.opts[i]) return false;
+  if (uid === q.by.uid) return true;
+  return !!q.opts[i].uid && q.opts[i].uid === uid && !Object.keys(q.votes || {}).some(u => u !== uid && q.votes[u] === i);
+}
+/** หาตัวเลือกด้วยชื่อที่คนกดเห็น (ลำดับเลื่อนได้เมื่อมีคนลบ) · แอปเก่าส่งแต่ลำดับ */
+const eatAt_ = (q, p) => p.n != null ? q.opts.findIndex(o => o.n === String(p.n)) : Number(p.i);
 function eatWinner_(q, spin) {
   if (!q.opts.length) throw new Error('ยังไม่มีตัวเลือก เสนอก่อนอย่างน้อย 1 อย่าง');
   if (spin) return { i: Math.floor(Math.random() * q.opts.length), how: 'spin' };
@@ -1915,8 +1924,8 @@ function hkEat_(me, grp, p) {
   const op = String(p.op || 'view');
   if (op === 'new') {
     const kind = p.kind === 'type' ? 'type' : 'shop', mins = [0, 5, 10, 15, 30, 60, 120].indexOf(Number(p.mins)) > -1 ? Number(p.mins) : 0;
-    const seed = (Array.isArray(p.opts) ? p.opts : kind === 'type' ? EAT_TYPES : []).map(eatNorm_).filter(Boolean), opts = [];
-    seed.forEach(n => { if (opts.length < 30 && !opts.some(o => o.n.toLowerCase() === n.toLowerCase())) opts.push({ n: n, by: me.disp }); });
+    const seed = (Array.isArray(p.opts) ? p.opts : kind === 'type' ? EAT_TYPES.slice(0, 8) : []).map(eatNorm_).filter(Boolean), opts = [];
+    seed.forEach(n => { if (opts.length < EAT_MAX && !opts.some(o => o.n.toLowerCase() === n.toLowerCase())) opts.push({ n: n, by: me.disp, uid: me.uid }); });
     const id = 'eat' + Utilities.getUuid().replace(/-/g, '').slice(0, 12);
     const mode = p.mode === 'spin' ? 'spin' : 'vote';
     const q = { k: 'eat', kind: kind, mode: mode, title: eatNorm_(p.title) || (kind === 'type' ? 'มื้อนี้กินอะไรดี' : 'มื้อนี้กินร้านไหนดี'), by: { uid: me.uid, name: me.disp }, gid: grp.gid, at: Date.now(), end: mins ? Date.now() + mins * 60000 : 0, opts: opts, votes: {}, names: {}, st: 'open' };
@@ -1938,9 +1947,28 @@ function hkEat_(me, grp, p) {
       if (q.st !== 'open') throw new Error('ปิดโหวตแล้ว');
       const n = eatNorm_(p.name); if (!n) throw new Error('พิมพ์ชื่อก่อน');
       const i = q.opts.findIndex(o => o.n.toLowerCase() === n.toLowerCase());
-      if (i < 0) { if (q.opts.length >= 30) throw new Error('ตัวเลือกครบ 30 แล้ว'); q.opts.push({ n: n, by: me.disp }); }
+      if (i < 0) { if (q.opts.length >= EAT_MAX) throw new Error('ครบ ' + EAT_MAX + ' ตัวเลือกแล้ว ลบอันที่ไม่เอาก่อนนะ'); q.opts.push({ n: n, by: me.disp, uid: me.uid }); }
       if (p.vote) { q.votes[me.uid] = i < 0 ? q.opts.length - 1 : i; q.names[me.uid] = me.disp; }
       ch = true;
+    } else if (op === 'edit' || op === 'del') {   // ✏️ แก้ชื่อ / ลบตัวเลือก
+      if (q.st !== 'open') throw new Error('ได้ผลแล้ว แก้ไม่ได้');
+      const i = eatAt_(q, { n: String(p.n || '') });
+      if (i < 0) throw new Error('มีคนแก้หรือลบรายการนี้ไปแล้ว');
+      if (!eatCan_(q, i, me.uid)) throw new Error(q.opts[i].uid === me.uid ? 'มีคนโหวตรายการนี้แล้ว ให้ ' + q.by.name + ' (คนเปิด) แก้ให้' : 'แก้ได้เฉพาะคนที่เสนอ หรือ ' + q.by.name + ' (คนเปิด)');
+      if (op === 'edit') {
+        const n = eatNorm_(p.name); if (!n) throw new Error('พิมพ์ชื่อก่อน');
+        if (q.opts.some((o, k) => k !== i && o.n.toLowerCase() === n.toLowerCase())) throw new Error('มี ' + n + ' ในรายการแล้ว');
+        q.opts[i].n = n;
+      } else {
+        q.opts.splice(i, 1);
+        Object.keys(q.votes).forEach(u => { if (q.votes[u] === i) delete q.votes[u]; else if (q.votes[u] > i) q.votes[u]--; });
+      }
+      ch = true;
+    } else if (op === 'title') {
+      if (me.uid !== q.by.uid) throw new Error('แก้หัวข้อได้เฉพาะ ' + q.by.name + ' (คนเปิด)');
+      if (q.st !== 'open') throw new Error('ได้ผลแล้ว แก้ไม่ได้');
+      const n = eatNorm_(p.name); if (!n) throw new Error('พิมพ์หัวข้อก่อน');
+      q.title = n; ch = true;
     } else if (op === 'mode') {   // 🔁 คนเปิดเปลี่ยนใจ: โหวต ↔ สุ่ม (ตัวเลือกเดิมอยู่ครบ)
       if (me.uid !== q.by.uid) throw new Error('เปลี่ยนได้เฉพาะ ' + q.by.name + ' (คนเปิด)');
       if (q.st !== 'open') throw new Error('ได้ผลแล้ว');
@@ -1948,8 +1976,8 @@ function hkEat_(me, grp, p) {
     } else if (op === 'vote') {
       if (q.st !== 'open') throw new Error('ปิดโหวตแล้ว');
       if (q.mode === 'spin') throw new Error('รอบนี้เป็นแบบสุ่ม ช่วยเสนอตัวเลือกได้ แต่ไม่ต้องโหวต');
-      const i = Number(p.i);
-      if (!(i >= 0 && i < q.opts.length)) throw new Error('ไม่พบตัวเลือกนี้');
+      const i = eatAt_(q, p);
+      if (!(i >= 0 && i < q.opts.length)) throw new Error('รายการนี้เพิ่งถูกแก้หรือลบ ลองเลือกใหม่');
       if (q.votes[me.uid] === i) delete q.votes[me.uid]; else { q.votes[me.uid] = i; q.names[me.uid] = me.disp; }
       ch = true;
     } else if (op === 'spin' || op === 'close') {

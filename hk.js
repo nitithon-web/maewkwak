@@ -1312,6 +1312,9 @@ function pdEdit(id, d) {
 }
 /* ===================== 🍜 กินไหนดี: เสนอ + โหวต + สุ่ม ===================== */
 let eatTimer = null, eatFxP = null;
+const EAT_MAX = 12;   // = Group.gs EAT_MAX
+/** ประเภทที่ติ๊กให้ตอนเปิด: ประจำของกลุ่มก่อน แล้วเติมให้ครบ 8 (เหลือที่ให้เพื่อนเสนอ) */
+const eatSeed = h => { const l = ((h.favs || {}).type || []).slice(0, 8); h.types.forEach(n => { if (l.length < 8 && !l.some(x => x.toLowerCase() === n.toLowerCase())) l.push(n); }); return l; };
 function eatFx() {   // 🎊 ฉากจับฉลาก (eatfx.js โหลดตอนใช้)
   const me = document.querySelector('script[src*="hk.js"]'), q = me ? (me.getAttribute('src').split('?')[1] || '') : '';
   return eatFxP = eatFxP || new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'eatfx.js' + (q ? '?' + q : ''); sc.onload = () => ok(window.EatFX); sc.onerror = () => { eatFxP = null; no(new Error('โหลดฉากสุ่มไม่สำเร็จ')); }; document.head.appendChild(sc); });
@@ -1346,7 +1349,7 @@ function drawEatNew() {
     $('#app').innerHTML = `<div class="eat-hero"><div class="eat-k">🍜 กินไหนดี · ${view.mode === 'spin' ? 'แมวสุ่มให้ทั้งกลุ่ม' : 'โหวตกันทั้งกลุ่ม'}</div><h1 class="eat-t">${k === 'type' ? 'มื้อนี้กินอะไรดี?' : 'มื้อนี้กินร้านไหนดี?'}</h1><div class="eat-meta"><span>ใครก็เสนอได้</span>${view.mode === 'spin' ? '<span>คนเปิดเป็นคนกดสุ่ม</span>' : '<span>คนละ 1 เสียง</span>'}<span>เปลี่ยนใจทีหลังได้</span></div></div>
       <div class="eat-modes" role="group" aria-label="วิธีเลือก"><button type="button" class="eat-md" data-emd="vote" aria-pressed="${view.mode !== 'spin'}"><b>🗳 โหวต</b><span>ทุกคนเสนอ + โหวต<br>เสียงมากสุดชนะ</span></button><button type="button" class="eat-md" data-emd="spin" aria-pressed="${view.mode === 'spin'}"><b>🎲 สุ่ม</b><span>ทุกคนเสนอเข้าวงล้อ<br>แมวสุ่มให้</span></button></div>
       <div class="tabs" role="group" aria-label="เลือกอะไร"><button type="button" class="tab" data-ek="type" aria-pressed="${k === 'type'}">🍜 ประเภทอาหาร</button><button type="button" class="tab" data-ek="shop" aria-pressed="${k === 'shop'}">🏪 ร้าน</button></div>
-      <div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><div class="nm">${k === 'type' ? 'ประเภทอาหาร' : 'ร้านให้เลือก'} <span class="lbl">แตะชื่อเพื่อเลือก · แตะ ☆ ให้กลุ่มจำเป็น${k === 'type' ? 'ประเภท' : 'ร้าน'}ประจำ</span></div>
+      <div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><div class="nm">${k === 'type' ? 'ประเภทอาหาร' : 'ร้านให้เลือก'} <span class="eat-cnt" id="eCnt">${view.seed.length}/${EAT_MAX}</span> <span class="lbl">แตะชื่อเพื่อเลือก · แตะ ☆ ให้กลุ่มจำเป็น${k === 'type' ? 'ประเภท' : 'ร้าน'}ประจำ</span></div>
         <div class="chips">${pool.length ? pool.map(chip).join('') : '<span class="lbl">ยังไม่มีประวัติร้านในกลุ่มนี้ พิมพ์ชื่อร้านเพิ่มได้เลย หรือเปิดไว้ก่อนให้เพื่อนช่วยเสนอ</span>'}</div>
         <div class="eat-add"><input id="eAdd" type="text" maxlength="30" placeholder="${k === 'type' ? 'เพิ่มประเภท เช่น ข้าวมันไก่' : 'เพิ่มชื่อร้าน เช่น เจ๊ไฝ'}"><button type="button" class="btn sm ink" id="eAddB">＋ เพิ่ม</button></div></div>
       <div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
@@ -1357,16 +1360,16 @@ function drawEatNew() {
     document.querySelectorAll('[data-eo]').forEach(b => b.onclick = () => show({ name: 'eat', id: b.dataset.eo }));
     foot(`<button class="btn ink" type="button" id="eGo">${view.mode === 'spin' ? '🎲 ชวนเพื่อนเสนอแล้วสุ่ม' : '🗳 เปิดโหวตในกลุ่ม'}</button>`);
     document.querySelectorAll('[data-emd]').forEach(b => b.onclick = () => { view.mode = b.dataset.emd; paint(hist, types); });
-    document.querySelectorAll('[data-ek]').forEach(b => b.onclick = () => { view.k = b.dataset.ek; view.seed = view.k === 'type' && view.hist ? view.hist.types.concat((view.hist.favs || {}).type || []) : []; drawEatNew(); });
+    document.querySelectorAll('[data-ek]').forEach(b => b.onclick = () => { view.k = b.dataset.ek; view.seed = view.k === 'type' && view.hist ? eatSeed(view.hist) : []; drawEatNew(); });
     document.querySelectorAll('[data-em]').forEach(b => b.onclick = () => { view.mins = +b.dataset.em; paint(hist, types); });
-    const addOne = () => { const n = $('#eAdd').value.trim().replace(/\s+/g, ' ').slice(0, 30); if (!n) return; if (pool.some(x => x.toLowerCase() === n.toLowerCase())) { if (view.seed.indexOf(n) < 0) view.seed.push(n); } else { ex.push(n); view.seed.push(n); } if (view.seed.length > 30) { toast('ใส่ได้ไม่เกิน 30 ตัวเลือก'); view.seed = view.seed.slice(0, 30); } paint(hist, types); setTimeout(() => { const i = $('#eAdd'); if (i) i.focus(); }, 30); };
+    const addOne = () => { const n = $('#eAdd').value.trim().replace(/\s+/g, ' ').slice(0, 30); if (!n) return; if (view.seed.length >= EAT_MAX && !view.seed.some(x => x.toLowerCase() === n.toLowerCase())) return toast('เลือกได้ไม่เกิน ' + EAT_MAX + ' ตัวเลือก แตะอันที่ไม่เอาออกก่อน'); if (pool.some(x => x.toLowerCase() === n.toLowerCase())) { if (view.seed.indexOf(n) < 0) view.seed.push(n); } else { ex.push(n); view.seed.push(n); } paint(hist, types); setTimeout(() => { const i = $('#eAdd'); if (i) i.focus(); }, 30); };
     $('#eAddB').onclick = addOne; $('#eAdd').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addOne(); } };
     document.querySelectorAll('[data-ef]').forEach(b => b.onclick = async () => {
       const n = b.dataset.ef, on = !isFav(n); b.disabled = true;
       try { const d = await call('hk_eat', { op: 'fav', kind: k, name: n, on: on }); view.hist = Object.assign({ hist, types }, view.hist, { favs: d.favs }); if (!on && !pool.some(x => x !== n && x.toLowerCase() === n.toLowerCase()) && ex.indexOf(n) < 0) ex.push(n); toast(on ? '⭐ จำ ' + n + ' เป็น' + (k === 'type' ? 'ประเภท' : 'ร้าน') + 'ประจำของกลุ่มแล้ว' : 'เอา ' + n + ' ออกจากรายการประจำแล้ว'); const ti = $('#eTitle').value; paint(hist, types); $('#eTitle').value = ti; }
       catch (e) { toast(e.message); b.disabled = false; }
     });
-    document.querySelectorAll('[data-es]').forEach(b => b.onclick = () => { const n = b.dataset.es, i = view.seed.indexOf(n); if (i > -1) view.seed.splice(i, 1); else view.seed.push(n); b.setAttribute('aria-pressed', i < 0); });
+    document.querySelectorAll('[data-es]').forEach(b => b.onclick = () => { const n = b.dataset.es, i = view.seed.indexOf(n); if (i < 0 && view.seed.length >= EAT_MAX) return toast('เลือกได้ไม่เกิน ' + EAT_MAX + ' ตัวเลือก แตะอันที่ไม่เอาออกก่อน'); if (i > -1) view.seed.splice(i, 1); else view.seed.push(n); b.setAttribute('aria-pressed', i < 0); $('#eCnt').textContent = view.seed.length + '/' + EAT_MAX; });
     $('#eGo').onclick = async () => {
       const btn = $('#eGo'); busy(btn, true);
       try {
@@ -1379,7 +1382,7 @@ function drawEatNew() {
   };
   if (view.hist) return paint(view.hist.hist, view.hist.types);
   $('#app').innerHTML = loader('c', true);
-  call('hk_eat', { op: 'hist' }).then(h => { view.hist = h; if (!view.seed.length) view.seed = view.k === 'type' ? h.types.concat((h.favs || {}).type || []) : []; paint(h.hist, h.types); }).catch(e => { toast(e.message); paint([], []); });
+  call('hk_eat', { op: 'hist' }).then(h => { view.hist = h; if (!view.seed.length) view.seed = view.k === 'type' ? eatSeed(h) : []; paint(h.hist, h.types); }).catch(e => { toast(e.message); paint([], []); });
 }
 /* 🍽 ไอคอนเส้นชุดเดียว (viewBox 32 · เส้น 2) ในกรอบมนสีอ่อนตามประเภท · ร้าน = หน้าร้านหูแมว */
 const EAT_ICO = [
@@ -1415,8 +1418,8 @@ function paintEat() {
   $('#app').innerHTML = `
     <div class="eat-hero${W ? ' done' : ''}">
       <div class="eat-k">${SP ? '🎲 สุ่ม' : '🗳 โหวต'}${what === 'ประเภท' ? 'ประเภทอาหาร' : 'ร้าน'} · ${esc(e.by)} เปิด</div>
-      <h1 class="eat-t">${esc(e.title)}</h1>
-      <div class="eat-meta">${SP ? '' : `<span>🗳 ${e.voters} คนโหวตแล้ว</span>`}<span>${e.opts.length} ตัวเลือก</span>${open && e.end ? `<span class="eat-clock" aria-live="polite">⏳ <b>${mmss(left)}</b></span>` : open ? '<span>ไม่จำกัดเวลา</span>' : '<span>ได้ผลแล้ว</span>'}</div>
+      <h1 class="eat-t">${esc(e.title)}${open && e.mine ? ' <button type="button" class="eat-te" id="eTitleE" aria-label="แก้หัวข้อ">✎</button>' : ''}</h1>
+      <div class="eat-meta">${SP ? '' : `<span>🗳 ${e.voters} คนโหวตแล้ว</span>`}<span>${e.opts.length}${open ? '/' + (e.max || EAT_MAX) : ''} ตัวเลือก</span>${open && e.end ? `<span class="eat-clock" aria-live="polite">⏳ <b>${mmss(left)}</b></span>` : open ? '<span>ไม่จำกัดเวลา</span>' : '<span>ได้ผลแล้ว</span>'}</div>
     </div>
     ${W ? `<div class="eat-win" role="status"><img src="jod-cheer.png?v=3" alt="" width="84" height="84"><div class="eat-wk">${e.how === 'spin' ? '🎲 แมวสุ่มได้' : e.how === 'tie' ? '⚖️ คะแนนเสมอ แมวสุ่มชี้ขาด' : '🗳 ชนะโหวต'}</div>
       <div class="eat-wn"><span aria-hidden="true">${eatEmo(W.n, e.kind)}</span> ${esc(W.n)}</div>${SP ? '' : `<div class="eat-wv">${W.c} เสียง${W.who.length ? ' · ' + esc(W.who.join(', ')) : ''}</div>`}
@@ -1427,12 +1430,12 @@ function paintEat() {
       <div class="eat-hint">${SP ? 'ใครก็เสนอ' + what + 'เข้าวงล้อได้' + (e.mine ? ' · เสนอครบแล้วกด 🎲 สุ่มเลย' : '') : e.my > -1 ? '✓ คุณโหวต <b>' + esc(e.opts[e.my].n) + '</b> · แตะอันอื่นเพื่อเปลี่ยน' : 'แตะเพื่อโหวต · คนละ 1 เสียง'}</div>` : ''}
     <div class="${grid ? 'eat-grid' : 'eat-list'}" id="eList">${e.opts.length ? order.map(i => {
       const o = e.opts[i], lead = o.c > 0 && o.c === max;
-      return `<button type="button" class="eat-o${e.my === i ? ' me' : ''}${e.win === i ? ' win' : ''}${lead ? ' lead' : ''}" data-ev="${i}" ${open && !SP ? '' : 'disabled'} aria-pressed="${e.my === i}" aria-label="${esc(o.n)} ${o.c} เสียง">
+      return `<div class="eat-ow${o.ed ? ' ed' : ''}"><button type="button" class="eat-o${e.my === i ? ' me' : ''}${e.win === i ? ' win' : ''}${lead ? ' lead' : ''}" data-ev="${i}" ${open && !SP ? '' : 'disabled'} aria-pressed="${e.my === i}" aria-label="${esc(o.n)} ${o.c} เสียง">
         <span class="eat-e" aria-hidden="true">${eatEmo(o.n, e.kind)}</span>${lead && !W && !SP ? '<span class="eat-crown" aria-hidden="true">👑</span>' : ''}${e.my === i ? '<span class="eat-ck" aria-hidden="true">✓</span>' : ''}
         <span class="eat-n">${esc(o.n)}</span>
         ${SP ? `<span class="lbl">เสนอโดย ${esc(o.by)}</span>` : `<span class="eat-bar"><i style="width:${max ? Math.round(o.c / max * 100) : 0}%"></i></span>
         <span class="eat-f"><span class="eat-avs">${o.who.slice(0, 4).map(eatAv).join('')}${o.who.length > 4 ? '<span class="eat-av more">+' + (o.who.length - 4) + '</span>' : ''}</span><b class="eat-c">${o.c}</b></span>`}
-      </button>`; }).join('') : '<div class="empty">ยังไม่มีตัวเลือก ช่วยกันเสนอได้เลย</div>'}</div>`;
+      </button>${o.ed ? `<button type="button" class="eat-ed" data-ee="${i}" aria-label="แก้หรือลบ ${esc(o.n)}">✎</button>` : ''}</div>`; }).join('') : '<div class="empty">ยังไม่มีตัวเลือก ช่วยกันเสนอได้เลย</div>'}</div>`;
   if (open && e.mine) foot(SP ? `<div class="row2"><button class="btn" type="button" id="eMode" data-to="vote">🗳 เปลี่ยนเป็นโหวต</button><button class="btn ink" type="button" id="eSpin">🎲 สุ่มเลย</button></div>`
     : `<div class="row2"><button class="btn" type="button" id="eSpin">🎲 สุ่มแทน</button><button class="btn ink" type="button" id="eClose">🛑 ปิดโหวต สรุป</button></div>`);
   else if (open) foot(`<div class="lbl" style="text-align:center">${SP ? esc(e.by) + ' จะกดสุ่ม' : esc(e.by) + ' จะปิดโหวตหรือสุ่ม'}${e.end ? ' · หมดเวลาแมว' + (SP ? 'สุ่ม' : 'สรุป') + 'ให้เอง' : ''}</div>`);
@@ -1447,7 +1450,16 @@ function paintEat() {
       paintEat();
     } catch (err) { toast(err.message); if (btn) busy(btn, false); }
   };
-  document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => act('vote', { i: +b.dataset.ev }));
+  document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => act('vote', { i: +b.dataset.ev, n: e.opts[+b.dataset.ev].n }));
+  document.querySelectorAll('[data-ee]').forEach(b => b.onclick = () => {   // ✏️ แก้ชื่อ / ลบรายการ
+    const o = e.opts[+b.dataset.ee], n = o.n;
+    dlg(`<h1 style="font-size:18px">แก้ไข${what}</h1><label class="field"><span class="lbl">ชื่อ${what}</span><input id="edN" type="text" maxlength="40" value="${esc(n)}"></label>${o.c ? `<div class="lbl">มี ${o.c} เสียงโหวตอยู่ · แก้ชื่อ = เสียงอยู่ครบ · ลบ = เสียงของรายการนี้หายไป</div>` : ''}
+      <button class="btn ink" type="button" id="edOk">บันทึก</button><button class="btn danger" type="button" id="edDel">🗑 ลบออกจากรายการ</button><button class="btn" type="button" id="edNo">ยกเลิก</button>`, d => {
+      const ok = () => { const v = $('#edN').value.replace(/\s+/g, ' ').trim(); if (!v) return toast('พิมพ์ชื่อก่อน'); d.close(); if (v !== n) act('edit', { n: n, name: v }); };
+      $('#edOk').onclick = ok; $('#edN').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); ok(); } }; $('#edNo').onclick = () => d.close(); $('#edDel').onclick = () => { d.close(); act('del', { n: n }); };
+    });
+  });
+  const te = $('#eTitleE'); if (te) te.onclick = () => dlg(`<h1 style="font-size:18px">แก้หัวข้อ</h1><label class="field"><span class="lbl">หัวข้อ</span><input id="edN" type="text" maxlength="40" value="${esc(e.title)}"></label><button class="btn ink" type="button" id="edOk">บันทึก</button><button class="btn" type="button" id="edNo">ยกเลิก</button>`, d => { $('#edOk').onclick = () => { const v = $('#edN').value.trim(); d.close(); if (v && v !== e.title) act('title', { name: v }); }; $('#edNo').onclick = () => d.close(); });
   const ad = $('#eAddGo'); if (ad) { const go = () => { const v = $('#eAdd').value.trim(); if (v) act('add', { name: v, vote: e.mode === 'spin' ? 0 : 1 }, ad); }; ad.onclick = go; $('#eAdd').onkeydown = ev => { if (ev.key === 'Enter') go(); }; }
   const sp = $('#eSpin'); if (sp) sp.onclick = () => {
     if (e.opts.length < 2) { toast('ใส่อย่างน้อย 2 ' + what + 'ก่อนสุ่มนะ'); const i = $('#eAdd'); if (i) i.focus(); return; }   // 🎲 เลือกวิธีสุ่ม (6 แบบ หรือให้แมวเลือก)
