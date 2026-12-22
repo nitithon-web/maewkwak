@@ -55,7 +55,7 @@
 .pk{position:absolute;left:0;top:0;width:112px;height:158px;transform-origin:0 0}.pk svg{position:absolute;left:0;top:0;display:block}.pk>svg{filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
 .pk.gl>svg{filter:drop-shadow(0 0 3px #ffd34d) drop-shadow(0 0 9px #ffd34d)}
 .pk-sq{touch-action:none;cursor:grab;z-index:5}.pk-sq>div{position:absolute;left:0;top:0;width:112px;height:158px;pointer-events:none}.pk-sq .v>div{position:absolute;left:0;top:0;width:112px;height:158px;transform-origin:0 0}
-.pk-sq .hit{left:-10px;top:-20px;width:132px;height:200px;pointer-events:auto}
+.pk-sq .hit{left:-14px;top:-14px;width:140px;height:186px;pointer-events:auto}
 .pk-r{left:0;top:130px;width:360px;text-align:center;font-weight:700;font-size:22px;color:#ffe9b0;opacity:0;z-index:9;text-shadow:0 2px 0 rgba(0,0,0,.45)}
 /* 🎡 */
 .t-wheel{--bg:#8c1417;--tt:#ffe08a}
@@ -128,7 +128,7 @@
       const crown = q => `<rect x="29" y="20" width="54" height="118" rx="3" fill="${q === 'h' || q === 'd' ? '#fff1ee' : '#f1f3fb'}" stroke="${col(q)}" stroke-width="1.500"/>`;
       const court = (r0, q) => { const half = `<path d="M38 60l-3-19 10 8 11-14 11 14 10-8-3 19z" fill="#ffcf3f" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><circle cx="35" cy="40" r="2.500" fill="${col(q)}"/><circle cx="56" cy="34" r="3" fill="${col(q)}"/><circle cx="77" cy="40" r="2.500" fill="${col(q)}"/><path d="M38 60h36v5H38z" fill="#d8342f" stroke="${INK}" stroke-width="1.500"/>`; return crown(q) + half + `<g transform="rotate(180 56 79)">${half}</g>` + TX(56, 89, 27, r0, col(q)); };
       const face = (r0, q, x) => { const i = idx(r0, q); let m;
-        if (x) { const f = twoB(x.n, 78, 21, 15); m = `<rect x="29" y="20" width="54" height="118" rx="3" fill="none" stroke="${col(q)}" stroke-width="1.500" opacity=".45"/>` + su(q, 56, 38, .72) + `<g transform="rotate(180 56 79)">${su(q, 56, 38, .72)}</g><rect x="8" y="${79 - f.ls.length * f.s * .72 - 3}" width="96" height="${f.ls.length * f.s * 1.44 + 6}" fill="#fffefa"/>` + f.ls.map((l, k) => TX(56, (79 + f.s * .36 + (k - (f.ls.length - 1) / 2) * f.s * 1.35).toFixed(1), f.s, esc(l), INK)).join(''); }
+        if (x) { const f = twoB(x.n, 78, 21, 15); m = `<rect x="29" y="20" width="54" height="118" rx="3" fill="none" stroke="${col(q)}" stroke-width="1.500" opacity=".45"/>` + su(q, 56, 38, .72) + `<g transform="rotate(180 56 79)">${su(q, 56, 38, .72)}</g><g class="nm" opacity="0"><rect x="8" y="${79 - f.ls.length * f.s * .72 - 3}" width="96" height="${f.ls.length * f.s * 1.44 + 6}" fill="#fffefa"/>` + f.ls.map((l, k) => TX(56, (79 + f.s * .36 + (k - (f.ls.length - 1) / 2) * f.s * 1.35).toFixed(1), f.s, esc(l), INK)).join('') + '</g>'; }
         else m = r0 === 'A' ? su(q, 56, 78, 1.900) : PIP[r0] ? PIP[r0].map(c => c[1] > 80 ? `<g transform="rotate(180 ${c[0]} ${c[1]})">${su(q, c[0], c[1], .62)}</g>` : su(q, c[0], c[1], .62)).join('') : court(r0, q);
         return paper(i + `<g transform="rotate(180 56 79)">${i}</g>` + m); };
       const BK = paper(`<rect x="7" y="7" width="98" height="144" rx="5" fill="#a81c28"/><rect x="7" y="7" width="98" height="144" rx="5" fill="url(#pkP)"/><rect x="11" y="11" width="90" height="136" rx="3" fill="none" stroke="#fff3d9" stroke-width="1.500"/><circle cx="56" cy="79" r="20" fill="#a81c28" stroke="#fff3d9" stroke-width="2"/><circle cx="56" cy="79" r="15" fill="none" stroke="#fff3d9" stroke-width="1" stroke-dasharray="2 2.500"/><path d="${SUIT.s}" transform="translate(56 78) scale(.55)" fill="#fff3d9"/>`);
@@ -140,31 +140,37 @@
           ${TX(180, 13, 13, 'กองกลาง', '#cfeede', 'opacity=".85"')}${pileC(24, 148, '#c9262c', 4)}${pileC(340, 146, '#17141c', 5)}${pileC(343, 188, '#23509e', 3)}`)
         + `<div class="tb" style="left:0;top:0">${B.map((c, i) => card(face(c[0], c[1]), bx(i), 24, .54, [-.6, .5, -.3, .8, -.5][i], 'b' + i)).join('')}${card(face('A', 's'), 34, 206, 1.2, -9, 'ace')}
           <div class="pk pk-sq" style="transform:translate(${HX}px,${HY}px) scale(${Z}) rotate(2deg)"><div class="sh" style="background:#000;opacity:.3;border-radius:9px;transform:translate(3px,5px)"></div><div class="k">${BK}</div><div class="v" style="filter:drop-shadow(0 -2px 3px rgba(0,0,0,.45))"><div class="vf">${face(R, S, items[w]).replace('</svg>', `<defs><linearGradient id="pkC" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset=".22" stop-color="#000" stop-opacity=".2"/><stop offset=".45" stop-color="#fff" stop-opacity=".55"/><stop offset=".7" stop-color="#000" stop-opacity=".07"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect class="cu" x="1" y="1" width="110" height="156" rx="9" fill="url(#pkC)"/></svg>`)}</div></div><div class="hit"></div></div></div><div class="pk-r"></div>`;
-      const Q = q => st.querySelector(q), sq = Q('.pk-sq'), bk = sq.querySelector('.k'), vv = sq.querySelector('.v'), vf = sq.querySelector('.vf'), sh = sq.querySelector('.sh'), hit = sq.querySelector('.hit'), gr = sq.querySelector('#pkC'), cu = sq.querySelector('.cu');
-      /** พับมุม: d = ระยะจากมุมที่งอถึงรอยพับ · a = เอียง (+ มุมซ้ายล่าง) · k = เลื่อนไพ่ชดเชยตอนพลิกจบ */
+      const Q = q => st.querySelector(q), sq = Q('.pk-sq'), bk = sq.querySelector('.k'), vv = sq.querySelector('.v'), vf = sq.querySelector('.vf'), sh = sq.querySelector('.sh'), hit = sq.querySelector('.hit'), gr = sq.querySelector('#pkC'), cu = sq.querySelector('.cu'), nmG = sq.querySelector('.nm');
+      /** พับไพ่ด้านไหนก็ได้: a = ทิศของฝั่งที่งอขึ้น (เรเดียน · 90° = ขอบล่าง) · d = ลึกจากมุม/ขอบนั้นถึงรอยพับ · k = พลิกจบ (เลื่อนชดเชย + ชื่อร้านขึ้น)
+       *  หน้าไพ่ติดกับหลังไพ่ตายตัว: เลขอยู่มุมซ้ายล่าง/ขวาบนของหลังไพ่ อีกสองมุมว่าง (เหมือนไพ่จริง) · งอบน-ล่าง/ซ้าย-ขวา ใช้คนละแกนพลิกเพื่อให้ชื่อหงายแล้วไม่กลับหัว (หน้าไพ่หมุน 180° เหมือนเดิม จึงไม่เห็นรอยต่อ) */
       const RECT = [[0, 0], [W, 0], [W, H], [0, H]];
       const half = (f, s) => { const o = []; RECT.forEach((p, i) => { const q = RECT[(i + 1) % 4], u = f(p) * s, v = f(q) * s; if (u >= 0) o.push(p); if (u * v < 0) { const t = u / (u - v); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }); return o; };
       const poly = l => l.length > 2 ? `polygon(${l.map(p => p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px').join(',')})` : 'polygon(0 0,0 0,0 0)';
+      const sup = (nx, ny) => [nx >= 0 ? W : 0, ny >= 0 ? H : 0], ext = a => Math.abs(Math.cos(a)) * W + Math.abs(Math.sin(a)) * H;
       const fold = (d, a, k) => {
-        const nx = -Math.sin(a), ny = Math.cos(a), c0 = [a >= 0 ? 0 : W, H], px = c0[0] - d * nx, py = c0[1] - d * ny, f = p => (p[0] - px) * nx + (p[1] - py) * ny, up = half(f, -1), dn = half(f, 1);
-        bk.style.clipPath = sh.style.clipPath = poly(up); vv.style.visibility = d > .5 ? 'visible' : 'hidden'; vf.style.clipPath = poly(dn.map(p => [p[0], H - p[1]]));
-        const m11 = 1 - 2 * nx * nx, m12 = -2 * nx * ny, m22 = 1 - 2 * ny * ny, pn = 2 * (px * nx + py * ny); vf.style.transform = `matrix(${m11},${m12},${-m12},${-m22},${m12 * H + pn * nx},${m22 * H + pn * ny})`;
-        const g = [px, H - py], L = Math.min(44, d * .9 + 4); gr.setAttribute('x1', g[0]); gr.setAttribute('y1', g[1]); gr.setAttribute('x2', g[0] + nx * L); gr.setAttribute('y2', g[1] - ny * L); cu.setAttribute('opacity', 1 - k);
-        sq.style.transform = `translate(${HX}px,${HY + d * k * Z}px) scale(${Z}) rotate(${2 - 2 * k}deg)`; };
-      let d = 0, tg = 0, a = .3, ta = .3, open = false, grab = null, live = true, top = 0, idle = performance.now(), last = idle, step = 0, next = 0;
+        const nx = Math.cos(a), ny = Math.sin(a), c0 = sup(nx, ny), px = c0[0] - d * nx, py = c0[1] - d * ny, f = p => (p[0] - px) * nx + (p[1] - py) * ny, up = half(f, -1), dn = half(f, 1), V = Math.abs(ny) >= Math.abs(nx), to = p => V ? [p[0], H - p[1]] : [W - p[0], p[1]];
+        bk.style.clipPath = sh.style.clipPath = poly(up); vv.style.visibility = d > .5 ? 'visible' : 'hidden'; vf.style.clipPath = poly(dn.map(to));
+        const m11 = 1 - 2 * nx * nx, m12 = -2 * nx * ny, m22 = 1 - 2 * ny * ny, pn = 2 * (px * nx + py * ny);
+        vf.style.transform = `matrix(${(V ? [m11, m12, -m12, -m22, m12 * H + pn * nx, m22 * H + pn * ny] : [-m11, -m12, m12, m22, m11 * W + pn * nx, m12 * W + pn * ny]).map(x => x.toFixed(4)).join(',')})`;
+        const L = Math.min(44, d * .9 + 4), g = to([px, py]), g2 = to([px + nx * L, py + ny * L]); gr.setAttribute('x1', g[0]); gr.setAttribute('y1', g[1]); gr.setAttribute('x2', g2[0]); gr.setAttribute('y2', g2[1]); cu.setAttribute('opacity', 1 - k); nmG.setAttribute('opacity', k);
+        sq.style.transform = `translate(${HX + d * k * Z * nx}px,${HY + d * k * Z * ny}px) scale(${Z}) rotate(${2 - 2 * k}deg)`; };
+      /** ลึกเท่าไรถึงเห็นจุดนั้น (จุดบนหลังไพ่) */
+      const need = (l, a) => { const nx = Math.cos(a), ny = Math.sin(a), c = sup(nx, ny); return Math.min(...l.map(p => (c[0] - p[0]) * nx + (c[1] - p[1]) * ny)); }, RK = [[15, 139], [97, 19]], SU = [[15, 119], [97, 39], [56, 38], [56, 120]];
+      const A0 = Math.PI / 2 + .3; let d = 0, tg = 0, a = A0, ta = A0, sC = 0, sR = 0, open = false, grab = null, live = true, top = 0, idle = performance.now(), last = idle, step = 0, next = 0;
       const seq = [[10, 650], [5, 420], [22, 950], [13, 420], [30, 900], [24, 380], [43, 1000], [40, 420], [63, 750]];   // บี้ให้เอง: งอ–คลาย ลึกขึ้นทีละนิด
-      fold(0, a, 0); say('ขาด K♠ ใบเดียว = รอยัล!'); const hint = setTimeout(() => { if (top < 19 && live) say('ลากมุมไพ่ขึ้น บี้เองได้เลย'); }, 1300);
-      hit.onpointerdown = e => { if (open) return; const r = hit.getBoundingClientRect(); grab = { y: e.clientY, x: (e.clientX - r.left) / r.width, k: r.height / 200 }; ta = Math.max(-.42, Math.min(.42, (.5 - grab.x) * 1.1)); if (d < 3) a = ta; else ta = a; step = 0; try { hit.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); };
-      hit.onpointermove = e => { if (grab && !open) tg = Math.max(0, (grab.y - e.clientY) / grab.k / 1.7); };
-      hit.onpointerup = hit.onpointercancel = () => { grab = null; idle = performance.now(); if (!open) tg = 0; };
+      fold(0, a, 0); say('ขาด K♠ ใบเดียว = รอยัล!'); const hint = setTimeout(() => { if (!sC && live) say('ลากไพ่จากมุมไหนก็ได้ บี้เองเลย'); }, 1300);
+      const pull = e => { const dx = (e.clientX - grab.x0) / grab.k, dy = (e.clientY - grab.y0) / grab.k, L = Math.hypot(dx, dy); if (L > 4) ta = Math.atan2(-dy / L + grab.fy * .22, -dx / L + grab.fx * .34); tg = L / 1.7; };   // ลากไปทางไหน = ฝั่งตรงข้ามงอตามนิ้ว · จับใกล้มุมไหน เอียงไปมุมนั้น
+      hit.onpointerdown = e => { if (open || grab) return; const q = hit.getBoundingClientRect(); grab = { id: e.pointerId, x0: e.clientX, y0: e.clientY, fx: ((e.clientX - q.left) / q.width - .5) * 2, fy: ((e.clientY - q.top) / q.height - .5) * 2, k: q.height / 186 }; tg = 0; step = 0; try { hit.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); };
+      hit.onpointermove = e => { if (grab && e.pointerId === grab.id && !open) pull(e); };
+      hit.onpointerup = hit.onpointercancel = e => { if (!grab || e.pointerId !== grab.id) return; grab = null; idle = performance.now(); if (!open) tg = 0; };
       await new Promise(done => { const loop = now => {
-        if (!st.isConnected) return done(); const dt = Math.min(.05, (now - last) / 1000); last = now;
-        if (!grab && now - idle > (top > 1 ? 1500 : 2300)) { if (!step) { ta = .3; next = 0; } if (now >= next) { if (step < seq.length) { tg = seq[step][0]; next = now + seq[step][1]; step++; } else tg = 70; } }
-        d += (tg - d) * (1 - Math.exp(-dt * (grab ? 22 : 7))); if (d < 3) a = ta; else a += (ta - a) * Math.min(1, dt * 5); fold(d, a, 0);
-        const m = Math.max(top, a > .04 ? d : d > 48 ? 20 : .1); if (m > 19 && top <= 19) say(red ? 'แดง…' : 'ดำ! ยังมีลุ้น…'); if (m > 39 && top <= 39) say(R === 'K' ? (red ? 'K แต่แดง…' : 'K !! ดอกอะไร…') : 'ได้ ' + R); top = m;
-        if (d > 61) return done(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); });
+        if (!st.isConnected) return done(); const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now;
+        if (!grab && now - idle > (top > 1 ? 1500 : 2300)) { if (!step) { ta = A0; next = 0; } if (now >= next) { if (step < seq.length) { tg = seq[step][0]; next = now + seq[step][1]; step++; } else tg = 70; } }
+        d += (tg - d) * (1 - Math.exp(-dt * (grab ? 22 : 7))); if (d < 3) a = ta; else { const u = Math.atan2(Math.sin(ta - a), Math.cos(ta - a)); a += u * Math.min(1, dt * (grab ? 12 : 5)); } fold(d, a, 0); top = Math.max(top, d);
+        if (!sC && d > Math.min(need(RK, a), need(SU, a)) - 3) { sC = 1; say(red ? 'แดง…' : 'ดำ! ยังมีลุ้น…'); } if (!sR && d > need(RK, a) + 12) { sR = 1; say(R === 'K' ? (red ? 'K แต่แดง…' : 'K !! ดอกอะไร…') : 'ได้ ' + R); }
+        if (d > ext(a) * .36) return done(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); });
       clearTimeout(hint); open = true; live = false; if (!st.isConnected) return rank;
-      say(royal ? 'K♠ มาแล้ว!!' : R + ' ' + SN); const d0 = d, a0 = a; await run(sq, 460, t => { const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; fold(d0 + (H - d0) * e, a0 * (1 - e), e); });
+      say(royal ? 'K♠ มาแล้ว!!' : R + ' ' + SN); const d0 = d, a0 = a, a1 = Math.round(a / (Math.PI / 2)) * Math.PI / 2, D1 = ext(a1); await run(sq, 460, t => { const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; fold(d0 + (D1 - d0) * e, a0 + (a1 - a0) * e, e); });
       const pr = Q('.pk-r'); pr.textContent = rank; if (royal) { pr.style.fontSize = '27px'; pr.style.color = '#ffd34d'; go(sq, [{ filter: 'none' }, { filter: 'drop-shadow(0 0 5px #ffd34d) drop-shadow(0 0 14px #ffd34d)' }], 300); ['.ace', '.b0', '.b1', '.b2'].forEach((q, i) => { const x = Q(q), t0 = x.style.transform; x.classList.add('gl'); go(x, [{ transform: t0 }, { transform: t0 + ' translateY(-14px)' }, { transform: t0 }], 420, { delay: i * 90 }); }); }
       go(pr, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], 320, { easing: 'cubic-bezier(.3,1.7,.5,1)' });
       await wait(royal ? 2100 : 1500); return rank;
