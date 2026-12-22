@@ -151,11 +151,19 @@ function frMerge(ps) {
 }
 function renderOwe() {
   const ps = frMerge(byPerson());
-  const fo = frOpen(), T = ps.reduce((s, p) => s + p.they, 0) + fo.getS, M = ps.reduce((s, p) => s + p.me, 0) + fo.oweS;
+  /* ⚖️ v221 ยอดบนสุด = หักลบรายคนแล้ว (อ๊อกค้างเรา 1,049 เราค้างอ๊อก 500.50 → อ๊อกค้างเรา 548.50 ช่องเดียว) + ชื่อคนที่มียอดใต้ตัวเลข ไม่มียอด = ไม่ขึ้น */
+  const fo = frOpen(), nets = ps.map(p => ({ n: p.name, v: p.they - p.me })).concat(fo.list.filter(x => !(x.ack === false && !x.byMe)).map(x => ({ n: x.with.name, v: x.dir === 'they' ? x.leftS : -x.leftS })));   // ยังไม่ยืนยัน = อยู่ในกล่องยืนยัน ไม่นับในยอดบน
+  const by = {}; nets.forEach(x => { by[x.n] = (by[x.n] || 0) + x.v; });
+  const pos = Object.keys(by).filter(k => by[k] > 0).sort((a, b) => by[b] - by[a]), neg = Object.keys(by).filter(k => by[k] < 0).sort((a, b) => by[a] - by[b]);
+  const T = pos.reduce((s, k) => s + by[k], 0), M = -neg.reduce((s, k) => s + by[k], 0);
   $('#owThey').textContent = bahtS(T);
   $('#owMe').textContent = bahtS(M);
   $('#owThey').classList.toggle('zero', !T); $('#owMe').classList.toggle('zero', !M);
+  const who = (id, ks) => { const box = $(id).parentElement; let w = box.querySelector('.ow-who'); if (!w) { w = document.createElement('span'); w.className = 'ow-who'; box.appendChild(w); }
+    w.innerHTML = ks.slice(0, 3).map(k => `<span>${esc(k)} <b>${bahtS(Math.abs(by[k]))}</b></span>`).join('') + (ks.length > 3 ? `<span>+ อีก ${ks.length - 3} คน</span>` : ''); w.hidden = !ks.length; };
+  who('#owThey', pos); who('#owMe', neg);
   $('#owPeople').innerHTML = peopleAll().map(p => `<option value="${esc(p)}">`).join('');
+  renderInbox();
   const open = ps.filter(p => p.open.length || p.fr.length).sort((a, b) => (b.they + b.me) - (a.they + a.me));
   const closed = ps.filter(p => !p.open.length && !p.fr.length);
   const box = $('#owList');
@@ -174,19 +182,40 @@ function renderOwe() {
   renderFr();
 }
 
+/** 📨 v221 หน้ายืนยันยอดค้าง: เพื่อนส่งรายการมาให้ยืนยัน = กล่องเด่นบนสุด (ถูกต้อง / ไม่ใช่ของฉัน / ถูกต้องทั้งหมด) · ไม่มี = หาย */
+function renderInbox() {
+  let box = $('#owInbox'); const L = $('#owList'); if (!L) return;
+  if (!box) { box = document.createElement('div'); box.id = 'owInbox'; L.before(box); }
+  const pend = FRD ? FRD.debts.filter(x => x.status === 'open' && x.ack === false && !x.byMe) : [];
+  if (!pend.length) { box.innerHTML = ''; box.hidden = true; return; }
+  box.hidden = false;
+  const by = {}; pend.forEach(x => { (by[x.with.uid] = by[x.with.uid] || { name: x.with.name, list: [] }).list.push(x); });
+  box.innerHTML = Object.keys(by).map(u => { const g = by[u], net = g.list.reduce((a, x) => a + (x.dir === 'they' ? x.leftS : -x.leftS), 0);
+    return `<section class="ow-inbox"><b>📨 ${esc(g.name)} ส่งยอดค้างมาให้ยืนยัน</b><div class="meta">${g.list.length} รายการ · ${net >= 0 ? esc(g.name) + ' ค้างคุณ' : 'คุณค้าง ' + esc(g.name)} ${bahtS(Math.abs(net))} · ถูกต้องแล้วยอดจะขึ้นตรงกันทั้งสองฝั่ง</div>
+      ${g.list.map(x => `<div class="ow-ib-r"><div class="grow"><b>${x.dir === 'me' ? 'คุณค้าง ' + esc(g.name) : esc(g.name) + ' ค้างคุณ'} ${bahtS(x.leftS)}</b><div class="meta">${esc([x.title, fmtD(x.date)].filter(Boolean).join(' · '))}</div></div>
+        <button type="button" class="mini" data-ib="rej:${esc(x.id)}">ไม่ใช่</button><button type="button" class="mini pri" data-ib="ack:${esc(x.id)}">ถูกต้อง</button></div>`).join('')}
+      ${g.list.length > 1 ? `<button type="button" class="mini pri ow-ib-all" data-iball="${esc(u)}">✓ ถูกต้องทั้งหมด ${g.list.length} รายการ</button>` : ''}</section>`; }).join('');
+  box.querySelectorAll('[data-ib]').forEach(b => b.onclick = () => { const [k, id] = b.dataset.ib.split(':'); frAct(k, FRD.debts.find(x => x.id === id), b); });
+  box.querySelectorAll('[data-iball]').forEach(b => b.onclick = async () => { const ids = by[b.dataset.iball].list.map(x => x.id); try { await frOp('ack', { ids }, b, { done: '✓ ยืนยันแล้ว ' + ids.length + ' รายการ' }); } catch (e) {} });
+}
 function personCard(p, closed) {
   const el = document.createElement('div');
   el.className = 'ow-card' + (closed ? ' closed' : '');
   const net = p.they - p.me;
   const sub = p.open.map(d => d.title || (d.splitId ? 'หารกัน' : d.dir === 'they' ? 'ยืม' : 'เรายืม')).concat((p.fr || []).map(x => x.title || 'ยืม-คืน')).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3).join(' · ')
     + (p.alias ? ' · 🔗 ' + p.alias.fname : '');
+  // 🧮 v221 แยกยอดให้เห็นว่าหักลบอะไรกันบ้าง (มีทั้งสองฝั่ง หรือมีส่วนที่เห็นทั้งสองฝั่ง)
+  const frL = p.fr || [], fT = frL.filter(x => x.dir === 'they').reduce((a, x) => a + x.leftS, 0), fM = frL.filter(x => x.dir === 'me').reduce((a, x) => a + x.leftS, 0);
+  const lT = p.they - fT, lM = p.me - fM;
+  const parts = [lT ? 'เขาค้าง ' + bahtS(lT) : '', lM ? 'เราค้าง ' + bahtS(lM) : '', fT ? '🔗 เขาค้าง (เห็นทั้งสองฝั่ง) ' + bahtS(fT) : '', fM ? '🔗 เราค้าง (เห็นทั้งสองฝั่ง) ' + bahtS(fM) : ''].filter(Boolean);
+  const brk = !closed && parts.length > 1 ? `<div class="meta ow-brk">${parts.map(esc).join(' · ')} → ${p.they >= p.me ? 'เขาค้างเรา' : 'เราค้างเขา'} ${bahtS(Math.abs(p.they - p.me))}</div>` : '';
   const pct = p.total ? Math.round(p.paid / p.total * 100) : 0;
   // ⏳ งานที่รอเรา: เพื่อนแจ้งคืนมา / เพื่อนจดรายการรอเรายืนยัน → ปุ่มเด่นบนการ์ด (เดิมซ่อนอยู่ลึกในแผ่นรายคน)
   const fr = p.fr || [], told = fr.filter(x => x.dir === 'they' && x.toldS).reduce((s, x) => s + x.toldS, 0), inbox = fr.filter(x => x.ack === false && !x.byMe).length;
   const wait = closed ? '' : told ? `⏳ ${p.alias ? p.alias.fname : p.name} แจ้งคืน ${bahtS(told)} · แตะยืนยัน` : inbox ? `📨 ${p.alias ? p.alias.fname : p.name} จดไว้ ${inbox} รายการ · รอคุณยืนยัน` : '';
   const tag = closed ? '<span class="tag ok">ครบแล้ว</span>' : p.paid ? '<span class="tag">ทยอยคืน</span>' : p.me && !p.they ? '<span class="tag">เราค้าง</span>' : '';
   el.innerHTML = `<div class="ow-row"><span class="av${net < 0 ? ' neg' : ''}">${esc(initial(p.name))}</span>
-    <div class="ow-mid"><b>${esc(p.name)}</b> ${tag}<div class="meta">${closed ? 'ไม่มียอดค้าง' : esc(sub)}${p.due && !closed ? (p.due < today() ? ` · <span class="due late">เลยนัด ${Math.round((new Date(today() + 'T00:00:00') - new Date(p.due + 'T00:00:00')) / 864e5)} วัน</span>` : ' · นัดคืน ' + fmtD(p.due)) : ''}${!closed && !p.due && p.they && oldDays(p.old) >= OLD_DAYS ? ` · <span class="due late">ค้างมา ${oldDays(p.old)} วัน</span>` : ''}</div></div>
+    <div class="ow-mid"><b>${esc(p.name)}</b> ${tag}<div class="meta">${closed ? 'ไม่มียอดค้าง' : esc(sub)}${p.due && !closed ? (p.due < today() ? ` · <span class="due late">เลยนัด ${Math.round((new Date(today() + 'T00:00:00') - new Date(p.due + 'T00:00:00')) / 864e5)} วัน</span>` : ' · นัดคืน ' + fmtD(p.due)) : ''}${!closed && !p.due && p.they && oldDays(p.old) >= OLD_DAYS ? ` · <span class="due late">ค้างมา ${oldDays(p.old)} วัน</span>` : ''}</div>${brk}</div>
     ${closed ? '' : `<b class="${net >= 0 ? 'in' : 'out'}">${bahtS(Math.abs(net))}</b>`}</div>
     ${closed ? '' : `<div class="ow-bar"><i style="width:${pct}%"></i></div>
     <div class="btns"><button type="button" class="mini p">💵 ${net >= 0 ? 'รับคืน' : 'จ่ายคืน'}</button>${net > 0 ? '<button type="button" class="mini n">💬 ทวง</button>' : ''}</div>${wait ? `<button type="button" class="mini pri ow-wait">${esc(wait)}</button>` : ''}`}`;
@@ -287,6 +316,13 @@ if ($('#oDlg')) $('#oDel').onclick = async () => {
 };
 document.querySelectorAll('.ow-new').forEach(b => b.onclick = () => b.dataset.k === 'split' ? (location.href = 'split.html') : openLoan(b.dataset.k));
 
+/** 🧾 v221 รายการจากหารบิลกับคนนี้ที่ยังค้าง → ยอดรวมหักลบแล้ว (ส่งให้เพื่อนยืนยันเป็นรายการเดียว) */
+function splitNet(name) {
+  const list = debts().filter(d => nk(d.person) === nk(name) && isOpen(d) && d.splitId && !d.gbill);
+  const net = list.reduce((a, d) => a + (d.dir === 'they' ? leftS(d) : -leftS(d)), 0);
+  const ds = list.map(d => d.date).filter(Boolean).sort();
+  return { list, net, from: ds[0] || '', to: ds[ds.length - 1] || '' };
+}
 /* ---------- รายละเอียดคน + ทยอยคืน ---------- */
 let pName = '', pSlip = null;
 function openPerson(name, focusPay, focusNudge) {
@@ -307,7 +343,7 @@ function paintPerson() {
   const canShare = P.alias ? debts().filter(d => nk(d.person) === nk(pName) && isOpen(d) && !d.gbill && !d.splitId) : [];
   const bounced = canShare.filter(d => /แจ้งว่าไม่ใช่ของเขา/.test(d.note || '')).length;
   lk.innerHTML = P.alias ? `🔗 คือ <b>${esc(P.alias.fname)}</b> ในแมวกวัก <button type="button" class="link-btn" data-lk>แก้</button>`
-      + (canShare.length ? `<div><button type="button" class="mini pri" data-sh>📨 ส่งให้ ${esc(P.alias.fname)} ยืนยัน (${canShare.length})</button>${bounced ? ` <span class="meta">${esc(P.alias.fname)} เคยตีกลับ ${bounced} รายการ</span>` : ''}</div>` : '')
+      + (canShare.length + (P.alias && splitNet(pName).net ? 1 : 0) ? `<div><button type="button" class="mini pri" data-sh>📨 ส่งให้ ${esc(P.alias.fname)} ยืนยัน (${canShare.length + (splitNet(pName).net ? 1 : 0)})</button>${bounced ? ` <span class="meta">${esc(P.alias.fname)} เคยตีกลับ ${bounced} รายการ</span>` : ''}</div>` : '')
     : FRD && FRD.friends.length ? '<button type="button" class="mini" data-lk>🔗 เชื่อมกับเพื่อนในแมวกวัก</button>' : '';
   const lb0 = lk.querySelector('[data-lk]'); if (lb0) lb0.onclick = () => P.alias ? editLink(pName) : linkPerson(pName);
   const sh0 = lk.querySelector('[data-sh]'); if (sh0) sh0.onclick = () => shareStep(pName, P.alias, null);
@@ -1316,7 +1352,13 @@ const frHead = x => x.dir === 'they' ? `${esc(x.with.name)} ยืมเรา` 
 function renderFr() {
   const box = $('#owFr'); if (!box) return;
   if (!FRD) { box.innerHTML = ''; return; }
-  const fo = frOpen();
+  const fo = frOpen(); fo.list = fo.list.filter(x => !(x.ack === false && !x.byMe));   // รอเรายืนยัน = อยู่กล่องยืนยันด้านบนแล้ว ไม่ขึ้นซ้ำ
+  if (!fo.list.length) {   // 👥 v221 ไม่มียอดกับเพื่อน = ไม่ขึ้นกล่อง เหลือปุ่มเล็กแถวเดียว
+    box.innerHTML = `<div class="ow-fr-b ow-fr-mini">${FRD.friends.length ? '<button type="button" class="mini" id="frNewB">+ จดกับเพื่อนในแมวกวัก</button>' : ''}<button type="button" class="mini" id="frInvB">👥 ชวนเพื่อน / รายชื่อ</button></div>`;
+    const nb0 = $('#frNewB'); if (nb0) nb0.onclick = () => ($('#oDlg') ? openLoan('they') : frNew());
+    $('#frInvB').onclick = () => frPeople();
+    return;
+  }
   box.innerHTML = `<section class="ow-fr"><div class="ow-fr-h"><b>👥 เพื่อนในแมวกวัก</b><small>${FRD.friends.length} คน · ยอดขึ้นทั้งสองฝั่ง</small></div>
     ${fo.list.map(x => `<div class="ow-fr-r"><div class="grow"><b>${frHead(x)}</b><div class="meta">${esc([x.title, fmtD(x.date), x.due ? 'นัดคืน ' + fmtD(x.due) : '', x.paidS ? 'คืนแล้ว ' + bahtS(x.paidS) : ''].filter(Boolean).join(' · '))}</div>
       ${x.with.app === false ? `<div class="meta warn">⏳ ${esc(x.with.name)}ยังไม่เคยเปิดเว็บ จะเห็นเมื่อเปิดครั้งแรก</div>` : ''}
@@ -1421,11 +1463,14 @@ function linkPerson(name, keep) {
 }
 function shareStep(name, al, dl) {
   const can = debts().filter(d => nk(d.person) === nk(name) && isOpen(d) && !d.gbill && !d.splitId);
-  const kept = debts().filter(d => nk(d.person) === nk(name) && (d.gbill || d.splitId) && isOpen(d)).length;
-  if (!can.length) { if (dl) dl.close(); toast(dl ? 'เชื่อม ' + name + ' กับ ' + al.fname + ' แล้ว' : 'ไม่มีรายการที่ส่งได้'); paintPerson(); return; }
+  const sn = splitNet(name), snA = Math.abs(sn.net), snT = 'หารบิลรวม ' + sn.list.length + ' รายการ' + (sn.from ? ' (' + fmtD(sn.from) + (sn.to !== sn.from ? '–' + fmtD(sn.to) : '') + ')' : '');
+  const kept = debts().filter(d => nk(d.person) === nk(name) && d.gbill && isOpen(d)).length;
+  if (!can.length && !snA) { if (dl) dl.close(); toast(dl ? 'เชื่อม ' + name + ' กับ ' + al.fname + ' แล้ว' : 'ไม่มีรายการที่ส่งได้'); paintPerson(); return; }
   frDlg(`<h2>ส่งรายการที่ยังค้างให้ ${esc(al.fname)} เห็นด้วยไหม?</h2>
     ${can.map(d => `<label class="cchk"><input type="checkbox" name="s" value="${esc(d.id)}" checked><span>${esc(d.title || (d.dir === 'they' ? 'ยืม' : 'เรายืม'))} · ${d.dir === 'they' ? 'เขาค้าง' : 'เราค้าง'} ${bahtS(leftS(d))} <small>${fmtD(d.date)}</small></span></label>`).join('')}
-    <p class="hint">รายการที่จบแล้วเก็บเป็นประวัติส่วนตัว ${esc(al.fname)} ไม่เห็น${kept ? ' · รายการจากบิลหาร ' + kept + ' รายการยังอยู่ที่บิลเดิม (รวมยอดให้แล้ว)' : ''} · ถ้า ${esc(al.fname)} ตีกลับ รายการจะกลับมาเป็นของคุณเอง</p>
+    ${snA ? `<label class="cchk"><input type="checkbox" name="sp" checked><span>🧾 ${esc(snT)} · หักลบแล้ว ${sn.net > 0 ? 'เขาค้าง' : 'เราค้าง'} ${bahtS(snA)}</span></label>
+      <details class="hint" style="margin:-4px 0 6px 30px"><summary>ดูรายการ</summary>${sn.list.map(d => `<div>${fmtD(d.date)} ${esc(d.title || 'หารกัน')} · ${d.dir === 'they' ? 'เขาค้าง' : 'เราค้าง'} ${bahtS(leftS(d))}</div>`).join('')}</details>` : ''}
+    <p class="hint">รายการที่จบแล้วเก็บเป็นประวัติส่วนตัว ${esc(al.fname)} ไม่เห็น${snA ? ' · หารบิลส่งเป็นยอดเดียว ' + esc(al.fname) + ' ยืนยันครั้งเดียว บิลเดิมขึ้นว่า "ย้ายไปยอดรวมแล้ว"' : ''}${kept ? ' · บิลจากกลุ่ม LINE ' + kept + ' รายการอยู่ที่เว็บกลุ่ม' : ''} · ถ้า ${esc(al.fname)} ตีกลับ รายการจะกลับมาเป็นของคุณเอง</p>
     <label class="cchk"><input type="checkbox" name="n" checked><span>แจ้ง ${esc(al.fname)} ใน LINE (1 ข้อความ)</span></label>
     <div class="dlg-actions"><button type="button" class="ghost" data-x>${dl ? 'รวมแค่ในแอปของฉัน' : 'ยกเลิก'}</button><span class="spacer"></span><button type="button" class="primary" data-ok>ส่งให้ ${esc(al.fname)} ยืนยัน</button></div>`, d2 => {
     d2.querySelector('[data-x]').onclick = () => { d2.close(); if (dl) toast('เชื่อมแล้ว · รายการยังเป็นของส่วนตัว'); paintPerson(); };
@@ -1433,9 +1478,18 @@ function shareStep(name, al, dl) {
       const f = $('#frForm'), ids = [...f.querySelectorAll('[name=s]:checked')].map(x => x.value);
       const items = can.filter(d => ids.includes(d.id)).map(d => ({ src: { id: d.id, doc: d }, dir: d.dir, amtS: toS(d.amount), title: d.title || '', date: d.date, due: d.due || '',
         paid: (d.payments || []).map(x => ({ amtS: toS(x.amount), at: x.date })).filter(x => x.amtS > 0) }));
+      const useSp = snA && f.sp && f.sp.checked;
+      if (useSp) { const sid = 'spn' + uid(), sdoc = { id: sid, kind: 'debt', person: name, dir: sn.net > 0 ? 'they' : 'me', amount: fromS(snA), date: today(), title: snT, payments: [], status: 'open', created: today() };
+        items.push({ src: { id: sid, doc: sdoc }, dir: sdoc.dir, amtS: snA, title: snT, date: today(), due: '', paid: [] }); }
       if (!items.length) { showStatus('เลือกอย่างน้อย 1 รายการ'); return; }
-      try { await frOp('share', { with: al.uid, notify: f.n.checked, items, delOwe: true }, e.target, { say: 'กำลังส่งให้ ' + (al.fname || 'เพื่อน') + '… รอสักครู่', done: '✓ ส่งให้ ' + (al.fname || 'เพื่อน') + ' แล้ว · รอเขายืนยัน' }); d2.close(); }
-      catch (x) {}
+      try {
+        await frOp('share', { with: al.uid, notify: f.n.checked, items, delOwe: true }, e.target, { say: 'กำลังส่งให้ ' + (al.fname || 'เพื่อน') + '… รอสักครู่', done: '✓ ส่งให้ ' + (al.fname || 'เพื่อน') + ' แล้ว · รอเขายืนยัน' });
+        if (useSp) {   // บิลหารเดิม: ปิดยอดของคนนี้ว่า "ย้ายไปยอดรวมกับเพื่อนแล้ว" (ไม่นับซ้ำ · เพื่อนตีกลับ = ยอดรวมกลับมาเป็นของเราเอง)
+          const ids = sn.list.map(d => d.id), mv = owe.filter(d => ids.includes(d.id)).map(d => Object.assign({}, d, { payments: (d.payments || []).concat([{ id: uid(), date: today(), amount: fromS(leftS(d)), via: 'ย้ายไปยอดรวมกับ ' + (al.fname || 'เพื่อน'), moved: 1 }]) }));
+          if (mv.length) await saveDocs(mv);
+        }
+        d2.close(); rerender();
+      } catch (x) {}
     };
   });
 }

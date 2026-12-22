@@ -482,6 +482,7 @@ function todoBox() {
   const nCf = cf.reduce((a, x) => a + x.toldN, 0), sPay = pay.reduce((a, x) => a + x.dueS, 0);
   if (nCf) t.push(['cf', '✅', `ยืนยันว่าได้เงิน ${nCf} คน`, cf.length === 1 ? cf[0].title : `${cf.length} บิล · เช็กยอดในแอปธนาคารแล้วกดยืนยัน`]);
   if (pay.length) t.push(['pay', '💸', `จ่าย ${baht(sPay)}`, pay.length === 1 ? 'ให้ ' + pay[0].payer + ' · ' + pay[0].title : pay.length + ' บิล']);
+  const fp = (home.fr || {}).pend; if (fp) t.push(['frp', '📨', 'ยืนยันยอดค้างจากเพื่อน', fp + ' รายการ · ถูกต้องแล้วยอดขึ้นตรงกันทั้งสองฝั่ง']);
   const eo = eatLive().find(e => !e.mine && e.st === 'open'); if (eo) t.push(['eat', '🍜', (eo.mode === 'spin' ? 'เสนอเมนูก่อนสุ่ม: ' : 'โหวต: ') + eo.title, eo.v ? eo.v + ' คนเลือกแล้ว · แตะเข้าร่วม' : 'ยังไม่มีใครเลือก · แตะเข้าร่วม']);
   if (home.me && !(home.me.snd || []).length) t.push(['name', '✍️', 'ใส่ชื่อจริงตามบัญชีธนาคาร', 'ครั้งเดียว แมวตรวจสลิปให้อัตโนมัติ']);
   if (!t.length) return '';
@@ -490,6 +491,7 @@ function todoBox() {
 function todoGo(k) {
   const cf = (home.get || []).filter(x => x.toldN), pay = (home.owe || []).filter(x => x.st === 'wait');
   if (k === 'name') return nameForm();
+  if (k === 'frp') return openFriends();
   if (k === 'eat') { const eo = eatLive().find(e => !e.mine && e.st === 'open'); return eo ? show({ name: 'eat', id: eo.id }) : eatGo(); }
   const list = k === 'cf' ? cf : pay;
   if (list.length === 1) return openBill(list[0].id);

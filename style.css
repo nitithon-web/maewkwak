@@ -2687,3 +2687,14 @@ small.up { color: var(--out, #dc2626); } small.down { color: var(--in, #15803d);
   .me-pf > .ui-mini { grid-column: 1 / -1; justify-self: stretch; text-align: center; min-height: 44px; display: flex; align-items: center; justify-content: center; }
   .me-av { width: 52px; height: 52px; font-size: 26px; }
 }
+
+/* ⚖️ v221 ค้างกัน: ชื่อใต้ยอด · แยกยอดในการ์ด · กล่องยืนยันยอดค้าง · เพื่อนแถวเดียว */
+.ow-who { display: flex; flex-direction: column; gap: 1px; margin-top: 4px; font-size: calc(12.5px * var(--fs, 1)); color: var(--muted); }
+.ow-who span { display: flex; justify-content: space-between; gap: 6px; }
+.ow-k .ow-who b { font: 600 calc(12.5px * var(--fs, 1))/1.4 Anuphan, var(--font, sans-serif); color: var(--text); }
+.ow-brk { margin-top: 3px; font-size: calc(12.5px * var(--fs, 1)); color: var(--muted); }
+.ow-inbox { border: 2px solid var(--ink); border-radius: 16px; padding: 12px 14px; margin: 0 0 12px; background: var(--card); display: grid; gap: 6px; }
+.ow-ib-r { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.ow-ib-r .grow { flex: 1; min-width: 0; }
+.ow-ib-all { width: 100%; }
+.ow-fr-mini { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 0; }
