@@ -167,7 +167,8 @@ function renderOwe() {
   const open = ps.filter(p => p.open.length || p.fr.length).sort((a, b) => (b.they + b.me) - (a.they + a.me));
   const closed = ps.filter(p => !p.open.length && !p.fr.length);
   const box = $('#owList');
-  if (!open.length) {
+  if (!open.length && fo.list.length) box.innerHTML = '';   // มียอดกับเพื่อน (อยู่กล่องเพื่อน/กล่องยืนยัน) = ไม่ขึ้น "ยังไม่มีใครค้างกัน"
+  else if (!open.length) {
     const E = window.MKScene;
     box.innerHTML = debts().length
       ? (E ? E.empty('owe', 'ไม่มีใครค้างแล้ว', 'เคลียร์ครบทุกคน เก่งมาก 🎉') : '<p class="empty">ไม่มีใครค้างแล้ว 🎉</p>')
