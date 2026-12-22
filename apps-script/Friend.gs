@@ -219,7 +219,7 @@ function fdView_(r, uid, users) {
   const lender = r.a === uid, d = r.d, o = lender ? r.b : r.a;
   return { id: r.id, dir: lender ? 'they' : 'me', with: { uid: o, name: frName_(o, users) }, title: d.title || '', amtS: d.amtS, date: d.date || '', due: d.due || '',
     leftS: fdLeft_(r), toldS: fdPaid_(d, 'told'), paidS: fdPaid_(d, 'ok'), status: d.status === 'open' && !fdLeft_(r) ? 'done' : d.status, byMe: d.by === uid,
-    from: d.from || '', pays: (d.pays || []).map(x => ({ id: x.id, amtS: x.amtS, at: x.at, st: x.st, byMe: x.by === uid })),
+    from: d.from || '', pays: (d.pays || []).map(x => ({ id: x.id, amtS: x.amtS, at: x.at, st: x.st, byMe: x.by === uid, slip: x.slip ? 1 : 0, via: x.via || '' })),
     ack: d.ack !== false,   // false = ส่งมาจากรายการเดิมของเพื่อน ยังไม่ได้ยืนยัน
     forgivenS: d.forgivenS || 0, closed: d.closed || '', sentAt: d.sentAt || '', ackAt: d.ackAt || '',   // แอปเจ้าหนี้จดรายจ่ายให้ถ้า "ไม่ทวงแล้ว" กดจากเว็บ
     src: d.by === uid && d.src ? { id: d.src.id, person: (d.src.doc && d.src.doc.person) || '' } : null };
@@ -266,13 +266,25 @@ function fdPay_(me, p) {
   const amtS = p.amtS ? Math.round(Number(p.amtS)) : room;
   if (!(amtS > 0) || amtS > room) throw new Error(room > 0 ? 'ยอดเกินที่ค้างอยู่ (เหลือ ' + grpB_(room) + ')' : 'แจ้งคืนครบแล้ว รอเพื่อนยืนยัน');
   r.d.pays = r.d.pays || [];
-  r.d.pays.push({ id: grpTok_().slice(0, 8), amtS: amtS, at: todayStr_(), by: me.uid, st: lender ? 'ok' : 'told' });
+  const pay = { id: grpTok_().slice(0, 8), amtS: amtS, at: todayStr_(), by: me.uid, st: lender ? 'ok' : 'told', via: p.via === 'cash' ? 'cash' : p.via === 'transfer' || p.slip ? 'transfer' : '' };
+  if (p.slip) {   // 🧾 แนบสลิปตอนแจ้งคืน (BACKEND 89 · เจ้าของสั่ง 22 ธ.ค. 2569) · คนให้ยืมกดดูได้ก่อนยืนยัน
+    const by = Utilities.base64Decode(String(p.slip).replace(/^data:[^,]*,/, ''));
+    if (by.length > 1.5 * 1024 * 1024) throw new Error('รูปสลิปใหญ่เกินไป');
+    pay.slip = hkFolder_('สลิปคืนเพื่อน').createFile(Utilities.newBlob(by, 'image/jpeg', todayStr_() + '_' + String(r.d.title || 'คืน').slice(0, 20) + '_' + pay.id + '.jpg')).getId();
+  }
+  r.d.pays.push(pay);
   if (!fdLeft_(r)) r.d.closed = todayStr_();
   lnkSave_(r, rows);
-  if (!lender) frNotifyCard_(r.a, fdCard_('told', { name: frName_(me.uid), amtS: amtS, title: r.d.title, leftS: fdLeft_(r) }));
+  if (!lender) frNotifyCard_(r.a, fdCard_('told', { name: frName_(me.uid), amtS: amtS, title: (r.d.title || '') + (pay.via === 'cash' ? ' · คืนเงินสด' : pay.slip ? ' · โอนแล้ว แนบสลิป' : pay.via === 'transfer' ? ' · โอนแล้ว' : ''), leftS: fdLeft_(r) }));
   let gacha = null;   // 🎰 คืนเงินเพื่อน = ลุ้นตั๋ววันละครั้ง
   if (!lender) { try { if (r.d.due && todayStr_() <= r.d.due && amtS === room) gachaStat_(me.uid, { ontime: 1 }); gacha = gachaChance_(me.uid, 'friend'); } catch (e) { console.warn('gacha: ' + e); } }
   return { msg: lender ? 'บันทึกว่าได้รับ ' + grpB_(amtS) + ' แล้ว' : 'แจ้งคืน ' + grpB_(amtS) + ' แล้ว รอเพื่อนยืนยัน', gacha: gacha };
+}
+/** 🧾 ดูสลิปที่แนบตอนแจ้งคืน (เฉพาะสองคนในรายการ) */
+function fdSlip_(me, p) {
+  const r = fdGet_(p.id, me, lnkRows_()), x = (r.d.pays || []).find(y => y.slip && (!p.pid || y.id === p.pid));
+  if (!x) throw new Error('รายการนี้ไม่มีสลิป');
+  return { data: Utilities.base64Encode(DriveApp.getFileById(x.slip).getBlob().getBytes()) };
 }
 /** เจ้าหนี้ยืนยันว่าได้รับ (ทุกยอดที่แจ้งมา หรือ pid เดียว) · no = ยังไม่ได้รับ */
 function fdOk_(me, p) {
@@ -443,6 +455,7 @@ function frRoute_(a, me, body) {
     case 'new':      fdNew_(me, body); return frHome_(me, { msg: 'บันทึกแล้ว แจ้งเพื่อนให้แล้ว' });
     case 'pay':      return frHome_(me, fdPay_(me, body));
     case 'ok':       return frHome_(me, fdOk_(me, body));
+    case 'slip':     return fdSlip_(me, body);
     case 'forgive':  return frHome_(me, fdForgive_(me, body));
     case 'reject':   return frHome_(me, fdReject_(me, body));
     case 'share':    return frHome_(me, fdShare_(me, body));     // 🔗 ส่งรายการเดิมในค้างกันให้เพื่อนเห็น (เชื่อมชื่อ)

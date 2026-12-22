@@ -1339,7 +1339,8 @@ function drawEatNew() {
   view.mins = view.mins == null ? 15 : view.mins;
   view.seed = view.seed || [];
   const paint = (hist, types) => {
-    const pool = k === 'type' ? types : hist;
+    view.extra = view.extra || {}; const ex = view.extra[k] = view.extra[k] || [];   // ➕ v223 พิมพ์เพิ่มร้าน/ประเภทเองก่อนเปิด
+    const pool = (k === 'type' ? types : hist).concat(ex.filter(n => (k === 'type' ? types : hist).indexOf(n) < 0));
     $('#app').innerHTML = `<div class="eat-hero"><div class="eat-k">🍜 กินไหนดี · เปิดโหวตให้ทุกคนในกลุ่ม</div><h1 class="eat-t">${k === 'type' ? 'มื้อนี้กินอะไรดี?' : 'มื้อนี้กินร้านไหนดี?'}</h1><div class="eat-meta"><span>ใครก็เสนอได้</span><span>คนละ 1 เสียง</span><span>สุ่มหรือปิดโหวตได้</span></div></div>
       <div class="eat-modes" role="group" aria-label="วิธีเลือก"><button type="button" class="eat-md" data-emd="vote" aria-pressed="${view.mode !== 'spin'}"><b>🗳 โหวต</b><span>ทุกคนเสนอ + โหวต<br>เสียงมากสุดชนะ</span></button><button type="button" class="eat-md" data-emd="spin" aria-pressed="${view.mode === 'spin'}"><b>🎲 สุ่ม</b><span>ทุกคนเสนอเข้าวงล้อ<br>แมวสุ่มให้</span></button></div>
       <div class="tabs" role="group" aria-label="เลือกอะไร"><button type="button" class="tab" data-ek="type" aria-pressed="${k === 'type'}">🍜 ประเภทอาหาร</button><button type="button" class="tab" data-ek="shop" aria-pressed="${k === 'shop'}">🏪 ร้าน</button></div>
@@ -1348,13 +1349,16 @@ function drawEatNew() {
         <div><div class="lbl">${view.mode === 'spin' ? 'สุ่มเองเมื่อครบเวลา (หรือกดสุ่มก่อนก็ได้)' : 'ปิดโหวตใน'}</div><div class="chips">${[0, 10, 15, 30, 60].map(m => `<button type="button" class="chip" data-em="${m}" aria-pressed="${view.mins === m}">${m ? m + ' นาที' : 'ไม่ตั้งเวลา'}</button>`).join('')}</div></div>
       </div>
       <div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><div class="nm">${k === 'type' ? 'ประเภทเริ่มต้น' : 'ร้านที่เคยไปกัน'} <span class="lbl">แตะเพื่อเลือก/เอาออก · เพื่อนเพิ่มเองได้ทีหลัง</span></div>
-        <div class="chips">${pool.length ? pool.map(n => `<button type="button" class="chip" data-es="${esc(n)}" aria-pressed="${view.seed.indexOf(n) > -1}">${eatEmo(n, k, 1)}${esc(n)}</button>`).join('') : '<span class="lbl">ยังไม่มีประวัติร้านในกลุ่มนี้ เพื่อนช่วยกันเสนอในหน้าโหวตได้เลย</span>'}</div></div>`;
+        <div class="chips">${pool.length ? pool.map(n => `<button type="button" class="chip" data-es="${esc(n)}" aria-pressed="${view.seed.indexOf(n) > -1}">${eatEmo(n, k, 1)}${esc(n)}</button>`).join('') : '<span class="lbl">ยังไม่มีประวัติร้านในกลุ่มนี้ พิมพ์ชื่อร้านเพิ่มด้านล่างได้เลย</span>'}</div>
+        <div style="display:flex;gap:8px"><input id="eAdd" type="text" maxlength="30" placeholder="${k === 'type' ? 'เพิ่มประเภท เช่น ข้าวมันไก่' : 'เพิ่มชื่อร้าน เช่น เจ๊ไฝ'}" style="flex:1;min-width:0"><button type="button" class="btn ink" id="eAddB" style="flex:none;padding:0 16px;min-height:44px">＋ เพิ่ม</button></div></div>`;
     const lv = eatLive(); if (lv.length) $('#app').querySelector('.eat-hero').insertAdjacentHTML('afterend', `<div class="sec list"><div class="sec-h">เปิดอยู่ในกลุ่มตอนนี้<span class="cnt">${lv.length}</span></div>${lv.map(e => `<button type="button" class="row-btn item" data-eo="${esc(e.id)}"><span class="todo-ic" aria-hidden="true">${e.mode === 'spin' ? '🎲' : '🗳'}</span><div class="mid"><div class="nm">${esc(e.title)}</div><div class="lbl">${e.st === 'due' ? 'หมดเวลาแล้ว · ดูผล' : e.n + ' ตัวเลือก · ' + e.v + ' คนเลือกแล้ว'}</div></div><span class="chev" aria-hidden="true">›</span></button>`).join('')}<div class="lbl" style="padding:8px 14px 10px">เข้าร่วมอันที่เปิดอยู่ได้เลย ไม่ต้องเปิดซ้ำ</div></div>`);
     document.querySelectorAll('[data-eo]').forEach(b => b.onclick = () => show({ name: 'eat', id: b.dataset.eo }));
     foot(`<button class="btn ink" type="button" id="eGo">${view.mode === 'spin' ? '🎲 ชวนเพื่อนเสนอแล้วสุ่ม' : '🗳 เปิดโหวตในกลุ่ม'}</button>`);
     document.querySelectorAll('[data-emd]').forEach(b => b.onclick = () => { view.mode = b.dataset.emd; paint(hist, types); });
     document.querySelectorAll('[data-ek]').forEach(b => b.onclick = () => { view.k = b.dataset.ek; view.seed = view.k === 'type' && view.hist ? view.hist.types.slice() : []; drawEatNew(); });
     document.querySelectorAll('[data-em]').forEach(b => b.onclick = () => { view.mins = +b.dataset.em; paint(hist, types); });
+    const addOne = () => { const n = $('#eAdd').value.trim().replace(/\s+/g, ' ').slice(0, 30); if (!n) return; if (pool.some(x => x.toLowerCase() === n.toLowerCase())) { if (view.seed.indexOf(n) < 0) view.seed.push(n); } else { ex.push(n); view.seed.push(n); } if (view.seed.length > 30) { toast('ใส่ได้ไม่เกิน 30 ตัวเลือก'); view.seed = view.seed.slice(0, 30); } paint(hist, types); setTimeout(() => { const i = $('#eAdd'); if (i) i.focus(); }, 30); };
+    $('#eAddB').onclick = addOne; $('#eAdd').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addOne(); } };
     document.querySelectorAll('[data-es]').forEach(b => b.onclick = () => { const n = b.dataset.es, i = view.seed.indexOf(n); if (i > -1) view.seed.splice(i, 1); else view.seed.push(n); b.setAttribute('aria-pressed', i < 0); });
     $('#eGo').onclick = async () => {
       const btn = $('#eGo'); busy(btn, true);
@@ -2444,7 +2448,7 @@ function frDebtRow(x, i) {
   const meta = [x.title, thDate(x.date), x.due && open ? 'นัดคืน ' + thDate(x.due) : '', x.paidS && open ? 'คืนแล้ว ' + baht(x.paidS) + ' จาก ' + baht(x.amtS) : ''].filter(Boolean).map(esc).join(' · ');
   let act = '';
   if (open && x.dir === 'they') {
-    act = x.toldS ? `<div class="lbl" style="color:var(--warn)">${esc(x.with.name)} แจ้งคืน ${baht(x.toldS)} เช็กแล้วกดยืนยัน</div><div class="row2"><button class="btn sm" type="button" data-fd="no:${i}">ยังไม่ได้รับ</button><button class="btn sm ink" type="button" data-fd="ok:${i}">ยืนยันได้รับ</button></div>`
+    act = x.toldS ? `<div class="lbl" style="color:var(--warn)">${esc(x.with.name)} แจ้งคืน ${baht(x.toldS)}${frHow(x) ? ' · ' + frHow(x) : ''} เช็กแล้วกดยืนยัน</div>${(x.pays || []).some(p => p.st === 'told' && p.slip) ? `<button class="btn sm" type="button" data-fd="slip:${i}" style="width:100%;margin-bottom:6px">🧾 ดูสลิป</button>` : ''}<div class="row2"><button class="btn sm" type="button" data-fd="no:${i}">ยังไม่ได้รับ</button><button class="btn sm ink" type="button" data-fd="ok:${i}">ยืนยันได้รับ</button></div>`
       : `<div class="row2"><button class="btn sm" type="button" data-fd="more:${i}">อื่นๆ</button><button class="btn sm" type="button" data-fd="got:${i}">ได้รับเงินแล้ว</button></div>`;
   } else if (open) {
     const room = x.leftS - x.toldS;
@@ -2527,6 +2531,28 @@ async function frShare() {
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   copyText(FR.url, 'คัดลอกลิงก์แล้ว วางในแชทให้เพื่อนได้เลย');
 }
+/** 💵/🏦 แจ้งคืนเพื่อน: เงินสด หรือ โอน + แนบสลิป (แบบหารในกลุ่ม · v223) */
+function frHow(x) { const t = (x.pays || []).filter(p => p.st === 'told'); if (!t.length) return ''; return t.every(p => p.via === 'cash') ? '💵 เงินสด' : t.some(p => p.slip) ? '🏦 โอน · มีสลิป' : t.some(p => p.via === 'transfer') ? '🏦 โอน · ไม่มีสลิป' : ''; }
+async function frSlip(x, btn) {
+  const p = (x.pays || []).find(q => q.st === 'told' && q.slip); if (!p) return;
+  busy(btn, true);
+  try { const r = await call('hk_fr', { op: 'slip', id: x.id, pid: p.id }); busy(btn, false); dlg(`<h1 style="font-size:18px">🧾 สลิปที่ ${esc(x.with.name)} แจ้งคืน</h1><img class="photo" alt="สลิป" src="data:image/jpeg;base64,${r.data}" style="max-height:70vh;object-fit:contain"><button class="btn" type="button" id="fsX">ปิด</button>`, d => { $('#fsX').onclick = () => d.close(); }); }
+  catch (e) { busy(btn, false); toast(e.message); }
+}
+function frPayDlg(title, max) {
+  let via = 'transfer', slip = null;
+  return new Promise(res => dlg(`<h1 style="font-size:18px">${esc(title)}</h1>
+    <label class="field"><span class="lbl">ยอด (บาท) เหลือ ${baht(max)}</span><input id="faAmt" class="num" type="text" inputmode="decimal" value="${plain(max)}"></label>
+    <div class="lbl">คืนแบบไหน</div>
+    <div class="chips" id="fpVia"><button type="button" class="chip" data-v="transfer" aria-pressed="true">🏦 โอน</button><button type="button" class="chip" data-v="cash" aria-pressed="false">💵 เงินสด</button></div>
+    <div id="fpSlipRow"><button class="btn" type="button" id="fpSlip" style="width:100%">📎 แนบสลิป</button><div class="lbl" id="fpSlipT" style="text-align:center;margin-top:4px">แนบแล้วเพื่อนเห็นสลิปก่อนกดยืนยัน</div></div>
+    <div class="row2"><button class="btn" type="button" id="faX">ยกเลิก</button><button class="btn ink" type="button" id="faOk">แจ้งคืน</button></div>`, d => {
+    document.querySelectorAll('#fpVia [data-v]').forEach(b => b.onclick = () => { via = b.dataset.v; document.querySelectorAll('#fpVia [data-v]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('#fpSlipRow').hidden = via === 'cash'; });
+    $('#fpSlip').onclick = async () => { const f = await pickFile(); if (!f) return; try { slip = await shrink(f, 1600, 0.82); $('#fpSlip').textContent = '📎 เปลี่ยนรูป'; $('#fpSlipT').textContent = '✓ แนบสลิปแล้ว'; } catch (e) { toast('อ่านรูปไม่ได้ ลองรูปอื่น'); } };
+    $('#faX').onclick = () => { d.close(); res(null); };
+    $('#faOk').onclick = () => { const s = toS($('#faAmt').value); if (s <= 0 || s > max) { toast('ยอดต้องไม่เกิน ' + baht(max)); return; } d.close(); res({ s, via, slip: via === 'cash' ? null : slip }); };
+  }));
+}
 function frAmt(title, max) {
   return new Promise(res => dlg(`<h1 style="font-size:18px">${esc(title)}</h1>
     <label class="field"><span class="lbl">ยอด (บาท) เหลือ ${baht(max)}</span><input id="faAmt" class="num" type="text" inputmode="decimal" value="${plain(max)}"></label>
@@ -2538,7 +2564,9 @@ function frAmt(title, max) {
 async function frAct(k, x, btn) {
   try {
     if (k === 'ok' || k === 'no') { if (k === 'no' && !(await askOk('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + baht(x.toldS) + '?'))) return; await frCall('ok', { id: x.id, no: k === 'no' }, btn); }
-    else if (k === 'got' || k === 'pay') { const s = await frAmt(k === 'got' ? 'ได้รับเงินคืนจาก ' + x.with.name : 'แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - (k === 'pay' ? x.toldS : 0)); if (!s) return; await frCall('pay', { id: x.id, amtS: s }, btn); }
+    else if (k === 'pay') { const r = await frPayDlg('แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - x.toldS); if (!r) return; await frCall('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn); }
+    else if (k === 'slip') await frSlip(x, btn);
+    else if (k === 'got') { const s = await frAmt('ได้รับเงินคืนจาก ' + x.with.name, x.leftS); if (!s) return; await frCall('pay', { id: x.id, amtS: s }, btn); }
     else if (k === 'more') {
       const can = x.byMe ? ['del', 'ลบรายการนี้ (จดผิด)'] : x.dir === 'me' && !x.paidS ? ['reject', 'ไม่ใช่ของฉัน (แจ้งเพื่อน)'] : null;
       dlg(`<h1 style="font-size:18px">${esc(x.title || (x.dir === 'they' ? x.with.name + ' ยืมฉัน' : 'ฉันยืม ' + x.with.name))}</h1>
