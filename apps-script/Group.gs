@@ -1651,6 +1651,7 @@ function hkHome_(me, grp) {
     try { const hall = grpHall_(grp.gid, rows), mine = hall.find(p => p.k === me.uid); res.badge = mine ? { s: mine.badge, first: mine.first, n: mine.n, avg: mine.avg, streak: mine.streak, tier: mine.tier } : null; res.badgeHelp = GRP_BADGE_HELP; } catch (e) {}
     res.net = grpNet_(grp.gid, me.uid, rows, seen).map(x => Object.assign(x, x.netS > 0 ? { pay: hkPayInfo_(x.uid) } : {}));
     res.pools = poolList_(grp.gid, all).filter(x => poolIn_(x, me.uid) && (x.status === 'open' || daysBetween_(String(x.closed || x.created).slice(0, 10), today) <= 14)).map(x => poolBrief_(x, me, rows));
+    try { res.eat = eatOpen_(grp.gid, me.uid); } catch (e) { }   // 🍜 โหวต/สุ่มกินไหนดีที่เปิดอยู่ในกลุ่มนี้ (ทางลัดหน้าแรก · BACKEND 88)
   }
   try { const fn = fbNewsOf_(me.uid); if (fn.length) res.fbNews = fn; } catch (e) { }   // 📣 เรื่องที่แจ้งแก้แล้ว/อนุมัติ (ป้ายหน้าแรก)
   return res;
@@ -1854,6 +1855,14 @@ function hkCreate_(me, grp, p, old) {
   return { bill: hkView_(b, me), msg: hkCardFlex_(b, old ? 'แก้บิล' : 'บิลใหม่'), gacha: gacha };
 }
 
+/** 🍜 โหวตที่ยังเปิดในกลุ่ม (ล่าสุดก่อน ≤3) + ผลที่เพิ่งจบใน 3 ชม. · ใช้ในหน้าแรกเว็บ */
+function eatOpen_(gid, uid) {
+  const qq = grpSlipQ_(), now = Date.now(), out = [];
+  Object.keys(qq).forEach(id => { const q = qq[id]; if (!q || q.k !== 'eat' || q.gid !== gid) return;
+    if (q.st !== 'open' && now - (q.done || q.at) > 3 * 36e5) return;
+    out.push({ id: id, title: q.title, kind: q.kind, mode: q.mode, st: q.st === 'open' && q.end && now >= q.end ? 'due' : q.st, end: q.end || 0, at: q.at, n: q.opts.length, v: Object.keys(q.votes || {}).length, mine: (q.votes || {})[uid] != null, win: q.st === 'done' && q.opts[q.win] ? q.opts[q.win].n : '' }); });
+  return out.sort((a, b) => (a.st === 'done') - (b.st === 'done') || b.at - a.at).slice(0, 3);
+}
 /* ===================== 🍜 กินไหนดี: เสนอ + โหวต + สุ่ม (BACKEND 87 · เจ้าของสั่ง 21 ธ.ค. 2569 · ไอเดียจอ) =====================
  * เก็บใน SlipQ k:'eat' (3 วัน) { kind:'shop'|'type', title, by{uid,name}, gid, at, end(ms|0), opts[{n,by}], votes{uid:i}, names{uid:name}, st:'open'|'done', win, how:'vote'|'spin'|'tie', told }
  * ใครในกลุ่มก็เปิด/เสนอ/โหวตได้ · คนเปิดเท่านั้นกด สุ่ม / ปิดโหวต · หมดเวลา = ปิดเองตอนมีคนเปิดหน้า (ประกาศผลด้วย reply/liff ไม่กินโควตา · ไม่มีคนเปิด = grpPush_ ตามกติกาประหยัดโควตา) */
@@ -1908,7 +1917,7 @@ function hkEat_(me, grp, p) {
     if (!q || q.k !== 'eat') throw new Error('โหวตนี้หมดเวลาแล้ว (เก็บไว้ 3 วัน) เปิดใหม่ได้เลย');
     if (q.gid !== grp.gid) throw new Error('โหวตนี้เป็นของกลุ่มอื่น');
     let msg = null, ch = false;
-    const finish = spin => { const w = eatWinner_(q, spin); q.win = w.i; q.how = w.how; q.st = 'done'; if (!q.sty) q.sty = ['slot', 'wheel', 'gacha', 'box', 'lights', 'ang'][Math.floor(Math.random() * 6)]; ch = true; };
+    const finish = spin => { const w = eatWinner_(q, spin); q.win = w.i; q.how = w.how; q.st = 'done'; q.done = Date.now(); if (!q.sty) q.sty = ['slot', 'wheel', 'gacha', 'box', 'lights', 'ang'][Math.floor(Math.random() * 6)]; ch = true; };
     if (q.st === 'open' && q.end && Date.now() >= q.end && q.opts.length) finish(q.mode === 'spin');   // ⏰ หมดเวลา = ปิดเอง (แบบสุ่ม = แมวสุ่มให้)
     if (op === 'add') {
       if (q.st !== 'open') throw new Error('ปิดโหวตแล้ว');

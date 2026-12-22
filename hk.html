@@ -462,7 +462,7 @@
     .ring b { width: 30px; height: 30px; border-radius: 50%; background: var(--card); display: grid; place-items: center; font: 700 10.5px Anuphan, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
     .qt { gap: 4px; padding: 12px 4px 10px; }
     .qt .qi { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; font-size: 0; margin-bottom: 2px; }
-    .qt-frGo .qi { background: #e6f0fb; color: #2c5b86; } .qt-gSum .qi { background: #e3f0e4; color: #2f6b3e; } .qt-actGo .qi { background: var(--red-bg); color: var(--red); } .qt-appGo .qi { background: var(--gold-bg); color: var(--gold-ink); }
+    .qt-frGo .qi { background: #e6f0fb; color: #2c5b86; } .qt-gSum .qi { background: #e3f0e4; color: #2f6b3e; } .qt-actGo .qi { background: var(--red-bg); color: var(--red); } .qt-appGo .qi { background: var(--gold-bg); color: var(--gold-ink); } .qt-eatGo .qi { background: #fdeadb; color: #b4531d; }
     .qt .qd { top: 8px; right: 10px; box-shadow: 0 0 0 2px var(--card); background: var(--red); }
     .tile-ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none; background: var(--gold-bg); color: var(--gold-ink); }
     .empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 14px 22px; }
@@ -524,7 +524,7 @@
     dialog .in h1 { font-size: 19px; }
     @media (prefers-color-scheme: dark) {
       :root { --hint: #f2c66b; --av-l: 40%; }
-      .qt-frGo .qi { background: #1d2a38; color: #8bb9e6; } .qt-gSum .qi { background: #1e3324; color: #7cc48b; } .qt-actGo .qi { background: #3b1f1a; color: #f09a88; }
+      .qt-frGo .qi { background: #1d2a38; color: #8bb9e6; } .qt-gSum .qi { background: #1e3324; color: #7cc48b; } .qt-actGo .qi { background: #3b1f1a; color: #f09a88; } .qt-eatGo .qi { background: #3a2516; color: #f3a56b; }
       .hero .hi.out { color: #f09a88; }
       body .mkc-sv { background: rgba(18, 20, 17, .82); }
       .chk[aria-pressed="true"] svg path { stroke: var(--on-ink); }   /* ติ๊กมองเห็นบนพื้นสว่าง */
@@ -632,7 +632,7 @@
     .foot.fab.mini .fab-t{display:none}
     @media (prefers-reduced-motion:reduce){.foot.fab #newBill{transition:none}}
   </style>
-  <script src="hkhead.js?v=219"></script>
+  <script src="hkhead.js?v=220"></script>
 </head>
 <body>
   <header class="top">
@@ -641,13 +641,13 @@
     <button class="ib" id="meBtn" type="button" aria-label="ชื่อและช่องทางรับเงินของฉัน"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </header>
   <main id="app"><div class="ld a" role="status" data-k="a" data-t0=""><div class="cat"><img src="jod.png?v=3" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>แมวกวักกำลังนับเหรียญ…</span></div></div></main>
-  <script src="mkcat.js?v=219"></script>
-  <script src="hkld.js?v=219"></script>
+  <script src="mkcat.js?v=220"></script>
+  <script src="hkld.js?v=220"></script>
   <div class="foot hide" id="foot"><div id="footIn"></div></div>
   <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
   <input type="file" id="file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="qrcode.js?v=219"></script>
-  <script src="hk.js?v=219"></script>
+  <script src="qrcode.js?v=220"></script>
+  <script src="hk.js?v=220"></script>
 </body>
 </html>

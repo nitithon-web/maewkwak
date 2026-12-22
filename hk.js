@@ -15,6 +15,7 @@ const thDate = d => { try { return new Date(d + 'T00:00:00').toLocaleDateString(
 /* ✏️ ไอคอนเส้นชุดเดียวกันทั้งเว็บ (24×24 · เส้น 1.8) แทนอีโมจิในปุ่มนำทาง */
 const ICO = (d, z) => `<svg width="${z || 20}" height="${z || 20}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
+  bowl: '<path d="M3.5 12h17c0 4.4-3.8 8-8.5 8s-8.5-3.6-8.5-8z"/><path d="M8 20.5h8M9 8.5c-.8-1.2.6-1.9-.1-3.5M12.5 8.5c-.8-1.2.6-1.9-.1-3.5M16 8.5c-.8-1.2.6-1.9-.1-3.5"/>',
   friends: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.4 3-5.2 5.5-5.2s4.7 1.8 5.5 5.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.6 13.9c2.4-.3 4.3 1.2 4.9 4.1"/>',
   chart: '<path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6.5" rx="1"/><rect x="10.5" y="6.5" width="3" height="11" rx="1"/><rect x="15.5" y="13.5" width="3" height="4" rx="1"/>',
   gift: '<rect x="4" y="9" width="16" height="4" rx="1"/><path d="M5.5 13v6.5h13V13M12 9v10.5"/><path d="M12 9c-1.5-3.6-6-4-5.6-1.2C6.7 9.4 12 9 12 9zM12 9c1.5-3.6 6-4 5.6-1.2C17.3 9.4 12 9 12 9z"/>',
@@ -481,6 +482,7 @@ function todoBox() {
   const nCf = cf.reduce((a, x) => a + x.toldN, 0), sPay = pay.reduce((a, x) => a + x.dueS, 0);
   if (nCf) t.push(['cf', '✅', `ยืนยันว่าได้เงิน ${nCf} คน`, cf.length === 1 ? cf[0].title : `${cf.length} บิล · เช็กยอดในแอปธนาคารแล้วกดยืนยัน`]);
   if (pay.length) t.push(['pay', '💸', `จ่าย ${baht(sPay)}`, pay.length === 1 ? 'ให้ ' + pay[0].payer + ' · ' + pay[0].title : pay.length + ' บิล']);
+  const eo = eatLive().find(e => !e.mine && e.st === 'open'); if (eo) t.push(['eat', '🍜', (eo.mode === 'spin' ? 'เสนอเมนูก่อนสุ่ม: ' : 'โหวต: ') + eo.title, eo.v ? eo.v + ' คนเลือกแล้ว · แตะเข้าร่วม' : 'ยังไม่มีใครเลือก · แตะเข้าร่วม']);
   if (home.me && !(home.me.snd || []).length) t.push(['name', '✍️', 'ใส่ชื่อจริงตามบัญชีธนาคาร', 'ครั้งเดียว แมวตรวจสลิปให้อัตโนมัติ']);
   if (!t.length) return '';
   return `<div class="sec list todo"><div class="sec-h">รอคุณ<span class="cnt">${t.length}</span></div>${t.map(x => `<button class="row-btn item" type="button" data-todo="${x[0]}"><span class="todo-ic" aria-hidden="true">${x[1]}</span><div class="mid"><div class="nm">${esc(x[2])}</div><div class="lbl">${esc(x[3])}</div></div><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>`;
@@ -488,16 +490,21 @@ function todoBox() {
 function todoGo(k) {
   const cf = (home.get || []).filter(x => x.toldN), pay = (home.owe || []).filter(x => x.st === 'wait');
   if (k === 'name') return nameForm();
+  if (k === 'eat') { const eo = eatLive().find(e => !e.mine && e.st === 'open'); return eo ? show({ name: 'eat', id: eo.id }) : eatGo(); }
   const list = k === 'cf' ? cf : pay;
   if (list.length === 1) return openBill(list[0].id);
   const fd = $('#oweFold'); if (k === 'pay' && fd) fd.open = true;
   const sec = [...document.querySelectorAll('#app .sec-h')].find(h => h.textContent.indexOf(k === 'cf' ? 'รอรับคืน' : 'ต้องจ่าย') === 0);
   if (sec) { sec.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' }); sec.parentElement.classList.add('flash'); setTimeout(() => sec.parentElement.classList.remove('flash'), 1400); }
 }
+/* 🍜 ทางลัดกินไหนดีในหน้าแรก (home.eat จาก eatOpen_ · BACKEND 88) */
+function eatLive() { return (home.eat || []).filter(e => e.st !== 'done'); }
+function eatSub() { const o = eatLive()[0], d = (home.eat || []).find(e => e.st === 'done'); return o ? (o.st === 'due' ? 'หมดเวลา · ดูผล' : (o.mode === 'spin' ? 'รอสุ่ม' : 'โหวตอยู่') + ' · ' + o.v + ' คน') : d && d.win ? 'ได้ ' + d.win : 'โหวต · สุ่ม'; }
+function eatGo() { const o = eatLive()[0] || (home.eat || [])[0]; show(o ? { name: 'eat', id: o.id } : { name: 'eat', id: 'new', k: 'type' }); }
 function quickTiles() {
   const f = home.fr || {}, fr = f.req ? '🤝 ' + f.req + ' คำขอ' : f.pend ? '📨 ' + f.pend : f.wait ? 'รอยืนยัน ' + f.wait : f.getS || f.oweS ? baht((f.getS || 0) - (f.oweS || 0)) : f.n ? f.n + ' คน' : 'ชวนเพื่อน';
   const t = (id, ic, nm, sub, dot) => `<button type="button" class="qt qt-${id}" id="${id}"><span class="qi" aria-hidden="true">${ICO(IC[ic], 22)}</span><b>${nm}</b><small>${esc(sub)}</small>${dot ? '<i class="qd" aria-label="มีเรื่องใหม่"></i>' : ''}</button>`;
-  return `<div class="qtiles">${t('frGo', 'friends', 'เพื่อน', fr, f.req || f.pend || f.wait)}${home.group ? t('gSum', 'chart', 'สรุปกลุ่ม', 'เดือนนี้') : ''}${t('appGo', 'book', 'แอปแมวกวัก', 'จดเงิน · การ์ดแมว')}</div>`;
+  return `<div class="qtiles">${t('frGo', 'friends', 'เพื่อน', fr, f.req || f.pend || f.wait)}${home.group ? t('gSum', 'chart', 'สรุปกลุ่ม', 'เดือนนี้') : ''}${home.group ? t('eatGo', 'bowl', 'กินไหนดี', eatSub(), eatLive().some(e => !e.mine && e.st === 'open')) : ''}${t('appGo', 'book', 'แอปแมวกวัก', 'จดเงิน · การ์ดแมว')}</div>`;
 }
 /* 🪙 เงินที่โอนเกิน: คนโอนเกินเลือก ขอคืน / เก็บไว้หักบิลหน้า / ไม่ต้องคืน · ขอคืน = คนได้เงินโอนคืนแล้วกดแจ้ง → คนโอนเกินกดได้คืน */
 function overLine(x) {
@@ -556,6 +563,7 @@ function drawHome() {
   const fe = $('#frGo'); if (fe) fe.onclick = () => openFriends();
   const ag = $('#appGo'); if (ag) ag.onclick = () => openApp('money.html');
   foot(home.group ? '<button class="btn ink" type="button" id="newBill">สร้างบิลใหม่ (ฉันจ่ายก่อน)</button>' : '<div class="lbl" style="text-align:center">สร้างบิลได้จากในกลุ่ม: พิมพ์ หาร แล้วกดสร้างบิลใหม่</div>');
+  const eg = $('#eatGo'); if (eg) eg.onclick = eatGo;
   const nb = $('#newBill'); if (nb) { nb.onclick = () => openCreate(); nb.setAttribute('aria-label', 'สร้างบิลใหม่ (ฉันจ่ายก่อน)'); nb.innerHTML = '<span class="fab-p" aria-hidden="true">＋</span><span class="fab-t">สร้างบิลใหม่ (ฉันจ่ายก่อน)</span>'; $('#foot').classList.add('fab'); }
   $('#app').insertAdjacentHTML('beforeend', fbLink());
   fbNewsBanner();
@@ -1339,6 +1347,8 @@ function drawEatNew() {
       </div>
       <div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><div class="nm">${k === 'type' ? 'ประเภทเริ่มต้น' : 'ร้านที่เคยไปกัน'} <span class="lbl">แตะเพื่อเลือก/เอาออก · เพื่อนเพิ่มเองได้ทีหลัง</span></div>
         <div class="chips">${pool.length ? pool.map(n => `<button type="button" class="chip" data-es="${esc(n)}" aria-pressed="${view.seed.indexOf(n) > -1}">${eatEmo(n, k, 1)}${esc(n)}</button>`).join('') : '<span class="lbl">ยังไม่มีประวัติร้านในกลุ่มนี้ เพื่อนช่วยกันเสนอในหน้าโหวตได้เลย</span>'}</div></div>`;
+    const lv = eatLive(); if (lv.length) $('#app').querySelector('.eat-hero').insertAdjacentHTML('afterend', `<div class="sec list"><div class="sec-h">เปิดอยู่ในกลุ่มตอนนี้<span class="cnt">${lv.length}</span></div>${lv.map(e => `<button type="button" class="row-btn item" data-eo="${esc(e.id)}"><span class="todo-ic" aria-hidden="true">${e.mode === 'spin' ? '🎲' : '🗳'}</span><div class="mid"><div class="nm">${esc(e.title)}</div><div class="lbl">${e.st === 'due' ? 'หมดเวลาแล้ว · ดูผล' : e.n + ' ตัวเลือก · ' + e.v + ' คนเลือกแล้ว'}</div></div><span class="chev" aria-hidden="true">›</span></button>`).join('')}<div class="lbl" style="padding:8px 14px 10px">เข้าร่วมอันที่เปิดอยู่ได้เลย ไม่ต้องเปิดซ้ำ</div></div>`);
+    document.querySelectorAll('[data-eo]').forEach(b => b.onclick = () => show({ name: 'eat', id: b.dataset.eo }));
     foot(`<button class="btn ink" type="button" id="eGo">${view.mode === 'spin' ? '🎲 ชวนเพื่อนเสนอแล้วสุ่ม' : '🗳 เปิดโหวตในกลุ่ม'}</button>`);
     document.querySelectorAll('[data-emd]').forEach(b => b.onclick = () => { view.mode = b.dataset.emd; paint(hist, types); });
     document.querySelectorAll('[data-ek]').forEach(b => b.onclick = () => { view.k = b.dataset.ek; view.seed = view.k === 'type' && view.hist ? view.hist.types.slice() : []; drawEatNew(); });
