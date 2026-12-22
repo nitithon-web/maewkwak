@@ -143,7 +143,7 @@ function appApi_(body) {
     case 'ai_voice':  aiQuota_(me.uid); return aiVoice_(body);
     case 'money_gpools': return { pools: grpOwnerPools_(me.uid) };     // 🏦 กองกลางในกลุ่มที่ผู้ใช้อยู่
     case 'app_gacha': return grpLocked_(null, () => gachaApi_(me.uid, String(body.op || ''), body));   // 🎰 การ์ดแมวสะสม
-    case 'money_fr':  return grpLocked_(null, () => frRoute_(String(body.op || ''), me, body));
+    case 'money_fr':  fdPrep_(me, body); return grpLocked_(null, () => frRoute_(String(body.op || ''), me, body));
     case 'app_logout': return grpLocked_(null, () => {
       const h = sessHash_(body.sess), r = lnkRows_().find(x => x.kind === 'sess' && x.d.h === h);
       if (r) lnkDel_(r);

@@ -1378,6 +1378,7 @@ function hkApi_(body) {
     if (!aiTake_('hks:' + me.uid.slice(-16) + todayStr_(), 20)) throw new Error('วันนี้อ่านสลิปครบโควตาแล้ว ลองพรุ่งนี้');
     body.__slip = hkSlipRead_(DriveApp.getFileById(m0.slip).getBlob().getBytes());
   }
+  if (a === 'hk_fr') fdPrep_(me, body);   // 🔍 สลิปแจ้งคืนเพื่อน (Friend.gs)
   if (a === 'hk_paid' && body.slip) {   // 🧾 อ่านสลิปนอกล็อก แล้วตัดสินในล็อก
     // 🔐 เช็กก่อนเรียก AI: ต้องเป็นคนในบิลที่ยังค้าง + ไม่เกินวันละ 20 สลิปต่อคน (เดิมใครก็ส่งรูปให้ AI อ่านได้ไม่จำกัด)
     const b0 = hkGet_(body.b, grp);
@@ -1872,7 +1873,8 @@ function eatView_(id, q, me) {
   const cnt = q.opts.map(() => 0), who = q.opts.map(() => []);
   Object.keys(q.votes || {}).forEach(u => { const i = q.votes[u]; if (cnt[i] != null) { cnt[i]++; who[i].push((q.names || {})[u] || 'เพื่อน'); } });
   return { id: id, kind: q.kind, title: q.title, by: q.by.name, mine: me.uid === q.by.uid, end: q.end || 0, now: Date.now(), st: q.st, mode: q.mode || 'vote', win: q.win == null ? -1 : q.win, how: q.how || '', sty: q.sty || '',
-    opts: q.opts.map((o, i) => ({ n: o.n, by: o.by, c: cnt[i], who: who[i].slice(0, 12) })), my: (q.votes || {})[me.uid] == null ? -1 : q.votes[me.uid], voters: Object.keys(q.votes || {}).length };
+    opts: q.opts.map((o, i) => ({ n: o.n, by: o.by, c: cnt[i], who: who[i].slice(0, 12) })), my: (q.votes || {})[me.uid] == null ? -1 : q.votes[me.uid], voters: Object.keys(q.votes || {}).length,
+    fav: q.st === 'done' && q.opts[q.win] ? eatFavs_(q.gid)[q.kind].some(x => x.toLowerCase() === q.opts[q.win].n.toLowerCase()) : false };
 }
 function eatWinner_(q, spin) {
   if (!q.opts.length) throw new Error('ยังไม่มีตัวเลือก เสนอก่อนอย่างน้อย 1 อย่าง');
@@ -1896,6 +1898,18 @@ function eatCard_(id, gid, q, done) {
     title: q.title, sub: q.by.name + (sp ? ' จะสุ่มให้ · ใครก็เสนอ' + what + 'เข้าวงล้อได้' + (left ? ' · สุ่มใน ' + left + ' นาที' : '') : ' เปิดโหวต · ใครก็เสนอ' + what + 'และโหวตได้' + (left ? ' · ปิดใน ' + left + ' นาที' : '')),
     btns: [{ label: sp ? '➕ เสนอเข้าวงล้อ' : '🗳 เสนอ / โหวต', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=' + id) } }] });
 }
+/** ⭐ ร้าน/ประเภทประจำของกลุ่ม (เฉพาะที่มีคนกดดาว · เจ้าของสั่ง 22 ธ.ค. 2569) · prop EATF_<gid> {shop:[], type:[]} อย่างละ ≤20 */
+function eatFavs_(gid) { let o; try { o = JSON.parse(props.getProperty('EATF_' + gid) || '{}'); } catch (e) { o = {}; } return { shop: o.shop || [], type: o.type || [] }; }
+function eatFavSet_(gid, kind, name, on) {
+  const n = eatNorm_(name); if (!n) throw new Error('พิมพ์ชื่อก่อน');
+  let f = null;
+  grpLocked_(null, () => {
+    f = eatFavs_(gid); const l = f[kind].filter(x => x.toLowerCase() !== n.toLowerCase());
+    if (on && l.length >= 20) throw new Error('ติดดาวได้ไม่เกิน 20 รายการ เอาอันเก่าออกก่อนนะ');
+    f[kind] = on ? l.concat(n) : l; props.setProperty('EATF_' + gid, JSON.stringify(f));
+  });
+  return f;
+}
 function hkEat_(me, grp, p) {
   if (!grp) throw new Error('เปิดจากในกลุ่มก่อน');
   const op = String(p.op || 'view');
@@ -1909,7 +1923,8 @@ function hkEat_(me, grp, p) {
     grpLocked_(null, () => { const qq = grpSlipQ_(); qq[id] = q; grpSlipQSave_(qq); });
     return { eat: eatView_(id, q, me), msg: eatCard_(id, grp.gid, q, false) };
   }
-  if (op === 'hist') { const h = grpHistList_(grp.gid); return { hist: h.top.concat(h.recent).filter(x => !x.cat || x.cat === 'food').map(x => x.name).slice(0, 12), types: EAT_TYPES }; }
+  if (op === 'fav') return { favs: eatFavSet_(grp.gid, p.kind === 'type' ? 'type' : 'shop', p.name, !!p.on) };
+  if (op === 'hist') { const h = grpHistList_(grp.gid); return { favs: eatFavs_(grp.gid), hist: h.top.concat(h.recent).filter(x => !x.cat || x.cat === 'food').map(x => x.name).slice(0, 12), types: EAT_TYPES }; }
   const id = String(p.id || '');
   let out = null;
   grpLocked_(null, () => {
@@ -2797,6 +2812,7 @@ function hkSlipVerdict_(o, dueS, billDate, hash, payee, sender, self) {
   if (hash && rows.some(x => (x.members || []).some(m => m.slipHash === hash && !mine(x, m)))) return { ok: false, amt: amt, why: 'รูปสลิปนี้เคยส่งมาแล้ว' };
   if (rows.some(x => (x.members || []).some(m => m.slipRef === ref && !mine(x, m)))) return { ok: false, amt: amt, why: 'สลิปนี้เคยใช้ปิดยอดไปแล้ว' };
   if (rows.some(x => (x.members || []).some(m => (m.rejSlips || []).some(e => (hash && e.h === hash) || e.r === ref)))) return { ok: false, amt: amt, why: 'สลิปนี้เคยถูกตีกลับ · ส่งให้คนจ่ายก่อนตรวจและยืนยันเองแล้ว' };   // ส่งซ้ำได้ (เผื่อโดนตีกลับผิด) แต่แมวไม่ติ๊กให้เอง
+  if (fdSlipUsed_(hash, ref)) return { ok: false, amt: amt, why: 'สลิปนี้เคยใช้แจ้งคืนเพื่อนไปแล้ว' };
   // 🔍 ตรวจละเอียด (เจ้าของตัดสิน 8 ธ.ค. 2569): ผ่านทุกข้อ = ติ๊กให้เอง (คนจ่ายก่อนตรวจทาน/ยกเลิกได้) · ข้อใดไม่ชัด = รอคนจ่ายก่อนยืนยัน
   if (!String(o.bank || '').trim()) return { ok: false, amt: amt, why: 'อ่านชื่อธนาคารในสลิปไม่ได้' };
   if (!payee || !payee.names.length) return { ok: false, amt: amt, why: 'ยังไม่รู้ชื่อบัญชีของ ' + (payee ? payee.label : 'คนจ่ายก่อน') + ' ให้ตรวจ' };

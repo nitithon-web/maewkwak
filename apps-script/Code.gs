@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 89;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 90;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า
@@ -190,6 +190,7 @@ function doPost(e) {
       case 'feedback_mine': return json_({ ok: true, ...fbMine_(props.getProperty('LINE_USER_ID') || 'owner') });
       case 'money_fb_ai':  adminAiCount_(props.getProperty('LINE_USER_ID') || 'owner'); fbTriage_(!!body.all); return json_(Object.assign({ ok: true }, adminInfo_()));   // 🤖 ให้ AI คัดเรื่องที่แจ้ง (นอกล็อก · AI ช้า)
       case 'feedback':     return json_({ ok: true, ...fbSave_(body, { src: 'owner', uid: props.getProperty('LINE_USER_ID') || 'owner', name: 'คุณ' }) });   // 💬 แจ้งปัญหา (Admin.gs)
+      case 'money_fr':   fdPrep_(frOwner_(), body); break;   // 🔍 สลิปแจ้งคืนเพื่อน: AI อ่านนอกล็อก
       case 'money_snap': adminAiCount_(props.getProperty('LINE_USER_ID') || 'owner'); body.__pre = preRead_(body, () => moneyFolder_(), moneyCatList_(body.type === 'in' ? 'in' : 'out')); break;
     }
   } catch (err) {

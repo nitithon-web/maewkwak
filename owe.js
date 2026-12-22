@@ -163,7 +163,7 @@ function renderOwe() {
     w.innerHTML = ks.slice(0, 3).map(k => `<span>${esc(k)} <b>${bahtS(Math.abs(by[k]))}</b></span>`).join('') + (ks.length > 3 ? `<span>+ อีก ${ks.length - 3} คน</span>` : ''); w.hidden = !ks.length; };
   who('#owThey', pos); who('#owMe', neg);
   $('#owPeople').innerHTML = peopleAll().map(p => `<option value="${esc(p)}">`).join('');
-  renderInbox();
+  renderInbox(); renderAuto();
   const open = ps.filter(p => p.open.length || p.fr.length).sort((a, b) => (b.they + b.me) - (a.they + a.me));
   const closed = ps.filter(p => !p.open.length && !p.fr.length);
   const box = $('#owList');
@@ -184,6 +184,18 @@ function renderOwe() {
 }
 
 /** 📨 v221 หน้ายืนยันยอดค้าง: เพื่อนส่งรายการมาให้ยืนยัน = กล่องเด่นบนสุด (ถูกต้อง / ไม่ใช่ของฉัน / ถูกต้องทั้งหมด) · ไม่มี = หาย */
+function renderAuto() {   // ✅ แมวตรวจสลิปแล้วปิดยอดให้ (7 วัน) · กดรับทราบ = ซ่อนในเครื่องนี้
+  let box = $('#owAuto'); const L = $('#owList'); if (!L) return;
+  if (!box) { box = document.createElement('div'); box.id = 'owAuto'; L.before(box); }
+  const seen = LS.get('owAutoSeen', []) || [], list = frAutos(FRD).filter(o => !seen.includes(o.p.id));
+  box.hidden = !list.length;
+  box.innerHTML = list.length ? `<section class="ow-inbox ow-auto"><b>✅ แมวตรวจสลิปแล้ว ปิดยอดให้</b>${list.map(o => `<div class="ow-ib-r" style="flex-wrap:wrap;justify-content:flex-end"><div class="grow" style="flex-basis:100%"><b>${esc(o.x.with.name)} คืน ${bahtS(o.p.amtS)}</b><div class="meta">${esc([o.x.title, fmtD(o.p.at)].filter(Boolean).join(' · '))}</div></div><button type="button" class="mini" data-fslip="${esc(o.x.id)}:${esc(o.p.id)}">🧾 ดูสลิป</button><button type="button" class="mini" data-au="no:${esc(o.x.id)}:${esc(o.p.id)}">ยังไม่ได้รับ</button><button type="button" class="mini pri" data-au="ok:${esc(o.x.id)}:${esc(o.p.id)}">รับทราบ</button></div>`).join('')}</section>` : '';
+  box.querySelectorAll('[data-au]').forEach(b => b.onclick = async () => {
+    const [k, id, pid] = b.dataset.au.split(':'), o = list.find(q => q.p.id === pid);
+    if (k === 'ok') { LS.set('owAutoSeen', seen.concat(pid).slice(-60)); return renderAuto(); }
+    if (await askOk('แจ้ง ' + o.x.with.name + ' ว่ายังไม่ได้รับเงิน ' + bahtS(o.p.amtS) + '? ยอดนี้จะกลับมาค้างเหมือนเดิม')) { try { await frOp('ok', { id, pid, no: true }, b); } catch (e) {} }
+  });
+}
 function renderInbox() {
   let box = $('#owInbox'); const L = $('#owList'); if (!L) return;
   if (!box) { box = document.createElement('div'); box.id = 'owInbox'; L.before(box); }
@@ -1376,7 +1388,9 @@ function renderFr() {
 }
 function frDlg(html, bind) { const d = $('#frDlg'); $('#frForm').innerHTML = html; bind(d); if (!d.open) d.showModal(); return d; }
 /** 💵/🏦 วิธีคืนที่เพื่อนแจ้ง + ปุ่มดูสลิป (v223 · BACKEND 89) */
-function frHow(x) { const t = (x.pays || []).filter(p => p.st === 'told'); if (!t.length) return ''; return t.some(p => p.via === 'cash') && !t.some(p => p.via !== 'cash') ? '💵 เงินสด' : t.some(p => p.slip) ? '🏦 โอน · มีสลิป' : t.some(p => p.via === 'transfer') ? '🏦 โอน · ไม่มีสลิป' : ''; }
+function frHow(x) { const t = (x.pays || []).filter(p => p.st === 'told'); if (!t.length) return ''; const s = t.find(p => p.slip); return s ? (s.chk ? '✅ สลิปตรง' : '⚠️ ' + (s.why || 'โอน · มีสลิป')) : t.every(p => p.via === 'cash') ? '💵 เงินสด' : t.some(p => p.via === 'transfer') ? '🏦 โอน · ไม่มีสลิป' : ''; }
+/** ✅ ยอดที่แมวตรวจสลิปแล้วปิดให้ใน 7 วัน (ฝั่งคนให้ยืม) → ดูสลิป / บอกว่ายังไม่ได้รับ (v224 · BACKEND 90) */
+function frAutos(F) { const lim = Date.now() - 7 * 864e5, out = []; (F ? F.debts : []).forEach(x => { if (x.dir === 'they') (x.pays || []).forEach(p => { if (p.auto && p.st === 'ok' && new Date(p.at + 'T00:00:00+07:00') >= lim) out.push({ x, p }); }); }); return out; }
 function frSlipBtn(x, attr) { const p = (x.pays || []).find(q => q.st === 'told' && q.slip); return p ? `<button type="button" class="mini" ${attr || 'data-fslip'}="${esc(x.id)}:${esc(p.id)}">🧾 ดูสลิป</button>` : ''; }
 async function frShowSlip(v, btn) {
   const [id, pid] = String(v).split(':'); if (btn) btn.disabled = true;
@@ -1390,7 +1404,7 @@ function frPayDlg(title, max) {
   return new Promise(res => frDlg(`<h2>${esc(title)}</h2><label>จำนวนเงิน (เหลือ ${bahtS(max)}) <input name="a" inputmode="decimal" value="${fromS(max)}"></label>
     <div class="lbl" style="margin-top:6px">คืนแบบไหน</div>
     <div class="chips" id="fpVia"><button type="button" class="chip on" data-v="transfer">🏦 โอน</button><button type="button" class="chip" data-v="cash">💵 เงินสด</button></div>
-    <div id="fpSlipRow" style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="mini pri" id="fpSlip">📎 แนบสลิป</button><span class="meta" id="fpSlipT">แนบแล้วเพื่อนเห็นสลิปก่อนกดยืนยัน</span></div>
+    <div id="fpSlipRow" style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="mini pri" id="fpSlip">📎 แนบสลิป</button><span class="meta" id="fpSlipT">แนบสลิปแล้วแมวตรวจให้ ถ้าตรงปิดยอดให้ทันที</span></div>
     <input type="file" accept="image/*" id="fpFile" hidden>
     <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" data-x>ยกเลิก</button><button type="button" class="primary" data-ok>แจ้งคืน</button></div>`, d => {
     const row = d.querySelector('#fpSlipRow'), fi = d.querySelector('#fpFile');
@@ -1415,7 +1429,7 @@ async function frAct(k, x, btn) {
     else if (k === 'rej') { if ((await askOk('แจ้ง ' + x.with.name + ' ว่ารายการ ' + bahtS(x.amtS) + ' ไม่ใช่ของคุณ?'))) await frOp('reject', { id: x.id }, btn); }
     else if (k === 'ok') await frOp('ok', { id: x.id }, btn);
     else if (k === 'no') { if ((await askOk('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + bahtS(x.toldS) + '?'))) await frOp('ok', { id: x.id, no: true }, btn); }
-    else if (k === 'pay') { const r = await frPayDlg('แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - x.toldS); if (r) await frOp('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn, { say: 'กำลังแจ้ง ' + x.with.name + '…', done: '✓ แจ้งคืนแล้ว · รอ ' + x.with.name + ' ยืนยัน' }); }
+    else if (k === 'pay') { const r = await frPayDlg('แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - x.toldS); if (r) await frOp('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn, r.slip ? { say: 'แมวกำลังตรวจสลิป… รอสักครู่', done: '✓ ส่งแล้ว' } : { say: 'กำลังแจ้ง ' + x.with.name + '…', done: '✓ แจ้งคืนแล้ว · รอ ' + x.with.name + ' ยืนยัน' }); }
     else if (k === 'got') { const s = await frAmt('ได้รับเงินคืนจาก ' + x.with.name, x.leftS); if (s) await frOp('pay', { id: x.id, amtS: s }, btn); }
     else if (k === 'more') {
       const del = x.byMe ? ['reject', 'ลบรายการนี้ (จดผิด)'] : x.dir === 'me' && !x.paidS ? ['reject', 'ไม่ใช่ของเรา (แจ้งเพื่อน)'] : null;

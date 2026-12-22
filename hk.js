@@ -1340,7 +1340,9 @@ function drawEatNew() {
   view.seed = view.seed || [];
   const paint = (hist, types) => {
     view.extra = view.extra || {}; const ex = view.extra[k] = view.extra[k] || [];   // ➕ v223 พิมพ์เพิ่มร้าน/ประเภทเองก่อนเปิด
-    const pool = (k === 'type' ? types : hist).concat(ex.filter(n => (k === 'type' ? types : hist).indexOf(n) < 0));
+    const favs = ((view.hist || {}).favs || {})[k] || [], isFav = n => favs.some(f => f.toLowerCase() === n.toLowerCase());   // ⭐ ร้าน/ประเภทประจำของกลุ่ม ขึ้นก่อน (จำเฉพาะที่กดดาว)
+    const pool = favs.slice(); (k === 'type' ? types : hist).concat(ex).forEach(n => { if (!pool.some(x => x.toLowerCase() === n.toLowerCase())) pool.push(n); });
+    const chip = n => { const star = !(k === 'type' && types.indexOf(n) > -1), f = isFav(n); return `<span class="eat-cw${star ? ' st' : ''}"><button type="button" class="chip" data-es="${esc(n)}" aria-pressed="${view.seed.indexOf(n) > -1}">${eatEmo(n, k, 1)}${esc(n)}</button>${star ? `<button type="button" class="eat-star" data-ef="${esc(n)}" aria-pressed="${f}" aria-label="${f ? 'เลิกเป็น' : 'ตั้งเป็น'}${k === 'type' ? 'ประเภท' : 'ร้าน'}ประจำ: ${esc(n)}">${f ? '★' : '☆'}</button>` : ''}</span>`; };
     $('#app').innerHTML = `<div class="eat-hero"><div class="eat-k">🍜 กินไหนดี · เปิดโหวตให้ทุกคนในกลุ่ม</div><h1 class="eat-t">${k === 'type' ? 'มื้อนี้กินอะไรดี?' : 'มื้อนี้กินร้านไหนดี?'}</h1><div class="eat-meta"><span>ใครก็เสนอได้</span><span>คนละ 1 เสียง</span><span>สุ่มหรือปิดโหวตได้</span></div></div>
       <div class="eat-modes" role="group" aria-label="วิธีเลือก"><button type="button" class="eat-md" data-emd="vote" aria-pressed="${view.mode !== 'spin'}"><b>🗳 โหวต</b><span>ทุกคนเสนอ + โหวต<br>เสียงมากสุดชนะ</span></button><button type="button" class="eat-md" data-emd="spin" aria-pressed="${view.mode === 'spin'}"><b>🎲 สุ่ม</b><span>ทุกคนเสนอเข้าวงล้อ<br>แมวสุ่มให้</span></button></div>
       <div class="tabs" role="group" aria-label="เลือกอะไร"><button type="button" class="tab" data-ek="type" aria-pressed="${k === 'type'}">🍜 ประเภทอาหาร</button><button type="button" class="tab" data-ek="shop" aria-pressed="${k === 'shop'}">🏪 ร้าน</button></div>
@@ -1348,17 +1350,22 @@ function drawEatNew() {
         <label class="field"><span class="lbl">หัวข้อ</span><input id="eTitle" type="text" maxlength="40" placeholder="${k === 'type' ? 'มื้อนี้กินอะไรดี' : 'มื้อนี้กินร้านไหนดี'}" value="${esc(view.t ? 'ร้าน' + view.t + 'ร้านไหนดี' : '')}"></label>
         <div><div class="lbl">${view.mode === 'spin' ? 'สุ่มเองเมื่อครบเวลา (หรือกดสุ่มก่อนก็ได้)' : 'ปิดโหวตใน'}</div><div class="chips">${[0, 10, 15, 30, 60].map(m => `<button type="button" class="chip" data-em="${m}" aria-pressed="${view.mins === m}">${m ? m + ' นาที' : 'ไม่ตั้งเวลา'}</button>`).join('')}</div></div>
       </div>
-      <div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><div class="nm">${k === 'type' ? 'ประเภทเริ่มต้น' : 'ร้านที่เคยไปกัน'} <span class="lbl">แตะเพื่อเลือก/เอาออก · เพื่อนเพิ่มเองได้ทีหลัง</span></div>
-        <div class="chips">${pool.length ? pool.map(n => `<button type="button" class="chip" data-es="${esc(n)}" aria-pressed="${view.seed.indexOf(n) > -1}">${eatEmo(n, k, 1)}${esc(n)}</button>`).join('') : '<span class="lbl">ยังไม่มีประวัติร้านในกลุ่มนี้ พิมพ์ชื่อร้านเพิ่มด้านล่างได้เลย</span>'}</div>
+      <div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><div class="nm">${k === 'type' ? 'ประเภทอาหาร' : 'ร้านให้เลือก'} <span class="lbl">แตะชื่อเพื่อเลือก · แตะ ☆ ให้กลุ่มจำเป็น${k === 'type' ? 'ประเภท' : 'ร้าน'}ประจำ</span></div>
+        <div class="chips">${pool.length ? pool.map(chip).join('') : '<span class="lbl">ยังไม่มีประวัติร้านในกลุ่มนี้ พิมพ์ชื่อร้านเพิ่มด้านล่างได้เลย</span>'}</div>
         <div style="display:flex;gap:8px"><input id="eAdd" type="text" maxlength="30" placeholder="${k === 'type' ? 'เพิ่มประเภท เช่น ข้าวมันไก่' : 'เพิ่มชื่อร้าน เช่น เจ๊ไฝ'}" style="flex:1;min-width:0"><button type="button" class="btn ink" id="eAddB" style="flex:none;padding:0 16px;min-height:44px">＋ เพิ่ม</button></div></div>`;
     const lv = eatLive(); if (lv.length) $('#app').querySelector('.eat-hero').insertAdjacentHTML('afterend', `<div class="sec list"><div class="sec-h">เปิดอยู่ในกลุ่มตอนนี้<span class="cnt">${lv.length}</span></div>${lv.map(e => `<button type="button" class="row-btn item" data-eo="${esc(e.id)}"><span class="todo-ic" aria-hidden="true">${e.mode === 'spin' ? '🎲' : '🗳'}</span><div class="mid"><div class="nm">${esc(e.title)}</div><div class="lbl">${e.st === 'due' ? 'หมดเวลาแล้ว · ดูผล' : e.n + ' ตัวเลือก · ' + e.v + ' คนเลือกแล้ว'}</div></div><span class="chev" aria-hidden="true">›</span></button>`).join('')}<div class="lbl" style="padding:8px 14px 10px">เข้าร่วมอันที่เปิดอยู่ได้เลย ไม่ต้องเปิดซ้ำ</div></div>`);
     document.querySelectorAll('[data-eo]').forEach(b => b.onclick = () => show({ name: 'eat', id: b.dataset.eo }));
     foot(`<button class="btn ink" type="button" id="eGo">${view.mode === 'spin' ? '🎲 ชวนเพื่อนเสนอแล้วสุ่ม' : '🗳 เปิดโหวตในกลุ่ม'}</button>`);
     document.querySelectorAll('[data-emd]').forEach(b => b.onclick = () => { view.mode = b.dataset.emd; paint(hist, types); });
-    document.querySelectorAll('[data-ek]').forEach(b => b.onclick = () => { view.k = b.dataset.ek; view.seed = view.k === 'type' && view.hist ? view.hist.types.slice() : []; drawEatNew(); });
+    document.querySelectorAll('[data-ek]').forEach(b => b.onclick = () => { view.k = b.dataset.ek; view.seed = view.k === 'type' && view.hist ? view.hist.types.concat((view.hist.favs || {}).type || []) : []; drawEatNew(); });
     document.querySelectorAll('[data-em]').forEach(b => b.onclick = () => { view.mins = +b.dataset.em; paint(hist, types); });
     const addOne = () => { const n = $('#eAdd').value.trim().replace(/\s+/g, ' ').slice(0, 30); if (!n) return; if (pool.some(x => x.toLowerCase() === n.toLowerCase())) { if (view.seed.indexOf(n) < 0) view.seed.push(n); } else { ex.push(n); view.seed.push(n); } if (view.seed.length > 30) { toast('ใส่ได้ไม่เกิน 30 ตัวเลือก'); view.seed = view.seed.slice(0, 30); } paint(hist, types); setTimeout(() => { const i = $('#eAdd'); if (i) i.focus(); }, 30); };
     $('#eAddB').onclick = addOne; $('#eAdd').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addOne(); } };
+    document.querySelectorAll('[data-ef]').forEach(b => b.onclick = async () => {
+      const n = b.dataset.ef, on = !isFav(n); b.disabled = true;
+      try { const d = await call('hk_eat', { op: 'fav', kind: k, name: n, on: on }); view.hist = Object.assign({ hist, types }, view.hist, { favs: d.favs }); if (!on && !pool.some(x => x !== n && x.toLowerCase() === n.toLowerCase()) && ex.indexOf(n) < 0) ex.push(n); toast(on ? '⭐ จำ ' + n + ' เป็น' + (k === 'type' ? 'ประเภท' : 'ร้าน') + 'ประจำของกลุ่มแล้ว' : 'เอา ' + n + ' ออกจากรายการประจำแล้ว'); const ti = $('#eTitle').value; paint(hist, types); $('#eTitle').value = ti; }
+      catch (e) { toast(e.message); b.disabled = false; }
+    });
     document.querySelectorAll('[data-es]').forEach(b => b.onclick = () => { const n = b.dataset.es, i = view.seed.indexOf(n); if (i > -1) view.seed.splice(i, 1); else view.seed.push(n); b.setAttribute('aria-pressed', i < 0); });
     $('#eGo').onclick = async () => {
       const btn = $('#eGo'); busy(btn, true);
@@ -1372,7 +1379,7 @@ function drawEatNew() {
   };
   if (view.hist) return paint(view.hist.hist, view.hist.types);
   $('#app').innerHTML = loader('c', true);
-  call('hk_eat', { op: 'hist' }).then(h => { view.hist = h; if (!view.seed.length) view.seed = (view.k === 'type' ? h.types : []).slice(); paint(h.hist, h.types); }).catch(e => { toast(e.message); paint([], []); });
+  call('hk_eat', { op: 'hist' }).then(h => { view.hist = h; if (!view.seed.length) view.seed = view.k === 'type' ? h.types.concat((h.favs || {}).type || []) : []; paint(h.hist, h.types); }).catch(e => { toast(e.message); paint([], []); });
 }
 /* 🍽 ไอคอนเส้นชุดเดียว (viewBox 32 · เส้น 2) ในกรอบมนสีอ่อนตามประเภท · ร้าน = หน้าร้านหูแมว */
 const EAT_ICO = [
@@ -1413,7 +1420,8 @@ function paintEat() {
     </div>
     ${W ? `<div class="eat-win" role="status"><img src="jod-cheer.png?v=3" alt="" width="84" height="84"><div class="eat-wk">${e.how === 'spin' ? '🎲 แมวสุ่มได้' : e.how === 'tie' ? '⚖️ คะแนนเสมอ แมวสุ่มชี้ขาด' : '🗳 ชนะโหวต'}</div>
       <div class="eat-wn"><span aria-hidden="true">${eatEmo(W.n, e.kind)}</span> ${esc(W.n)}</div><div class="eat-wv">${W.c} เสียง${W.who.length ? ' · ' + esc(W.who.join(', ')) : ''}</div>
-      <button class="btn ink" type="button" id="eNext">${e.kind === 'type' ? '🏪 เลือกร้าน' + esc(W.n) + 'ต่อ' : '🧾 กินเสร็จแล้ว หารร้านนี้'}</button></div>` : ''}
+      <button class="btn ink" type="button" id="eNext">${e.kind === 'type' ? '🏪 เลือกร้าน' + esc(W.n) + 'ต่อ' : '🧾 กินเสร็จแล้ว หารร้านนี้'}</button>
+      <button class="lnk" type="button" id="eFav">${e.fav ? '★ เป็น' + what + 'ประจำของกลุ่มแล้ว' : '☆ ให้กลุ่มจำเป็น' + what + 'ประจำ'}</button></div>` : ''}
     ${open ? `<div class="eat-add"><input id="eAdd" type="text" maxlength="40" aria-label="เสนอ${e.kind === 'type' ? 'ประเภท' : 'ร้าน'}" placeholder="${e.kind === 'type' ? '＋ เสนอประเภท เช่น หม่าล่า' : '＋ เสนอร้าน เช่น ชาบูชิ สยาม'}"><button class="btn sm ink" type="button" id="eAddGo">เสนอ</button></div>
       <div class="eat-hint">${SP ? 'ใครก็เสนอ' + what + 'เข้าวงล้อได้ · ' + esc(e.by) + ' จะกดสุ่ม' + (e.end ? ' (หมดเวลาแมวสุ่มให้เอง)' : '') : e.my > -1 ? '✓ คุณโหวต <b>' + esc(e.opts[e.my].n) + '</b> · แตะอันอื่นเพื่อเปลี่ยน' : 'แตะเพื่อโหวต · คนละ 1 เสียง'}</div>` : ''}
     <div class="${grid ? 'eat-grid' : 'eat-list'}" id="eList">${e.opts.length ? order.map(i => {
@@ -1452,6 +1460,7 @@ function paintEat() {
   };
   const md = $('#eMode'); if (md) md.onclick = () => act('mode', { mode: md.dataset.to }, md);
   const cl = $('#eClose'); if (cl) cl.onclick = async () => { if (await askOk('ปิดโหวตแล้วสรุปเลย? (ร้านที่ได้เสียงมากสุดชนะ · เสมอ = แมวสุ่มชี้ขาด)', { ok: 'ปิดโหวต' })) act('close', null, cl); };
+  const fv = $('#eFav'); if (fv) fv.onclick = async () => { busy(fv, true); try { const on = !e.fav; await call('hk_eat', { op: 'fav', kind: e.kind, name: W.n, on: on }); e.fav = on; toast(on ? '⭐ จำ ' + W.n + ' ไว้แล้ว รอบหน้าขึ้นให้เลือก' : 'เอาออกจากรายการประจำแล้ว'); paintEat(); } catch (x) { toast(x.message); busy(fv, false); } };
   const nx = $('#eNext'); if (nx) nx.onclick = () => { if (e.kind === 'type') { view = { name: 'eat', id: 'new', k: 'shop', t: W.n }; draw(); } else { openCreate(); cs.title = W.n; drawCreate(); } };
   if (open) {
     eatStop();
@@ -2498,6 +2507,7 @@ ${inviteHtml}${sugHtml}` : `
     <div class="hero"><div class="sec"><div class="lbl">เพื่อนค้างฉัน</div><div class="big">${baht(get)}</div></div><div class="dark"><div class="lbl">ฉันค้างเพื่อน</div><div class="big">${baht(owe)}</div></div></div>
     ${(F.reqIn || []).length ? `<div class="sec list"><div class="sec-h">🤝 ขอเป็นเพื่อนกับคุณ</div>${F.reqIn.map(s => `<div class="item"><div class="mid"><div class="nm">${esc(s.name)}</div><div class="lbl">ส่งคำขอมาในแมวกวัก</div></div><button class="btn sm ghost" type="button" data-frno="${esc(s.uid)}">ไม่รับ</button><button class="btn sm ink" type="button" data-frok="${esc(s.uid)}">รับ</button></div>`).join('')}</div>` : ''}
     ${pendHtml}
+    ${frAutos(F).length ? `<div class="sec list"><div class="sec-h">✅ แมวตรวจสลิปแล้ว ปิดยอดให้</div>${frAutos(F).map(o => `<div class="item" style="flex-wrap:wrap"><div class="mid"><div class="nm">${esc(o.x.with.name)} คืน ${baht(o.p.amtS)}</div><div class="lbl">${esc([o.x.title, thDate(o.p.at)].filter(Boolean).join(' · '))}</div></div><div class="row2" style="flex-basis:100%"><button class="btn sm" type="button" data-fau="no:${esc(o.x.id)}:${esc(o.p.id)}">ยังไม่ได้รับเงิน</button><button class="btn sm" type="button" data-fau="slip:${esc(o.x.id)}:${esc(o.p.id)}">🧾 ดูสลิป</button></div></div>`).join('')}</div>` : ''}
     <div class="sec list"><div class="sec-h">ยืม-คืนกับเพื่อน</div>
       ${open.map(x => frDebtRow(x, F.debts.indexOf(x))).join('') || `<div class="empty">${F.friends.length ? 'ไม่มียอดค้างกับเพื่อน' : 'เพิ่มเพื่อนก่อน แล้วจดยืม-คืนกันได้'}</div>`}
       ${done.length ? `<details style="padding:4px 16px 10px"><summary class="lbl">จบแล้ว ${done.length} รายการ</summary>${done.map(x => frDebtRow(x, F.debts.indexOf(x))).join('')}</details>` : ''}
@@ -2517,6 +2527,12 @@ ${inviteHtml}${sugHtml}`;
   $('#app').querySelectorAll('[data-frinv]').forEach(b => b.onclick = () => frShare());
   $('#app').querySelectorAll('[data-froa]').forEach(b => b.onclick = () => frShareOa());
   $('#app').querySelectorAll('[data-frdel]').forEach(b => b.onclick = async () => { const f = F.friends.find(x => x.uid === b.dataset.frdel); if (!(await askOk('ลบ ' + f.name + ' ออกจากเพื่อน?'))) return; try { await frCall('del', { uid: f.uid }, b); draw(); } catch (x) {} });
+  $('#app').querySelectorAll('[data-fau]').forEach(b => b.onclick = async () => {
+    const [k, id, pid] = b.dataset.fau.split(':'), x = F.debts.find(q => q.id === id), p = x && x.pays.find(q => q.id === pid); if (!p) return;
+    if (k === 'slip') return frSlip(x, b, pid);
+    if (!(await askOk('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + baht(p.amtS) + '? ยอดนี้จะกลับมาค้างเหมือนเดิม'))) return;
+    try { await frCall('ok', { id, pid, no: true }, b); draw(); } catch (e) {}
+  });
   $('#app').querySelectorAll('[data-fd]').forEach(b => b.onclick = () => frAct(b.dataset.fd.split(':')[0], F.debts[+b.dataset.fd.split(':')[1]], b));
   $('#app').querySelectorAll('[data-fpok]').forEach(b => b.onclick = async () => { try { await frCall('ack', { ids: [b.dataset.fpok] }, b); drawFriends(); } catch (x) {} });
   $('#app').querySelectorAll('[data-fpall]').forEach(b => b.onclick = async () => { try { await frCall('ack', { ids: pendBy[b.dataset.fpall].list.map(x => x.id) }, b); drawFriends(); } catch (x) {} });
@@ -2532,9 +2548,11 @@ async function frShare() {
   copyText(FR.url, 'คัดลอกลิงก์แล้ว วางในแชทให้เพื่อนได้เลย');
 }
 /** 💵/🏦 แจ้งคืนเพื่อน: เงินสด หรือ โอน + แนบสลิป (แบบหารในกลุ่ม · v223) */
-function frHow(x) { const t = (x.pays || []).filter(p => p.st === 'told'); if (!t.length) return ''; return t.every(p => p.via === 'cash') ? '💵 เงินสด' : t.some(p => p.slip) ? '🏦 โอน · มีสลิป' : t.some(p => p.via === 'transfer') ? '🏦 โอน · ไม่มีสลิป' : ''; }
-async function frSlip(x, btn) {
-  const p = (x.pays || []).find(q => q.st === 'told' && q.slip); if (!p) return;
+function frHow(x) { const t = (x.pays || []).filter(p => p.st === 'told'); if (!t.length) return ''; const s = t.find(p => p.slip); return s ? (s.chk ? '✅ สลิปตรง' : '⚠️ ' + (s.why || 'โอน · มีสลิป')) : t.every(p => p.via === 'cash') ? '💵 เงินสด' : t.some(p => p.via === 'transfer') ? '🏦 โอน · ไม่มีสลิป' : ''; }
+/** ✅ ยอดที่แมวตรวจสลิปแล้วปิดให้ใน 7 วัน (ฝั่งคนให้ยืม) → ดูสลิป / บอกว่ายังไม่ได้รับ (v224 · BACKEND 90) */
+function frAutos(F) { const lim = Date.now() - 7 * 864e5, out = []; (F ? F.debts : []).forEach(x => { if (x.dir === 'they') (x.pays || []).forEach(p => { if (p.auto && p.st === 'ok' && new Date(p.at + 'T00:00:00+07:00') >= lim) out.push({ x, p }); }); }); return out; }
+async function frSlip(x, btn, pid) {
+  const p = (x.pays || []).find(q => q.slip && (pid ? q.id === pid : q.st === 'told')); if (!p) return;
   busy(btn, true);
   try { const r = await call('hk_fr', { op: 'slip', id: x.id, pid: p.id }); busy(btn, false); dlg(`<h1 style="font-size:18px">🧾 สลิปที่ ${esc(x.with.name)} แจ้งคืน</h1><img class="photo" alt="สลิป" src="data:image/jpeg;base64,${r.data}" style="max-height:70vh;object-fit:contain"><button class="btn" type="button" id="fsX">ปิด</button>`, d => { $('#fsX').onclick = () => d.close(); }); }
   catch (e) { busy(btn, false); toast(e.message); }
@@ -2545,7 +2563,7 @@ function frPayDlg(title, max) {
     <label class="field"><span class="lbl">ยอด (บาท) เหลือ ${baht(max)}</span><input id="faAmt" class="num" type="text" inputmode="decimal" value="${plain(max)}"></label>
     <div class="lbl">คืนแบบไหน</div>
     <div class="chips" id="fpVia"><button type="button" class="chip" data-v="transfer" aria-pressed="true">🏦 โอน</button><button type="button" class="chip" data-v="cash" aria-pressed="false">💵 เงินสด</button></div>
-    <div id="fpSlipRow"><button class="btn" type="button" id="fpSlip" style="width:100%">📎 แนบสลิป</button><div class="lbl" id="fpSlipT" style="text-align:center;margin-top:4px">แนบแล้วเพื่อนเห็นสลิปก่อนกดยืนยัน</div></div>
+    <div id="fpSlipRow"><button class="btn" type="button" id="fpSlip" style="width:100%">📎 แนบสลิป</button><div class="lbl" id="fpSlipT" style="text-align:center;margin-top:4px">แนบสลิปแล้วแมวตรวจให้ ถ้าตรงปิดยอดให้ทันที</div></div>
     <div class="row2"><button class="btn" type="button" id="faX">ยกเลิก</button><button class="btn ink" type="button" id="faOk">แจ้งคืน</button></div>`, d => {
     document.querySelectorAll('#fpVia [data-v]').forEach(b => b.onclick = () => { via = b.dataset.v; document.querySelectorAll('#fpVia [data-v]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('#fpSlipRow').hidden = via === 'cash'; });
     $('#fpSlip').onclick = async () => { const f = await pickFile(); if (!f) return; try { slip = await shrink(f, 1600, 0.82); $('#fpSlip').textContent = '📎 เปลี่ยนรูป'; $('#fpSlipT').textContent = '✓ แนบสลิปแล้ว'; } catch (e) { toast('อ่านรูปไม่ได้ ลองรูปอื่น'); } };
