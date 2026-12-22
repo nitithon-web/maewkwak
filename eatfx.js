@@ -133,7 +133,7 @@
     async slot(st, items, w, say, seed) {
       let h = 7; for (const c of String(seed || items.map(x => x.n).join('|') + w)) h = (h * 31 + c.codePointAt(0)) >>> 0;   // รอบเดียวกัน = ไพ่ใบเดียวกันทุกเครื่อง
       const rn = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; }; rn(); rn();
-      const pool = [['K', 'h'], ['K', 'd'], ['K', 'c'], ['9', 's'], ['8', 's'], ['2', 's'], ['A', 'h'], ['A', 'd'], ['Q', 'h'], ['J', 'd']], royal = rn() < .3, [R, S] = royal ? ['K', 's'] : pool[Math.floor(rn() * pool.length)];
+      const pool = [['K', 'h'], ['K', 'd'], ['K', 'c'], ['9', 's'], ['8', 's'], ['2', 's'], ['A', 'h'], ['A', 'd'], ['Q', 'h'], ['J', 'd']], royal = seed === '!royal' || (seed !== '!no' && rn() < .3), [R, S] = royal ? ['K', 's'] : pool[Math.floor(rn() * pool.length)];
       const rank = royal ? 'รอยัลสเตรทฟลัช!' : R === 'K' ? 'สเตรท' : S === 's' ? 'ฟลัช' : 'คู่ ' + R, red = S === 'h' || S === 'd', SN = { s: 'โพดำ', h: 'โพแดง', d: 'ข้าวหลามตัด', c: 'ดอกจิก' }[S];
       const SUIT = { s: 'M0-16C8-6 16 0 16 7A7.500 7.500 0 0 1 2.500 10Q3 15 7 18H-7Q-3 15-2.500 10A7.500 7.500 0 0 1-16 7C-16 0-8-6 0-16Z', h: 'M0 16C-8 7-16 2-16-6A8 8 0 0 1 0-10A8 8 0 0 1 16-6C16 2 8 7 0 16Z', d: 'M0-18L13 0 0 18-13 0Z', c: 'M0-17a7.500 7.500 0 0 1 6.500 11.200A7.500 7.500 0 1 1 2.500 7Q3 14 7 18H-7Q-3 14-2.500 7A7.500 7.500 0 1 1-6.500-5.800A7.500 7.500 0 0 1 0-17Z' };
       const col = q => q === 'h' || q === 'd' ? '#cf2027' : '#17141c', su = (q, x, y, k, o) => `<path d="${SUIT[q]}" transform="translate(${x} ${y}) scale(${k})" fill="${col(q)}"${o ? ` opacity="${o}"` : ''}/>`;

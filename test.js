@@ -77,3 +77,15 @@
     now();
   }
 })();
+
+/* 🍜 กินไหนดี: ลองฉากสุ่ม (eatfx.js) สุ่มในเครื่อง ไม่แตะกลุ่ม */
+(function () {
+  const L = document.getElementById('tbEatL'), box = document.getElementById('tbEat'), out = document.getElementById('tbEatR'); if (!L || !window.EatFX) return;
+  L.value = 'ชาบูชิ สยาม\nเจ๊ไฝ\nร้านป้าแดงหน้าปากซอยเกษตร\nหมูกระทะ\nส้มตำ/อีสาน\nก๋วยเตี๋ยวเรือ';
+  const ico = '<span class="eat-ic" style="--c:#b3261e"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 10h22l-2-5H7zM5 10a2.75 2.75 0 0 0 5.5 0 2.75 2.75 0 0 0 5.5 0 2.75 2.75 0 0 0 5.5 0 2.75 2.75 0 0 0 5.5 0M7 13v13h18V13M13 26v-7h6v7"/></svg></span>';
+  const go = async (sty, seed) => {
+    const n = [...new Set(L.value.split('\n').map(x => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 12); if (n.length < 2) { out.textContent = 'ใส่อย่างน้อย 2 ชื่อก่อนนะ'; return; }
+    const w = Math.floor(Math.random() * n.length); await window.EatFX.play(sty, n.map(x => ({ n: x, e: ico })), w, { title: 'มื้อนี้กินร้านไหนดี', seed: seed || 't' + Math.random() }); out.textContent = 'ครั้งล่าสุดได้: ' + n[w];
+  };
+  window.EatFX.styles.map(x => [x[0], x[1] + ' ' + x[2]]).concat([['slot', '🃏 ลองแบบออกรอยัล', '!royal'], ['slot', '🃏 ลองแบบไม่ออก', '!no']]).forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = x[1]; b.onclick = () => go(x[0], x[2]); box.appendChild(b); });
+})();

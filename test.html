@@ -13,13 +13,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="style.css?v=227">
+  <link rel="stylesheet" href="style.css?v=228">
 </head>
 <body class="activity sandbox">
   <div id="evbHost"></div>
   <header class="top"><div><a href="money.html" style="display:inline-block;margin-bottom:6px;font-weight:600;color:inherit;text-decoration:none">‹ กลับหน้าหลัก</a><h1>หน้าทดลอง</h1><p class="sub">สุ่มในเครื่องเท่านั้น ไม่มีผลกับข้อมูลจริง</p></div></header>
   <div class="status" style="display:block;background:#fff3cd;color:#664d03;margin:0 16px 10px">🧪 โหมดทดลอง · ไม่ใช้ตั๋ว ไม่บันทึก ไม่นับภารกิจ</div>
   <main class="act-main">
+    <section class="card" id="eat" style="padding:12px;margin:0 12px 12px">
+      <h2 style="font-size:16px;margin:0 0 4px">🍜 กินไหนดี · ลองฉากสุ่ม</h2>
+      <p class="sub" style="margin:0 0 8px">ไม่ส่งอะไรเข้ากลุ่ม ลองกี่รอบก็ได้ · ไม่แตะ = ฉากเล่นให้เอง</p>
+      <label style="display:block">ตัวเลือก (บรรทัดละ 1 ชื่อ ไม่เกิน 12) <textarea id="tbEatL" rows="5" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);font:inherit"></textarea></label>
+      <div id="tbEat" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"></div>
+      <p class="sub" id="tbEatR" role="status" style="margin:8px 0 0"></p>
+    </section>
     <section class="card" style="padding:12px;margin:0 12px 12px">
       <h2 style="font-size:16px;margin:0 0 8px">ป้ายงาน · ดูธีมวันที่</h2>
       <label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">ดูธีมวันที่ <input type="date" id="tbDate" style="min-height:40px;padding:4px 8px;border-radius:10px;border:1px solid var(--line)"> <button type="button" class="btn sm" id="tbToday">วันนี้</button></label>
@@ -43,9 +50,10 @@
     <p class="sub" style="margin:16px">ช่องเกมในอนาคตจะเพิ่มที่หน้านี้</p>
     <a href="money.html" class="btn" style="display:block;margin:0 16px 40px;text-align:center">‹ กลับหน้าหลัก</a>
   </main>
-  <script src="mkcat.js?v=227"></script>
-  <script src="mkcard.js?v=227"></script>
-  <script src="eventbg.js?v=227"></script>
-  <script src="test.js?v=227"></script>
+  <script src="mkcat.js?v=228"></script>
+  <script src="mkcard.js?v=228"></script>
+  <script src="eventbg.js?v=228"></script>
+  <script src="eatfx.js?v=228"></script>
+  <script src="test.js?v=228"></script>
 </body>
 </html>
