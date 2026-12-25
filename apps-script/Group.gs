@@ -402,10 +402,30 @@ function hkCardFlex_(b, label) {
   const anyPaid = Object.keys(resp).some(k => resp[k].st.some(x => x !== 'wait'));
   const more = Object.keys(resp).length - ppl.length;
   const extra = [b.parts ? cut_(b.parts.map(pt => pt.name).join(' + '), 120) : '', b.fx ? '💱 ' + b.fx.code + ' ' + (b.fx.origS / 100).toLocaleString('en-US') + ' · 1 ' + b.fx.code + ' = ' + b.fx.rate + ' บาท' : ''].filter(Boolean).join('\n');
-  return oaCard_({ theme: rec ? 'shop' : quick ? 'peach' : 'paper', hero: rec ? '25' : quick ? '26' : '24', alt: (label || 'บิล') + ': ' + cut_(b.title, 40) + ' · ' + b.payer.name + ' จ่ายก่อน', kicker: rec ? 'กุ๊กกู! ถึงรอบ' : quick ? 'แบ่งเสร็จใน 1 วิ' : label || 'บิล',
+  return oaCard_({ theme: rec ? 'shop' : quick ? 'peach' : 'paper', hero: rec ? '25' : quick ? '26' : grpBillHero_(b), alt: (label || 'บิล') + ': ' + cut_(b.title, 40) + ' · ' + b.payer.name + ' จ่ายก่อน', kicker: rec ? 'กุ๊กกู! ถึงรอบ' : quick ? 'แบ่งเสร็จใน 1 วิ' : label || 'บิล',
     title: (b.title || 'หารกัน') + (b.hideOthers ? '' : ' ' + grpB_(b.totalS)), sub: b.payer.name + ' จ่ายก่อน · ' + Object.keys(resp).length + ' คน · ' + (b.hideOthers ? 'ยอดของแต่ละคนดูได้เฉพาะตัวเอง' : 'แตะดูยอดของฉัน'),
     body: [...(extra ? [{ t: 'note', x: extra }] : []), ppl.length ? { t: 'people', r: ppl } : { t: 'note', x: 'ไม่มีใครต้องจ่าย' }, ...(more > 0 ? [{ t: 'note', x: 'และอีก ' + more + ' คน' }] : []), ...(ppl.length ? [{ t: 'note', x: (anyPaid ? 'สถานะ ณ ' + Utilities.formatDate(new Date(), TZ, 'HH:mm') + ' น. · ' : '') + 'ใครจ่ายแล้วล่าสุด กด "ดูยอดและสแกนจ่าย"' }] : [])],
     btns: [{ label: 'ดูยอดและสแกนจ่าย', action: { type: 'uri', uri: hkUrl_(tok, b.id) } }, { label: '✅ ฉันจ่ายแล้ว', action: { type: 'postback', data: 'gpaid', displayText: '✅ ฉันจ่ายแล้ว' } }] });
+}
+
+/** ภาพหัวการ์ดเปิดบิล #24 ตามชนิดบิล: คำในชื่อบิลก่อน → หมวด → สลับ 24 / 24-1 ตามเลขบิล (บิลเดิมได้ภาพเดิมเสมอ · เปลี่ยนแค่ภาพ ไม่ใช้โควตาเพิ่ม) */
+const BILL_HERO = [
+  ['24-17', /วันเกิด|ของขวัญ|birthday/i], ['24-19', /คอนเสิร์ต|บัตรคอน|ค่าคอน(?!โด|เทนเนอร์)|concert/i], ['24-18', /netflix|เน็ตฟลิกซ์|youtube|ยูทูป|spotify|disney|viu|hbo|สตรีมมิ่ง|ค่าแอป/i],
+  ['24-9', /พิกเกิล|pickle/i], ['24-8', /แบด|badminton|ขนไก่/i], ['24-10', /ฟุตบอล|ฟุตซอล|futsal|football|soccer|หญ้าเทียม|เตะบอล|ค่าสนาม/i],
+  ['24-3', /ส้มตำ|ตำ(ไทย|ปู|ลาว|แตง|ซั่ว|ถาด|ป่า|ข้าวโพด)|ลาบ|น้ำตกหมู|อีสาน|ไก่ย่าง|คอหมูย่าง/], ['24-5', /ชาบู|สุกี้|หม้อไฟ|หมาล่า|หม่าล่า|จิ้มจุ่ม|shabu|suki(?!y)/i], ['24-4', /หมู\s?กร?ะทะ|ปิ้ง\s?ย่าง|เนื้อย่าง|ยากินิคุ|bbq|yakiniku/i],
+  ['24-2', /ก๋วยเตี๋ยว|ก๊วยเตี๋ยว|เตี๋ยว|ก๋วยจั๊บ|เย็นตาโฟ|บะหมี่|ราเมน|ราเม็ง|ramen|เส้นเล็ก|เส้นใหญ่/i], ['24-7', /ชานม|ไข่มุก|ชาไข่มุก|boba|bubble\s?tea/i], ['24-6', /กาแฟ|คาเฟ่|cafe|café|coffee|เค้ก|เบเกอรี่|ขนมหวาน|บิงซู/i],
+  ['24-11', /เหล้า|เบียร์|คาราโอเกะ|karaoke|ผับ|บาร์(?!บี)/i], ['24-13', /หนัง(?!หมู|ไก่|ปลา|สือ)|ค่าตั๋ว|ตั๋ว(?!เครื่องบิน|รถ|เรือ)|movie/i],
+  ['24-12', /ค่ารถ|น้ำมัน(?!พืช|หอย)|แท็กซี่|taxi|grab\s?car|ทางด่วน|ที่พัก|โรงแรม|hotel|ทริป|trip|ตั๋ว(เครื่องบิน|รถ|เรือ)|รถตู้/i],
+  ['24-15', /ค่าห้อง|ค่าเช่า|ค่าหอ|ค่าไฟ|ค่าเน็ต|เน็ตบ้าน|ค่าส่วนกลาง/i], ['24-14', /เซเว่น|7-?11|โลตัส|บิ๊กซี|แม็คโคร|makro|ซูเปอร์|ของใช้/i],
+  ['24-20', /ซูชิ|sushi|พิซซ่า|pizza|ไก่ทอด|kfc|บุฟเฟ่?ต์|buffet|ซีฟู้ด|seafood|ทะเลเผา|อาหารทะเล|เบอร์เกอร์|burger|โอมากาเสะ/i], ['24-16', /grab(?!\s?car)|แกร็บ|ไลน์แมน|line\s?man|เดลิเวอร|delivery|ค่าส่ง|ข้าวกล่อง|food\s?panda|ฟู้ดแพนด้า|shopee\s?food|robinhood|สั่งข้าว/i]
+];
+const BILL_HERO_CAT = { sport: '24-8', drink: '24-11', karaoke: '24-11', ride: '24-12', trip: '24-12', movie: '24-13', play: '24-13', mart: '24-14', buy: '24-14', gift: '24-17', home: '24-15', sub: '24-18' };
+function grpBillHero_(b) {
+  const s = String(b.title || ''), hit = BILL_HERO.find(x => x[1].test(s));
+  if (hit) return hit[0];
+  if (BILL_HERO_CAT[b.cat]) return BILL_HERO_CAT[b.cat];
+  let n = 0; String(b.id || '').split('').forEach(c => { n = (n * 31 + c.charCodeAt(0)) % 9973; });
+  return n % 2 ? '24-1' : '24';
 }
 
 /* ===================== webhook ในกลุ่ม ===================== */
