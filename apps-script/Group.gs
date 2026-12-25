@@ -868,11 +868,11 @@ function grpPaidAsk_(gid, uid, name, all) {
   return [].concat(grpPaidMsg_('✅ ' + name + ' แจ้งจ่ายแล้ว' + (list.length > 1 ? ' ' + list.length + ' บิล' : ''), list.map(b => b.title + ' → ' + b.payer.name).join('\n') + '\nคนจ่ายก่อนกดยืนยันได้เงินในเว็บ'));
 }
 
-function grpOpenText_(gid) {   // #27 บอร์ดเที่ยวบินสนามบิน
+function grpOpenText_(gid) {   // #27 เชฟแมวมองใบออเดอร์ที่ยังค้างบนราว (วาดใหม่ 25 ธ.ค. 2569)
   const open = grpBills_(gid).filter(b => b.members.some(m => m.st === 'wait'));
   if (!open.length) return '🎉 ไม่มีใครค้างในกลุ่มนี้แล้ว';
   const tok = grpEnsureTok_(gid);
-  return [oaCard_({ theme: 'night', hero: '27', alt: 'บิลที่ยังมีคนไม่จ่าย ' + open.length + ' บิล', kicker: 'ตารางขาออก', title: 'ยังมีคนไม่จ่าย ' + open.length + ' บิล', sub: 'ยอดของแต่ละคน แตะ "ยอดของฉัน" ดูได้เฉพาะตัวเอง',
+  return [oaCard_({ theme: 'night', hero: '27', alt: 'บิลที่ยังมีคนไม่จ่าย ' + open.length + ' บิล', kicker: 'ใบที่ยังค้างบนราว', title: 'ยังมีคนไม่จ่าย ' + open.length + ' บิล', sub: 'ยอดของแต่ละคน แตะ "ยอดของฉัน" ดูได้เฉพาะตัวเอง',
     body: [{ t: 'rows', r: open.slice(-8).map(b => [b.title + ' → ' + b.payer.name, grpLeftNames_(b).replace(/^ยังไม่จ่าย: /, 'รอ ').slice(0, 40), 'warn']) }],
     btns: [{ label: 'ยอดของฉัน', action: { type: 'uri', uri: hkUrl_(tok) } }, { label: '📣 ทวงเลย', action: { type: 'message', text: 'ทวง' } }] })];
 }
@@ -1561,7 +1561,7 @@ function hkMyFlex_(uid) {
   const rows = owe.slice(0, 6).map(x => ['💸 ' + x.title + ' → ' + x.payer, grpB_(x.dueS), 'warn']).concat(get.slice(0, 6).map(x => ['🪙 ' + x.title + ' (รอรับ)', grpB_(x.leftS), '']));
   const first = owe.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)))[0] || get[0];
   const fb = first && grpBill_(first.id);
-  return oaCard_({ theme: 'night', hero: '27', alt: 'ต้องจ่าย ' + grpB_(sOwe) + ' · รอรับ ' + grpB_(sGet), kicker: 'ยอดของฉัน · ทุกกลุ่ม',
+  return oaCard_({ theme: 'night', hero: '27-1', alt: 'ต้องจ่าย ' + grpB_(sOwe) + ' · รอรับ ' + grpB_(sGet), kicker: 'ยอดของฉัน · ทุกกลุ่ม',
     title: (sOwe ? 'ต้องจ่าย ' + grpB_(sOwe) : 'ไม่มีที่ต้องจ่าย') + (sGet ? ' · รอรับ ' + grpB_(sGet) : ''),
     body: [{ t: 'rows', r: rows }],
     btns: fb ? [{ label: owe.length ? 'จ่าย ' + String(first.title).slice(0, 14) : 'ดูบิลที่รอรับ', action: { type: 'uri', uri: hkUrl_(grpEnsureTok_(fb.gid) || '', fb.id) } }] : [] });

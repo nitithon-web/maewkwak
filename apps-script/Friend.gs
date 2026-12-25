@@ -648,13 +648,13 @@ const OA_TH = {
   nag3: { bg: '#241236', ink: '#fff4f0', mut: '#d3c2de', soft: '#38204f', line: '#4d3168', acc: '#e0263c', kickInk: '#ffffff', btn: '#e0263c', btnInk: '#ffffff', out: '#ff9a8f', in: '#9be3b1', warn: '#ffb3a8', head: '#ffffff' },
   mint: { bg: '#ffffff', ink: '#1c1f1c', mut: '#5f645e', soft: '#eaf7f1', line: '#d4eee2', acc: '#1f9d6b', kickBg: '#eaf7f1', kickInk: '#1f7a54', btn: '#1f9d6b', btnInk: '#ffffff', out: '#c0392b', in: '#2f7d46', warn: '#a3530f', head: '#1c1f1c' }
 };
-const OA2_V = 2;   // เปลี่ยนเลขเมื่อวาดภาพหัวใหม่ (LINE แคชรูปตาม URL)
+const OA2_V = 3;   // เปลี่ยนเลขเมื่อวาดภาพหัวใหม่ (LINE แคชรูปตาม URL)
 // ภาพหัวแบบขยับ (APNG ≤300KB · ไฟล์ oa2a-<เลข>.png · LINE ต้องมี animated:true) · ไม่อยู่ในรายการ = ภาพนิ่ง oa2-
 const OA2_ANIM = { '29': 1, '29-1': 1, '32': 1, '20': 1, '25': 1, '9': 1, '9-1': 1, '1': 1, '23': 1, '28': 1, '28-1': 1, '28-2': 1, '10': 1, '10-1': 1, '36': 1,
-  '24': 1, '26': 1, '30': 1, '30-1': 1, '30-2': 1, '30-3': 1, '30-4': 1, '6': 1, '6-1': 1, '5': 1, '5-1': 1, '5-2': 1, '5-3': 1, '5-4': 1, '4': 1, '4-1': 1,
+  '24': 1, '27': 1, '26': 1, '30': 1, '30-1': 1, '30-2': 1, '30-3': 1, '30-4': 1, '6': 1, '6-1': 1, '5': 1, '5-1': 1, '5-2': 1, '5-3': 1, '5-4': 1, '4': 1, '4-1': 1,
   '40': 1, '40-1': 1, '40-2': 1, '40-3': 1, '40-4': 1, '40-5': 1, '34': 1, '34-1': 1, '34-2': 1,
   '2': 1, '3': 1, '8': 1, '22': 1, '16': 1, '19': 1, '37': 1, '31': 1, '33': 1, '39': 1, '38': 1, '38-1': 1, '18': 1 };
-const OA2_AV = 3;
+const OA2_AV = 4;
 function oa2Hero_(k) {
   const a = OA2_ANIM[k];
   const h = { type: 'image', url: HK_WEB + (a ? 'oa2a-' : 'oa2-') + k + '.png?v=' + (a ? OA2_AV : OA2_V), size: 'full', aspectRatio: '15:8', aspectMode: 'cover' };
@@ -673,10 +673,10 @@ function oaCard_(o) {
           contents: [T(String(i + 1), { size: 'xs', weight: 'bold', align: 'center', color: t.numInk || '#ffffff', wrap: false })] }, T(x, { gravity: 'center' })] })) };
       case 'note': return soft([T(b.x, { size: 'xs', color: t.mut })], { margin: 'md' });
       case 'people': return { type: 'box', layout: 'vertical', spacing: 'sm', margin: 'md', contents: b.r.map(([n, s, k]) => soft([{ type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', contents: [
-        { type: 'box', layout: 'vertical', width: '32px', height: '32px', cornerRadius: '16px', backgroundColor: t.acc, justifyContent: 'center', flex: 0, contents: [T(String(n).slice(0, 1), { weight: 'bold', align: 'center', color: t.kickInk, wrap: false })] },
+        { type: 'box', layout: 'vertical', width: '32px', height: '32px', cornerRadius: '16px', backgroundColor: t.acc, justifyContent: 'center', flex: 0, contents: [T(String(n).slice(0, 1), { weight: 'bold', align: 'center', color: t.kickBg ? '#ffffff' : t.kickInk, wrap: false })] },
         T(n, { weight: 'bold', flex: 3 }), T(s, { size: 'xs', weight: 'bold', color: tone(k), align: 'end', flex: 4 })] }], { paddingAll: '8px' })) };
       case 'debts': return { type: 'box', layout: 'vertical', spacing: 'sm', margin: 'md', contents: b.r.map(([n, ls]) => soft([{ type: 'box', layout: 'horizontal', spacing: 'md', contents: [   // ใครค้างบิลไหน กี่วัน
-        { type: 'box', layout: 'vertical', width: '32px', height: '32px', cornerRadius: '16px', backgroundColor: t.acc, justifyContent: 'center', flex: 0, contents: [T(Array.from(String(n))[0] || '?', { weight: 'bold', align: 'center', color: t.kickInk, wrap: false })] },
+        { type: 'box', layout: 'vertical', width: '32px', height: '32px', cornerRadius: '16px', backgroundColor: t.acc, justifyContent: 'center', flex: 0, contents: [T(Array.from(String(n))[0] || '?', { weight: 'bold', align: 'center', color: t.kickBg ? '#ffffff' : t.kickInk, wrap: false })] },
         { type: 'box', layout: 'vertical', spacing: 'xs', flex: 1, contents: [T(n, { weight: 'bold' })].concat(ls.map(([l, v]) => ({ type: 'box', layout: 'horizontal', spacing: 'sm', contents: [T(l, { size: 'xs', color: t.mut, flex: 1 })].concat(v ? [T(v, { size: 'xs', weight: 'bold', color: t.warn, flex: 0, wrap: false })] : []) }))) }] }])) };
       case 'big': return soft([T(b.l, { size: 'xs', color: t.mut }), T(b.v, { size: '3xl', weight: 'bold', color: tone(b.tone) }), ...(b.s ? [T(b.s, { size: 'xs', color: t.mut })] : [])], { margin: 'md' });
       case 'rows': return { type: 'box', layout: 'vertical', margin: 'md', contents: b.r.map(([l, v, k], i) => ({ type: 'box', layout: 'horizontal', paddingTop: '7px', paddingBottom: '7px', borderWidth: i ? undefined : undefined, contents: [T(l, { flex: 5 }), T(v, { flex: 4, align: 'end', weight: 'bold', color: tone(k) })] })).reduce((a, x, i) => a.concat(i ? [{ type: 'separator', color: t.line }, x] : [x]), []) };
