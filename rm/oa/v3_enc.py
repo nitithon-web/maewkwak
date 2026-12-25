@@ -17,7 +17,7 @@ with sync_playwright() as p:
             for a in A:
                 if prev is None: d=a; x=y=0
                 else:
-                    ch=a!=prev; ys,xs=np.where(ch); y,Y,x,X=ys.min(),ys.max()+1,xs.min(),xs.max()+1; d=np.where(ch,a,TR)[y:Y,x:X]
+                    ch=a!=prev; ch=ch if ch.any() else np.eye(546,1024,dtype=bool)&(np.arange(1024)==0); ys,xs=np.where(ch); y,Y,x,X=ys.min(),ys.max()+1,xs.min(),xs.max()+1; d=np.where(ch,a,TR)[y:Y,x:X]
                 im=Image.fromarray(d.astype('uint8'),'P'); im.putpalette(pl); bio=io.BytesIO(); im.save(bio,'PNG',optimize=False,compress_level=9,transparency=TR,bits=8)
                 an.append(PNG.from_bytes(bio.getvalue()),delay=200,delay_den=1000,x_offset=int(x),y_offset=int(y),blend_op=0 if prev is None else 1,depose_op=0); prev=a
             an.num_plays=0; f=O+f'oa2a-{k}.png'; an.save(f); z=os.path.getsize(f)

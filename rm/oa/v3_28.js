@@ -59,9 +59,11 @@ function cat(L,t){ const P=t*6.283, s=Math.sin(P);
 function whistle(t){ const b=kf(BL,t), v=kf(BV,t), hy=Math.round((1-b)*-4), a=(12+(1-b)*7+v*.9); let w='';
   if(b>.5) for(let i=0;i<3;i++){const u=(t*3+i/3)%1,r=26+u*96;w+=`<path d="M${(r*Math.cos(-1.25)).toFixed(1)} ${(r*Math.sin(-1.25)).toFixed(1)}A${r} ${r} 0 0 1 ${(r*Math.cos(-.25)).toFixed(1)} ${(r*Math.sin(-.25)).toFixed(1)}" fill="none" stroke="#fff" stroke-width="${(10-5*u).toFixed(1)}" stroke-linecap="round" opacity="${((u<.15?u/.15:1-u)*b).toFixed(2)}"/>`;}
   const R=a*Math.PI/180, X=301+1.28*(121*Math.cos(R)-14*Math.sin(R)), Y=305+hy+1.28*(121*Math.sin(R)+14*Math.cos(R))+10, x=X.toFixed(1), y=Y.toFixed(1), sg=Math.round(v*2);
+  const dx=301+1.28*(86*Math.cos(R)-16*Math.sin(R)), dy=305+hy+1.28*(86*Math.sin(R)+16*Math.cos(R)), wx=(dx+80).toFixed(1), wy=(dy+86).toFixed(1), D=`translate(${dx.toFixed(1)} ${dy.toFixed(1)})`, fa=`M556 610Q524 520 ${wx} ${wy}`;
   const cord=(d)=>`<path d="${d}" fill="none" stroke="${K}" stroke-width="13" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#d8332f" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#ff8a7c" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 7"/>`;
   return `${cord(`M250 380Q268 ${456+sg} 350 ${454+sg} 438 448 ${x} ${y}`)}${cord(`M350 380Q372 ${424+sg} 408 ${418+sg} 438 408 ${x} ${y}`)}
-  <g transform="translate(424 300)">${w}</g>
+  <g transform="translate(424 294)">${w}</g>
+  <path d="${D.replace(/.*\((.*) (.*)\)/,(m,a,b)=>`M${+a-26} ${+b+20}q-10 30 18 36 30 2 40-20z`)}" fill="${W}" stroke="${K}" stroke-width="6" stroke-linejoin="round"/>
   <g transform="translate(0 ${hy})"><g transform="translate(301 305) rotate(${a.toFixed(2)}) scale(1.28)">
    <circle cx="121" cy="14" r="9" fill="none" stroke="${K}" stroke-width="10"/><circle cx="121" cy="14" r="9" fill="none" stroke="#dfe5ee" stroke-width="4"/>
    <clipPath id="wb"><path d="M-2-7L30-14H86A30 30 0 1 1 57.100 8L-2 8z"/></clipPath>
@@ -72,7 +74,13 @@ function whistle(t){ const b=kf(BL,t), v=kf(BV,t), hy=Math.round((1-b)*-4), a=(1
    <path d="M34-14V8M38-14V8" stroke="#6c778c" stroke-width="2"/></g>
   <path d="M286 311Q283 330 303 331 323 331 325 318 319 314 316 306 302 300 290 304 286 311z" fill="${W}"/><path d="M285 312Q284 331 304 331 322 331 325 319" fill="none" stroke="${K}" stroke-width="5.500" stroke-linecap="round"/><path d="M296 321Q304 325 312 321" fill="none" stroke="#d9cfd6" stroke-width="4" stroke-linecap="round"/>
   <path d="M268 286Q264 310 284 312 296 312 301 303 308 314 322 311 336 307 332 286L300 284z" fill="${W}"/><path d="M267 294Q267 311 284 312 296 312 301 302 308 314 322 311 334 307 333 292" fill="none" stroke="${K}" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M301 303V287" stroke="${K}" stroke-width="5"/>
-  <path d="M288 274h24L300 287z" fill="#ef7f7c" stroke="${K}" stroke-width="4.500" stroke-linejoin="round"/></g>`; }
+  <path d="M288 274h24L300 287z" fill="#ef7f7c" stroke="${K}" stroke-width="4.500" stroke-linejoin="round"/></g>
+  
+  <path d="${fa}" fill="none" stroke="${K}" stroke-width="90"/><path d="${fa}" fill="none" stroke="#2b2e3c" stroke-width="76"/><path d="M${+wx+26} ${+wy+22}Q552 520 580 600" fill="none" stroke="#171822" stroke-width="13" stroke-linecap="round"/><path d="M${+wx-20} ${+wy+42}Q500 520 516 570" fill="none" stroke="#565c74" stroke-width="7" stroke-linecap="round"/>
+  <g transform="${D} rotate(${(v*.9).toFixed(1)}) scale(1.12)"><path d="M90 66Q104 22 84-12 68-36 44-34L24-32Q6-30 6-16 6-5 18-3-2-3-2 9-2 21 14 22 2 23 3 34 5 46 22 46 38 50 46 86z" fill="${W}" stroke="${K}" stroke-width="6.200" stroke-linejoin="round"/>
+   <path d="M82-10Q102 24 88 66L70 74Q88 30 66-22z" fill="#dcd3dc"/><path d="M54-30Q76-24 84-4 70 0 60-12 54-22 54-30z" fill="#f3a24a"/>
+   <path d="M17-3Q28-4 38-1M13 22Q26 21 36 23M22 46Q32 45 38 40" fill="none" stroke="${K}" stroke-width="5.500" stroke-linecap="round"/><path d="M16-23Q22-25 28-24M8 6Q14 3 21 4M12 32Q17 30 23 31" fill="none" stroke="#dcd3dc" stroke-width="4" stroke-linecap="round"/></g>
+  <g transform="translate(${wx} ${wy}) rotate(-22)"><rect x="-49" y="-10" width="98" height="30" rx="4" fill="#fff" stroke="${K}" stroke-width="7"/><rect x="20" y="-6" width="25" height="22" fill="#cfd3de"/><circle cx="-33" cy="5" r="4.500" fill="#c9ced9" stroke="${K}" stroke-width="2.500"/></g>`; }
 // แขนชูใบ: ฝ่ามือหันหาคนดูอยู่หลังใบ นิ้วโป้งพับมาหนีบหน้าใบ
 function card(L,t,back){ const P=t*6.283, an=kf(AN[L],t), lg=kf(LG[L],t), EX=466, EY=486, A=an*Math.PI/180, pt=(x,y)=>[(EX+(x-EX)*Math.cos(A)-(y-EY)*Math.sin(A)).toFixed(1),(EY+(x-EX)*Math.sin(A)+(y-EY)*Math.cos(A)).toFixed(1)].join(" "), rot=7+lg, c=L===3?['#ff5a52','#d61f2f','#a30f20']:['#ffe45a','#ffc916','#d99a00'], g=((t*1.6)%1.6)*1.0;
   let rays=''; for(let i=0;i<14;i++){const a=i*Math.PI/7+(L===3?0:.1),r1=150+((i%2)?14:0),r2=r1+26+(i%2?8:0);rays+=`<path d="M${(Math.cos(a)*r1).toFixed(1)} ${(Math.sin(a)*r1).toFixed(1)}L${(Math.cos(a)*r2).toFixed(1)} ${(Math.sin(a)*r2).toFixed(1)}"/>`;}
@@ -101,4 +109,4 @@ window.draw=(L,t)=>{const c=TH[L]; return `<svg xmlns="http://www.w3.org/2000/sv
  <radialGradient id="bs" cx=".35" cy=".3" r=".8"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#10203a" stop-opacity=".45"/></radialGradient>
  <linearGradient id="sh" x2="1" y2="1"><stop offset="0" stop-color="#4a4f63"/><stop offset=".45" stop-color="#2b2e3c"/><stop offset="1" stop-color="#1c1d28"/></linearGradient>
  <linearGradient id="wd" x2="1" y2="1"><stop offset="0" stop-color="#e6ebf3"/><stop offset="1" stop-color="#93a0b6"/></linearGradient><linearGradient id="rd" x2="0" y2="1"><stop offset=".15" stop-color="#ff4a3a" stop-opacity="0"/><stop offset="1" stop-color="#ff4a3a" stop-opacity=".42"/></linearGradient><linearGradient id="ch" x2="0" y2="1"><stop offset="0" stop-color="#fdfeff"/><stop offset=".45" stop-color="#cbd3e0"/><stop offset=".6" stop-color="#96a1b5"/><stop offset="1" stop-color="#dfe5ee"/></linearGradient></defs>
- <g filter="blur(1.1px)">${stadium(L,c,t)}</g>${ball(948,452,40,L===1?18:L===2?-20:40)}${L>1?card(L,t,1):''}${cat(L,t)}${L===1?whistle(t):card(L,t)}${title(L,c,t)}</svg>`};
+ <g filter="blur(1.1px)">${stadium(L,c,t)}</g>${ball(948,452,40,L===1?18:L===2?-20:40)}${L>1?card(L,t,1):'<path d="M412 450Q490 480 560 610" fill="none" stroke="#1b1a22" stroke-width="92" stroke-linecap="round"/><path d="M412 450Q490 480 560 610" fill="none" stroke="#22242f" stroke-width="78" stroke-linecap="round"/>'}${cat(L,t)}${L===1?whistle(t):card(L,t)}${title(L,c,t)}</svg>`};
