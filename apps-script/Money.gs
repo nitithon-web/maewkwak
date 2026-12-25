@@ -277,7 +277,7 @@ function moneyFromChat_(text) {
   else if ((m = s.match(/^(จ่าย|รายจ่าย|-)\s*/))) { s = s.slice(m[0].length); }
   let date = todayStr_();
   if ((m = s.match(/^(เมื่อวาน|เมื่อวานนี้)\s*/))) { date = addDays_(date, -1); s = s.slice(m[0].length); }
-  const am = s.match(/(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(บาท|บ\.?)?/);
+  const AMT = /(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(บาท|บ\.?)?/, am = maskNum_(s).match(AMT) || s.match(AMT);   // ข้ามเลขที่ไม่ใช่เงินก่อน (25 ธ.ค. ข้าว 60 = 60 · ข้าว 2 จาน 120 = 120)
   if (!am) return null;
   const amount = Number(am[1].replace(/,/g, ''));
   const note = (s.slice(0, am.index) + ' ' + s.slice(am.index + am[0].length)).replace(/\s+/g, ' ').trim();

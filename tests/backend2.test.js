@@ -132,7 +132,7 @@ process.on('exit',()=>{ if(global.__fail) process.exitCode=1; });
   const s=run('pairNew')(st.run.seed), log=[]; let t=0; for(let i=0;i<27;i++){ const p=run('pairFind')(s.g); if(!p) break; t+=1200; log.push({a:p[0],b:p[1],t}); s.g[p[0]]=null; s.g[p[1]]=null; if(s.g.some(x=>x!==null)&&!run('pairFind')(s.g)) run('pairShuffle')(s.g,s.r); }
   ctx.__T=Date.now(); run("Date.now=()=>__T+40000");
   const e=ga('gend',{id:st.run.id,log}); ok(e.result.clear && e.result.medal==='gold' && e.result.pt===(st.run.x2?6:3) && e.album.pt===p0+e.result.pt+((e.result.week||{}).pt||0),'เก็บหมดไว = ทอง ได้แต้ม (×2 ถ้าธีมพิเศษ)');
-  const st2=ga('gstart',{game:'pair',x:1}); const e2=ga('gend',{id:st2.run.id,log:[{a:0,b:1,t:500}]}); ok(e2.result.void && e2.result.pt===0,'บันทึกปลอม = โมฆะ ไม่ได้แต้ม');
+  const st2=ga('gstart',{game:'pair',x:1}); const g2=run('pairNew')(st2.run.seed).g, bad=g2.findIndex((v,i)=>i&&v!==g2[0]); const e2=ga('gend',{id:st2.run.id,log:[{a:0,b:bad,t:500}]}); ok(e2.result.void && e2.result.pt===0,'บันทึกปลอม = โมฆะ ไม่ได้แต้ม');
   run("Date.now=()=>__T"); run('adminSet_')({pairLunar:{2027:{krathong:'2027-11-14'}}}); ok(run('pairLunar_')()['2027'].krathong==='2027-11-14' && run('pairLunar_')()['2027'].cny==='2027-02-06','ผู้ดูแลแก้วันลอยกระทงได้ (ค่าอื่นยังอยู่)');
   let er=''; try{ run('adminSet_')({pairLunar:{2027:{krathong:'2028-01-01'}}}); }catch(x){ er=x.message; } ok(/วันที่ต้องเป็น/.test(er),'ใส่ปีไม่ตรง = ไม่รับ');
   run("todayStr_=()=>'2026-12-03'"); }

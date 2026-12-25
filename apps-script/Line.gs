@@ -38,7 +38,7 @@ function moneyLineText_(ev, text) {
   if (/^(รอจัด|รูป|รูปรอจัด)$/.test(text)) return billNextPending_(tk, '');
   if (/^(จ่าย|รับ|รายจ่าย|รายรับ)\s*[\d,]+(\.\d+)?(\s|บ|$)/.test(text) || /^(จ่าย|รายจ่าย|รายรับ)\s+\S.*\s[\d,]+(\.\d+)?\s*(บาท|บ\.?)?$/.test(text) || /^รับ\s+\S.*\s[\d,]+(\.\d+)?\s*(บาท|บ\.?)$/.test(text) || /^[+-]\s*\d/.test(text))
     return withLock_(lock, tk, () => saveAs_(tk, /^(รับ|รายรับ|\+)/.test(text) ? 'mi' : 'mo', text));
-  if (/^(ใครค้าง|ค้าง|ค้างกัน|ใครติด|หนี้|🤝)$/.test(text) || /^หาร\s/.test(text) || /(ยืม|คืน)\s*[\d,]+/.test(text)) {
+  if (/^(ใครค้าง|ค้าง|ค้างกัน|ใครติด|หนี้|🤝)$/.test(text) || /^หาร\s/.test(text) || /(ยืม|คืน)\s*[\d,]*\d/.test(maskNum_(text))) {
     if (!lock.tryLock(25000)) return line_('reply', { replyToken: tk, messages: [busyFlex_('ระบบกำลังยุ่ง ส่งข้อความเดิมอีกครั้งได้เลย')] });
     memoReset_();
     let out = '';
@@ -47,6 +47,7 @@ function moneyLineText_(ev, text) {
     if (out) return reply_(tk, out);
   }
   if (hasAmount_(text)) return withLock_(lock, tk, () => saveAs_(tk, 'mo', text));
+  if (/\d/.test(text)) return askKind_(tk, text);
   return reply_(tk, MONEY_HELP);
 }
 
