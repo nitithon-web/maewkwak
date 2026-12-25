@@ -179,7 +179,7 @@ setInterval(() => document.querySelectorAll('.ld').forEach(el => {
 }), 1600);
 
 /* ---------- ต่อระบบ ---------- */
-const HK_SAVE = /^hk_(slipq_to|create|edit|paid|ok|claim|claim_ok|void|settle|settle_ok|refund|rec_set|defer|me_set|pool_new|pool_add|pool_ok|pool_close|pool_cancel|units|over)$/;
+const HK_SAVE = /^hk_(slipq_to|create|edit|paid|ok|claim|claim_ok|void|settle|settle_ok|refund|rec_set|defer|me_set|pool_new|pool_add|pool_ok|pool_close|pool_cancel|units|over|gset)$/;
 /** 🔁 access token ของ LIFF (สำรองตอน ID token หมดอายุ ~1 ชม. · หลังบ้านตรวจกับ LINE ว่าเป็นของช่องเรา) */
 function hkAt() { try { return LIFF && liff.getAccessToken ? liff.getAccessToken() || '' : ''; } catch (e) { return ''; } }
 async function call(action, payload, tries) {
@@ -656,7 +656,7 @@ const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.'
 const ymOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 async function openGsum(ym) {
   $('#app').innerHTML = loader('c', true);
-  try { const d = await call('hk_gsum', { ym: ym || ymOf(new Date()) }); if (view && view.name === 'gsum') { view.sum = d.sum; view.hall = d.hall; draw(); } else show({ name: 'gsum', sum: d.sum, hall: d.hall }); }
+  try { const d = await call('hk_gsum', { ym: ym || ymOf(new Date()) }); if (view && view.name === 'gsum') { view.sum = d.sum; view.hall = d.hall; view.set = d.set; draw(); } else show({ name: 'gsum', sum: d.sum, hall: d.hall, set: d.set }); }
   catch (e) { toast(e.message); draw(); }
 }
 function drawGsum() {
@@ -681,6 +681,15 @@ function drawGsum() {
     ${H.fast ? `<div class="item" style="background:color-mix(in srgb, #f7c948 18%, var(--card))">${tierPic(H.fast.tier, 52) || `<img src="${H.fast.tier && H.fast.tier.img || 'jod-flash.png?v=3'}" alt="" width="48" height="48">`}<div class="mid"><div class="nm">${esc(H.fast.tier ? H.fast.tier.e + ' ' + H.fast.tier.name : '⚡ แมวไว')}ประจำกลุ่ม · ${esc(H.fast.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.fast.avg)} (${H.fast.n} บิล)</div></div></div>` : ''}
     ${H.sleepy ? `<div class="item" style="background:color-mix(in srgb,#5aa9e6 16%,var(--card))">${tierPic(H.sleepy.tier, 52) || `<img src="${H.sleepy.tier && H.sleepy.tier.img || 'jod-sleep.png?v=3'}" alt="" width="48" height="48">`}<div class="mid"><div class="nm">${esc(H.sleepy.tier ? H.sleepy.tier.e + ' ' + H.sleepy.tier.name : '😴 แมวหลับ')}ประจำกลุ่ม · ${esc(H.sleepy.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.sleepy.avg)} (${H.sleepy.n} บิล)</div></div></div>` : ''}
     <div class="lbl" style="padding:6px 14px 10px">${esc(H.help)}</div></div>`);
+  if (view.set) {   // ⚙ แอดมินกลุ่ม: เวลาทวง + ทำเนียบ (เดิมพิมพ์ในแชท)
+    const S = view.set, now0 = S.nag ? S.nagH : 0, tb = (h, t) => `<button type="button" class="gs-b" data-nagh="${h}" aria-pressed="${now0 === h}">${t}</button>`;
+    $('#app').insertAdjacentHTML('beforeend', `<div class="sec gs"><div class="sec-h" style="padding:0 0 2px">ตั้งค่ากลุ่ม</div><div class="lbl">เห็นเฉพาะแอดมินกลุ่ม</div>
+      <div class="gs-t">แมวทวงคนที่ค้างให้เอง</div><div class="gs-r">${tb(0, 'ไม่ทวง')}${tb(9, '9:00')}${tb(12, '12:00')}${tb(15, '15:00')}${tb(18, '18:00')}</div>
+      <div class="gs-t">ทำเนียบแมวไว / แมวหลับ</div><div class="gs-r"><button type="button" class="gs-b" data-hall="0" aria-pressed="${!S.hall}">ปิด</button><button type="button" class="gs-b" data-hall="1" aria-pressed="${S.hall}">เปิด</button></div></div>`);
+    const save = async p => { try { const d = await call('hk_gset', p); view.set = d.set; if (p.hall !== undefined) openGsum(m.ym); else draw(); toast('บันทึกแล้ว'); } catch (e) { toast(e.message); } };
+    document.querySelectorAll('.gs-b[data-nagh]').forEach(b => b.onclick = () => { if (b.getAttribute('aria-pressed') !== 'true') save({ nagH: +b.dataset.nagh }); });
+    document.querySelectorAll('.gs-b[data-hall]').forEach(b => b.onclick = () => { if (b.getAttribute('aria-pressed') !== 'true') save({ hall: b.dataset.hall === '1' }); });
+  }
   $('#foot').classList.add('hide');
   const shift = k => { const d = new Date(y, mo - 1 + k, 1); openGsum(ymOf(d)); };
   $('#gPrev').onclick = () => shift(-1);

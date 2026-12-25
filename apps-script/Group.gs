@@ -5,7 +5,7 @@
  *   ในกลุ่มพิมพ์ "หาร" หรือแท็กบอท → การ์ดมีปุ่ม สร้างบิลใหม่ / ยอดของฉัน
  *   โหมดคนจ่ายก่อน: ตั้งยอดทุกคน (เท่ากัน/ตามชั่วโมง/ตามเมนู/ใส่เอง) + คนนอกกลุ่ม + ใครจ่ายแทน → ส่งการ์ดบิลเข้ากลุ่ม → ติดตาม ยืนยันได้เงิน ทวง
  *   โหมดคนที่ต้องจ่าย: เห็นเฉพาะยอดของตัวเอง + QR ใส่ยอด + แนบสลิป + ฉันโอนแล้ว
- * คำสั่งพิมพ์ยังใช้ได้เป็นทางลัด: หาร 1200 ชาบู @เอ @บี +ต้น@เอ · ค้าง · ทวง · จ่ายแล้ว · ลบบิล · พร้อมเพย์ 08… · ชื่อ เอ็ม
+ * คำสั่งพิมพ์เหลือเฉพาะที่จำเป็น ต้องพิมพ์ตรงคำทั้งข้อความ (grpIsCmd_) · ตั้งชื่อ/พร้อมเพย์/ลบบิล/ตั้งค่ากลุ่ม = ในเว็บเท่านั้น (เจ้าของสั่ง 25 ธ.ค. 2569)
  *
  * ความเป็นส่วนตัว
  *   - เปิดทีละกลุ่ม: เจ้าของพิมพ์ "เปิดหาร" · กลุ่มที่ยังไม่เปิด บอทเงียบ
@@ -13,7 +13,7 @@
  *   - ในกลุ่มไม่โชว์ยอดของใคร (การ์ด/ทวง โชว์แค่ชื่อและสถานะ) ยอดดูในแอปได้เฉพาะของตัวเอง คนจ่ายก่อนเห็นทุกคน
  *   - แอปยืนยันตัวตนด้วย ID token ของ LINE (ตรวจกับ LINE แคช ≤50 นาที) ไม่มี key ใดอยู่ในหน้าเว็บ
  * ตอบด้วย reply (ไม่กินโควตา) · การ์ดบิล/ข้อความโอนแล้ว ส่งจากแอปในชื่อผู้ใช้เอง (liff.sendMessages ไม่กินโควตา)
- * ทวงอัตโนมัติ 09:00 ทุกกลุ่ม (ปิดได้: เตือนทุกวัน ปิด) · ระดับตามวันที่ค้าง 1 / 3 / 5,7 แล้วทุก 7 วัน (push = นับโควตาตามจำนวนคนในกลุ่ม)
+ * ทวงอัตโนมัติ 09:00 ทุกกลุ่ม (แอดมินกลุ่มปิด/เปลี่ยนเวลาในเว็บ หน้าสรุปกลุ่ม) · ระดับตามวันที่ค้าง 1 / 3 / 5,7 แล้วทุก 7 วัน (push = นับโควตาตามจำนวนคนในกลุ่ม)
  *
  * Script Properties: LIFF_ID, LIFF_CHANNEL (Channel ID ของ LINE Login ใน provider เดียวกับบอท), LG_<gid> (ตั้งค่ารายกลุ่ม, เดิม LINE_GROUPS), HK_FOLDER_ID, GRP_DAILY_SENT
  * แท็บ: Group (id, gid, token, data, updated) · HkUsers (uid, name, nick, pp, qr, qrFile, updated)
@@ -29,7 +29,18 @@ const HK_WEB = 'https://nitithon-web.github.io/maewkwak/';   // แอปเล�
 const HK_FOLDER = 'แมวกวัก - หารกลุ่ม';
 // 🏷 หมวดของบิลในเว็บ (แอปเล็ก) → หมวดรายจ่ายส่วนของเจ้าของ · ตรงกับ SCATS ในแอป
 const HK_CAT_MONEY = { food: 'อาหาร', mart: 'อาหาร', sport: 'ออกกำลังกาย', play: 'บันเทิง', karaoke: 'หนัง/คอนเสิร์ต', drink: 'เหล้า/เบียร์', ride: 'เดินทาง', trip: 'เที่ยว/ที่พัก', movie: 'หนัง/คอนเสิร์ต', sub: 'สตรีมมิ่ง/แอป', home: 'ค่าบิล', buy: 'ของใช้', gift: 'ของขวัญ' };
-const GRP_CMD = /^(กินไหนดี|กินอะไรดี|กินร้านไหนดี|สุ่มร้าน|สุ่มอาหาร|เวลาทวง|ทำเนียบ|สรุปปี|แมวกวัก|น้องแมว|หาร|หารกัน|ค้าง|ใครค้าง|ใครยังไม่จ่าย|ยังไม่จ่าย|ทวง|#ทวง|ทวงหน่อย|จ่ายแล้ว|โอนแล้ว|ลบบิล|ยกเลิกบิล|พร้อมเพย์|พร้อมเพ|ชื่อ|วิธีใช้|ช่วย|help|เตือนทุกวัน|เปิดหาร|ปิดหาร|กองกลาง|กอง|สรุปกลุ่ม|สรุปเดือน)/i;
+/** ⌨ คีย์ลัดในกลุ่ม: ต้องตรงคำทั้งข้อความ (คุยกันธรรมดาที่ขึ้นต้นเหมือนคำสั่ง = แมวเงียบ) */
+const GRP_CMD = /^(แมวกวัก|น้องแมว|หาร|หารบิล|หารกัน|ค้าง|ใครค้าง|ทวง|ทวงหน่อย|จ่ายแล้ว|โอนแล้ว|กินไหนดี|สรุปกลุ่ม|วิธีใช้|เปิดหาร|ปิดหาร)$/;
+function grpIsCmd_(ev, text, gid) {
+  if (GRP_CMD.test(text)) return true;
+  if (/^หาร\s/.test(text)) return /(^|[\s@])[\d,]*\d{2}[\d,]*(\.\d{1,2})?(\s|บ|$)/.test(text.replace(/^หาร/, ''));   // หาร 1200 ชาบู @เอ (ต้องมียอด)
+  if (/^(จ่ายแล้ว|โอนแล้ว)\s*@/.test(text)) {   // คนจ่ายก่อนยืนยันแทนเพื่อน: คำสั่ง + แท็กเท่านั้น
+    let t = String(ev.message.text), n = 0; ((ev.message.mention || {}).mentionees || []).filter(m => m.type !== 'all' && !m.isSelf).sort((a, b) => b.index - a.index).forEach(m => { t = t.slice(0, m.index) + t.slice(m.index + m.length); n++; });
+    return n > 0 && /^(จ่ายแล้ว|โอนแล้ว)$/.test(t.trim());
+  }
+  if (/^ทวงหน่อย\s/.test(text)) { const t = text.replace(/^ทวงหน่อย\s+/, ''); return grpBills_(gid).some(b => String(b.title).trim() === t); }   // ปุ่มทวงในเว็บส่ง "ทวงหน่อย <ชื่อบิล>"
+  return false;
+}
 
 const GRP_HELP = [
   '👥 หารกันในกลุ่ม',
@@ -39,14 +50,9 @@ const GRP_HELP = [
   '',
   'ทางลัดแบบพิมพ์',
   '• หาร 1200 ชาบู @เอ @บี (+ชื่อ = คนนอกกลุ่ม, +ต้น@เอ = เอจ่ายแทนต้น)',
-  '• ค้าง · ทวง · จ่ายแล้ว · ลบบิล',
-  '• กองกลาง = สรุปยอดกองกลางของทริปที่เปิดอยู่',
-  '• สรุปกลุ่ม = เดือนนี้กลุ่มใช้ไปกับอะไร ใครออกก่อนเท่าไร',
-  '• สรุปปี = ปีนี้กลุ่มหารอะไรไปบ้าง ใครเป็นแมวทองคำแห่งปี',
-  '• ทวงอัตโนมัติ 09:00 วันที่ค้างครบ 1 3 5 7 วัน (เปลี่ยนเวลา: พิมพ์ ทวงตอนเที่ยง / ทวงตอนเย็น) · ขอเลื่อนจ่ายได้ในเว็บ',
+  '• ค้าง · ทวง · จ่ายแล้ว · สรุปกลุ่ม · กินไหนดี',
   '• ส่งรูปใบเสร็จแล้วพิมพ์ หาร = แมวอ่านแล้วกรอกบิลให้ · เปิดบิลแทนคนที่จ่ายก่อนได้ (เจ้าตัวกดยืนยัน)',
-  '• ชื่อ เอ็ม = ตั้งชื่อที่เพื่อนเห็น',
-  '• พร้อมเพย์ 08xxxxxxxx = เบอร์รับเงินของเรา',
+  '• ชื่อ พร้อมเพย์ ลบบิล กองกลาง เวลาทวง = ตั้งในเว็บ (พิมพ์ แมวกวัก แล้วกดปุ่ม)',
 ].join('\n');
 
 /* ===================== ที่เก็บ ===================== */
@@ -323,7 +329,7 @@ function grpMention_(parts) {
 /** 📖 คำสั่งในกลุ่ม (การ์ดแบบ Flaggy · ข้อความเดิม GRP_HELP ยังใช้เป็น altText) */
 function grpHelpFlex_() {   // #22 โต๊ะพูล อุ้งเท้ากดไม้คิวเล็งลูก หาร
   return Object.assign(oaCard_({ theme: 'night', hero: '22', alt: 'คำสั่งแมวกวักในกลุ่ม', kicker: 'แทงลูกไหนดี', title: 'คำสั่งเรียงพร้อม แทงลูกไหนก็ลง', sub: 'พิมพ์ในกลุ่มนี้ได้เลย หรือกดปุ่มในการ์ด',
-    body: [{ t: 'rows', r: [['หาร · แมวกวัก', 'สร้างบิล / ยอดฉัน'], ['หาร 1200 ชาบู @เอ @บี', 'หารเร็วแบบพิมพ์'], ['ค้าง', 'ใครยังไม่จ่าย'], ['ทวง', 'ทวงตอนนี้เลย'], ['จ่ายแล้ว', 'แจ้งโอน · ส่งสลิปได้'], ['สรุปกลุ่ม · กองกลาง · สรุปปี', 'ดูสรุป'], ['ชื่อ เอ็ม · พร้อมเพย์ 08…', 'ตั้งค่าตัวเอง'], ['ลบบิล', 'ยกเลิกบิลล่าสุดของเรา']] }],
+    body: [{ t: 'rows', r: [['หาร · แมวกวัก', 'สร้างบิล / ยอดฉัน'], ['หาร 1200 ชาบู @เอ @บี', 'หารเร็วแบบพิมพ์'], ['ค้าง', 'ใครยังไม่จ่าย'], ['ทวง', 'ทวงตอนนี้เลย'], ['จ่ายแล้ว', 'แจ้งโอน · ส่งสลิปได้'], ['กินไหนดี', 'โหวต/สุ่มร้าน'], ['สรุปกลุ่ม', 'เดือนนี้ใช้ไปเท่าไร'], ['ชื่อ · พร้อมเพย์ · ลบบิล', 'กดในเว็บ']] }],
     btns: [] }), { sender: HK_SENDER });
 }
 const HK_INK = '#1c1f1c', HK_MUTE = '#5f645e';
@@ -494,7 +500,7 @@ function grpHandle_(ev) {
   const tagBot = ((ev.message.mention || {}).mentionees || []).some(m => m.isSelf);
 
   // เปิดใช้ในกลุ่ม: เจ้าของพิมพ์ เปิดหาร · หรือเจ้าของเรียก แมวกวัก / หาร / แท็กบอท ในกลุ่มที่ยังไม่เปิด
-  const calling = tagBot || /^(แมวกวัก|น้องแมว|หาร|หารกัน|วิธีใช้|ช่วย)$/.test(text) || /^หาร\s/.test(text);
+  const calling = tagBot || /^(แมวกวัก|น้องแมว|หาร|หารบิล|หารกัน|วิธีใช้)$/.test(text) || (/^หาร\s/.test(text) && grpIsCmd_(ev, text, gid));
   // 🔓 ใครในกลุ่มก็เปิดหารได้ (8 ธ.ค. 2569 · เดิมเฉพาะเจ้าของบอท) · คนแรกที่เปิด = แอดมินกลุ่ม (ปิดหาร/ทำเนียบ/เตือนทุกวัน)
   if (/^เปิดหาร$/.test(text) || (calling && uid === owner && !(g && g.on))) {
     if (!uid) return reply_(ev.replyToken, 'เพิ่มแมวกวักเป็นเพื่อนก่อน แล้วพิมพ์ เปิดหาร อีกครั้งนะ');
@@ -517,7 +523,8 @@ function grpHandle_(ev) {
   if (uid && !known[uid]) learn[uid] = grpName_(src, uid);
   ((ev.message.mention || {}).mentionees || []).forEach(m => { if (m.type !== 'all' && !m.isSelf && m.userId && !known[m.userId] && !learn[m.userId]) { const nm = grpName_(src, m.userId); if (nm && nm !== 'เพื่อน') learn[m.userId] = nm; } });
   if (Object.keys(learn).length) { try { grpLocked_(null, () => grpLearn_(gid, learn)); } catch (e) {} }
-  if (!text || (!GRP_CMD.test(text) && !tagBot)) {   // คุยกันทั่วไป = ไม่ยุ่ง
+  const isCmd = !!text && grpIsCmd_(ev, text, gid);
+  if (!text || (!isCmd && !tagBot)) {   // คุยกันทั่วไป = ไม่ยุ่ง
     // 📣 วันนี้มีทวงรอส่งในกลุ่มนี้ → ตอบกลับข้อความนี้แทน push (reply ไม่นับโควตา)
     if (ev.replyToken) {   // 📨 + ข้อความที่รอส่งในกลุ่มนี้ (กลุ่มใหญ่/ครบโควตาวัน) → ตอบกลับพร้อมกันทีเดียว
       try { const n = grpNagTake_(gid) ? grpAutoNag_(gid) || [] : [], p = grpPendTake_(gid), pd = (() => { try { return hkPdNag_(gid); } catch (e) { return []; } })(), ea = (() => { try { return eatDue_(gid); } catch (e) { return []; } })(), all = n.slice(0, 2).concat(p, ea, pd).slice(0, 5); if (all.length) grpReplyMsgs_(ev.replyToken, all); } catch (e) { console.warn('nag reply: ' + e); }
@@ -530,13 +537,9 @@ function grpHandle_(ev) {
     g.on = false; grpCfgSave_(cfg);
     return grpReplyMsgs_(ev.replyToken, [grpOnFlex_(gid, 1)]);
   }
-  if (/^(วิธีใช้|ช่วย|help|คำสั่ง)$/i.test(text)) return grpReplyMsgs_(ev.replyToken, [grpHelpFlex_(), hkSummonFlex_(gid)]);
-  if (/^(สรุปกลุ่ม|สรุปเดือน)$/.test(text)) return grpReplyMsgs_(ev.replyToken, [grpMonthFlex_(gid, Utilities.formatDate(new Date(), TZ, 'yyyy-MM'))]);
-  if (/^(กองกลาง|กอง)$/.test(text)) {   // 🏦 สรุปกองกลางที่เปิดอยู่ในกลุ่มนี้
-    const rows = grpRows_(true), pls = poolList_(gid, rows).filter(x => x.status === 'open');
-    return grpReplyMsgs_(ev.replyToken, pls.length ? pls.slice(0, 5).map(x => poolFlex_(x, null, '', rows)) : [grpText_('ยังไม่มีกองกลางที่เปิดอยู่ในกลุ่มนี้\nสร้างได้ในหน้าหารกัน: พิมพ์ แมวกวัก แล้วกด ยอดของฉัน → + สร้างกองกลาง')]);
-  }
-  if (/^(กินไหนดี|กินอะไรดี|กินร้านไหนดี|สุ่มร้าน|สุ่มอาหาร)$/.test(text)) {   // 🍜 ชวนเปิดโหวต
+  if (/^วิธีใช้$/.test(text)) return grpReplyMsgs_(ev.replyToken, [grpHelpFlex_(), hkSummonFlex_(gid)]);
+  if (/^สรุปกลุ่ม$/.test(text)) return grpReplyMsgs_(ev.replyToken, [grpMonthFlex_(gid, Utilities.formatDate(new Date(), TZ, 'yyyy-MM'))]);
+  if (/^กินไหนดี$/.test(text)) {   // 🍜 ชวนเปิดโหวต
     const tok = grpEnsureTok_(gid) || '';
     return grpReplyMsgs_(ev.replyToken, [oaCard_({ theme: 'night', hero: '2', alt: 'กินไหนดี', kicker: '🍜 กินไหนดี', title: 'ให้กลุ่มช่วยกันเลือก', sub: 'รีบ = ให้แมวสุ่มเลย · ไม่รีบ = เปิดให้เพื่อนเสนอ แล้วโหวตหรือสุ่ม',
       btns: [{ label: '🎲 สุ่มประเภททันที', action: { type: 'postback', data: 'eatr', displayText: '🎲 สุ่มประเภทอาหาร' } }, { label: '🍜 เลือกประเภท (โหวต/สุ่ม)', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=type') } }, { label: '🏪 เลือกร้าน (โหวต/สุ่ม)', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=shop') } }] })]);
@@ -552,7 +555,7 @@ function grpHandle_(ev) {
       return grpReplyMsgs_(ev.replyToken, [grpText_('🧾 ' + why + ' · กดสร้างบิลแล้วแนบรูป/ใส่ยอดเองได้เลย')].concat(hkSummonFlex_(gid)));
     }
   }
-  if (/^(หาร|หารกัน|แมวกวัก|น้องแมว)$/.test(text) || (tagBot && !GRP_CMD.test(text))) return grpReplyMsgs_(ev.replyToken, hkSummonFlex_(gid));
+  if (/^(หาร|หารบิล|หารกัน|แมวกวัก|น้องแมว)$/.test(text) || (tagBot && !isCmd)) return grpReplyMsgs_(ev.replyToken, hkSummonFlex_(gid));
 
   const name = grpName_(src, uid);   // เรียก LINE นอกล็อก
   const ment = ((ev.message.mention || {}).mentionees || []).filter(m => m.type !== 'all' && !m.isSelf);
@@ -566,26 +569,9 @@ function grpHandle_(ev) {
     ment.forEach(m => { if (m.userId && names[m.userId] && names[m.userId] !== 'เพื่อน') { delete g2.seen[m.userId]; g2.seen[m.userId] = names[m.userId]; } });
     let out;
     if (/^หาร\s/.test(text)) out = grpSplit_(ev, gid, g2, uid, name, names);
-    else if (/^(ค้าง|ใครค้าง|ใครยังไม่จ่าย|ยังไม่จ่าย)$/.test(text)) out = grpOpenText_(gid);
-    else if (/^(ทวงตอน|เวลาทวง)\s*(เช้า|เที่ยง|บ่าย|เย็น)$/.test(text)) {   // ⏰ เลือกเวลาทวงอัตโนมัติของกลุ่ม
-      const w = text.match(/(เช้า|เที่ยง|บ่าย|เย็น)$/)[1];
-      if (!grpAdmin_(g2, uid, owner)) out = 'เฉพาะคนที่เปิดหารในกลุ่มนี้ตั้งได้ครับ';
-      else { g2.nagH = GRP_NAG_H[w]; g2.nag = true; out = '⏰ ทวงอัตโนมัติตอน' + w + ' (' + GRP_NAG_H[w] + ':00) แล้ว · ถ้าไม่มีใครพิมพ์ในกลุ่ม แมวจะทวงเองอีกรอบตอน ' + Math.min(21, Math.max(18, GRP_NAG_H[w] + 6)) + ':00'; }
-    }
-    else if (/^(ทวง|#ทวง|ทวงหน่อย)/.test(text)) out = grpNag_(gid, text.replace(/^#?ทวง(หน่อย)?\s*/, ''));
+    else if (/^(ค้าง|ใครค้าง)$/.test(text)) out = grpOpenText_(gid);
+    else if (/^ทวง/.test(text)) out = grpNag_(gid, text.replace(/^ทวง(หน่อย)?\s*/, ''));
     else if (/^(จ่ายแล้ว|โอนแล้ว)/.test(text)) { out = grpPaidText_(ev, gid, uid, name, ment); if (/^✅/.test(out)) out = [grpPaidMsg_(out.split('\n')[0], out.split('\n').slice(1).join('\n'))]; }
-    else if (/^ทำเนียบ/.test(text)) {
-      if (!grpAdmin_(g2, uid, owner)) out = 'เฉพาะคนที่เปิดหารในกลุ่มนี้ตั้งได้ครับ';
-      else { g2.hall = !/ปิด/.test(text); out = g2.hall ? '🏆 เปิดทำเนียบแมวกวักแล้ว (แมวทองคำ + 😴 แมวหลับ ในการ์ดจ่ายครบ)\nปิด: ทำเนียบ ปิด' : 'ปิดทำเนียบแล้ว การ์ดจ่ายครบจะเหลือแค่ใบประกาศรอบนั้น'; }
-    }
-    else if (/^สรุปปี/.test(text)) { const y = Number((text.match(/\d{4}/) || [])[0]) || Number(Utilities.formatDate(new Date(), TZ, 'yyyy')); out = [grpYearFlex_(gid, y > 2400 ? y - 543 : y, g2.name || '', g2.hall === true)]; }
-    else if (/^(ลบบิล|ยกเลิกบิล)/.test(text)) out = grpVoid_(gid, uid, grpAdmin_(g2, uid, owner));
-    else if (/^พร้อมเพ/.test(text)) out = grpSetPP_(uid, name, text);
-    else if (/^ชื่อ/.test(text)) out = grpSetNick_(ev, gid, g2, uid, name, ment, grpAdmin_(g2, uid, owner));
-    else if (/^เตือนทุกวัน/.test(text)) {
-      if (!grpAdmin_(g2, uid, owner)) out = 'เฉพาะคนที่เปิดหารในกลุ่มนี้ตั้งได้ครับ';
-      else { g2.nag = !/ปิด/.test(text); out = g2.nag ? '⏰ เปิดทวงอัตโนมัติ ' + (g2.nagH || 9) + ':00 แล้ว (เปลี่ยนเวลา: พิมพ์ ทวงตอนเย็น)\nทวงตอนค้างครบ 1 วัน 🐾 · 3 วัน 😾 · 5 และ 7 วัน 💢 แล้วทุก 7 วัน (ส่งเฉพาะวันที่ถึงรอบ)\nเลิก: เตือนทุกวัน ปิด' : 'ปิดทวงอัตโนมัติแล้ว'; }
-    }
     grpCfgSave_(c2);
     if (out) grpReplyMsgs_(ev.replyToken, typeof out === 'string' ? grpText_(out) : out);
   });
@@ -954,13 +940,6 @@ function grpAutoNag_(gid) {
   return [grpMention_(parts), grpNagFlex_(gid, top)];
 }
 
-function grpVoid_(gid, uid, isOwner) {
-  const open = grpBills_(gid).filter(b => !b.poolRole && (b.payer.uid === uid || isOwner));   // บิลของกองกลางไม่ลบด้วยคำสั่งพิมพ์
-  if (!open.length) return 'ไม่มีบิลที่เราลบได้ (ลบได้เฉพาะบิลที่เราเป็นคนจ่ายก่อน)';
-  const b = open.sort((x, y) => String(y.created).localeCompare(String(x.created)))[0];
-  hkVoidBill_(b);
-  return [grpVoidFlex_(b)];
-}
 /** #37 ลบบิล (รายการบิลในมือถือ ปัดลบ) */
 function grpVoidFlex_(b) {
   const paid = b.members.some(m => m.st !== 'wait'), tok = grpEnsureTok_(b.gid);
@@ -975,33 +954,6 @@ function hkVoidBill_(b) {
   grpSave_(b);
 }
 
-function grpSetPP_(uid, name, text) {
-  if (!uid) return 'อ่านชื่อผู้ส่งไม่ได้ครับ';
-  if (/ลบ|ยกเลิก/.test(text)) { hkUserSave_(uid, { pp: '' }); return 'ลบพร้อมเพย์ของ ' + name + ' แล้ว'; }
-  const d = text.replace(/^พร้อมเพ(ย์)?/, '').replace(/\D/g, '');
-  if (!d) { const cur = grpPP_(uid); return cur ? 'พร้อมเพย์ของ ' + name + ': ' + grpMask_(cur) : 'พิมพ์ พร้อมเพย์ ตามด้วยเบอร์ 10 หลัก หรือเลข 13 หลัก\nหรืออัปรูป QR รับเงินในแอป (ยอดของฉัน → รับเงิน)'; }
-  if (!/^(0\d{9}|\d{13}|\d{15})$/.test(d)) return 'ต้องเป็นเบอร์ 10 หลัก หรือเลข 13 หลักครับ';
-  hkUserSave_(uid, { pp: d, qr: '', qrFile: '' });
-  return '💳 บันทึกพร้อมเพย์ของ ' + name + ' แล้ว (' + grpMask_(d) + ')';
-}
-
-/** ชื่อ เอ็ม = ตั้งชื่อตัวเอง · ชื่อ @ทีม เอ็ม = เจ้าของตั้งให้คนอื่น · ยอดของ "+เอ็ม" ที่ค้างในกลุ่มนี้ย้ายมาเป็นของคนนั้น */
-function grpSetNick_(ev, gid, g, uid, name, ment, isOwner) {
-  let target = uid, rest = String(ev.message.text).replace(/^ชื่อ\s*/, '');
-  if (ment.length) {
-    if (!isOwner && ment[0].userId !== uid) return 'ตั้งชื่อให้คนอื่นได้เฉพาะคนที่เปิดหารในกลุ่มนี้ครับ';
-    target = ment[0].userId || '';
-    const tag = String(ev.message.text).substr(ment[0].index, ment[0].length);
-    rest = rest.replace(tag, '');
-  }
-  if (!target) return 'อ่านชื่อคนที่แท็กไม่ได้ครับ';
-  const nick = rest.trim().slice(0, 30);
-  if (!nick) return 'ชื่อที่เพื่อนเห็นตอนนี้: ' + name + '\nเปลี่ยน: ชื่อ ตามด้วยชื่อเล่น';
-  if (/^(ลบ|ล้าง)$/.test(nick)) { hkUserSave_(target, { nick: '' }); return 'ใช้ชื่อ LINE ตามเดิมแล้วครับ'; }
-  hkUserSave_(target, { nick: nick });
-  g.seen = g.seen || {}; g.seen[target] = nick;
-  return '👌 ต่อไปจะเรียก "' + nick + '" ทุกกลุ่ม' + hkClaim_(gid, target, nick);
-}
 /** ยอดของคนนอกกลุ่มชื่อเดียวกัน (ที่ยังไม่มีใครจ่ายแทน) ย้ายมาเป็นของบัญชีนี้ · เทียบชื่อแบบไม่สนตัวพิมพ์/เว้นวรรค · alt = ชื่อ LINE อีกชื่อ */
 function hkClaim_(gid, uid, nick, alt) {
   // 🔐 ผูกเองอัตโนมัติเฉพาะชื่อที่ไม่ซ้ำกับคนอื่นในกลุ่ม (เดิมตั้งชื่อเล่นให้ตรงคนอื่นแล้วรับยอดของเขาได้) · ชื่อซ้ำ/ไม่แน่ใจ = ใช้ "✋ นี่คือฉัน" ให้คนจ่ายก่อนยืนยัน
@@ -1443,7 +1395,14 @@ function hkRoute_(a, me, grp, body) {
       case 'hk_pool_card': return poolCard_(me, poolGet_(body.p, grp));
       case 'hk_settle': return hkSettle_(me, grp, body);
       case 'hk_rec_set': return hkRecSet_(me, grp, body);
-      case 'hk_gsum': { if (!grp) throw new Error('เปิดหน้านี้จากในกลุ่มก่อน'); const ym = /^\d{4}-\d{2}$/.test(String(body.ym || '')) ? body.ym : Utilities.formatDate(new Date(), TZ, 'yyyy-MM'); const hall = grpHall_(grp.gid), sl = grpSleepy_(hall), fa = grpFast_(hall); const brief = p => p ? { name: p.name, avg: p.avg, n: p.n, tier: p.tier } : null; return { sum: grpMonthSum_(grp.gid, ym), group: grp.g.name || '', hall: grp.g.hall !== true ? null : { top: hall.filter(p => p.first > 0).slice(0, 3).map(p => ({ name: p.name, first: p.first, avg: p.avg, badge: p.badge, tier: p.tier })), sleepy: brief(sl), fast: brief(fa), help: GRP_BADGE_HELP } }; }
+      case 'hk_gsum': { if (!grp) throw new Error('เปิดหน้านี้จากในกลุ่มก่อน'); const ym = /^\d{4}-\d{2}$/.test(String(body.ym || '')) ? body.ym : Utilities.formatDate(new Date(), TZ, 'yyyy-MM'); const hall = grpHall_(grp.gid), sl = grpSleepy_(hall), fa = grpFast_(hall); const brief = p => p ? { name: p.name, avg: p.avg, n: p.n, tier: p.tier } : null; return { set: grpAdmin_(grp.g, me.uid, props.getProperty('LINE_USER_ID')) ? { nag: grp.g.nag !== false, nagH: Number(grp.g.nagH) || 9, hall: grp.g.hall === true } : null, sum: grpMonthSum_(grp.gid, ym), group: grp.g.name || '', hall: grp.g.hall !== true ? null : { top: hall.filter(p => p.first > 0).slice(0, 3).map(p => ({ name: p.name, first: p.first, avg: p.avg, badge: p.badge, tier: p.tier })), sleepy: brief(sl), fast: brief(fa), help: GRP_BADGE_HELP } }; }
+      case 'hk_gset': {   // ⚙ ตั้งค่ากลุ่ม (แอดมินกลุ่ม · แทนการพิมพ์ในแชท)
+        const c = grpCfg_(), g = grp && c[grp.gid]; if (!g) throw new Error('เปิดหน้านี้จากในกลุ่มก่อน');
+        if (!grpAdmin_(g, me.uid, props.getProperty('LINE_USER_ID'))) throw new Error('ตั้งได้เฉพาะแอดมินกลุ่ม (คนที่เปิดหาร)');
+        if (body.nagH !== undefined) { const h = Number(body.nagH); if (!h) g.nag = false; else if (Object.keys(GRP_NAG_H).some(k => GRP_NAG_H[k] === h)) { g.nag = true; g.nagH = h; } else throw new Error('เวลาทวงไม่ถูกต้อง'); }
+        if (body.hall !== undefined) g.hall = body.hall === true;
+        grpCfgSave_(c); return { set: { nag: g.nag !== false, nagH: Number(g.nagH) || 9, hall: g.hall === true } };
+      }
       case 'hk_settle_ok': return hkSettleOk_(me, grp, body);
       case 'hk_claim':  return hkClaimOne_(me, grp, body);
       case 'hk_claim_ok': return hkClaimOk_(me, hkGet_(body.b, grp), body);
@@ -3191,7 +3150,7 @@ function hkSlipQTo_(me, grp, body) {
   return { res: r.res, why: r.why || '', to: i, payer: p.n, leftS: r.leftS || 0, overS: r.overS || 0, msgs: body.inChat ? msgs : [] };
 }
 
-/* ===================== 🎊 สรุปปีของกลุ่ม (พิมพ์ สรุปปี · ส่งเองคืนวันที่ 31 ธ.ค.) ===================== */
+/* ===================== 🎊 สรุปปีของกลุ่ม (ส่งเองคืนวันที่ 31 ธ.ค.) ===================== */
 function grpYearSum_(gid, y, rows) {
   const all = (rows || grpRows_()).concat(rows && rows.some(b => b._arc) ? [] : grpArcRows_());
   const bills = all.filter(b => b.gid === gid && !b.kind && b.status !== 'void' && b.poolRole !== 'in' && b.poolRole !== 'topup' && String(b.date).slice(0, 4) === String(y));
@@ -3250,7 +3209,7 @@ function grpYearly_() {
   const cfg = grpCfg_(), rows = grpRows_();
   Object.keys(cfg).forEach(gid => {
     const g = cfg[gid];
-    if (!g.on || g.year === false || !pushFunOk_()) return;   // 📨 โควตาใกล้เต็ม = งดสรุปปี (พิมพ์ "สรุปปี" เองได้)
+    if (!g.on || g.year === false || !pushFunOk_()) return;   // 📨 โควตาใกล้เต็ม = งดสรุปปี
     try {
       if (grpYearSum_(gid, y, rows).n < 3) return;
       grpPush_(gid, [grpYearFlex_(gid, y, g.name || '', g.hall === true)], 'year');
@@ -3317,7 +3276,7 @@ function grpNagPush_(gid) {
   return grpPush_(gid, msgs.slice(0, 2), 'nag');
 }
 const GRP_NAG_H = { 'เช้า': 9, 'เที่ยง': 12, 'บ่าย': 15, 'เย็น': 18 };
-/** ⏰ ทวงอัตโนมัติตามเวลาที่แต่ละกลุ่มเลือก (g.nagH ค่าเริ่ม 9 · พิมพ์ "ทวงตอนเย็น") · ถึงเวลา = เข้าคิวรอตอบกลับ (ค้างนานระดับ 3 = push ทันที)
+/** ⏰ ทวงอัตโนมัติตามเวลาที่แต่ละกลุ่มเลือก (g.nagH ค่าเริ่ม 9 · ตั้งในเว็บ hk_gset) · ถึงเวลา = เข้าคิวรอตอบกลับ (ค้างนานระดับ 3 = push ทันที)
  *  ยังเงียบ 6 ชม. หลังเวลาทวง (ไม่เกิน 21:00) = push · GRP_NAGQ {gid: 'ymd'} · GRP_NAGDONE {gid: 'ymd'} */
 function grpDaily_() {
   const now = new Date(), ymd = Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), hr = Number(Utilities.formatDate(now, TZ, 'H'));
