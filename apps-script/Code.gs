@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 98;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 99;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า
@@ -187,6 +187,7 @@ function doPost(e) {
       case 'money_cfg':    { const c = moneyCfg_(); return json_({ ok: true, budgets: c.budgets, recur: c.recur, pp: c.pp || '', goals: c.goals || [], wallets: c.wallets || [], wdef: c.wdef || '' }); }
       case 'vault_list':   return json_({ ok: true, ...vaultList_(body.space) });
       case 'client_err':   return json_({ ok: true, ...clientErr_(body, 'owner') });
+      case 'money_chars':  if (body.op !== 'save' && body.op !== 'del') return json_({ ok: true, ...charApi_(body) }); break;   // 🎭 ตัวละคร (อ่านอย่างเดียว = นอกล็อก)
       case 'feedback_mine': return json_({ ok: true, ...fbMine_(props.getProperty('LINE_USER_ID') || 'owner') });
       case 'money_fb_ai':  adminAiCount_(props.getProperty('LINE_USER_ID') || 'owner'); fbTriage_(!!body.all); return json_(Object.assign({ ok: true }, adminInfo_()));   // 🤖 ให้ AI คัดเรื่องที่แจ้ง (นอกล็อก · AI ช้า)
       case 'feedback':     return json_({ ok: true, ...fbSave_(body, { src: 'owner', uid: props.getProperty('LINE_USER_ID') || 'owner', name: 'คุณ' }) });   // 💬 แจ้งปัญหา (Admin.gs)
@@ -209,6 +210,7 @@ function doPost(e) {
       case 'vault_delete': vaultDelete_(body.id, body.space); return json_({ ok: true });
       case 'vault_reset':  return json_({ ok: true, removed: vaultReset_(body.space) });
       case 'money_list':   adminSeen_(props.getProperty('LINE_USER_ID') || 'owner'); return json_({ ok: true, items: moneyAll_() });
+      case 'money_chars':  return json_(Object.assign({ ok: true }, charApi_(body)));   // 🎭 ตัวละคร เฉพาะเจ้าของ (Admin.gs)
       case 'money_admin':  return json_(Object.assign({ ok: true }, adminInfo_()));   // 🛡 หน้าผู้ดูแล (Admin.gs)
       case 'money_admin_set': return json_(Object.assign({ ok: true }, adminSet_(body)));
       case 'money_fr':     return json_(Object.assign({ ok: true }, frRoute_(String(body.op || ''), frOwner_(), body)));   // 👥 เพื่อนในแมวกวัก (Friend.gs)

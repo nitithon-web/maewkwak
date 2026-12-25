@@ -424,3 +424,59 @@ function fbList_() {
   return fbRows_().reverse().slice(0, 80).map(r => ({ id: r.id, at: r.at, src: r.src, name: r.name, kind: r.kind, text: r.text, page: r.page, cv: r.cv, ua: r.ua, errs: r.ctx.errs || [], bill: r.ctx.bill || '',
     img: r.img ? 'https://drive.google.com/file/d/' + r.img + '/view' : '', status: r.status || 'new', note: r.note, doneAt: r.doneAt, told: !!r.told, rw: !!r.rw, nom: !!r.nom, dup: r.dup || '', ai: r.ai, canTell: /^U\w{10,}$/.test(r.uid) && r.uid !== props.getProperty('LINE_USER_ID') }));
 }
+
+/* ===================== 🎭 คลังตัวละคร (เฉพาะเจ้าของ · เรียกได้ด้วย key เท่านั้น ผู้ใช้ทั่วไปเรียกไม่ได้) =====================
+ * เก็บในไดรฟ์ของเจ้าของ โฟลเดอร์ "แมวกวัก - ตัวละคร": <id>.json = ข้อมูล + ภาพ SVG ทุกมุม · index.json = ข้อมูลย่อ + ภาพหน้าตรง
+ * ภาพและเรื่องราวไม่อยู่ในรีโป (รีโปเปิดสาธารณะ) */
+const CHAR_TXT = ['name', 'en', 'role', 'quote', 'age', 'job', 'study', 'mean', 'weak', 'note'], CHAR_LIST = ['trait', 'like', 'dislike', 'pay', 'rel'];
+function charFolder_() {
+  const id = props.getProperty('CHAR_FOLDER_ID');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const f = DriveApp.createFolder('แมวกวัก - ตัวละคร');
+  props.setProperty('CHAR_FOLDER_ID', f.getId());
+  return f;
+}
+function charFile_(name) { const it = charFolder_().getFilesByName(name); return it.hasNext() ? it.next() : null; }
+function charRead_(name) { const f = charFile_(name); if (!f) return null; try { return JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) { throw new Error('ไฟล์ตัวละครเสีย: ' + name + ' (กู้รุ่นก่อนได้ในไดรฟ์)'); } }
+function charWrite_(name, o) { const t = JSON.stringify(o), f = charFile_(name); if (f) f.setContent(t); else charFolder_().createFile(name, t, 'application/json'); }
+function charSvg_(s) { s = String(s || ''); return /^<svg[\s>]/.test(s) && !/<script|<foreignObject|\son\w+\s*=|javascript:/i.test(s) ? s : ''; }
+function charMeta_(c) { const o = Object.assign({}, c), v = (c.art && c.art.views) || []; delete o.art; o.front = v[0] ? v[0][1] : ''; return o; }
+/** รับเฉพาะช่องที่รู้จัก · ส่งมาไม่ครบ = ช่องที่ไม่ส่งใช้ของเดิม (แก้ข้อความอย่างเดียวไม่ต้องส่งภาพ) */
+function charClean_(p, old) {
+  const o = Object.assign({}, old || {}), col = x => /^#[0-9a-f]{6}$/i.test(String(x || ''));
+  o.id = String(p.id);
+  CHAR_TXT.forEach(k => { if (p[k] != null) o[k] = String(p[k]).trim().slice(0, k === 'note' ? 3000 : 120); });
+  CHAR_LIST.forEach(k => { if (Array.isArray(p[k])) o[k] = p[k].map(x => String(x).trim().slice(0, 120)).filter(Boolean).slice(0, 12); });
+  if (p.cm != null) o.cm = Math.max(0, Math.min(300, Math.round(Number(p.cm) || 0)));
+  if (p.no != null) o.no = Math.max(0, Math.min(999, Math.round(Number(p.no) || 0)));
+  if (col(p.color)) o.color = p.color; if (col(p.bg)) o.bg = p.bg;
+  if (p.art) {
+    const pair = a => (Array.isArray(a) ? a : []).slice(0, 24).map(x => [String(x[0]).slice(0, 40), charSvg_(x[1])]).filter(x => x[1]);
+    o.art = { views: pair(p.art.views), faces: pair(p.art.faces), items: (Array.isArray(p.art.items) ? p.art.items : []).slice(0, 12).map(charSvg_).filter(Boolean) };
+  }
+  if (!o.name) throw new Error('ต้องมีชื่อตัวละคร');
+  return o;
+}
+function charApi_(p) {
+  const op = String(p.op || 'list'), idx = () => charRead_('index.json') || { list: [] };
+  if (op === 'list') return { chars: idx().list };
+  const id = String((p.char && p.char.id) || p.id || '');
+  if (!/^[a-z0-9-]{2,24}$/.test(id) || id === 'index') throw new Error('รหัสตัวละครไม่ถูกต้อง');
+  if (op === 'get') { const c = charRead_(id + '.json'); if (!c) throw new Error('ไม่พบตัวละครนี้'); return { char: c }; }
+  const ix = idx();
+  if (op === 'save') {
+    if (JSON.stringify(p.char).length > 1500000) throw new Error('ไฟล์ตัวละครใหญ่เกินไป');
+    const c = charClean_(p.char, charRead_(id + '.json')); c.updated = stamp_();
+    if (c.no == null) c.no = ix.list.length + 1;
+    charWrite_(id + '.json', c);
+    ix.list = ix.list.filter(x => x.id !== id).concat(charMeta_(c)).sort((a, b) => (a.no || 0) - (b.no || 0));
+    charWrite_('index.json', ix);
+    return { char: c };
+  }
+  if (op === 'del') {   // ลงถังขยะไดรฟ์ กู้ได้ 30 วัน
+    const f = charFile_(id + '.json'); if (f) f.setTrashed(true);
+    ix.list = ix.list.filter(x => x.id !== id); charWrite_('index.json', ix);
+    return { chars: ix.list };
+  }
+  throw new Error('ไม่มีคำสั่งนี้');
+}

@@ -284,7 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="ui-links">
         ${document.getElementById('btnSettings') ? `<button type="button" data-go="conn">${ICO.link}<span>เชื่อมเครื่อง / ดึงข้อมูลใหม่</span></button>` : ''}
         ${window.JK_APP === "money" ? (window.JK_ROLE === 'owner' ? `<button type="button" data-go="stat">${ICO.pulse}<span>สถานะระบบและโควตา</span></button>` : '') : `<a href="status.html">${ICO.pulse}<span>สถานะระบบ</span></a>`}
-        ${window.JK_APP === "money" && window.JK_ROLE === 'owner' ? `<a href="admin.html">${ICO.pulse}<span>หน้าผู้ดูแลระบบ (ผู้ใช้ · โควตา · ตั้งค่า)</span></a>` : ''}
+        ${window.JK_APP === "money" && window.JK_ROLE === 'owner' ? `<a href="admin.html">${ICO.pulse}<span>หน้าผู้ดูแลระบบ (ผู้ใช้ · โควตา · ตั้งค่า)</span></a><a href="chars.html"><span aria-hidden="true" style="font-size:18px;width:22px;text-align:center">🎭</span><span>ตัวละคร (เห็นเฉพาะคุณ)</span></a>` : ''}
         <button type="button" data-go="fb"><span aria-hidden="true" style="font-size:18px;width:22px;text-align:center">💬</span><span>แจ้งปัญหา / เสนอแนะ</span></button>
       </div>`;
     const mo = dlg.querySelector('.ui-more'); if (mo) mo.addEventListener('toggle', () => { window.__uiMore = mo.open; });   // วาดใหม่ทุกครั้งที่กด ไม่ให้พับกลับเอง
@@ -801,12 +801,12 @@ if (window.JK_APP === 'money') (() => {
   const pg = (location.pathname.split('/').pop() || 'money.html');
   let cfgK = '';
   try { cfgK = (JSON.parse(localStorage.getItem('cfg') || '{}') || {}).key || ''; } catch (e) {}
-  const cacheKey = { 'money.html': 'money', '': 'money', 'index.html': 'money', 'split.html': 'owe', 'activity.html': 'act', 'vault.html': 'vault', 'admin.html': 'admin' }[pg];
-  const ALWAYS = { act: 1, vault: 1, admin: 1 };   // หน้าที่ต้องรอหลังบ้านทุกครั้ง = แมวรอโหลดทุกครั้ง
+  const cacheKey = { 'money.html': 'money', '': 'money', 'index.html': 'money', 'split.html': 'owe', 'activity.html': 'act', 'vault.html': 'vault', 'admin.html': 'admin', 'chars.html': 'chars' }[pg];
+  const ALWAYS = { act: 1, vault: 1, admin: 1, chars: 1 };   // หน้าที่ต้องรอหลังบ้านทุกครั้ง = แมวรอโหลดทุกครั้ง
   const noCache = cacheKey && (ALWAYS[cacheKey] || !localStorage.getItem(cacheKey));   // 🎁 หน้ากิจกรรมรอหลังบ้านทุกครั้ง = แมวรอโหลดทุกครั้ง
   const SAY = ['แมวกวักกำลังนับเหรียญ…', 'กวักเงินกลับมาให้อยู่…', 'เปิดสมุดบัญชีแป๊บนึง…'];
   let el = null, t1 = 0, t2 = 0;
-  const want = { owe: 'owe_list', act: 'money_gacha', vault: 'vault_list', admin: 'money_admin' }[cacheKey] || 'money_list';   // หน้านี้รอข้อมูลหลักอันไหน
+  const want = { owe: 'owe_list', act: 'money_gacha', vault: 'vault_list', admin: 'money_admin', chars: 'money_chars' }[cacheKey] || 'money_list';   // หน้านี้รอข้อมูลหลักอันไหน
   window.hubLoaded = a => {
     if (a && a !== want) return;
     clearTimeout(t1); clearInterval(t2);

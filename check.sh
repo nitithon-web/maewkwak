@@ -32,6 +32,7 @@ if [ -f tools_game_sync.py ]; then if python3 tools_game_sync.py --check >/tmp/c
 if [ -f tests/backend.test.js ]; then
   if node tests/backend.test.js "$tmp" > /tmp/chk.test 2>&1; then ok "ทดสอบหลังบ้าน ผ่าน $(grep -c '✅' /tmp/chk.test) ข้อ (tests/backend.test.js)"; else bad "ทดสอบหลังบ้านไม่ผ่าน: $(grep '❌' /tmp/chk.test | head -3 | tr '\n' ' ')$(tail -2 /tmp/chk.test | tr '\n' ' ')"; fi
 fi
+if [ -f tests/chars.test.js ]; then if node tests/chars.test.js "$tmp" > /tmp/chk.ch 2>&1; then ok "คลังตัวละคร เจ้าของเท่านั้น $(tail -1 /tmp/chk.ch)"; else bad "คลังตัวละคร ไม่ผ่าน: $(grep '❌' /tmp/chk.ch | head -2)$(tail -1 /tmp/chk.ch)"; fi; fi
 if [ -f tests/backend2.test.js ]; then   # ชุดทดสอบแยก harness สด (ประหยัดโควตา LINE · error เว็บ · จดรับคืนในแอป · คนนอกบิล)
   if node tests/backend2.test.js "$tmp" > /tmp/chk.t2 2>&1; then ok "ทดสอบหลังบ้านชุด 2 ผ่าน $(grep -c '✅' /tmp/chk.t2) ข้อ"; else bad "ทดสอบหลังบ้านชุด 2 ไม่ผ่าน: $(grep '❌' /tmp/chk.t2 | head -3 | tr '\n' ' ')$(tail -2 /tmp/chk.t2 | tr '\n' ' ')"; fi
 fi
