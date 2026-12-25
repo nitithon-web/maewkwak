@@ -14,7 +14,7 @@ with sync_playwright() as p:
         for i in range(12):
             g.evaluate("([L,t])=>{document.body.innerHTML=draw(L,t)}",[L,i/12+.02]); fr.append(Image.open(io.BytesIO(g.screenshot())).convert('RGB'))
         for col in (250,220,190,160,128,110,96,80,64):
-            s=Image.new('RGB',(1024,546*4)); [s.paste(fr[z],(0,546*q)) for q,z in enumerate((0,4,8,11))]
+            s=Image.new('RGB',(1024,546*4)); [s.paste(fr[z],(0,546*q)) for q,z in enumerate((0,4,8,11))]; [s.paste(c,(q*70,0,q*70+70,70)) for q,c in enumerate(((143,22,38),(242,145,142),(240,154,72)))]
             pal=s.quantize(col,method=Image.Quantize.MEDIANCUT,kmeans=4,dither=0); A=[np.asarray(f.quantize(palette=pal,dither=0)) for f in fr]; pl=(pal.getpalette()+[0]*768)[:768]; TR=255
             an=APNG(); prev=None
             for a in A:
