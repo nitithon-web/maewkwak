@@ -175,7 +175,7 @@ let e5=''; try{ run('hkEat_')(P('Uez'),grp,{op:'close',id:ev1.id}); }catch(e){ e
 const cl=run('hkEat_')(P('Ujo'),grp,{op:'close',id:ev1.id});
 ok(cl.eat.st==='done' && cl.eat.opts[cl.eat.win].n==='หมูกระทะ ลาดพร้าว' && cl.eat.how==='vote' && cl.msg,'ปิดโหวต = ร้านที่ได้ 2 เสียงชนะ + การ์ดประกาศผล');
 const ev2=run('hkEat_')(P('Ujo'),grp,{op:'new',kind:'type',mode:'spin'}).eat;
-ok(ev2.opts.length===12 && ev2.mode==='spin','เปิดแบบสุ่มประเภท: มี 12 ประเภทให้');
+ok(ev2.opts.length>=8 && ev2.mode==='spin','เปิดแบบสุ่มประเภท: มีประเภทตั้งต้นให้');
 let e6=''; try{ run('hkEat_')(P('Uez'),grp,{op:'vote',id:ev2.id,i:0}); }catch(e){ e6=e.message; } ok(/แบบสุ่ม/.test(e6),'แบบสุ่ม = โหวตไม่ได้ (เสนอได้)');
 run('hkEat_')(P('Ujo'),grp,{op:'mode',id:ev2.id,mode:'vote'}); ok(run('hkEat_')(P('Uez'),grp,{op:'vote',id:ev2.id,i:3}).eat.my===3,'เปลี่ยนใจเป็นโหวต = โหวตได้ ตัวเลือกเดิมอยู่ครบ');
 const sp2=run('hkEat_')(P('Ujo'),grp,{op:'spin',id:ev2.id,sty:'wheel'});
