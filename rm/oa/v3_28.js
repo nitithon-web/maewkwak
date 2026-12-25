@@ -28,22 +28,25 @@ function stadium(L,c,t){ sd=77; let o='';
   o+=`<g fill="none" stroke="${c.line}" stroke-linecap="round" opacity=".92"><path d="M-10 292Q512 254 1034 292" stroke-width="3.500"/><path d="M-20 398H1044" stroke-width="5"/><ellipse cx="700" cy="398" rx="236" ry="58" stroke-width="5"/></g><ellipse cx="700" cy="398" rx="8" ry="4" fill="${c.line}"/>`;
   o+=`<rect y="240" width="1024" height="310" fill="url(#pg)"/></g>`;
   return o; }
+const kf=(a,t)=>a[Math.floor(((t%1)+1)%1*12+.001)%12];
+const BL=[1,1,1,1,1,1,.8,.4,0,0,.25,.7], BV=[1,-1,1,-1,1,-1,1,0,0,0,0,0];           // แรงเป่า / สั่น
+const AN={2:[0,0,0,0,-1,-3,-5,-5,-3,.8,.4,0],3:[0,-3.5,0,-3.5,0,0,0,-2,-5,-5,1,.4]}, LG={2:[0,0,0,0,1,1.5,1,-.5,-1.5,-1,.5,0],3:[0,1.5,-1.5,1.5,-1.5,.5,0,1.5,1,-.5,-1.5,.5]}; // องศาแขน / ใบตามหลัง
 const ball=(x,y,r,a)=>`<ellipse cx="${x+6}" cy="${y+r*.96}" rx="${r*1.15}" ry="${r*.24}" fill="#0b1a10" opacity=".35"/><g transform="translate(${x} ${y})"><circle r="${r}" fill="#fff"/><g transform="rotate(${a})"><path d="M0-${r*.38}L${r*.36}-${r*.12} ${r*.22} ${r*.31}-${r*.22} ${r*.31}-${r*.36}-${r*.12}z" fill="${K}"/>${[0,72,144,216,288].map(q=>`<g transform="rotate(${q})"><path d="M0-${r*.38}V-${r*.7}" stroke="${K}" stroke-width="2.500"/><path d="M-${r*.27}-${r*.8}L0-${r*.66} ${r*.27}-${r*.8} ${r*.18}-${r*.98}h-${r*.36}z" fill="${K}"/></g>`).join('')}</g><circle r="${r}" fill="url(#bs)"/><circle r="${r}" fill="none" stroke="${K}" stroke-width="4"/></g>`;
 // แมวกรรมการ: หัว + เสื้อ
 function cat(L,t){ const P=t*6.283, s=Math.sin(P);
-  const puff=L===1?1+.09*Math.max(0,Math.sin(P*2)):1, hy=L===3?Math.round(Math.sin(P*3)*1.4):L===2?0:Math.round(Math.max(0,Math.sin(P*2))*-3);
+  const puff=L===1?.9+.2*kf(BL,t):1, hy=L===1?Math.round((1-kf(BL,t))*-4):0;
   const ear=(sx,c)=>`<g transform="scale(${sx} 1)"><path d="M-104-34Q-122-124-104-140-72-138-34-92z" fill="${c}" stroke="${K}" stroke-width="7" stroke-linejoin="round"/><path d="M-93-62Q-101-106-95-116-79-111-58-88z" fill="#f7a9a4"/></g>`;
   const eye=x=>L===1?`<g transform="translate(${x} -6)"><path d="M-19 4Q0-19 19 4" fill="none" stroke="${K}" stroke-width="8" stroke-linecap="round"/></g>`
     :`<g transform="translate(${x} -4)"><clipPath id="ey${x<0?1:2}"><path d="M${x<0?-30:30} ${L===3?-25:-14}L${x<0?30:-30} ${L===3?-3:-8}V40H${x<0?-30:30}z"/></clipPath><g clip-path="url(#ey${x<0?1:2})"><ellipse rx="19" ry="${L===3?20:19}" fill="${K}"/><circle cx="6" cy="${L===3?-3:-4}" r="6" fill="#fff"/><circle cx="-6" cy="9" r="3" fill="#fff"/></g><path d="M${x<0?-29:29} ${L===3?-29:-18}L${x<0?25:-25} ${L===3?-7:-12}" stroke="${K}" stroke-width="10" stroke-linecap="round"/></g>`;
   return `<g transform="translate(300 0)">
    <path d="M-168 560Q-170 408-92 378L-40 360H40L92 378Q170 408 168 560z" fill="url(#sh)" stroke="${K}" stroke-width="7" stroke-linejoin="round"/>
    <path d="M-112 560Q-116 470-104 430M112 560Q116 470 104 430" stroke="#000" stroke-width="5" opacity=".35" fill="none"/>
-   <path d="M-46 356L-66 384-20 424 0 392 20 424 66 384 46 356z" fill="#fff" stroke="${K}" stroke-width="6" stroke-linejoin="round"/>
+   <path d="M-84 384Q0 438 84 384L70 368H-70z" fill="#0d0e16" opacity=".45"/><path d="M-46 356L-66 384-20 424 0 392 20 424 66 384 46 356z" fill="#fff" stroke="${K}" stroke-width="6" stroke-linejoin="round"/>
    <g transform="translate(-74 474)"><path d="M0-27L25-17V4Q25 23 0 33-25 23-25 4V-17z" fill="#ffd34d" stroke="${K}" stroke-width="5" stroke-linejoin="round"/><g fill="${K}"><ellipse cy="9" rx="9" ry="7"/><circle cx="-10" cy="-1" r="3.600"/><circle cx="-3.500" cy="-6" r="3.800"/><circle cx="3.500" cy="-6" r="3.800"/><circle cx="10" cy="-1" r="3.600"/></g></g>
    ${L>1?`<path d="M-44 384Q-20 470 20 474M44 384Q50 440 26 470" fill="none" stroke="#e23b3b" stroke-width="7"/><g transform="translate(22 482) rotate(12)"><path d="M-6-9H34v13H12z" fill="#d9dee8" stroke="${K}" stroke-width="4.500" stroke-linejoin="round"/><circle r="15" fill="#eef1f7" stroke="${K}" stroke-width="4.500"/><circle r="6" fill="#aab3c4"/></g>`:''}
    <g transform="translate(0 ${(250+hy).toFixed(1)})">${ear(1,W)}${ear(-1,'#f3a24a')}
     <path d="M0-104C78-104 128-56 128 8 128 74 76 116 0 116S-128 74-128 8C-128-56-78-104 0-104z" fill="${W}"/><clipPath id="hc"><path d="M0-104C78-104 128-56 128 8 128 74 76 116 0 116S-128 74-128 8C-128-56-78-104 0-104z"/></clipPath>
-    <g clip-path="url(#hc)"><path d="M22-112C30-60 44-26 92-14 124-8 140-20 140-20V-120z" fill="#f3a24a"/><path d="M-34-112Q-24-62-2-62T28-112z" fill="#5a4a4a"/><path d="M-130 60Q0 150 130 60V130H-130z" fill="#d9cfd6" opacity=".55"/>${L===3?`<rect x="-130" y="-70" width="260" height="190" fill="url(#rd)"/>`:''}</g>
+    <g clip-path="url(#hc)"><path d="M22-112C30-60 44-26 92-14 124-8 140-20 140-20V-120z" fill="#f3a24a"/><path d="M-34-112Q-24-62-2-62T28-112z" fill="#5a4a4a"/><path d="M-130 60Q0 150 130 60V130H-130z" fill="#d9cfd6" opacity=".55"/>${L===1?`<path d="M24 66L84 80V110Q44 98 24 66z" fill="#c9bfd0" opacity=".6"/>`:''}${L===3?`<rect x="-130" y="-70" width="260" height="190" fill="url(#rd)"/>`:''}</g>
     <path d="M0-104C78-104 128-56 128 8 128 74 76 116 0 116S-128 74-128 8C-128-56-78-104 0-104z" fill="none" stroke="${K}" stroke-width="7"/>
     <path d="M-124 22l-40-9M-124 42l-38 5M124 22l40-9M124 42l38 5" stroke="${K}" stroke-width="4.500" stroke-linecap="round"/>
     ${eye(-52)}${eye(52)}
@@ -53,36 +56,41 @@ function cat(L,t){ const P=t*6.283, s=Math.sin(P);
     ${L===3?`<g transform="translate(-92 -58)" stroke="#e2333f" stroke-width="7" stroke-linecap="round" fill="none"><path d="M-14-4q12 2 10-12M4-16q-1 13 12 12M16 5q-13-1-12 12M-4 17q1-13-12-12" transform="scale(${(1+.12*Math.sin(P*2)).toFixed(2)})"/></g>`:''}
    </g></g>`; }
 // นกหวีดคาบในปาก: ปลายอยู่ในปาก ริมฝีปากทับ ตัวนกหวีดชี้ออกขวา สายคล้องคอเกี่ยวที่ห่วงท้าย
-function whistle(t){ const P=t*6.283, j=Math.round(Math.sin(P*4)*1.5), hy=Math.round(Math.max(0,Math.sin(P*2))*-3); let w='';
-  for(let i=0;i<3;i++){const u=(t*2+i/3)%1,r=30+u*120;w+=`<path d="M${(r*Math.cos(-.75)).toFixed(1)} ${(r*Math.sin(-.75)).toFixed(1)}A${r} ${r} 0 0 1 ${(r*Math.cos(.3)).toFixed(1)} ${(r*Math.sin(.3)).toFixed(1)}" fill="none" stroke="#fff" stroke-width="${(11-6*u).toFixed(1)}" stroke-linecap="round" opacity="${(u<.15?u/.15:1-u).toFixed(2)}"/>`;}
-  const cord=(d)=>`<path d="${d}" fill="none" stroke="${K}" stroke-width="13" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#e23b3b" stroke-width="6.500" stroke-linecap="round"/>`;
-  return `${cord('M250 380Q268 456 350 452 440 446 447 372')}${cord('M350 380Q372 424 408 416 440 406 447 372')}
-  <g transform="translate(${452+j} ${330})">${w}</g>
-  <g transform="translate(0 ${hy})">
-  <g transform="translate(${301} ${305}) rotate(${(13+j*.7).toFixed(2)}) scale(1.28)">
+function whistle(t){ const b=kf(BL,t), v=kf(BV,t), hy=Math.round((1-b)*-4), a=(12+(1-b)*7+v*.9); let w='';
+  if(b>.5) for(let i=0;i<3;i++){const u=(t*3+i/3)%1,r=26+u*96;w+=`<path d="M${(r*Math.cos(-1.25)).toFixed(1)} ${(r*Math.sin(-1.25)).toFixed(1)}A${r} ${r} 0 0 1 ${(r*Math.cos(-.25)).toFixed(1)} ${(r*Math.sin(-.25)).toFixed(1)}" fill="none" stroke="#fff" stroke-width="${(10-5*u).toFixed(1)}" stroke-linecap="round" opacity="${((u<.15?u/.15:1-u)*b).toFixed(2)}"/>`;}
+  const R=a*Math.PI/180, X=301+1.28*(121*Math.cos(R)-14*Math.sin(R)), Y=305+hy+1.28*(121*Math.sin(R)+14*Math.cos(R))+10, x=X.toFixed(1), y=Y.toFixed(1), sg=Math.round(v*2);
+  const cord=(d)=>`<path d="${d}" fill="none" stroke="${K}" stroke-width="13" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#d8332f" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#ff8a7c" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 7"/>`;
+  return `${cord(`M250 380Q268 ${456+sg} 350 ${454+sg} 438 448 ${x} ${y}`)}${cord(`M350 380Q372 ${424+sg} 408 ${418+sg} 438 408 ${x} ${y}`)}
+  <g transform="translate(424 300)">${w}</g>
+  <g transform="translate(0 ${hy})"><g transform="translate(301 305) rotate(${a.toFixed(2)}) scale(1.28)">
    <circle cx="121" cy="14" r="9" fill="none" stroke="${K}" stroke-width="10"/><circle cx="121" cy="14" r="9" fill="none" stroke="#dfe5ee" stroke-width="4"/>
-   <path d="M-2-7L30-14H86A30 30 0 1 1 57.100 8L-2 8z" fill="url(#ch)" stroke="${K}" stroke-width="5.500" stroke-linejoin="round"/>
-   <circle cx="86" cy="16" r="21" fill="#b9c3d3" stroke="#7d889c" stroke-width="2.500"/><path d="M71 12A16 16 0 0 1 88 0" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round"/>
-   <path d="M43-14H66L55 3z" fill="#2c3140" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><circle cx="${57+(Math.sin(P*4)>0?1:0)}" cy="${-7}" r="4" fill="#e8833a"/>
-   <path d="M8-5.500L31-10H39" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/></g>
-  <path d="M286 311Q283 330 303 331 323 331 325 318 319 314 316 306 302 300 290 304 286 311z" fill="${W}"/><path d="M285 312Q284 331 304 331 322 331 325 319" fill="none" stroke="${K}" stroke-width="5.500" stroke-linecap="round"/>
+   <clipPath id="wb"><path d="M-2-7L30-14H86A30 30 0 1 1 57.100 8L-2 8z"/></clipPath>
+   <path d="M-2-7L30-14H86A30 30 0 1 1 57.100 8L-2 8z" fill="#c3ccda" stroke="${K}" stroke-width="5.500" stroke-linejoin="round"/>
+   <g clip-path="url(#wb)"><path d="M-4-16H120V-9H-4z" fill="#f7f9fc"/><path d="M-4 2H57V8H-4z" fill="#8591a7"/><path d="M116 16A30 30 0 0 1 56 20 34 34 0 0 0 110-2z" fill="#8591a7"/></g>
+   <circle cx="86" cy="16" r="20" fill="url(#wd)" stroke="#6c778c" stroke-width="2.500"/><path d="M72 13A15 15 0 0 1 84 2" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M99 22A15 15 0 0 1 90 30" fill="none" stroke="#eef2f8" stroke-width="2.500" stroke-linecap="round"/>
+   <path d="M42-15H68L60 4H56z" fill="#1d212d" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M68-14L60 4" stroke="#f2f5fa" stroke-width="2.500"/><circle cx="${57+v*2}" cy="${b>.5?-5-Math.abs(v)*2:-3}" r="4.500" fill="#d98a4a" stroke="#8a4a1c" stroke-width="1.500"/>
+   <path d="M34-14V8M38-14V8" stroke="#6c778c" stroke-width="2"/></g>
+  <path d="M286 311Q283 330 303 331 323 331 325 318 319 314 316 306 302 300 290 304 286 311z" fill="${W}"/><path d="M285 312Q284 331 304 331 322 331 325 319" fill="none" stroke="${K}" stroke-width="5.500" stroke-linecap="round"/><path d="M296 321Q304 325 312 321" fill="none" stroke="#d9cfd6" stroke-width="4" stroke-linecap="round"/>
   <path d="M268 286Q264 310 284 312 296 312 301 303 308 314 322 311 336 307 332 286L300 284z" fill="${W}"/><path d="M267 294Q267 311 284 312 296 312 301 302 308 314 322 311 334 307 333 292" fill="none" stroke="${K}" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M301 303V287" stroke="${K}" stroke-width="5"/>
   <path d="M288 274h24L300 287z" fill="#ef7f7c" stroke="${K}" stroke-width="4.500" stroke-linejoin="round"/></g>`; }
 // แขนชูใบ: ฝ่ามือหันหาคนดูอยู่หลังใบ นิ้วโป้งพับมาหนีบหน้าใบ
-function card(L,t,back){ const P=t*6.283, up=Math.round(L===3?Math.sin(P*2)*6:Math.sin(P)*6), rot=7, c=L===3?['#ff5a52','#d61f2f','#a30f20']:['#ffe45a','#ffc916','#d99a00'], g=((t*1.6)%1.6)*1.0;
-  let rays=''; for(let i=0;i<14;i++){const a=i*Math.PI/7+(L===3?0:.1),r1=150+((i%2)?14:0),r2=r1+26+10*Math.sin(P*2+i);rays+=`<path d="M${(Math.cos(a)*r1).toFixed(1)} ${(Math.sin(a)*r1).toFixed(1)}L${(Math.cos(a)*r2).toFixed(1)} ${(Math.sin(a)*r2).toFixed(1)}"/>`;}
+function card(L,t,back){ const P=t*6.283, an=kf(AN[L],t), lg=kf(LG[L],t), EX=466, EY=486, A=an*Math.PI/180, pt=(x,y)=>[(EX+(x-EX)*Math.cos(A)-(y-EY)*Math.sin(A)).toFixed(1),(EY+(x-EX)*Math.sin(A)+(y-EY)*Math.cos(A)).toFixed(1)].join(" "), rot=7+lg, c=L===3?['#ff5a52','#d61f2f','#a30f20']:['#ffe45a','#ffc916','#d99a00'], g=((t*1.6)%1.6)*1.0;
+  let rays=''; for(let i=0;i<14;i++){const a=i*Math.PI/7+(L===3?0:.1),r1=150+((i%2)?14:0),r2=r1+26+(i%2?8:0);rays+=`<path d="M${(Math.cos(a)*r1).toFixed(1)} ${(Math.sin(a)*r1).toFixed(1)}L${(Math.cos(a)*r2).toFixed(1)} ${(Math.sin(a)*r2).toFixed(1)}"/>`;}
   if(back) return `<g transform="translate(520 166)"><circle r="190" fill="url(#gl)" opacity=".9"/><g stroke="${L===3?'#ffd9a0':'#fff7cf'}" stroke-width="9" stroke-linecap="round" opacity=".95">${rays}</g></g>`;
-  const arm='M404 452Q418 520 458 508 500 490 514 352';
-  return `<g transform="translate(0 ${up.toFixed(1)})">
-   <path d="${arm}" fill="none" stroke="${K}" stroke-width="90" stroke-linejoin="round"/><path d="M402 446L404 452Q418 520 458 508 500 490 514 372" fill="none" stroke="#2b2e3c" stroke-width="76" stroke-linejoin="round" stroke-linecap="round"/><path d="M452 482Q478 462 490 372" fill="none" stroke="#5a6078" stroke-width="7" stroke-linecap="round" opacity=".7"/><path d="M470 540Q524 500 540 384" fill="none" stroke="#15161f" stroke-width="10" stroke-linecap="round" opacity=".55"/>
+  const arm=`M404 452Q418 520 458 508 ${pt(500,490)} ${pt(514,352)}`;
+  return `<g>
+   <path d="${arm}" fill="none" stroke="${K}" stroke-width="90" stroke-linejoin="round"/><path d="M402 446L404 452Q418 520 458 508 ${pt(500,490)} ${pt(514,370)}" fill="none" stroke="#2b2e3c" stroke-width="76" stroke-linejoin="round" stroke-linecap="round"/>
+   <path d="M448 540Q${pt(522,504)} ${pt(540,384)}" fill="none" stroke="#171822" stroke-width="15" stroke-linecap="round"/><path d="M${pt(468,460)}Q${pt(484,430)} ${pt(490,376)}" fill="none" stroke="#565c74" stroke-width="8" stroke-linecap="round"/>
+   <path d="M438 470Q452 486 474 484M430 488Q446 506 470 504M${pt(478,448)}Q${pt(494,460)} ${pt(516,452)}" fill="none" stroke="#12131b" stroke-width="5" stroke-linecap="round"/>
+   <g transform="rotate(${an} ${EX} ${EY})">
    <path d="M474 338Q468 314 465 292 460 240 488 226H560Q586 238 582 276 576 310 562 344z" fill="${W}" stroke="${K}" stroke-width="7" stroke-linejoin="round"/>
-   <path d="M580 284Q575 312 567 336 556 326 559 304 565 288 580 284z" fill="#f3a24a"/>
-   <path d="M514 306Q513 296 521 291 531 284 541 291 549 296 548 306 545 317 531 313 517 317 514 306z" fill="#f59c98"/>
-   <path d="M464 330L566 343 562 371 460 358z" fill="#fff" stroke="${K}" stroke-width="7" stroke-linejoin="round"/>
+   <path d="M556 240H580Q582 300 564 342L534 338Q560 300 556 240z" fill="#dcd3dc"/><path d="M473 326L566 338 564 348 474 336z" fill="#dcd3dc"/><path d="M580 284Q575 312 567 336 556 326 559 304 565 288 580 284z" fill="#f3a24a"/>
+   <path d="M514 306Q513 296 521 291 531 284 541 291 549 296 548 306 545 317 531 313 517 317 514 306z" fill="#f2918e"/><path d="M520 296Q526 289 535 291" fill="none" stroke="#ffc9c4" stroke-width="4" stroke-linecap="round"/>
+   <path d="M464 330L566 343 562 371 460 358z" fill="#fff" stroke="${K}" stroke-width="7" stroke-linejoin="round"/><path d="M536 343L561 346 559 366 532 363z" fill="#cfd3de"/><circle cx="476" cy="346" r="4.500" fill="#c9ced9" stroke="${K}" stroke-width="2.500"/>
    <g transform="translate(526 156) rotate(${rot.toFixed(2)})"><rect x="-70" y="-101" width="152" height="204" rx="17" fill="#000" opacity=".22" transform="translate(5 7)"/><rect x="-76" y="-108" width="152" height="204" rx="17" fill="${c[1]}" stroke="${K}" stroke-width="7"/><clipPath id="cc"><rect x="-72" y="-104" width="144" height="196" rx="14"/></clipPath><g clip-path="url(#cc)"><path d="M-80-110H80V-30Q0-66-80-14z" fill="${c[0]}"/><rect x="-80" y="76" width="160" height="26" fill="${c[2]}" opacity=".7"/><path d="M${-190+g*260}-120h34l-70 240h-34z" fill="#fff" opacity=".55"/></g><rect x="-64" y="-96" width="128" height="180" rx="10" fill="none" stroke="#fff" stroke-width="3" opacity=".5"/>
     <text y="-20" text-anchor="middle" font-size="84" font-weight="700" fill="${L===3?'#fff':K}" ${F}>${L===3?'5+':'3'}</text><text x="8" y="24" text-anchor="middle" font-size="38" font-weight="700" fill="${L===3?'#fff':K}" ${F}>วัน</text></g>
    <path d="M474 262Q470 226 484 212 500 200 513 214 522 228 512 250 504 268 508 290" fill="#000" opacity=".2" transform="translate(6 6)"/>
-   <path d="M467 292Q458 250 474 220 488 200 506 212 520 224 511 248 501 268 504 290L498 306 474 308z" fill="${W}"/><path d="M465 292Q458 250 474 220 488 200 506 212 520 224 511 248 501 268 504 290" fill="none" stroke="${K}" stroke-width="7" stroke-linecap="round"/><path d="M482 226Q488 217 497 221" fill="none" stroke="#d9cfd6" stroke-width="5" stroke-linecap="round"/></g>`; }
+   <path d="M467 292Q458 250 474 220 488 200 506 212 520 224 511 248 501 268 504 290L498 306 474 308z" fill="${W}"/><path d="M465 292Q458 250 474 220 488 200 506 212 520 224 511 248 501 268 504 290" fill="none" stroke="${K}" stroke-width="7" stroke-linecap="round"/><path d="M506 226Q508 240 500 254 494 268 497 284" fill="none" stroke="#dcd3dc" stroke-width="6" stroke-linecap="round"/><path d="M480 256Q486 252 493 254" fill="none" stroke="#cfc4cf" stroke-width="4" stroke-linecap="round"/></g></g>`; }
 function title(L,c,t){ const s=L===1?1+.03*Math.sin(t*6.283*2):1, T={1:['ปรี๊ด!','สะกิดเบาๆ นะ',150],2:['ใบเหลือง!','จ่ายได้แล้วนะ',84],3:['ใบแดง!!','จ่ายด่วนเลย!',98]}[L], x=L===1?800:812;
   return `<g transform="translate(${x} ${L===1?190:196}) rotate(-5) scale(${s.toFixed(3)})"><g text-anchor="middle" font-size="${T[2]}" font-weight="800" ${F} stroke-linejoin="round"><text x="5" y="10" fill="${c.ts}" stroke="${K}" stroke-width="26">${T[0]}</text><text x="4" y="8" fill="${c.ts}" stroke="${c.ts}" stroke-width="12">${T[0]}</text><text fill="#fff" stroke="${c.ts}" stroke-width="8" paint-order="stroke">${T[0]}</text></g></g>
   <g transform="translate(${x} 280)"><rect x="-150" y="-31" width="300" height="62" rx="31" fill="${K}" transform="translate(0 6)"/><rect x="-150" y="-31" width="300" height="62" rx="31" fill="#fff" stroke="${K}" stroke-width="5"/><text y="12" text-anchor="middle" font-size="33" font-weight="700" fill="${c.pill}" ${F}>${T[1]}</text></g>`; }
@@ -92,5 +100,5 @@ window.draw=(L,t)=>{const c=TH[L]; return `<svg xmlns="http://www.w3.org/2000/sv
  <radialGradient id="gl"><stop offset="0" stop-color="${c.glow}" stop-opacity=".95"/><stop offset=".55" stop-color="${c.glow}" stop-opacity=".4"/><stop offset="1" stop-color="${c.glow}" stop-opacity="0"/></radialGradient><radialGradient id="lg"><stop offset="0" stop-color="#fffbe0" stop-opacity=".95"/><stop offset="1" stop-color="#fff2b0" stop-opacity="0"/></radialGradient>
  <radialGradient id="bs" cx=".35" cy=".3" r=".8"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#10203a" stop-opacity=".45"/></radialGradient>
  <linearGradient id="sh" x2="1" y2="1"><stop offset="0" stop-color="#4a4f63"/><stop offset=".45" stop-color="#2b2e3c"/><stop offset="1" stop-color="#1c1d28"/></linearGradient>
- <linearGradient id="rd" x2="0" y2="1"><stop offset=".15" stop-color="#ff4a3a" stop-opacity="0"/><stop offset="1" stop-color="#ff4a3a" stop-opacity=".42"/></linearGradient><linearGradient id="ch" x2="0" y2="1"><stop offset="0" stop-color="#fdfeff"/><stop offset=".45" stop-color="#cbd3e0"/><stop offset=".6" stop-color="#96a1b5"/><stop offset="1" stop-color="#dfe5ee"/></linearGradient></defs>
+ <linearGradient id="wd" x2="1" y2="1"><stop offset="0" stop-color="#e6ebf3"/><stop offset="1" stop-color="#93a0b6"/></linearGradient><linearGradient id="rd" x2="0" y2="1"><stop offset=".15" stop-color="#ff4a3a" stop-opacity="0"/><stop offset="1" stop-color="#ff4a3a" stop-opacity=".42"/></linearGradient><linearGradient id="ch" x2="0" y2="1"><stop offset="0" stop-color="#fdfeff"/><stop offset=".45" stop-color="#cbd3e0"/><stop offset=".6" stop-color="#96a1b5"/><stop offset="1" stop-color="#dfe5ee"/></linearGradient></defs>
  <g filter="blur(1.1px)">${stadium(L,c,t)}</g>${ball(948,452,40,L===1?18:L===2?-20:40)}${L>1?card(L,t,1):''}${cat(L,t)}${L===1?whistle(t):card(L,t)}${title(L,c,t)}</svg>`};
