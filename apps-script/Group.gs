@@ -471,7 +471,7 @@ function grpHandle_(ev) {
   }
   if (ev.type === 'postback' && String(ev.postback && ev.postback.data) === 'eatr') {   // 🎲 สุ่มประเภทอาหารทันที (ตอบในแชท ไม่ต้องเปิดเว็บ)
     const ty = EAT_TYPES.concat(eatFavs_(gid).type), t = ty[Math.floor(Math.random() * ty.length)], tok = grpEnsureTok_(gid) || '';
-    return grpReplyMsgs_(ev.replyToken, [oaCard_({ theme: 'pop', hero: '32', alt: 'วันนี้กิน ' + t, kicker: '🎲 แมวสุ่มให้แล้ว', title: 'วันนี้กิน: ' + t,
+    return grpReplyMsgs_(ev.replyToken, [oaCard_({ theme: 'pop', hero: '42', alt: 'วันนี้กิน ' + t, kicker: '🎲 แมวสุ่มให้แล้ว', title: 'วันนี้กิน: ' + t,
       sub: 'ไม่ชอบ? กดสุ่มใหม่ได้ · หรือเปิดโหวตร้าน' + t + 'ให้ทุกคนเลือก',
       btns: [{ label: '🎲 สุ่มใหม่', action: { type: 'postback', data: 'eatr', displayText: '🎲 สุ่มใหม่' } }, { label: 'โหวตร้าน' + t.slice(0, 12), action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=shop&t=' + encodeURIComponent(t)) } }] })]);
   }
@@ -538,7 +538,7 @@ function grpHandle_(ev) {
   if (/^สรุปกลุ่ม$/.test(text)) return grpReplyMsgs_(ev.replyToken, [grpMonthFlex_(gid, Utilities.formatDate(new Date(), TZ, 'yyyy-MM'))]);
   if (/^กินไหนดี$/.test(text)) {   // 🍜 ชวนเปิดโหวต
     const tok = grpEnsureTok_(gid) || '';
-    return grpReplyMsgs_(ev.replyToken, [oaCard_({ theme: 'night', hero: '2', alt: 'กินไหนดี', kicker: '🍜 กินไหนดี', title: 'ให้กลุ่มช่วยกันเลือก', sub: 'รีบ = ให้แมวสุ่มเลย · ไม่รีบ = เปิดให้เพื่อนเสนอ แล้วโหวตหรือสุ่ม',
+    return grpReplyMsgs_(ev.replyToken, [oaCard_({ theme: 'night', hero: '41', alt: 'กินไหนดี', kicker: '🍜 กินไหนดี', title: 'ให้กลุ่มช่วยกันเลือก', sub: 'รีบ = ให้แมวสุ่มเลย · ไม่รีบ = เปิดให้เพื่อนเสนอ แล้วโหวตหรือสุ่ม',
       btns: [{ label: '🎲 สุ่มประเภททันที', action: { type: 'postback', data: 'eatr', displayText: '🎲 สุ่มประเภทอาหาร' } }, { label: '🍜 เลือกประเภท (โหวต/สุ่ม)', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=type') } }, { label: '🏪 เลือกร้าน (โหวต/สุ่ม)', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=shop') } }] })]);
   }
   if (/^(หาร|หารบิล|หารกัน)$/.test(text) && uid) {   // 🧾 ส่งรูปใบเสร็จแล้วพิมพ์ หาร (ภายใน 3 นาที) หรือตอบกลับรูปด้วย หาร = แมวอ่านใบเสร็จ
@@ -1852,14 +1852,14 @@ function eatCard_(id, gid, q, done) {
   const tok = grpEnsureTok_(gid) || '', w = done ? q.opts[q.win] : null;
   if (done) {
     const howT = q.how === 'spin' ? '🎲 แมวสุ่มได้' : q.how === 'tie' ? '⚖️ คะแนนเสมอ แมวสุ่มชี้ขาด' : '🗳 โหวตชนะ';
-    return oaCard_({ theme: 'pop', hero: '32', alt: 'ได้แล้ว ' + w.n, kicker: (q.kind === 'type' ? 'ได้ประเภทแล้ว' : 'ได้ร้านแล้ว') + ' · ' + howT, title: '🍽 ' + w.n,
+    return oaCard_({ theme: 'pop', hero: '42', alt: 'ได้แล้ว ' + w.n, kicker: (q.kind === 'type' ? 'ได้ประเภทแล้ว' : 'ได้ร้านแล้ว') + ' · ' + howT, title: '🍽 ' + w.n,
       sub: q.title + (q.mode === 'spin' ? ' · จาก ' + q.opts.length + ' ตัวเลือก' : ' · โหวต ' + Object.keys(q.votes || {}).length + ' คน'), btns: [q.kind === 'type'
         ? { label: 'เลือกร้าน' + w.n.slice(0, 12) + 'ต่อ', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=shop&t=' + encodeURIComponent(w.n)) } }
         : { label: 'กินเสร็จแล้ว หารร้านนี้', action: { type: 'uri', uri: hkUrl_(tok, '', 'v=new&t=' + encodeURIComponent(w.n)) } }].concat({ label: q.how === 'vote' ? 'ดูผลโหวต' : '🎊 ดูฉากสุ่ม', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=' + id) } }) });
   }
   const left = q.end ? Math.max(1, Math.round((q.end - Date.now()) / 60000)) : 0;
   const sp = q.mode === 'spin', what = q.kind === 'type' ? 'ประเภท' : 'ร้าน';
-  return oaCard_({ theme: 'night', hero: '2', alt: q.title, kicker: (q.kind === 'type' ? '🍜 กินอะไรดี' : '🍜 กินร้านไหนดี') + (sp ? ' · 🎲 สุ่ม' + what : ' · 🗳 โหวต' + what),
+  return oaCard_({ theme: 'night', hero: '41', alt: q.title, kicker: (q.kind === 'type' ? '🍜 กินอะไรดี' : '🍜 กินร้านไหนดี') + (sp ? ' · 🎲 สุ่ม' + what : ' · 🗳 โหวต' + what),
     title: q.title, sub: q.by.name + (sp ? ' จะสุ่มให้ · ใครก็เสนอ' + what + 'เข้าวงล้อได้' + (left ? ' · สุ่มใน ' + left + ' นาที' : '') : ' เปิดโหวต · ใครก็เสนอ' + what + 'และโหวตได้' + (left ? ' · ปิดใน ' + left + ' นาที' : '')),
     btns: [{ label: sp ? '➕ เสนอเข้าวงล้อ' : '🗳 เสนอ / โหวต', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=' + id) } }] });
 }
