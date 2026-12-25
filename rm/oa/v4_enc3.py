@@ -1,6 +1,6 @@
 import sys
 KS=tuple(sys.argv[1].split(','))
-ONCE=('42','31','21','21-1','35','35-1')
+ONCE=('34','34-1','34-2','33','37','42','31','21','21-1','35','35-1')
 import io,os
 import numpy as np
 from apng import APNG,PNG
@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 O='/home/claude/tools/bill/'
 with sync_playwright() as p:
-    b=p.chromium.launch();g=b.new_page(viewport={'width':1024,'height':546});g.set_content('<body style="margin:0"></body>');[g.add_script_tag(path='/home/claude/tools/bill/'+z) for z in ('bill.js','eat.js','sw.js','defer.js')]
+    b=p.chromium.launch();g=b.new_page(viewport={'width':1024,'height':546});g.set_content('<body style="margin:0"></body>');[g.add_script_tag(path='/home/claude/tools/bill/'+z) for z in ('bill.js','eat.js','sw.js','defer.js','pool.js')]
     for L,k in tuple((q,q) for q in KS):
         fr=[]
         for i in range(12):
