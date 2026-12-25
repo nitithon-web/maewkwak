@@ -1,0 +1,21 @@
+/* 🧭 ไปไหนต่อดี + ภาพการ์ดผลตามชื่อ (BACKEND 103) */
+const fs = require('fs'), vm = require('vm'), path = require('path'), crypto = require('crypto');
+const root = path.join(__dirname, '..'), src = 'Code Slip Money Chat Owe Ai Group Line Friend Admin Account Gacha'.split(' ').map(f => fs.readFileSync(path.join(root, 'apps-script', f + '.gs'), 'utf8')).join('\n');
+let pass = 0, fail = 0; const ok = (n, c, x) => { c ? pass++ : fail++; if (!c) console.log('❌ ' + n, x === undefined ? '' : JSON.stringify(x)); };
+const P = {}; let Q = {}, last = null; const svc = { console, PropertiesService: { getScriptProperties: () => ({ getProperty: k => P[k] || null, setProperty: (k, v) => { P[k] = v; }, getProperties: () => P, deleteProperty: k => { delete P[k]; } }) },
+  Utilities: { getUuid: () => crypto.randomUUID() }, CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) }, LockService: {}, DriveApp: {}, SpreadsheetApp: {}, UrlFetchApp: {}, ContentService: {}, HtmlService: {}, Session: {}, ScriptApp: {}, Logger: { log() {} } };
+vm.createContext(svc); vm.runInContext(src, svc); Object.assign(svc, { grpLocked_: (t, f) => f(), hkTell_: (g, p, m) => { last = JSON.stringify(m); return m; }, grpEnsureTok_: () => 'tok', grpHistList_: () => ({ top: [], recent: [] }), grpSlipQ_: () => JSON.parse(JSON.stringify(Q)), grpSlipQSave_: q => { Q = q; } });
+const hero = vm.runInContext('eatHero_', svc), H = vm.runInContext('hkEat_', svc), G = { gid: 'G1' }, A = { uid: 'A', disp: 'เอ' }, B = { uid: 'B', disp: 'บี' };
+const T = [['type', 'ชาบู/สุกี้', '42-5'], ['type', 'หมูกระทะ', '42-4'], ['type', 'ปิ้งย่าง', '42-4'], ['type', 'ส้มตำ/อีสาน', '42-3'], ['type', 'ญี่ปุ่น', '42-20'], ['type', 'เกาหลี', '42-4'], ['type', 'ก๋วยเตี๋ยว', '42-2'], ['type', 'อาหารตามสั่ง', '42-1'], ['type', 'บุฟเฟ่ต์', '42-20'], ['type', 'อาหารทะเล', '42-20'], ['type', 'คาเฟ่/ของหวาน', '42-6'], ['type', 'ฟาสต์ฟู้ด', '42-20'],
+  ['shop', 'MK สยาม', '42-5'], ['shop', 'สุกี้ตี๋น้อย', '42-5'], ['shop', 'ตำมั่ว', '42'], ['shop', 'ส้มตำเจ๊แดง', '42-3'], ['shop', 'ข้าวมันไก่ประตูน้ำ', '42-1'], ['shop', 'ชานมไข่มุก', '42-7'], ['shop', 'บาร์บีคิวพลาซ่า', '42-4'], ['shop', 'ร้านเจ๊ไฝ', '42'], ['shop', 'ตีแบด', '42'], ['shop', 'สั่งไลน์แมน', '42-16'],
+  ['go', 'คาเฟ่/ของหวาน', '45-6'], ['go', 'คาราโอเกะ', '45-11'], ['go', 'ดูหนัง', '45-13'], ['go', 'ตีแบด', '45-8'], ['go', 'พิกเกิลบอล', '45-9'], ['go', 'เตะบอล', '45-10'], ['go', 'นั่งชิลฟังเพลง', '45-11'], ['go', 'เดินห้าง', '45-0'], ['go', 'บอร์ดเกม', '45-0'], ['go', 'โบว์ลิ่ง', '45-0'], ['go', 'ดูซีรีส์ที่บ้าน', '45-18'], ['go', 'ไปเที่ยวทะเล', '45-12'], ['go', 'คอนเสิร์ต', '45-19'], ['go', 'ร้านเหล้า', '45-11'], ['go', 'หมูกระทะ', '45-0']];
+T.forEach(([k, n, w]) => { const g = hero(k, n); ok(k + ' ' + n + ' ควรเป็น ' + w, g === w, g); ok('มีไฟล์ภาพ ' + g, fs.existsSync(path.join(root, 'oa2a-' + g + '.png')) && fs.existsSync(path.join(root, 'oa2-' + g + '.png'))); });
+const anim = vm.runInContext('OA2_ANIM', svc); T.forEach(([k, n, w]) => ok('ตั้งให้ขยับ ' + w, !!anim[w]));
+let e = H(A, G, { op: 'new', kind: 'go', mode: 'spin' }).eat; ok('เปิดไปไหนต่อ', e.kind === 'go' && e.title === 'ไปไหนต่อดี' && e.opts.length === 8 && /oa2a-45\.png/.test(last) && /ที่ไป/.test(last), last);
+e = H(B, G, { op: 'add', id: e.id, name: 'สวนสนุก' }).eat; ok('เพื่อนเสนอได้', e.opts.length === 9); H(B, G, { op: 'fav', kind: 'go', name: 'สวนสนุก', on: 1 });
+let d = H(A, G, { op: 'spin', id: e.id }); ok('สุ่มได้ผล', d.eat.st === 'done' && /ได้ที่ไปแล้ว/.test(last) && /หารบิลนี้/.test(last) && !/ไปไหนต่อดี","uri/.test(last), last);
+const h = H(A, G, { op: 'hist' }); ok('จำที่ไปประจำ แยกจากร้าน', h.favs.go.join() === 'สวนสนุก' && !h.favs.shop.length && h.goTypes.length === 12);
+e = H(A, G, { op: 'new', kind: 'shop', opts: ['ชาบูชิ', 'ชาบูชิ 2'] }).eat; d = H(A, G, { op: 'spin', id: e.id }); ok('ได้ร้านแล้วมีปุ่มไปไหนต่อ + ภาพชาบู', /k=go/.test(last) && /oa2a-42-5\.png/.test(last), last);
+e = H(A, G, { op: 'new', kind: 'xx', opts: ['ก'] }).eat; ok('ชนิดแปลก = ร้าน', e.kind === 'shop');
+const web = fs.readFileSync(path.join(root, 'hk.js'), 'utf8').match(/const GO_TYPES = (\[.*?\]);/)[1], gs = src.match(/const GO_TYPES = (\[.*?\]);/)[1]; ok('รายการเริ่มต้น เว็บ = หลังบ้าน', web === gs);
+console.log(pass + ' ผ่าน / ' + fail + ' ไม่ผ่าน'); process.exit(fail ? 1 : 0);

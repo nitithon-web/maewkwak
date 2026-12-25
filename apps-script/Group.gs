@@ -491,7 +491,7 @@ function grpHandle_(ev) {
   }
   if (ev.type === 'postback' && String(ev.postback && ev.postback.data) === 'eatr') {   // 🎲 สุ่มประเภทอาหารทันที (ตอบในแชท ไม่ต้องเปิดเว็บ)
     const ty = EAT_TYPES.concat(eatFavs_(gid).type), t = ty[Math.floor(Math.random() * ty.length)], tok = grpEnsureTok_(gid) || '';
-    return grpReplyMsgs_(ev.replyToken, [oaCard_({ theme: 'pop', hero: '42', alt: 'วันนี้กิน ' + t, kicker: '🎲 แมวสุ่มให้แล้ว', title: 'วันนี้กิน: ' + t,
+    return grpReplyMsgs_(ev.replyToken, [oaCard_({ theme: 'pop', hero: eatHero_('type', t), alt: 'วันนี้กิน ' + t, kicker: '🎲 แมวสุ่มให้แล้ว', title: 'วันนี้กิน: ' + t,
       sub: 'ไม่ชอบ? กดสุ่มใหม่ได้ · หรือเปิดโหวตร้าน' + t + 'ให้ทุกคนเลือก',
       btns: [{ label: '🎲 สุ่มใหม่', action: { type: 'postback', data: 'eatr', displayText: '🎲 สุ่มใหม่' } }, { label: 'โหวตร้าน' + t.slice(0, 12), action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=shop&t=' + encodeURIComponent(t)) } }] })]);
   }
@@ -559,7 +559,7 @@ function grpHandle_(ev) {
   if (/^กินไหนดี$/.test(text)) {   // 🍜 ชวนเปิดโหวต
     const tok = grpEnsureTok_(gid) || '';
     return grpReplyMsgs_(ev.replyToken, [oaCard_({ theme: 'night', hero: '41', alt: 'กินไหนดี', kicker: '🍜 กินไหนดี', title: 'ให้กลุ่มช่วยกันเลือก', sub: 'รีบ = ให้แมวสุ่มเลย · ไม่รีบ = เปิดให้เพื่อนเสนอ แล้วโหวตหรือสุ่ม',
-      btns: [{ label: '🎲 สุ่มประเภททันที', action: { type: 'postback', data: 'eatr', displayText: '🎲 สุ่มประเภทอาหาร' } }, { label: '🍜 เลือกประเภท (โหวต/สุ่ม)', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=type') } }, { label: '🏪 เลือกร้าน (โหวต/สุ่ม)', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=shop') } }] })]);
+      btns: [{ label: '🎲 สุ่มประเภททันที', action: { type: 'postback', data: 'eatr', displayText: '🎲 สุ่มประเภทอาหาร' } }, { label: '🍜 เลือกประเภท (โหวต/สุ่ม)', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=type') } }, { label: '🏪 เลือกร้าน (โหวต/สุ่ม)', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=shop') } }, { label: '🧭 กินแล้ว ไปไหนต่อดี', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=go') } }] })]);
   }
   if (/^(หาร|หารบิล|หารกัน)$/.test(text) && uid) {   // 🧾 ส่งรูปใบเสร็จแล้วพิมพ์ หาร (ภายใน 3 นาที) หรือตอบกลับรูปด้วย หาร = แมวอ่านใบเสร็จ
     const ck = 'rcimg:' + gid.slice(-16) + uid.slice(-16), q = String(ev.message.quotedMessageId || ''), mid = q || String(CacheService.getScriptCache().get(ck) || '');
@@ -1841,9 +1841,20 @@ function eatOpen_(gid, uid) {
   return out.sort((a, b) => (a.st === 'done') - (b.st === 'done') || b.at - a.at).slice(0, 3);
 }
 /* ===================== 🍜 กินไหนดี: เสนอ + โหวต + สุ่ม (BACKEND 87 · เจ้าของสั่ง 21 ธ.ค. 2569 · ไอเดียจอ) =====================
- * เก็บใน SlipQ k:'eat' (3 วัน) { kind:'shop'|'type', title, by{uid,name}, gid, at, end(ms|0), opts[{n,by}], votes{uid:i}, names{uid:name}, st:'open'|'done', win, how:'vote'|'spin'|'tie', told }
+ * เก็บใน SlipQ k:'eat' (3 วัน) { kind:'shop'|'type'|'go', title, by{uid,name}, gid, at, end(ms|0), opts[{n,by}], votes{uid:i}, names{uid:name}, st:'open'|'done', win, how:'vote'|'spin'|'tie', told }
  * ใครในกลุ่มก็เปิด/เสนอ/โหวตได้ · คนเปิดเท่านั้นกด สุ่ม / ปิดโหวต · หมดเวลา = ปิดเองตอนมีคนเปิดหน้า (ประกาศผลด้วย reply/liff ไม่กินโควตา · ไม่มีคนเปิด = grpPush_ ตามกติกาประหยัดโควตา) */
 const EAT_TYPES = ['ชาบู/สุกี้', 'หมูกระทะ', 'ปิ้งย่าง', 'ส้มตำ/อีสาน', 'ญี่ปุ่น', 'เกาหลี', 'ก๋วยเตี๋ยว', 'อาหารตามสั่ง', 'บุฟเฟ่ต์', 'อาหารทะเล', 'คาเฟ่/ของหวาน', 'ฟาสต์ฟู้ด'];
+const GO_TYPES = ['คาเฟ่/ของหวาน', 'คาราโอเกะ', 'ดูหนัง', 'ตีแบด', 'พิกเกิลบอล', 'เตะบอล', 'นั่งชิลฟังเพลง', 'เดินห้าง', 'บอร์ดเกม', 'โบว์ลิ่ง', 'ดูซีรีส์ที่บ้าน', 'ไปเที่ยวทะเล'];   // 🧭 ไปไหนต่อดี (BACKEND 103)
+const eatKind_ = k => k === 'type' || k === 'go' ? k : 'shop';
+/** 🖼 ภาพการ์ดผลตามชื่อที่ได้: อาหาร = 42-<n> · ไปไหนต่อ = 45-<n> (เลข n เดียวกับการ์ดเปิดบิล 24-<n>) · ไม่รู้จัก = ภาพกลาง */
+const EAT_HERO = [['4', /บาร์บีคิว|บาบีคิว|เกาหลี/], ['5', /^mk\b|เอ็มเค|ตี๋น้อย/i], ['20', /ญี่ปุ่น|ฟาสต์|ทะเล|กุ้ง|ปู|แมคโดนัลด์|mcdonald|บอนชอน|สเต๊ก|สเต็ก/i], ['6', /ของหวาน|ไอติม|ไอศกรีม|สตาร์บัค|starbucks|อเมซอน/i], ['1', /ตามสั่ง|ข้าว|กะเพรา|โรงอาหาร/]];
+const GO_HERO = [['18', /ซีรีส์|ที่บ้าน|อยู่บ้าน/], ['11', /ร้องเพลง|ฟังเพลง|ดนตรีสด|นั่งชิล/], ['12', /เที่ยว|ทะเล|ภูเขา|ต่างจังหวัด|แคมป์/], ['19', /คอน(?!โด|เทนเนอร์)/], ['6', /ของหวาน|ไอติม|ไอศกรีม|สตาร์บัค|starbucks/i]];
+function eatHero_(kind, name) {
+  const go = kind === 'go', s = String(name || ''), ok = go ? /^24-(6|8|9|10|11|12|13|18|19)$/ : /^24-(2|3|4|5|6|7|16|20)$/;
+  const own = (go ? GO_HERO : EAT_HERO).find(x => x[1].test(s)), bill = BILL_HERO.find(x => ok.test(x[0]) && x[1].test(s));
+  const n = go ? (own ? own[0] : bill ? bill[0].slice(3) : '0') : (bill ? bill[0].slice(3) : own ? own[0] : '');
+  return (go ? '45' : '42') + (n ? '-' + n : '');
+}
 const EAT_MAX = 12;   // ตัวเลือกต่อรอบ (เจ้าของ: 12 ก็เยอะแล้ว · ฉากสุ่มโชว์ครบทุกชื่อ)
 const eatNorm_ = x => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 40);
 function eatView_(id, q, me) {
@@ -1869,22 +1880,23 @@ function eatWinner_(q, spin) {
   return { i: tie[Math.floor(Math.random() * tie.length)], how: top === 0 ? 'spin' : tie.length > 1 ? 'tie' : 'vote' };
 }
 function eatCard_(id, gid, q, done) {
-  const tok = grpEnsureTok_(gid) || '', w = done ? q.opts[q.win] : null;
+  const tok = grpEnsureTok_(gid) || '', w = done ? q.opts[q.win] : null, go = q.kind === 'go', url = x => ({ type: 'uri', uri: hkUrl_(tok, '', x) });
   if (done) {
     const howT = q.how === 'spin' ? '🎲 แมวสุ่มได้' : q.how === 'tie' ? '⚖️ คะแนนเสมอ แมวสุ่มชี้ขาด' : '🗳 โหวตชนะ';
-    return oaCard_({ theme: 'pop', hero: '42', alt: 'ได้แล้ว ' + w.n, kicker: (q.kind === 'type' ? 'ได้ประเภทแล้ว' : 'ได้ร้านแล้ว') + ' · ' + howT, title: '🍽 ' + w.n,
-      sub: q.title + (q.mode === 'spin' ? ' · จาก ' + q.opts.length + ' ตัวเลือก' : ' · โหวต ' + Object.keys(q.votes || {}).length + ' คน'), btns: [q.kind === 'type'
-        ? { label: 'เลือกร้าน' + w.n.slice(0, 12) + 'ต่อ', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=new&k=shop&t=' + encodeURIComponent(w.n)) } }
-        : { label: 'กินเสร็จแล้ว หารร้านนี้', action: { type: 'uri', uri: hkUrl_(tok, '', 'v=new&t=' + encodeURIComponent(w.n)) } }].concat({ label: q.how === 'vote' ? 'ดูผลโหวต' : '🎊 ดูฉากสุ่ม', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=' + id) } }) });
+    const btns = [q.kind === 'type' ? { label: 'เลือกร้าน' + w.n.slice(0, 12) + 'ต่อ', action: url('eat=new&k=shop&t=' + encodeURIComponent(w.n)) }
+      : { label: go ? 'เสร็จแล้ว หารบิลนี้' : 'กินเสร็จแล้ว หารร้านนี้', action: url('v=new&t=' + encodeURIComponent(w.n)) }, { label: q.how === 'vote' ? 'ดูผลโหวต' : '🎊 ดูฉากสุ่ม', action: url('eat=' + id) }];
+    if (q.kind === 'shop') btns.push({ label: '🧭 กินเสร็จ ไปไหนต่อดี', action: url('eat=new&k=go') });
+    return oaCard_({ theme: 'pop', hero: eatHero_(q.kind, w.n), alt: 'ได้แล้ว ' + w.n, kicker: (go ? 'ได้ที่ไปแล้ว' : q.kind === 'type' ? 'ได้ประเภทแล้ว' : 'ได้ร้านแล้ว') + ' · ' + howT, title: (go ? '🧭 ' : '🍽 ') + w.n,
+      sub: q.title + (q.mode === 'spin' ? ' · จาก ' + q.opts.length + ' ตัวเลือก' : ' · โหวต ' + Object.keys(q.votes || {}).length + ' คน'), btns: btns });
   }
   const left = q.end ? Math.max(1, Math.round((q.end - Date.now()) / 60000)) : 0;
-  const sp = q.mode === 'spin', what = q.kind === 'type' ? 'ประเภท' : 'ร้าน';
-  return oaCard_({ theme: 'night', hero: '41', alt: q.title, kicker: (q.kind === 'type' ? '🍜 กินอะไรดี' : '🍜 กินร้านไหนดี') + (sp ? ' · 🎲 สุ่ม' + what : ' · 🗳 โหวต' + what),
+  const sp = q.mode === 'spin', what = go ? 'ที่ไป' : q.kind === 'type' ? 'ประเภท' : 'ร้าน';
+  return oaCard_({ theme: 'night', hero: go ? '45' : '41', alt: q.title, kicker: (go ? '🧭 ไปไหนต่อดี' : q.kind === 'type' ? '🍜 กินอะไรดี' : '🍜 กินร้านไหนดี') + (sp ? ' · 🎲 สุ่ม' + what : ' · 🗳 โหวต' + what),
     title: q.title, sub: q.by.name + (sp ? ' จะสุ่มให้ · ใครก็เสนอ' + what + 'เข้าวงล้อได้' + (left ? ' · สุ่มใน ' + left + ' นาที' : '') : ' เปิดโหวต · ใครก็เสนอ' + what + 'และโหวตได้' + (left ? ' · ปิดใน ' + left + ' นาที' : '')),
-    btns: [{ label: sp ? '➕ เสนอเข้าวงล้อ' : '🗳 เสนอ / โหวต', action: { type: 'uri', uri: hkUrl_(tok, '', 'eat=' + id) } }] });
+    btns: [{ label: sp ? '➕ เสนอเข้าวงล้อ' : '🗳 เสนอ / โหวต', action: url('eat=' + id) }] });
 }
 /** ⭐ ร้าน/ประเภทประจำของกลุ่ม (เฉพาะที่มีคนกดดาว · เจ้าของสั่ง 22 ธ.ค. 2569) · prop EATF_<gid> {shop:[], type:[]} อย่างละ ≤20 */
-function eatFavs_(gid) { let o; try { o = JSON.parse(props.getProperty('EATF_' + gid) || '{}'); } catch (e) { o = {}; } return { shop: o.shop || [], type: o.type || [] }; }
+function eatFavs_(gid) { let o; try { o = JSON.parse(props.getProperty('EATF_' + gid) || '{}'); } catch (e) { o = {}; } return { shop: o.shop || [], type: o.type || [], go: o.go || [] }; }
 function eatFavSet_(gid, kind, name, on) {
   const n = eatNorm_(name); if (!n) throw new Error('พิมพ์ชื่อก่อน');
   let f = null;
@@ -1899,17 +1911,17 @@ function hkEat_(me, grp, p) {
   if (!grp) throw new Error('เปิดจากในกลุ่มก่อน');
   const op = String(p.op || 'view');
   if (op === 'new') {
-    const kind = p.kind === 'type' ? 'type' : 'shop', mins = [0, 5, 10, 15, 30, 60, 120].indexOf(Number(p.mins)) > -1 ? Number(p.mins) : 0;
-    const seed = (Array.isArray(p.opts) ? p.opts : kind === 'type' ? EAT_TYPES.slice(0, 8) : []).map(eatNorm_).filter(Boolean), opts = [];
+    const kind = eatKind_(p.kind), mins = [0, 5, 10, 15, 30, 60, 120].indexOf(Number(p.mins)) > -1 ? Number(p.mins) : 0;
+    const seed = (Array.isArray(p.opts) ? p.opts : kind === 'type' ? EAT_TYPES.slice(0, 8) : kind === 'go' ? GO_TYPES.slice(0, 8) : []).map(eatNorm_).filter(Boolean), opts = [];
     seed.forEach(n => { if (opts.length < EAT_MAX && !opts.some(o => o.n.toLowerCase() === n.toLowerCase())) opts.push({ n: n, by: me.disp, uid: me.uid }); });
     const id = 'eat' + Utilities.getUuid().replace(/-/g, '').slice(0, 12);
     const mode = p.mode === 'spin' ? 'spin' : 'vote';
-    const q = { k: 'eat', kind: kind, mode: mode, title: eatNorm_(p.title) || (kind === 'type' ? 'มื้อนี้กินอะไรดี' : 'มื้อนี้กินร้านไหนดี'), by: { uid: me.uid, name: me.disp }, gid: grp.gid, at: Date.now(), end: mins ? Date.now() + mins * 60000 : 0, opts: opts, votes: {}, names: {}, st: 'open' };
+    const q = { k: 'eat', kind: kind, mode: mode, title: eatNorm_(p.title) || (kind === 'go' ? 'ไปไหนต่อดี' : kind === 'type' ? 'มื้อนี้กินอะไรดี' : 'มื้อนี้กินร้านไหนดี'), by: { uid: me.uid, name: me.disp }, gid: grp.gid, at: Date.now(), end: mins ? Date.now() + mins * 60000 : 0, opts: opts, votes: {}, names: {}, st: 'open' };
     grpLocked_(null, () => { const qq = grpSlipQ_(); qq[id] = q; grpSlipQSave_(qq); });
     return { eat: eatView_(id, q, me), msg: hkTell_(grp.gid, p, eatCard_(id, grp.gid, q, false)) };   // เปิดจากนอกแชทกลุ่ม = แมวส่งการ์ดชวนเข้ากลุ่มให้ (เดิมไม่มีใครรู้ว่าเปิด)
   }
-  if (op === 'fav') return { favs: eatFavSet_(grp.gid, p.kind === 'type' ? 'type' : 'shop', p.name, !!p.on) };
-  if (op === 'hist') { const h = grpHistList_(grp.gid); return { favs: eatFavs_(grp.gid), hist: h.top.concat(h.recent).filter(x => !x.cat || x.cat === 'food').map(x => x.name).slice(0, 12), types: EAT_TYPES }; }
+  if (op === 'fav') return { favs: eatFavSet_(grp.gid, eatKind_(p.kind), p.name, !!p.on) };
+  if (op === 'hist') { const h = grpHistList_(grp.gid); return { favs: eatFavs_(grp.gid), hist: h.top.concat(h.recent).filter(x => !x.cat || x.cat === 'food').map(x => x.name).slice(0, 12), types: EAT_TYPES, goTypes: GO_TYPES }; }
   const id = String(p.id || '');
   let out = null;
   grpLocked_(null, () => {
