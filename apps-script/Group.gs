@@ -416,7 +416,7 @@ function grpJoinFlex_() {
     body: [{ t: 'list', r: ['ใครก็ได้พิมพ์ "เปิดหาร"', 'ทุกคนแตะ "✋ ฉันอยู่ในกลุ่มนี้" 1 ครั้ง', 'พิมพ์ "หาร" แล้วสร้างบิล', 'ใครยังไม่จ่าย แมวทวงให้เอง'] }],
     btns: [{ label: '✋ ฉันอยู่ในกลุ่มนี้', action: { type: 'postback', data: 'gjoin', displayText: '✋ ขอเข้าร่วมหาร' } }, { label: 'วิธีใช้', action: { type: 'message', text: 'วิธีใช้' } }] });
 }
-/** #21 เปิดหาร (0) / ปิดหาร (1) / ยังไม่เปิด (2) · มือถือแชทกลุ่ม */
+/** #21 เปิดหาร (0) / ปิดหาร (1) / ยังไม่เปิด (2) · สวิตช์ไฟในห้อง (วาดใหม่ 25 ธ.ค. 2569) */
 function grpOnFlex_(gid, st, admin) {
   const join = { label: '✋ ฉันอยู่ในกลุ่มนี้', action: { type: 'postback', data: 'gjoin', displayText: '✋ ขอเข้าร่วมหาร' } };
   if (st === 1) return oaCard_({ theme: 'night', hero: '21-1', alt: 'ปิดหารในกลุ่มนี้แล้ว', kicker: 'ปิดหารแล้ว', title: 'ปิดหารในกลุ่มนี้แล้ว 💤', sub: 'บิลเดิมยังเก็บไว้ครบ อยากกลับมาใช้ พิมพ์ "เปิดหาร" ได้ทุกเมื่อ',
@@ -2121,8 +2121,8 @@ function hkSettle_(me, grp, p) {
     if (inn.length) { inn.forEach(m => { if (m.st === 'wait') m.via = 'net'; }); grpSetSt_(b, inn, 'ok'); }
   });
   const line = net > 0 ? me.disp + ' โอนให้ ' + xName + ' ' + grpB_(net) + ' (' + xName + ' กดยืนยันได้รับในเว็บ)' : net < 0 ? xName + ' โอนให้ ' + me.disp + ' ' + grpB_(-net) + ' แล้ว' : 'หักกันพอดี ไม่ต้องโอน';
-  // #35 ไฮไฟว์เคลียร์กัน
-  return { done: true, netS: net, msg: oaCard_({ theme: 'pop', hero: '35', alt: me.disp + ' กับ ' + xName + ' หักลบยอดกันแล้ว', kicker: 'หักกันแล้ว เหลือโอนแค่นี้',
+  // #35 เหรียญคู่หักกันไป เหลือส่วนต่าง · 35-1 เจ๊ากันพอดี
+  return { done: true, netS: net, msg: oaCard_({ theme: 'pop', hero: net ? '35' : '35-1', alt: me.disp + ' กับ ' + xName + ' หักลบยอดกันแล้ว', kicker: net ? 'หักกันแล้ว เหลือโอนแค่นี้' : 'เจ๊ากันพอดี ไม่ต้องโอน',
     title: '🔁 ' + me.disp + ' กับ ' + xName + ' หักลบยอดกันแล้ว', sub: line, body: [{ t: 'rows', r: [[me.disp + ' ค้าง ' + xName, grpB_(outS)], [xName + ' ค้าง ' + me.disp, grpB_(inS)], [net ? 'เหลือโอนจริง' : 'เจ๊ากันพอดี', grpB_(Math.abs(net)), net ? 'out' : 'in']] }, { t: 'note', x: 'รวม ' + n + ' บิล' }] }) };
 }
 /** 📣 บอกกลุ่ม (ทุกการกดที่เปลี่ยนสถานะเงิน ต้องมีข้อความในแชท ไม่ให้การ์ดเก่าค้างผิด · ตรวจ 11 ธ.ค. 2569)
