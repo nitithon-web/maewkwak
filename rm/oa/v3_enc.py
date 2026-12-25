@@ -23,3 +23,4 @@ with sync_playwright() as p:
             an.num_plays=0; f=O+f'oa2a-{k}.png'; an.save(f); z=os.path.getsize(f)
             if z<=290000: break
         q=fr[0].quantize(128,dither=0); q.save(O+f'oa2-{k}.png',optimize=True); print(k,col,z,os.path.getsize(O+f'oa2-{k}.png'),Image.open(f).n_frames)
+exec(open('/home/claude/maewkwak/rm/oa/v3_fix.py').read())
