@@ -2618,7 +2618,7 @@ function hkDefer_(me, b, p) {
   grpSave_(b);
   try { gachaStat_(me.uid, { defer: 1 }); } catch (e) { console.warn('gacha: ' + e); }
   const d = until.split('-').map(Number);
-  return { bill: hkView_(b, me), msg: oaCard_({ theme: 'paper', hero: '31', alt: '🙏 ' + me.disp + ' ขอเลื่อนจ่ายถึง ' + d[2] + ' ' + TH_MON[d[1] - 1], kicker: 'เลื่อนเที่ยวบิน', title: '🙏 ' + me.disp + ' ขอเลื่อนจ่ายถึง ' + d[2] + ' ' + TH_MON[d[1] - 1] + ' นะ', sub: b.title + ' → ' + b.payer.name + ' · แมวกวักจะไม่ทวงจนถึงวันนั้น', btns: [{ label: 'ดูบิล', action: { type: 'uri', uri: hkUrl_(grpEnsureTok_(b.gid) || '', b.id) } }] }) };
+  return { bill: hkView_(b, me), msg: oaCard_({ theme: 'paper', hero: '31', alt: '🙏 ' + me.disp + ' ขอเลื่อนจ่ายถึง ' + d[2] + ' ' + TH_MON[d[1] - 1], kicker: 'ขอเลื่อนวันจ่าย', title: '🙏 ' + me.disp + ' ขอเลื่อนจ่ายถึง ' + d[2] + ' ' + TH_MON[d[1] - 1] + ' นะ', sub: b.title + ' → ' + b.payer.name + ' · แมวกวักจะไม่ทวงจนถึงวันนั้น', btns: [{ label: 'ดูบิล', action: { type: 'uri', uri: hkUrl_(grpEnsureTok_(b.gid) || '', b.id) } }] }) };
 }
 
 /** คนจ่ายก่อนกด "ได้เงินแล้ว" (k = แถว หรือ r:<uid> = ทุกแถวที่คนนั้นต้องจ่าย) */
