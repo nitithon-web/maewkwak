@@ -67,7 +67,7 @@ function s27(t){ const G={fur:'#a9b2c3',face:'#fffdf8',st:'#6d7890'}, look=kf([-
   const cat=`<path d="${body}" fill="#fff" stroke="${K}" stroke-width="14" stroke-linejoin="round"/>${mir(arm(0))}${arm(1)}<path d="${body}" fill="#fff"/>${S('M300 408L286 470V560',5,'#c3ccdd')}${[[262,436],[262,474],[330,436],[330,474]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="#33507a" stroke="${K}" stroke-width="3"/>`).join('')}<path d="M240 372Q300 420 360 372L344 350H256z" fill="#e23b3b" stroke="${K}" stroke-width="7" stroke-linejoin="round"/><path d="M286 396l14 12 14-12 10 30-24-10-24 10z" fill="#e23b3b" stroke="${K}" stroke-width="6" stroke-linejoin="round"/>
    ${head({x:300,y:252,r,c:G,blink:i===8,px:look*4+6,py:-7,mouth,brow,hat})}`;
   const counter=`<path d="M-10 492H1034V556H-10z" fill="url(#tb)" stroke="${K}" stroke-width="7"/><path d="M0 506H1024" stroke="#fff" stroke-width="5" opacity=".85"/>`;
-  const taps=tap?S('M470 440l16-14M482 462l22-4M456 426l6-18',6,'#ffd34d'):'';
+  const taps=tap?S('M500 462l17-12M506 480l20-1M498 442l10-16',6,'#ffd34d'):'';
   const bell=`<g transform="translate(948 0)"><ellipse cy="492" rx="56" ry="11" fill="${K}"/><path d="M-46 484Q-46 434 0 434T46 484z" fill="#f2b632" stroke="${K}" stroke-width="7" stroke-linejoin="round"/><path d="M-28 470Q-26 448-6 446" fill="none" stroke="#fff3c0" stroke-width="7" stroke-linecap="round"/><rect x="-7" y="418" width="14" height="16" rx="4" fill="#d9dee8" stroke="${K}" stroke-width="5"/></g>`;
   return bg+tickets+rail+cat+counter+mir(paw(436,0))+paw(436,tap)+taps+bell+ttl(708,352,100,'ยังค้างอยู่!','#b5281f',-3)+pill(690,430,300,'รอจ่ายกันอยู่นะ','#26406b'); }
 window.draw=(k,t)=>`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="546" viewBox="0 0 1024 546"><defs>
