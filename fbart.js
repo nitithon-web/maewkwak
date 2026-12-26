@@ -66,16 +66,16 @@ window.FBART = {
       ${[50, 100, 150, 200, 250, 290].map(x => `<rect x="${x}" y="14" width="14" height="292" rx="7" fill="#9aa3ae" stroke="${K}" stroke-width="4"/>`).join('')}
       <rect x="-8" y="-10" width="356" height="30" rx="8" fill="#7a828d" stroke="${K}" stroke-width="5"/>
       <g transform="translate(300 230)"><rect x="-26" y="-20" width="52" height="44" rx="8" fill="#f2c14e" stroke="${K}" stroke-width="5"/><path d="M-14 -20 v-14 a14 14 0 0 1 28 0 v14" fill="none" stroke="${K}" stroke-width="6"/></g>
-      <g class="fa-pop" transform="translate(170 -40) rotate(-5)"><rect x="-110" y="-28" width="220" height="56" rx="12" fill="#fff" stroke="${K}" stroke-width="5"/><text x="0" y="12" text-anchor="middle" font-family="A" font-weight="700" font-size="32" fill="#2f6b3e">จับได้แล้ว ✓</text></g>
+      <g transform="translate(170 -40) rotate(-5)"><g class="fa-pop"><rect x="-110" y="-28" width="220" height="56" rx="12" fill="#fff" stroke="${K}" stroke-width="5"/><text x="0" y="12" text-anchor="middle" font-family="A" font-weight="700" font-size="32" fill="#2f6b3e">จับได้แล้ว ✓</text></g></g>
     </g>` },
   /** 📋 แอป/เว็บ: ส่งแจ้งปัญหาแล้ว — แมวตำรวจรับแจ้งความ ติดประกาศจับเต่าทอง */
   bugReport: { bg: '#eef1f8', cat: ['police', 560, 10, 560],
     back: `<path d="M0 450 H1040 V540 H0z" fill="#dde3ef"/>`,
-    front: `<g class="fa-swing" transform="translate(70 40)"><path d="M120 0 v26" stroke="${K}" stroke-width="5"/><circle cx="120" cy="0" r="7" fill="#d6453d" stroke="${K}" stroke-width="3"/>
+    front: `<g transform="translate(70 40)"><g class="fa-swing"><path d="M120 0 v26" stroke="${K}" stroke-width="5"/><circle cx="120" cy="0" r="7" fill="#d6453d" stroke="${K}" stroke-width="3"/>
       <rect x="10" y="26" width="220" height="250" rx="8" fill="#fff6dc" stroke="${K}" stroke-width="5"/>
       <text x="120" y="70" text-anchor="middle" font-family="A" font-weight="700" font-size="34" fill="#b3352c">ประกาศจับ</text>
       ${bug(120, 160, .95, 0, 'shock')}
-      <text x="120" y="250" text-anchor="middle" font-family="A" font-weight="700" font-size="22" fill="${K}">เต่าทองป่วนแอป</text></g>
+      <text x="120" y="250" text-anchor="middle" font-family="A" font-weight="700" font-size="22" fill="${K}">เต่าทองป่วนแอป</text></g></g>
     <g transform="translate(330 300) rotate(6)"><rect x="0" y="0" width="190" height="200" rx="10" fill="#fff" stroke="${K}" stroke-width="5"/><rect x="60" y="-14" width="70" height="26" rx="6" fill="#9aa3ae" stroke="${K}" stroke-width="4"/>
       <text x="95" y="48" text-anchor="middle" font-family="A" font-weight="700" font-size="24" fill="#2b4f7a">ใบแจ้งความ</text>
       <path d="M24 80 h140 M24 110 h110 M24 140 h130" stroke="#cfd7e3" stroke-width="8" stroke-linecap="round"/>
@@ -100,7 +100,7 @@ window.FBART = {
     front: `<path d="M270 150 v-34 M200 170 l-20 -26 M340 170 l20 -26 M160 230 l-30 -10 M380 230 l30 -10" stroke="#f2a21b" stroke-width="7" stroke-linecap="round"/>${laurel(200, 470, 1.05)}${laurel(340, 470, 1.05, true)}<g class="fa-medal">${medal(270, 330, 1.25)}</g>
       <g transform="translate(270 500)"><rect x="-130" y="-26" width="260" height="52" rx="10" fill="#fff" stroke="${K}" stroke-width="5"/><text x="0" y="12" text-anchor="middle" font-family="A" font-weight="700" font-size="30" fill="#b3352c">รางวัลเหมียวเบล</text></g>` },
   /** 🚓 แอป/เว็บ: เจ้าของกด "จะแก้" — แมวตำรวจไล่จับเต่าทองที่บินหนี */
-  bugChase: { bg: '#fdeceb', cat: ['police', 540, 10, 560],
+  bugChase: { bg: '#fdeceb', cat: ['police', 520, 10, 560],
     back: `<path d="M120 380 C 220 200, 360 470, 470 250" fill="none" stroke="#e8a6a0" stroke-width="6" stroke-dasharray="6 16" stroke-linecap="round"/>`,
     front: `<g class="fa-flee">${bug(170, 300, 1.15, -18, 'shock', true)}</g><path d="M90 230 q-14 -10 -10 -26 M70 270 q-20 -4 -26 -18" stroke="${K}" stroke-width="4" fill="none" stroke-linecap="round"/>
       <g transform="translate(470 130) rotate(-6)"><path d="M-20 -46 h200 q20 0 20 20 v52 q0 20 -20 20 h-150 l-30 26 v-26 h-20 q-20 0 -20 -20 v-52 q0 -20 20 -20z" fill="#fff" stroke="${K}" stroke-width="5" stroke-linejoin="round"/><text x="80" y="16" text-anchor="middle" font-family="A" font-weight="700" font-size="44" fill="#e2453b">หยุดนะ!</text></g>` },

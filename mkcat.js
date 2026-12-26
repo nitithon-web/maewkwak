@@ -185,6 +185,34 @@ function draw(kind) {
    ของในมือบอกท่าแขนด้วย <!--m:ท่า--> และแยกชั้นหลัง/หน้าด้วย <!--|-->
    grip = มือขวากำ (ของอยู่หลังมือ) · hang = ห้อยคล้องมือขวา (หลัง | หน้ามือ) · raise = มือซ้ายที่ยกกำของ · shoulder = มือซ้ายกำ ของอยู่หลังแขน
    palm2 = สองมือหงายรองของไว้หน้าอก · fist2 = สองมือกำของหน้าอก (ปืนฉีดน้ำ) */
+/* 👮 เครื่องแบบตำรวจ: เสื้อกากีแขนสั้นเข้ารูป เข็มขัด กางเกง รองเท้า (ต่อท่อนล่างลงไปถึง y 386) */
+const UNI = { c: '#c3a56b', d: '#a2844c', l: '#d9c08c', p: '#b2925a', pd: '#94763f', n: '#23293d', g: '#f2c14e' };
+const uStar = (x, y, r) => `<path transform="translate(${x} ${y}) scale(${r})" d="M0 -1 L.29 -.36 1 -.31 .47 .15 .62 .81 0 .45 -.62 .81 -.47 .15 -1 -.31 -.29 -.36Z" fill="${UNI.g}"/>`;
+const POL_LEGS = (() => {
+  const leg = f => `<g transform="scale(${f} 1)"><path d="M13 -22H49C51 -15 56 -12 63 -9 69 -6 69 -1 68 3H12Z" fill="#20232c" stroke="${K}" stroke-width="5.6" stroke-linejoin="round"/><path d="M13 -1H66" stroke="#4b5160" stroke-width="2.6"/><path d="M46 -12Q54 -8 60 -6" fill="none" stroke="#7d8596" stroke-width="3" stroke-linecap="round"/><path d="M24 -13l12 -1M24 -8l12 -1" stroke="#6a7182" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M-1 -146H50C57 -120 57 -92 53 -62 52 -44 51 -28 51 -15Q33 -9 15 -15C14 -50 11 -84 3 -110Z" fill="${UNI.p}" stroke="${K}" stroke-width="5.8" stroke-linejoin="round"/>
+    <path d="M6 -112C13 -84 17 -50 18 -17L25 -15C24 -52 19 -88 8 -118Z" fill="${UNI.pd}" opacity=".6"/><path d="M31 -138C35 -104 35 -62 34 -17" fill="none" stroke="${UNI.pd}" stroke-width="2.6" stroke-linecap="round"/><path d="M37 -130C41 -100 41 -66 39 -34" fill="none" stroke="${UNI.l}" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+    <path d="M52 -132Q43 -126 40 -114" fill="none" stroke="${UNI.pd}" stroke-width="3" stroke-linecap="round"/><path d="M18 -24q9 5 16 1M50 -25q-7 5 -13 3" fill="none" stroke="${UNI.pd}" stroke-width="2.6" stroke-linecap="round"/></g>`;
+  return `<g class="pleg" transform="translate(129 384) scale(.943)">${leg(-1)}${leg(1)}<path d="M0 -140V-114" stroke="${UNI.pd}" stroke-width="2.8" stroke-linecap="round"/></g>`;
+})();
+const POL_BODY = `<path d="M80 254C81 238 73 226 64 208C61 182 72 158 90 147L128 141L168 147C186 158 197 182 194 208C185 226 177 238 178 254Z" fill="${UNI.c}" stroke="${K}" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M175 250C174 236 182 224 191 206C178 214 164 230 160 250Z M83 250C84 236 77 224 68 208C78 216 90 232 94 250Z" fill="${UNI.d}" opacity=".6"/>
+    <path d="M122 160V246M135 160V246" stroke="${UNI.d}" stroke-width="2.2"/>${[192, 212, 232].map(y => `<circle cx="128.5" cy="${y}" r="2.7" fill="#6b5528"/>`).join('')}
+    ${[[88, 1], [143, 0]].map(([x]) => `<path d="M${x} 188H${x + 26}V209Q${x + 13} 214 ${x} 209Z" fill="${UNI.c}" stroke="${UNI.d}" stroke-width="2.6" stroke-linejoin="round"/><path d="M${x - 1} 187H${x + 27}V194L${x + 13} 200.5 ${x - 1} 194Z" fill="${UNI.l}" stroke="${K}" stroke-width="2.6" stroke-linejoin="round"/><circle cx="${x + 13}" cy="194.5" r="1.9" fill="#6b5528"/>`).join('')}
+    <rect x="144" y="175.5" width="25" height="7.5" rx="1.5" fill="#1d2230" stroke="${K}" stroke-width="1.8"/><path d="M149 179.3h15" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M99 166.5l7 2.6v5.4c0 4.600 -3 7 -7 9.2c-4 -2.2 -7 -4.6 -7 -9.2v-5.4Z" fill="${UNI.g}" stroke="${K}" stroke-width="2.6" stroke-linejoin="round"/>${uStar(99, 175, 3.6).replace(UNI.g, '#a8741a')}
+    <path d="M97 222q10 5 20 3M161 224q-9 4 -18 2" fill="none" stroke="${UNI.d}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M78 243Q128 250 180 243V257Q128 264 78 257Z" fill="${UNI.n}" stroke="${K}" stroke-width="4.6" stroke-linejoin="round"/><path d="M82 247Q128 253.5 176 247" fill="none" stroke="#515a78" stroke-width="1.8"/>
+    <rect x="117" y="244.5" width="23" height="17" rx="2.5" fill="${UNI.g}" stroke="${K}" stroke-width="3.6"/><path d="M121.5 253h14" stroke="#a8741a" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M150 246h18v17q-9 5 -18 0Z" fill="#2c3350" stroke="${K}" stroke-width="3.4" stroke-linejoin="round"/><path d="M150 252h18" stroke="${K}" stroke-width="2.4"/><circle cx="159" cy="255" r="1.8" fill="#aab2c6"/>
+    <path d="M90 246V226" stroke="${K}" stroke-width="5" stroke-linecap="round"/><rect x="86" y="238" width="17" height="29" rx="3" fill="#30343f" stroke="${K}" stroke-width="3.4"/><rect x="90" y="243" width="9" height="6" rx="1" fill="#8fd0b0"/><path d="M90.5 254h8M90.5 259h8" stroke="#7d8596" stroke-width="2" stroke-linecap="round"/>`;
+const POL_ARM = `<path class="fur" d="M58 192C56 206 58 218 68 224 76 226 84 222 86 212L83 194Z" fill="#fffdf8" stroke="${K}" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M104 148C88 143 71 147 62 158 53 169 49 184 49 199Q66 208 85 203C83 192 85 179 92 172 100 166 104 158 104 148Z" fill="${UNI.c}" stroke="${K}" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M52 193Q67 200.5 83 196.5" fill="none" stroke="${UNI.d}" stroke-width="2.6" stroke-linecap="round"/><path d="M84 178Q90 168 97 163L92 173Q87 180 86 190Z" fill="${UNI.d}" opacity=".6"/><path d="M60 168Q65 158 75 154" fill="none" stroke="${UNI.l}" stroke-width="3.4" stroke-linecap="round"/>`;
+const POL_PATCH = `<path d="M60 172l8.5 -2.5 7.5 4v7c0 5 -4 7.5 -8.5 9.5c-4.5 -2 -8 -4.5 -8 -9.5Z" fill="#24407a" stroke="${UNI.g}" stroke-width="2.4" stroke-linejoin="round"/>${uStar(67.8, 179, 4)}`;
+const POL_RANK = `<g transform="translate(83 151) rotate(-17)"><rect x="-15" y="-6" width="29" height="12" rx="3" fill="${UNI.n}" stroke="${K}" stroke-width="3"/>${uStar(-6, 0, 4.2)}${uStar(5, 0, 4.2)}</g>`;
+/* คอเสื้อทับปลอกคอแดง */
+const POL_NECK = `<path d="M90 139L84 150 105 166 118 155Q103 150 90 139Z M167 139L173 150 152 166 139 155Q154 150 167 139Z" fill="${UNI.l}" stroke="${K}" stroke-width="4" stroke-linejoin="round"/>`;
 function catSVG(o) {
   o = o || {};
   const S1 = 'fill="#785a28" fill-opacity=".15"', S2 = 'fill="#785a28" fill-opacity=".27"';   // เงาโปร่ง: บนขนขาว ≈ #ebe4d6 / #d9cfbd · ตอนขนทองเป็นเงาทองเข้มเอง
@@ -302,17 +330,17 @@ function catSVG(o) {
         <text x="169" y="219" text-anchor="middle" font-size="30" font-weight="800" fill="${K}" font-family="Anuphan,sans-serif">฿</text>
         <path class="shine" d="M155 193 l6 -3 l-12 34 l-6 3Z" fill="#fff3c4" opacity=".9"/></g>`;
 
-  const left = two ? `<g class="arm">${lowArm}<g class="paw"></g></g>`
+  const left = two ? `<g class="arm">${o.uni ? POL_ARM + POL_PATCH + POL_RANK : lowArm}<g class="paw"></g></g>`
     : `<g class="arm">${L && L.m === 'shoulder' ? L.a : ''}${raised}${L && L.m !== 'shoulder' ? L.a : ''}<g class="paw">${L ? fistL : openPaw}</g>${L ? L.b : ''}</g>`;
-  const right = flex2 ? `<g class="armR">${mir(`<g>${flexIn}</g><g>${openPaw}</g>`)}</g>` : two ? `<g class="armR">${mir(lowArm)}</g>`
+  const right = flex2 ? `<g class="armR">${mir(`<g>${flexIn}</g><g>${openPaw}</g>`)}</g>` : two ? `<g class="armR">${mir(o.uni ? POL_ARM + POL_RANK : lowArm)}</g>`
     : `<g class="armR">${rArm}${H ? H.a : coin}${grip}${H ? H.b : ''}</g>`;
   const hold = two ? `<g class="hold">${H.a}<g class="hL">${hand(80, 212, 1.05, true)}</g>${hand(176, 212, 1.05)}${H.b}</g>` : '';
 
   return `<g class="kit am-${mode}">
-    <g class="tail"><path d="M196 238 C232 238 246 206 232 184" fill="none" stroke="${K}" stroke-width="20" stroke-linecap="round"/>
-      <path class="fur-s" d="M196 238 C232 238 246 206 232 184" fill="none" stroke="${W}" stroke-width="11" stroke-linecap="round"/>
+    <g class="tail"><path d="${o.uni ? 'M150 240 C222 252 248 212 232 184' : 'M196 238 C232 238 246 206 232 184'}" fill="none" stroke="${K}" stroke-width="20" stroke-linecap="round"/>
+      <path class="fur-s" d="${o.uni ? 'M150 240 C222 252 248 212 232 184' : 'M196 238 C232 238 246 206 232 184'}" fill="none" stroke="${W}" stroke-width="11" stroke-linecap="round"/>
       <path d="M236 196 C236 190 234 186 232 184" fill="none" stroke="#e7a83e" stroke-width="11" stroke-linecap="round"/></g>
-    <g class="body">
+    ${o.uni ? POL_LEGS + '<g class="body">' + POL_BODY + '</g>' : `<g class="body">
       <path class="fur" d="M60 250 L60 212 C60 182 72 160 92 146 L166 146 C186 158 198 184 198 212 L198 250Z" fill="${W}" stroke="${K}" stroke-width="7" stroke-linejoin="round"/>
       <path d="M60 250 V212 C60 190 66 174 78 162 C76 182 80 200 88 216 C92 228 94 240 94 250Z M198 250 V212 C198 196 194 182 186 170 C188 190 182 206 174 220 C170 230 168 240 168 250Z" ${S1}/>
       <g class="pec"><path d="M100 178 C106 188 116 191 125 186 L125 192 C114 196 104 190 100 182Z M156 178 C150 188 140 191 131 186 L131 192 C142 196 152 190 156 182Z M110 166 C114 174 116 180 116 188 C112 182 110 174 108 168Z" ${S1}/>
@@ -323,7 +351,7 @@ function catSVG(o) {
         ${[[195, 15, 13], [211, 14, 13], [227, 13, 12]].map(([y, w, h]) => { const L = (x0, d) => { const xi = 128 + d * 1.6, xo = 128 + d * (1.6 + w); return `<path class="fur" d="M${xi} ${y + 2} C${xi} ${y} ${xi - d * 2} ${y} ${xi - d * 3} ${y} L${xo - d * 4} ${y} C${xo - d * 1} ${y} ${xo} ${y + 3} ${xo + d * 0.5} ${y + 6} C${xo + d} ${y + h - 2} ${xo - d * 3} ${y + h} ${xo - d * 7} ${y + h} L${xi - d * 2} ${y + h + 0.5} C${xi} ${y + h + 0.5} ${xi} ${y + h - 1} ${xi} ${y + h - 3}Z" fill="${W}"/>
         <path d="M${xo - d * 0.5} ${y + h - 2.5} C${xo - d * 2} ${y + h} ${xo - d * 5} ${y + h + 0.5} ${xo - d * 9} ${y + h + 0.5}" fill="none" stroke="${K}" stroke-width="3.2" stroke-linecap="round"/>`; }; return L(0, -1) + L(0, 1); }).join('')}
         <path d="M117 198 C120 196 123 196 125 198 M131 198 C133 196 136 196 139 198" fill="none" stroke="#fff8d6" stroke-width="2.4" stroke-linecap="round" class="hl"/></g>
-    </g>
+    </g>`}
     <g class="tuft"><path class="fur" d="M90 60 L94 22 L110 44 L120 4 L132 40 L148 12 L156 58Z" fill="${W}" stroke="${K}" stroke-width="6.5" stroke-linejoin="round"/></g>
     ${left}
     ${right}
@@ -351,7 +379,7 @@ ${FX ? `      <g class="eyes"><g class="eyeC">${FX.eyes}</g></g>
 `}      <g class="whisk"><path d="M76 100 h20 M78 108 l18 -2 M160 100 h20 M160 106 l18 2" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/></g>
       ${o.hat || ''}${steam}
     </g>
-    <g class="collar"><path d="M86 134 Q128 150 170 134" fill="none" stroke="#c94a3a" stroke-width="13" stroke-linecap="round"/>
+    <g class="collar"><path d="M86 134 Q128 150 170 134" fill="none" stroke="#c94a3a" stroke-width="13" stroke-linecap="round"/>${o.uni ? POL_NECK : ''}
       <g class="bell"><circle cx="128" cy="152" r="13" fill="#e5a93b" stroke="${K}" stroke-width="5"/><path d="M121 152 h14" stroke="${K}" stroke-width="4" stroke-linecap="round"/></g></g>
     ${hold}
   </g>`;
@@ -460,7 +488,7 @@ function html(pose, o) {
   pose = SCENE[pose] ? pose : 'wave';
   const acc = o.acc === undefined ? season() : o.acc, fest = pose === 'astro' || pose === 'police' ? '' : pose === 'newyear' ? 'newyear' : acc;
   const catX = pose === 'friends' ? 140 : 100;
-  const cat = pose === 'police' ? catSVG({ face: 'cop', hat: POL_CAP, held: POL_BATON })
+  const cat = pose === 'police' ? catSVG({ face: 'cop', hat: POL_CAP, held: POL_BATON, uni: 1 })
     : catSVG({ inArm: IN_ARM[pose] ? IN_ARM[pose]() : '', hat: pose === 'astro' ? HELM : fest && HAT[fest] ? HAT[fest]() : '', held: pose === 'sleep' ? T_ART.blanket : fest && HELD[fest] ? HELD[fest]() : '', noCoin: pose === 'sleep' });
   const say = o.say || (fest && FEST_SAY[fest] && !o.small && Math.random() < 0.5 ? FEST_SAY[fest] : SAY[pose][0]);
   return `<div class="mkc p-${pose}${o.small ? ' sm' : ''}${o.xs ? ' xs' : ''}${fest ? ' f-' + fest : ''}"${o.calm ? ' data-calm="1" aria-hidden="true"' : ' role="status"'} data-pose="${pose}" data-fest="${fest || ''}" data-t0="${Date.now()}">
@@ -468,7 +496,7 @@ function html(pose, o) {
   <g class="aura" filter="url(#mkb)"><ellipse cx="198" cy="128" rx="98" ry="110" fill="#f7c948"/><ellipse class="a2" cx="198" cy="110" rx="70" ry="110" fill="#fff1a8"/></g>
   ${SCENE[pose]()}
   <ellipse class="sh" cx="${catX + 98}" cy="226" rx="64" ry="7" fill="rgba(0,0,0,.12)"/>
-  <g transform="translate(${catX} 24) scale(.766)"><g class="cat">${cat}</g></g>
+  <g transform="${pose === 'police' ? 'translate(123.8 2) scale(.58)' : `translate(${catX} 24) scale(.766)`}"><g class="cat">${cat}</g></g>
   ${OVER[pose] ? OVER[pose]() : ''}
   <g class="orb">${coin(198, 4, 10)}${coin(320 - 24, 150, 9)}${coin(96, 170, 9)}</g>
   <g class="bolt"><path d="M100 40l12 18h-10l12 20" stroke="#f7c948" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M298 70l-12 16h10l-12 20" stroke="#f7c948" stroke-width="4" fill="none" stroke-linecap="round"/></g>

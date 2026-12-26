@@ -213,7 +213,7 @@ function fbFlex_(step, kind, text, id, note, name, reward) {
   const bug = kind !== 'idea', done = step === 'done', nom = step === 'nom' && !bug;
   const quote = (s => s.length > 120 ? s.slice(0, 118) + '…' : s)(String(text || '').replace(/\s+/g, ' ').trim());
   const T = (t, o) => Object.assign({ type: 'text', text: String(t), wrap: true, size: 'sm', color: OA_C.ink }, o || {});
-  const FB_ANIM = { 'fb-bug': 1, 'fb-bug-done': 1, 'fb-idea': 1, 'fb-idea-nom': 1, 'fb-idea-done': 1 };   // ภาพหัวขยับ fba-*.png (APNG 1024×532)
+  const FB_ANIM = { 'fb-bug': 2, 'fb-bug-done': 2, 'fb-idea': 1, 'fb-idea-nom': 1, 'fb-idea-done': 1 };   // ภาพหัวขยับ fba-*.png (APNG 1024×532)
   const hero = f => FB_ANIM[f] ? { type: 'image', url: HK_WEB + 'fba-' + f.slice(3) + '.png?v=' + FB_ANIM[f], size: 'full', aspectRatio: '1040:540', aspectMode: 'cover', animated: true } : ({ type: 'image', url: HK_WEB + f + '.png?v=5', size: 'full', aspectRatio: '1040:540', aspectMode: 'cover' });
   const btn = (c, label) => ({ type: 'box', layout: 'vertical', paddingAll: '12px', paddingTop: '0px', contents: [{ type: 'button', style: 'primary', color: c, height: 'md', action: { type: 'uri', label: label || 'เปิดแมวกวัก', uri: frUrl_('') } }] });
   /* ติดตามสถานะ 2 ขั้นในการ์ด (เจ้าของตัดสิน: ไม่มี "กำลังแก้" ในการ์ด LINE · ในแอป/เว็บ เรื่องที่ฉันแจ้ง ยังมีครบ 3) */
@@ -428,7 +428,7 @@ function fbList_() {
 /* ===================== 🎭 คลังตัวละคร (เฉพาะเจ้าของ · เรียกได้ด้วย key เท่านั้น ผู้ใช้ทั่วไปเรียกไม่ได้) =====================
  * เก็บในไดรฟ์ของเจ้าของ โฟลเดอร์ "แมวกวัก - ตัวละคร": <id>.json = ข้อมูล + ภาพ SVG ทุกมุม · index.json = ข้อมูลย่อ + ภาพหน้าตรง
  * ภาพและเรื่องราวไม่อยู่ในรีโป (รีโปเปิดสาธารณะ) */
-const CHAR_TXT = ['name', 'en', 'role', 'quote', 'age', 'job', 'study', 'mean', 'weak', 'note', 'bio', 'fam', 'sex', 'born', 'zod', 'nak', 'mbti', 'group'], CHAR_LIST = ['trait', 'like', 'dislike', 'pay', 'rel', 'edu', 'hob', 'side', 'home'], CHAR_CAP = { note: 3000, bio: 1500, fam: 300 };
+const CHAR_TXT = ['name', 'en', 'role', 'quote', 'age', 'job', 'study', 'mean', 'weak', 'note', 'bio', 'fam', 'sex', 'born', 'zod', 'nak', 'mbti', 'wt', 'blood', 'group'], CHAR_LIST = ['trait', 'like', 'dislike', 'pay', 'rel', 'edu', 'hob', 'side', 'home'], CHAR_CAP = { note: 3000, bio: 1500, fam: 300 };
 function charFolder_() {
   const id = props.getProperty('CHAR_FOLDER_ID');
   if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
