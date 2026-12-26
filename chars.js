@@ -34,7 +34,7 @@ function head(c) {
 const face0 = (c, cls) => `<img src="${head(c)}" alt="" loading="lazy" draggable="false" class="ch-face ${cls || ''}" style="background:${col(c.bg, '#eee')}">`;
 const bub = (c, sub) => `<button type="button" class="ch-b" data-id="${esc(c.id)}">${face0(c)}<b>${esc(c.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
 const bubs = (a, sub) => `<div class="ch-bs">${a.map(c => bub(c, sub ? sub(c) : '')).join('')}</div>`;
-const txt = c => [c.name, c.en, c.role, c.job, c.group, c.sex, c.mbti, c.zod, c.nak, c.born, c.fam, c.study, (c.hob || []).join(' '), (c.home || []).join(' '), (c.side || []).join(' '), ((meta && meta.work) || []).filter(w => w.k !== 'อาชีพ' && w.m.includes(c.id)).map(w => w.n + ' ' + w.t).join(' ')].join(' ').toLowerCase();
+const txt = c => [c.name, c.en, c.role, c.job, c.group, c.sex, c.mbti, c.zod, c.nak, c.born, c.fam, c.study, (c.hob || []).join(' '), (c.home || []).join(' '), (c.side || []).join(' '), ((meta && meta.work) || []).filter(w => w.k !== 'อาชีพ' && w.m.includes(c.id)).map(w => (w.k === 'แฟนคลับ' ? 'แฟนคลับ' : '') + w.n + ' ' + w.t).join(' ')].join(' ').toLowerCase();
 const hit = c => !q || (c._t = c._t || txt(c)).includes(q);
 const none = t => `<p class="ch-none">${t}</p>`;
 
@@ -110,10 +110,10 @@ function vRel() {
 const bandsOf = g => ((meta && meta.work) || []).filter(w => w.k === 'วง' && (!g || String(w.t).split(' · ')[0] === g));   // วงแยกตามชนิด (เกิร์ลกรุ๊ป บอยแบนด์ วงดนตรี …)
 function vWork() {
   if (!meta || !meta.work) return need();
-  const W = meta.work.map(w => [Object.assign({ k: w.t ? 'ค่าย' : 'อาชีพ' }, w), w.m.map(by).filter(c => c && hit(c))]).filter(x => x[1].length), K = ['วง', 'ค่าย', 'อาชีพ'].filter(k => W.some(x => x[0].k === k)), on = K.includes(kind.work) ? kind.work : K[0];
-  const rows = A => A.map(([w, m]) => row('w:' + w.n, w.n, `${m.length} คน${w.k === 'วง' && w.t ? ' · ' + w.t.split(' · ').slice(1).join(' · ') : ''}`, m.map(c => c.id), () => bubs(m, c => w.k === 'วง' ? c.role : c.job), !!q)).join('');
-  const part = (t, A) => A.length ? `<section class="ch-sec ch-list"><h2>${esc(t)} <small>${A.length} ${/อาชีพ/.test(t) ? 'กลุ่ม' : /ค่าย/.test(t) ? 'ค่าย' : 'วง'}</small></h2>${rows(A)}</section>` : '';
-  const one = k => { const A = W.filter(x => x[0].k === k); if (k !== 'วง') return part(k === 'ค่าย' ? 'ค่าย' : 'ดูตามอาชีพ', A); const T = [...new Set(A.map(x => String(x[0].t).split(' · ')[0]))]; const solo = x => /^(นักร้องเดี่ยว|คู่พระนาง)/.test(x[0].n); return T.map(t => part(t, A.filter(x => !solo(x) && String(x[0].t).split(' · ')[0] === t))).join('') + (A.some(solo) ? `<section class="ch-sec ch-list"><h2>เดี่ยวและนักแสดง</h2>${rows(A.filter(solo))}</section>` : ''); };
+  const W = meta.work.map(w => [Object.assign({ k: w.t ? 'ค่าย' : 'อาชีพ' }, w), w.m.map(by).filter(c => c && hit(c))]).filter(x => x[1].length), K = ['วง', 'แฟนคลับ', 'ค่าย', 'อาชีพ'].filter(k => W.some(x => x[0].k === k)), on = K.includes(kind.work) ? kind.work : K[0];
+  const rows = A => A.map(([w, m]) => row('w:' + w.n, w.n, `${m.length} คน${/^(วง|แฟนคลับ)$/.test(w.k) && w.t ? ' · ' + w.t.split(' · ').slice(1).join(' · ') : ''}`, m.map(c => c.id), () => bubs(m, c => w.k === 'วง' ? c.role : c.job), !!q)).join('');
+  const part = (t, A, u) => A.length ? `<section class="ch-sec ch-list"><h2>${esc(t)} <small>${A.length} ${u || (/อาชีพ/.test(t) ? 'กลุ่ม' : /ค่าย/.test(t) ? 'ค่าย' : 'วง')}</small></h2>${rows(A)}</section>` : '';
+  const one = k => { const A = W.filter(x => x[0].k === k); if (k === 'แฟนคลับ') return [...new Set(A.map(x => String(x[0].t).split(' · ')[0]))].map(t => part((t === 'รวมคู่' || /ด้อม/.test(t) ? '' : 'แฟนคลับ') + t, A.filter(x => String(x[0].t).split(' · ')[0] === t), 'บ้าน')).join(''); if (k !== 'วง') return part(k === 'ค่าย' ? 'ค่าย' : 'ดูตามอาชีพ', A); const T = [...new Set(A.map(x => String(x[0].t).split(' · ')[0]))]; const solo = x => /^(นักร้องเดี่ยว|คู่พระนาง)/.test(x[0].n); return T.map(t => part(t, A.filter(x => !solo(x) && String(x[0].t).split(' · ')[0] === t))).join('') + (A.some(solo) ? `<section class="ch-sec ch-list"><h2>เดี่ยวและนักแสดง</h2>${rows(A.filter(solo))}</section>` : ''); };
   return (q ? '' : chips('work', K.map(k => [k, k, W.filter(x => x[0].k === k).length]), on)) + (q ? K.map(one).join('') : one(on)) || none('ไม่เจอวงหรืออาชีพที่ตรงกับคำค้น');
 }
 const clubIn = k => () => `<p class="ch-when">${esc(k.w)}${k.at ? `<br>ที่ ${esc(k.at)}` : ''}</p>${k.t ? `<p>${esc(k.t)}</p>` : ''}${bubs(k.m.map(by).filter(Boolean), c => c.id === k.m[0] ? 'ตั้งวง' : '')}`;
