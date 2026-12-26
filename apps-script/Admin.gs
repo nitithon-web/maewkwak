@@ -428,7 +428,7 @@ function fbList_() {
 /* ===================== 🎭 คลังตัวละคร (เฉพาะเจ้าของ · เรียกได้ด้วย key เท่านั้น ผู้ใช้ทั่วไปเรียกไม่ได้) =====================
  * เก็บในไดรฟ์ของเจ้าของ โฟลเดอร์ "แมวกวัก - ตัวละคร": <id>.json = ข้อมูล + ภาพ SVG ทุกมุม · index.json = ข้อมูลย่อ + ภาพหน้าตรง
  * ภาพและเรื่องราวไม่อยู่ในรีโป (รีโปเปิดสาธารณะ) */
-const CHAR_TXT = ['name', 'en', 'role', 'quote', 'age', 'job', 'study', 'mean', 'weak', 'note', 'bio', 'fam', 'sex', 'born', 'zod', 'nak', 'mbti', 'wt', 'blood', 'group'], CHAR_LIST = ['trait', 'like', 'dislike', 'pay', 'rel', 'edu', 'hob', 'side', 'home'], CHAR_CAP = { note: 3000, bio: 1500, fam: 300 };
+const CHAR_TXT = ['name', 'en', 'role', 'quote', 'age', 'job', 'study', 'mean', 'weak', 'note', 'bio', 'fam', 'sex', 'born', 'zod', 'nak', 'mbti', 'wt', 'blood', 'group'], CHAR_LIST = ['trait', 'like', 'dislike', 'pay', 'rel', 'edu', 'hob', 'side', 'home'], CHAR_ID = /^[a-z0-9-]{2,24}$/, CHAR_RES = ['index', 'meta'], CHAR_CAP = { note: 3000, bio: 1500, fam: 300 };
 function charFolder_() {
   const id = props.getProperty('CHAR_FOLDER_ID');
   if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
@@ -446,7 +446,7 @@ function charClean_(p, old) {
   const o = Object.assign({}, old || {}), col = x => /^#[0-9a-f]{6}$/i.test(String(x || ''));
   o.id = String(p.id);
   CHAR_TXT.forEach(k => { if (p[k] != null) o[k] = String(p[k]).trim().slice(0, CHAR_CAP[k] || 120); });
-  CHAR_LIST.forEach(k => { if (Array.isArray(p[k])) o[k] = p[k].map(x => String(x).trim().slice(0, 120)).filter(Boolean).slice(0, 12); });
+  CHAR_LIST.forEach(k => { if (Array.isArray(p[k])) o[k] = p[k].map(x => String(x).trim().slice(0, 300)).filter(Boolean).slice(0, 20); });
   if (Array.isArray(p.links)) o.links = p.links.filter(x => Array.isArray(x) && /^[a-z0-9-]{2,24}$/.test(String(x[0]))).slice(0, 60).map(x => [String(x[0]), String(x[1] || '').slice(0, 20), String(x[2] || '').slice(0, 60), String(x[3] || '').slice(0, 300), Math.sign(Number(x[4]) || 0)]);   // ผังความสัมพันธ์ [รหัส, ประเภท, หัวข้อ, เล่า, ทิศลูกศร 1 ออก -1 เข้า 0 สองทาง]
   if (p.cm != null) o.cm = Math.max(0, Math.min(300, Math.round(Number(p.cm) || 0)));
   if (p.no != null) o.no = Math.max(0, Math.min(999, Math.round(Number(p.no) || 0)));
@@ -461,8 +461,23 @@ function charClean_(p, old) {
 function charApi_(p) {
   const op = String(p.op || 'list'), idx = () => charRead_('index.json') || { list: [] };
   if (op === 'list') return { chars: idx().list };
+  if (op === 'meta') return { meta: (charRead_('meta.json') || {}).meta || null };   // ผังบ้าน อาชีพ ก๊วน เรื่องย่อ
+  if (op === 'meta_set') {
+    const m = p.meta; if (!m || typeof m !== 'object' || Array.isArray(m) || JSON.stringify(m).length > 900000) throw new Error('ข้อมูลภาพรวมไม่ถูกต้อง');
+    charWrite_('meta.json', { meta: m, at: stamp_() }); return { saved: true };
+  }
+  if (op === 'saveMany') {   // นำเข้าเป็นชุด: เขียนรายการย่อครั้งเดียว
+    const a = Array.isArray(p.chars) ? p.chars : [];
+    if (!a.length || a.length > 30 || JSON.stringify(a).length > 3000000) throw new Error('ชุดนำเข้าใหญ่เกินไป');
+    if (a.some(c => !c || !CHAR_ID.test(String(c.id)) || CHAR_RES.indexOf(String(c.id)) >= 0)) throw new Error('รหัสตัวละครไม่ถูกต้อง');
+    const jx = idx(), at = stamp_(), done = {};
+    a.forEach(x => { const c = charClean_(x, charRead_(x.id + '.json')); c.updated = at; if (c.no == null) c.no = jx.list.length + 1; charWrite_(c.id + '.json', c); done[c.id] = charMeta_(c); });
+    jx.list = jx.list.filter(x => !done[x.id]).concat(Object.keys(done).map(k => done[k])).sort((x, y) => (x.no || 0) - (y.no || 0));
+    charWrite_('index.json', jx);
+    return { saved: Object.keys(done).length };
+  }
   const id = String((p.char && p.char.id) || p.id || '');
-  if (!/^[a-z0-9-]{2,24}$/.test(id) || id === 'index') throw new Error('รหัสตัวละครไม่ถูกต้อง');
+  if (!CHAR_ID.test(id) || CHAR_RES.indexOf(id) >= 0) throw new Error('รหัสตัวละครไม่ถูกต้อง');
   if (op === 'get') { const c = charRead_(id + '.json'); if (!c) throw new Error('ไม่พบตัวละครนี้'); return { char: c }; }
   const ix = idx();
   if (op === 'save') {

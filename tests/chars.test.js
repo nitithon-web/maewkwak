@@ -21,5 +21,11 @@ r=post({action:'money_chars',op:'list',key:'K'});ok(r.chars.length===1&&r.chars[
 ok(!post({action:'money_chars',op:'get',key:'K',id:'../x'}).ok,'รหัสแปลก = ไม่รับ');
 r=post({action:'money_chars',op:'save',key:'K',char:{id:'cash',bio:'ข'.repeat(2000),born:'1 มกราคม 2543',edu:['ประถม'],links:[['lira','รัก','หัวข้อ','เล่า'],['../x','รัก','ก','ข'],'พัง']}});ok(r.char.bio.length===1500&&r.char.links.length===1&&r.char.edu.length===1&&r.char.born,'ประวัติ วันเกิด ผัง เก็บได้ · รหัสแปลกในผังถูกตัด');
 r=post({action:'money_chars',op:'list',key:'K'});ok(!r.chars[0].bio&&!r.chars[0].links&&r.chars[0].edu.length===1,'รายการย่อไม่พกประวัติกับผัง');
+r=post({action:'money_chars',op:'saveMany',key:'K',chars:[{id:'aa',no:2,name:'ก',art:{views:[['หน้า',svg]]}},{id:'cash',no:1,job:'ใหม่'}]});ok(r.ok&&r.saved===2,'นำเข้าเป็นชุดได้');
+r=post({action:'money_chars',op:'list',key:'K'});ok(r.chars.length===2&&r.chars[0].id==='cash'&&r.chars[0].job==='ใหม่'&&r.chars[0].name==='แคช','นำเข้าเป็นชุด: เรียงถูก ช่องเดิมไม่หาย');
+ok(!post({action:'money_chars',op:'saveMany',key:'K',chars:[{id:'meta',name:'x'}]}).ok&&!post({action:'money_chars',op:'saveMany',key:'ผิด',chars:[{id:'bb',name:'x'}]}).ok,'รหัสสงวนและ key ผิด = ไม่รับ');
+ok(post({action:'money_chars',op:'meta',key:'K'}).meta===null&&post({action:'money_chars',op:'meta_set',key:'K',meta:{fam:[1]}}).ok&&post({action:'money_chars',op:'meta',key:'K'}).meta.fam[0]===1,'เก็บข้อมูลภาพรวมได้');
+ok(!post({action:'money_chars',op:'meta',sess:'abc'}).ok,'ผู้ใช้ทั่วไปอ่านภาพรวมไม่ได้');
+post({action:'money_chars',op:'del',key:'K',id:'aa'});
 r=post({action:'money_chars',op:'del',key:'K',id:'cash'});ok(r.ok&&r.chars.length===0&&!files['cash.json'],'ลบแล้วหายจากรายการ');
 console.log(bad?bad+' ไม่ผ่าน':'ผ่านหมด');process.exit(bad?1:0);

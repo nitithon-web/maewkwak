@@ -187,7 +187,7 @@ function doPost(e) {
       case 'money_cfg':    { const c = moneyCfg_(); return json_({ ok: true, budgets: c.budgets, recur: c.recur, pp: c.pp || '', goals: c.goals || [], wallets: c.wallets || [], wdef: c.wdef || '' }); }
       case 'vault_list':   return json_({ ok: true, ...vaultList_(body.space) });
       case 'client_err':   return json_({ ok: true, ...clientErr_(body, 'owner') });
-      case 'money_chars':  if (body.op !== 'save' && body.op !== 'del') return json_({ ok: true, ...charApi_(body) }); break;   // 🎭 ตัวละคร (อ่านอย่างเดียว = นอกล็อก)
+      case 'money_chars':  if (/^(list|get|meta)$/.test(String(body.op || 'list'))) return json_({ ok: true, ...charApi_(body) }); break;   // 🎭 ตัวละคร (อ่านอย่างเดียว = นอกล็อก)
       case 'feedback_mine': return json_({ ok: true, ...fbMine_(props.getProperty('LINE_USER_ID') || 'owner') });
       case 'money_fb_ai':  adminAiCount_(props.getProperty('LINE_USER_ID') || 'owner'); fbTriage_(!!body.all); return json_(Object.assign({ ok: true }, adminInfo_()));   // 🤖 ให้ AI คัดเรื่องที่แจ้ง (นอกล็อก · AI ช้า)
       case 'feedback':     return json_({ ok: true, ...fbSave_(body, { src: 'owner', uid: props.getProperty('LINE_USER_ID') || 'owner', name: 'คุณ' }) });   // 💬 แจ้งปัญหา (Admin.gs)
