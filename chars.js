@@ -13,7 +13,7 @@ const col = (c, d) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : d;
 const src = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg || '');   // ใส่ผ่าน <img> เท่านั้น = สคริปต์ในภาพรันไม่ได้
 const img = (svg, alt, cls) => svg ? `<img src="${src(svg)}" alt="${esc(alt)}" class="${cls || ''}" draggable="false">` : `<span class="ch-noimg">ไม่มีภาพ</span>`;
 const F = [['role', 'บทบาท'], ['quote', 'คำติดปาก'], ['cm', 'ส่วนสูง (ซม.)'], ['sex', 'เพศ'], ['age', 'อายุ'], ['born', 'วันเกิด'], ['zod', 'ราศี'], ['nak', 'นักษัตร'], ['mbti', 'MBTI'], ['group', 'กลุ่ม'], ['fam', 'ครอบครัว'], ['job', 'อาชีพ'], ['study', 'เรียน'], ['mean', 'ชื่อแปลว่า'], ['weak', 'จุดอ่อน']];
-const LS = [['edu', 'ประวัติการเรียน'], ['hob', 'งานอดิเรก'], ['trait', 'นิสัย'], ['like', 'ชอบ'], ['dislike', 'ไม่ชอบ'], ['pay', 'เวลาหารเงิน'], ['rel', 'ความสัมพันธ์']];
+const LS = [['side', 'งานเสริม'], ['home', 'ที่อยู่'], ['edu', 'ประวัติการเรียน'], ['hob', 'งานอดิเรก'], ['trait', 'นิสัย'], ['like', 'ชอบ'], ['dislike', 'ไม่ชอบ'], ['pay', 'เวลาหารเงิน'], ['rel', 'ความสัมพันธ์']];
 let list = [], cur = null, vi = 0, face = -1, edit = false;
 
 // ภาพเต็มตัวทุกตัววาดบนสเกลเดียวกัน (1.811 หน่วยต่อ ซม.) = เทียบส่วนสูงได้ตรงๆ จาก viewBox
