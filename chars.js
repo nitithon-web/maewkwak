@@ -12,7 +12,7 @@ async function api(op, body) {
 const col = (c, d) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : d;
 const src = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg || '');   // ใส่ผ่าน <img> เท่านั้น = สคริปต์ในภาพรันไม่ได้
 const img = (svg, alt, cls) => svg ? `<img src="${src(svg)}" alt="${esc(alt)}" class="${cls || ''}" draggable="false">` : `<span class="ch-noimg">ไม่มีภาพ</span>`;
-const F = [['role', 'บทบาท'], ['quote', 'คำติดปาก'], ['cm', 'ส่วนสูง (ซม.)'], ['sex', 'เพศ'], ['age', 'อายุ'], ['born', 'วันเกิด'], ['zod', 'ราศี'], ['nak', 'นักษัตร'], ['mbti', 'MBTI'], ['group', 'กลุ่ม'], ['job', 'อาชีพ'], ['study', 'เรียน'], ['mean', 'ชื่อแปลว่า'], ['weak', 'จุดอ่อน']];
+const F = [['role', 'บทบาท'], ['quote', 'คำติดปาก'], ['cm', 'ส่วนสูง (ซม.)'], ['sex', 'เพศ'], ['age', 'อายุ'], ['born', 'วันเกิด'], ['zod', 'ราศี'], ['nak', 'นักษัตร'], ['mbti', 'MBTI'], ['group', 'กลุ่ม'], ['fam', 'ครอบครัว'], ['job', 'อาชีพ'], ['study', 'เรียน'], ['mean', 'ชื่อแปลว่า'], ['weak', 'จุดอ่อน']];
 const LS = [['edu', 'ประวัติการเรียน'], ['hob', 'งานอดิเรก'], ['trait', 'นิสัย'], ['like', 'ชอบ'], ['dislike', 'ไม่ชอบ'], ['pay', 'เวลาหารเงิน'], ['rel', 'ความสัมพันธ์']];
 let list = [], cur = null, vi = 0, face = -1, edit = false;
 
@@ -23,11 +23,22 @@ function lineup() {
   if (a.length < 2) return '';
   return `<section class="ad-sec"><h2>ยืนเทียบกัน</h2><div class="ch-line" tabindex="0" aria-label="ภาพเทียบส่วนสูง เลื่อนดูได้">${a.map(c => { return `<button type="button" data-id="${esc(c.id)}"><img src="${src(c.front)}" alt="" style="height:${Math.round(vbH(c.front).h * .42)}px" draggable="false"><b style="color:${col(c.color, '#333')}">${esc(c.name)}</b><small>${c.cm || '-'} ซม.</small></button>`; }).join('')}</div></section>`;
 }
+/* ทำเนียบรุ่น: อ่านจากประวัติการเรียน "ระดับ: โรงเรียน … (ปีที่เข้า…)" ของทุกตัว · แถวเดียวกัน = เข้าเรียนปีเดียวกัน */
+function alumni() {
+  const W = ['ประถม', 'มัธยม', 'สายอาชีพ', 'มหาวิทยาลัย', 'ปริญญาโท'], T = {};
+  list.forEach(c => (c.edu || []).forEach(x => {
+    const m = /^([^:]+): (.+)$/.exec(x); if (!m || !W.includes(m[1])) return;
+    const low = m[1] === 'ประถม' || m[1] === 'มัธยม', y = (m[2].match(/25\d\d/) || [''])[0], n = low ? m[2].replace(/ (ป|ม|มศ)\.1-.*/, '') : m[2].match(/^\S+( \([^)]*\))?/)[0], f = low ? '' : m[2].slice(n.length).replace(/\(.*?\)/g, '').replace(/ เอก.*/, '').trim();
+    const s = (T[m[1]] = T[m[1]] || {}), q = (s[n] = s[n] || {}); (q[y] = q[y] || []).push([c, f]);
+  }));
+  const L = W.filter(l => T[l]); if (!L.length) return '';
+  return `<section class="ad-sec ch-alum"><h2>ทำเนียบรุ่น</h2><p class="st-mute">เรียงตามปีที่เข้าเรียน แถวเดียวกันคือเพื่อนร่วมรุ่น</p>${L.map(l => `<h3>${l}</h3>` + Object.entries(T[l]).map(([n, Y]) => [n, Y, Object.values(Y).flat().length]).sort((a, b) => b[2] - a[2]).map(([n, Y, k]) => `<details><summary>${esc(n)} (${k} คน)</summary>${Object.keys(Y).sort().map(y => `<div class="ch-yr"><b>${esc(y || '-')}</b><div>${Y[y].map(([c, f]) => `<button type="button" data-id="${esc(c.id)}"><img src="${head(c)}" alt="" loading="lazy" style="background:${col(c.bg, '#eee')}">${esc(c.name)}${f ? `<small>${esc(f)}</small>` : ''}</button>`).join('')}</div></div>`).join('')}</details>`).join('')).join('')}</section>`;
+}
 function drawList() {
   cur = null; $('#chSub').textContent = `เห็นเฉพาะคุณ · ${list.length} ตัวละคร`; document.title = 'ตัวละคร · แมวกวัก';
   $('#ch').innerHTML = (list.length ? lineup() + `<section class="ad-sec"><h2>แตะเพื่อดูโมเดล</h2><div class="ch-grid">${list.map(c => `<button type="button" class="ch-card" data-id="${esc(c.id)}" style="background:${col(c.bg, '#eee')}">${img(c.front, c.name)}<b style="color:${col(c.color, '#333')}">${esc(c.name)}</b><small>${esc(c.role || '')}</small></button>`).join('')}</div></section>`
     : `<section class="ad-sec"><h2>ยังไม่มีตัวละคร</h2><p class="st-mute">นำเข้าไฟล์ตัวละคร (.json) ที่ได้จาก Claude ครั้งเดียว แล้วดูได้จากทุกเครื่องของคุณ</p></section>`)
-    + `<section class="ad-sec"><h2>จัดการ</h2><p class="st-mute">ข้อมูลเก็บในไดรฟ์ของคุณ คนอื่นเปิดไม่ได้ · นำเข้าซ้ำ = อัปเดตภาพและข้อมูลของตัวเดิม</p><div class="ad-btns"><button type="button" class="btn ${list.length ? '' : 'primary '}sm" id="chImp">นำเข้าไฟล์ตัวละคร</button>${list.length ? '<button type="button" class="btn sm" id="chExp">สำรองเป็นไฟล์</button>' : ''}</div><p class="st-mute" id="chProg" role="status"></p><input type="file" id="chFile" accept=".json,application/json" hidden></section>`;
+    + alumni() + `<section class="ad-sec"><h2>จัดการ</h2><p class="st-mute">ข้อมูลเก็บในไดรฟ์ของคุณ คนอื่นเปิดไม่ได้ · นำเข้าซ้ำ = อัปเดตภาพและข้อมูลของตัวเดิม</p><div class="ad-btns"><button type="button" class="btn ${list.length ? '' : 'primary '}sm" id="chImp">นำเข้าไฟล์ตัวละคร</button>${list.length ? '<button type="button" class="btn sm" id="chExp">สำรองเป็นไฟล์</button>' : ''}</div><p class="st-mute" id="chProg" role="status"></p><input type="file" id="chFile" accept=".json,application/json" hidden></section>`;
 }
 function stage() {
   const v = (cur.art && cur.art.views) || [], f = (cur.art && cur.art.faces) || [];

@@ -428,7 +428,7 @@ function fbList_() {
 /* ===================== 🎭 คลังตัวละคร (เฉพาะเจ้าของ · เรียกได้ด้วย key เท่านั้น ผู้ใช้ทั่วไปเรียกไม่ได้) =====================
  * เก็บในไดรฟ์ของเจ้าของ โฟลเดอร์ "แมวกวัก - ตัวละคร": <id>.json = ข้อมูล + ภาพ SVG ทุกมุม · index.json = ข้อมูลย่อ + ภาพหน้าตรง
  * ภาพและเรื่องราวไม่อยู่ในรีโป (รีโปเปิดสาธารณะ) */
-const CHAR_TXT = ['name', 'en', 'role', 'quote', 'age', 'job', 'study', 'mean', 'weak', 'note', 'bio', 'sex', 'born', 'zod', 'nak', 'mbti', 'group'], CHAR_LIST = ['trait', 'like', 'dislike', 'pay', 'rel', 'edu', 'hob'], CHAR_CAP = { note: 3000, bio: 1500 };
+const CHAR_TXT = ['name', 'en', 'role', 'quote', 'age', 'job', 'study', 'mean', 'weak', 'note', 'bio', 'fam', 'sex', 'born', 'zod', 'nak', 'mbti', 'group'], CHAR_LIST = ['trait', 'like', 'dislike', 'pay', 'rel', 'edu', 'hob'], CHAR_CAP = { note: 3000, bio: 1500, fam: 300 };
 function charFolder_() {
   const id = props.getProperty('CHAR_FOLDER_ID');
   if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
@@ -440,7 +440,7 @@ function charFile_(name) { const it = charFolder_().getFilesByName(name); return
 function charRead_(name) { const f = charFile_(name); if (!f) return null; try { return JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) { throw new Error('ไฟล์ตัวละครเสีย: ' + name + ' (กู้รุ่นก่อนได้ในไดรฟ์)'); } }
 function charWrite_(name, o) { const t = JSON.stringify(o), f = charFile_(name); if (f) f.setContent(t); else charFolder_().createFile(name, t, 'application/json'); }
 function charSvg_(s) { s = String(s || ''); return /^<svg[\s>]/.test(s) && !/<script|<foreignObject|\son\w+\s*=|javascript:/i.test(s) ? s : ''; }
-function charMeta_(c) { const o = Object.assign({}, c), v = (c.art && c.art.views) || []; ['art', 'bio', 'edu', 'links', 'rel'].forEach(k => { delete o[k]; }); o.front = v[0] ? v[0][1] : ''; return o; }
+function charMeta_(c) { const o = Object.assign({}, c), v = (c.art && c.art.views) || []; ['art', 'bio', 'links', 'rel'].forEach(k => { delete o[k]; }); o.front = v[0] ? v[0][1] : ''; return o; }
 /** รับเฉพาะช่องที่รู้จัก · ส่งมาไม่ครบ = ช่องที่ไม่ส่งใช้ของเดิม (แก้ข้อความอย่างเดียวไม่ต้องส่งภาพ) */
 function charClean_(p, old) {
   const o = Object.assign({}, old || {}), col = x => /^#[0-9a-f]{6}$/i.test(String(x || ''));
