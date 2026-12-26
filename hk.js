@@ -1431,7 +1431,7 @@ function eatEmo(n, k, sm) {
   const hit = EAT_ICO.find(x => x[0].test(n)), base = k === 'go' ? EAT_ICO_GO : k === 'type' ? EAT_ICO_FOOD : EAT_ICO_SHOP, c = hit ? hit[1] : base[0], d = hit ? hit[2] : base[1];
   return `<span class="eat-ic${sm ? ' sm' : ''}" style="--c:${c}"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="${d}"/></svg></span>`;
 }
-const eatAv = n => `<span class="eat-av" title="${esc(n)}">${esc(String(n || '?').trim().slice(0, 1).toUpperCase())}</span>`;
+const eatAv = n => `<span class="eat-av" title="${esc(n)}">${esc((String(n || '?').trim().replace(/^[เแโใไ]+/, '') || '?').slice(0, 1).toUpperCase())}</span>`;
 function paintEat() {
   $('#foot').classList.add('hide');
   const e = view.eat, open = e.st === 'open', max = Math.max(0, ...e.opts.map(o => o.c));
