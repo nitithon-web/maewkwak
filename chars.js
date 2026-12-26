@@ -199,11 +199,12 @@ function arrow(x1, y1, x2, y2, ra, rb, c, w, dash) {
   return `<line x1="${f(ax)}" y1="${f(ay)}" x2="${f(bx)}" y2="${f(by2)}" stroke="${c}" stroke-width="4"${dash ? ' stroke-dasharray="7 7"' : ''}/>` + (s ? tip(ax, ay, -1) : '') + (e ? tip(bx, by2, 1) : '');
 }
 function ego() {
-  // คนเยอะ = เลือกตัวแทนแต่ละแบบสลับกันจนครบ 10 (คนในบ้านดูที่ผังบ้าน) ที่เหลืออยู่ในรายชื่อข้างล่าง
-  const Z = LK.map(k => links().filter(l => l.k === k && k !== 'ครอบครัว')), P0 = []; for (let i = 0; P0.length < 10 && Z.some(a => a[i]); i++) Z.forEach(a => { if (a[i] && P0.length < 10) P0.push(a[i]); });
+  // คนเยอะ = เพื่อนสนิทก่อน 4 คน แล้วเลือกแบบอื่นสลับกันจนครบ 12 (ข้อมูลเรียงคนสนิทสุดไว้ต้นๆ · คนในบ้านดูที่ผังบ้าน)
+  const A0 = links().filter(l => l.k !== 'ครอบครัว'), P0 = A0.length <= 12 ? A0 : A0.filter(l => l.k === 'เพื่อน').slice(0, 4), Z = LK.map(k => A0.filter(l => l.k === k && !P0.includes(l)));
+  for (let i = 0; P0.length < 12 && Z.some(a => a[i]); i++) Z.forEach(a => { if (a[i] && P0.length < 12) P0.push(a[i]); });
   const L = P0.sort((a, b) => LK.indexOf(a.k) - LK.indexOf(b.k)), n = L.length; if (!n) return '';
   const two = false, m = 220, y0 = 214, near = Math.floor(n * .4), fc = (x, y, r, c, k) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col(c.bg, '#eee')}" stroke="${k}" stroke-width="4"/><image href="${head(c)}" x="${x - r * .8}" y="${y - r * .84}" width="${r * 1.6}" height="${r * 1.6}"/>`;
-  const P = L.map((l, i) => { const inn = two && Math.round((i + 1) * near / n) > Math.round(i * near / n), r = two ? (inn ? 112 : 186) : n > 6 ? 170 : 142, a = i / n * 2 * Math.PI - Math.PI / 2; return Object.assign({ x: Math.round(m + Math.cos(a) * r), y: Math.round(y0 + Math.sin(a) * r) }, l); });
+  const P = L.map((l, i) => { const inn = two && Math.round((i + 1) * near / n) > Math.round(i * near / n), r = two ? (inn ? 112 : 186) : n > 6 ? 172 : 142, a = i / n * 2 * Math.PI - Math.PI / 2; return Object.assign({ x: Math.round(m + Math.cos(a) * r), y: Math.round(y0 + Math.sin(a) * r) }, l); });
   return `<svg class="ch-ego" viewBox="0 0 440 460" role="group" aria-label="ผังความสัมพันธ์ของ${esc(cur.name)}">${P.map(p => arrow(m, y0, p.x, p.y, 48, p.y < y0 - 120 ? 48 : 28, LC[p.k], p.w, p.k === 'ไม่ถูกกัน')).join('')}${P.map(p => `<g data-go="${esc(p.o.id)}" tabindex="0" role="button" aria-label="${esc(p.o.name)}">${fc(p.x, p.y, 24, p.o, LC[p.k])}<text x="${p.x}" y="${p.y + 40}">${esc(p.o.name)}</text></g>`).join('')}${fc(m, y0, 42, cur, col(cur.color, '#333'))}</svg>
     <p class="ch-leg">${LK.filter(k => L.some(l => l.k === k)).map(k => `<span><i style="background:${LC[k]}"></i>${k}</span>`).join('')}<span>→ ฝ่ายเดียว</span><span>↔ ทั้งสองฝ่าย</span></p>`;
 }
