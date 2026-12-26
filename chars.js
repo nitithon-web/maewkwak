@@ -42,13 +42,21 @@ const LC = { 'รัก': '#e0457b', 'ครอบครัว': '#1f9a6c', 'เ
 const by = id => list.find(x => x.id === id);
 // หัวของตัวละครอยู่ช่วงบนของภาพเต็มตัวเสมอ = ตัด viewBox เอาเฉพาะหัว
 function head(c) { const m = /viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/.exec(c.front || ''); if (!m) return ''; const w = +m[3], h = +m[4], s = Math.min(w, h * .62); return src(c.front.replace(m[0], `viewBox="${+m[1] + (w - s) / 2} ${+m[2]} ${s} ${s}"`)); }
-function links() { return (cur.links || []).map(l => ({ o: by(l[0]), k: LC[l[1]] ? l[1] : 'เพื่อน', t: l[2], d: l[3] })).filter(l => l.o).sort((a, b) => LK.indexOf(a.k) - LK.indexOf(b.k)); }
+function links() { return (cur.links || []).map(l => ({ o: by(l[0]), k: LC[l[1]] ? l[1] : 'เพื่อน', t: l[2], d: l[3], w: +l[4] || 0 })).filter(l => l.o).sort((a, b) => LK.indexOf(a.k) - LK.indexOf(b.k)); }
+// เส้นหัวลูกศร w: 1 = ฝ่ายนี้ → เขา · -1 = เขา → ฝ่ายนี้ · 0 = สองทาง
+function arrow(x1, y1, x2, y2, ra, rb, c, w, dash) {
+  const n = Math.hypot(x2 - x1, y2 - y1), u = (x2 - x1) / n, v = (y2 - y1) / n, h = 13, s = w <= 0, e = w >= 0, f = z => z.toFixed(1);
+  const tip = (x, y, k) => `<path d="M${f(x + u * k * h)} ${f(y + v * k * h)}L${f(x - v * 7)} ${f(y + u * 7)}L${f(x + v * 7)} ${f(y - u * 7)}z" fill="${c}"/>`;
+  const a = ra + (s ? h : 0) + 3, b = rb + (e ? h : 0) + 3, ax = x1 + u * a, ay = y1 + v * a, bx = x2 - u * b, by2 = y2 - v * b;
+  return `<line x1="${f(ax)}" y1="${f(ay)}" x2="${f(bx)}" y2="${f(by2)}" stroke="${c}" stroke-width="4"${dash ? ' stroke-dasharray="7 7"' : ''}/>` + (s ? tip(ax, ay, -1) : '') + (e ? tip(bx, by2, 1) : '');
+}
 function ego() {
   const L = links(), n = L.length; if (!n) return '';
   const two = n > 8, m = 220, y0 = 214, near = Math.floor(n * .4), face = (x, y, r, c, k) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col(c.bg, '#eee')}" stroke="${k}" stroke-width="4"/><image href="${head(c)}" x="${x - r * .8}" y="${y - r * .84}" width="${r * 1.6}" height="${r * 1.6}"/>`;
   const P = L.map((l, i) => { const inn = two && Math.round((i + 1) * near / n) > Math.round(i * near / n), r = two ? (inn ? 112 : 186) : 142, a = i / n * 2 * Math.PI - Math.PI / 2; return Object.assign({ x: Math.round(m + Math.cos(a) * r), y: Math.round(y0 + Math.sin(a) * r) }, l); });
-  return `<section class="ad-sec"><h2>ผังความสัมพันธ์</h2><svg class="ch-ego" viewBox="0 0 440 460" role="img" aria-label="ผังความสัมพันธ์ของ${esc(cur.name)}">${P.map(p => `<line x1="${m}" y1="${y0}" x2="${p.x}" y2="${p.y}" stroke="${LC[p.k]}" stroke-width="4"${p.k === 'ไม่ถูกกัน' ? ' stroke-dasharray="7 7"' : ''}/>`).join('')}${P.map(p => `<g data-go="${esc(p.o.id)}">${face(p.x, p.y, 26, p.o, LC[p.k])}<text x="${p.x}" y="${p.y + 41}">${esc(p.o.name)}</text></g>`).join('')}${face(m, y0, 46, Object.assign({}, cur, { front: ((cur.art && cur.art.views[0]) || [])[1] }), col(cur.color, '#333'))}</svg>
+  return `<section class="ad-sec"><h2>ผังความสัมพันธ์</h2><svg class="ch-ego" viewBox="0 0 440 460" role="img" aria-label="ผังความสัมพันธ์ของ${esc(cur.name)}">${P.map(p => arrow(m, y0, p.x, p.y, 48, p.y < y0 - 120 ? 48 : 28, LC[p.k], p.w, p.k === 'ไม่ถูกกัน')).join('')}${P.map(p => `<g data-go="${esc(p.o.id)}">${face(p.x, p.y, 26, p.o, LC[p.k])}<text x="${p.x}" y="${p.y + 41}">${esc(p.o.name)}</text></g>`).join('')}${face(m, y0, 46, Object.assign({}, cur, { front: ((cur.art && cur.art.views[0]) || [])[1] }), col(cur.color, '#333'))}</svg>
     <p class="ch-leg">${LK.filter(k => L.some(l => l.k === k)).map(k => `<span><i style="background:${LC[k]}"></i>${k}</span>`).join('')}</p>
+    <p class="ch-leg">→ ฝ่ายเดียว &nbsp; ↔ ทั้งสองฝ่าย</p>
     <div class="ch-lk">${L.map(l => `<button type="button" data-id="${esc(l.o.id)}"><img src="${head(l.o)}" alt="" style="background:${col(l.o.bg, '#eee')}"><span><b>${esc(l.o.name)}</b> <small style="color:${LC[l.k]}">${esc(l.t)}</small><br>${esc(l.d)}</span></button>`).join('')}</div></section>`;
 }
 function info() {

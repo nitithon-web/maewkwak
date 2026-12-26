@@ -447,7 +447,7 @@ function charClean_(p, old) {
   o.id = String(p.id);
   CHAR_TXT.forEach(k => { if (p[k] != null) o[k] = String(p[k]).trim().slice(0, CHAR_CAP[k] || 120); });
   CHAR_LIST.forEach(k => { if (Array.isArray(p[k])) o[k] = p[k].map(x => String(x).trim().slice(0, 120)).filter(Boolean).slice(0, 12); });
-  if (Array.isArray(p.links)) o.links = p.links.filter(x => Array.isArray(x) && /^[a-z0-9-]{2,24}$/.test(String(x[0]))).slice(0, 60).map(x => [String(x[0]), String(x[1] || '').slice(0, 20), String(x[2] || '').slice(0, 60), String(x[3] || '').slice(0, 300)]);   // ผังความสัมพันธ์ [รหัส, ประเภท, หัวข้อ, เล่า]
+  if (Array.isArray(p.links)) o.links = p.links.filter(x => Array.isArray(x) && /^[a-z0-9-]{2,24}$/.test(String(x[0]))).slice(0, 60).map(x => [String(x[0]), String(x[1] || '').slice(0, 20), String(x[2] || '').slice(0, 60), String(x[3] || '').slice(0, 300), Math.sign(Number(x[4]) || 0)]);   // ผังความสัมพันธ์ [รหัส, ประเภท, หัวข้อ, เล่า, ทิศลูกศร 1 ออก -1 เข้า 0 สองทาง]
   if (p.cm != null) o.cm = Math.max(0, Math.min(300, Math.round(Number(p.cm) || 0)));
   if (p.no != null) o.no = Math.max(0, Math.min(999, Math.round(Number(p.no) || 0)));
   if (col(p.color)) o.color = p.color; if (col(p.bg)) o.bg = p.bg;

@@ -38,7 +38,7 @@ const HASH = {
  "admin.html": "2c5a085fecbf",
  "admin.js": "9ba684b2882a",
  "chars.html": "44f05d726a63",
- "chars.js": "12bb853b08d4",
+ "chars.js": "92b40a9cb163",
  "acct.js": "09c14cfbde1d",
  "mkcat.js": "c7f509d532d2",
  "mkcard.js": "540ec3d88a9b",
