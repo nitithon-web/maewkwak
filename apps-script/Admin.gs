@@ -428,7 +428,7 @@ function fbList_() {
 /* ===================== 🎭 คลังตัวละคร (เฉพาะเจ้าของ · เรียกได้ด้วย key เท่านั้น ผู้ใช้ทั่วไปเรียกไม่ได้) =====================
  * เก็บในไดรฟ์ของเจ้าของ โฟลเดอร์ "แมวกวัก - ตัวละคร": <id>.json = ข้อมูล + ภาพ SVG ทุกมุม · index.json = ข้อมูลย่อ + ภาพหน้าตรง
  * ภาพและเรื่องราวไม่อยู่ในรีโป (รีโปเปิดสาธารณะ) */
-const CHAR_TXT = ['name', 'en', 'role', 'quote', 'age', 'job', 'study', 'mean', 'weak', 'note'], CHAR_LIST = ['trait', 'like', 'dislike', 'pay', 'rel'];
+const CHAR_TXT = ['name', 'en', 'role', 'quote', 'age', 'job', 'study', 'mean', 'weak', 'note', 'bio', 'sex', 'born', 'zod', 'nak', 'mbti', 'group'], CHAR_LIST = ['trait', 'like', 'dislike', 'pay', 'rel', 'edu', 'hob'], CHAR_CAP = { note: 3000, bio: 1500 };
 function charFolder_() {
   const id = props.getProperty('CHAR_FOLDER_ID');
   if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
@@ -440,13 +440,14 @@ function charFile_(name) { const it = charFolder_().getFilesByName(name); return
 function charRead_(name) { const f = charFile_(name); if (!f) return null; try { return JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) { throw new Error('ไฟล์ตัวละครเสีย: ' + name + ' (กู้รุ่นก่อนได้ในไดรฟ์)'); } }
 function charWrite_(name, o) { const t = JSON.stringify(o), f = charFile_(name); if (f) f.setContent(t); else charFolder_().createFile(name, t, 'application/json'); }
 function charSvg_(s) { s = String(s || ''); return /^<svg[\s>]/.test(s) && !/<script|<foreignObject|\son\w+\s*=|javascript:/i.test(s) ? s : ''; }
-function charMeta_(c) { const o = Object.assign({}, c), v = (c.art && c.art.views) || []; delete o.art; o.front = v[0] ? v[0][1] : ''; return o; }
+function charMeta_(c) { const o = Object.assign({}, c), v = (c.art && c.art.views) || []; ['art', 'bio', 'edu', 'links', 'rel'].forEach(k => { delete o[k]; }); o.front = v[0] ? v[0][1] : ''; return o; }
 /** รับเฉพาะช่องที่รู้จัก · ส่งมาไม่ครบ = ช่องที่ไม่ส่งใช้ของเดิม (แก้ข้อความอย่างเดียวไม่ต้องส่งภาพ) */
 function charClean_(p, old) {
   const o = Object.assign({}, old || {}), col = x => /^#[0-9a-f]{6}$/i.test(String(x || ''));
   o.id = String(p.id);
-  CHAR_TXT.forEach(k => { if (p[k] != null) o[k] = String(p[k]).trim().slice(0, k === 'note' ? 3000 : 120); });
+  CHAR_TXT.forEach(k => { if (p[k] != null) o[k] = String(p[k]).trim().slice(0, CHAR_CAP[k] || 120); });
   CHAR_LIST.forEach(k => { if (Array.isArray(p[k])) o[k] = p[k].map(x => String(x).trim().slice(0, 120)).filter(Boolean).slice(0, 12); });
+  if (Array.isArray(p.links)) o.links = p.links.filter(x => Array.isArray(x) && /^[a-z0-9-]{2,24}$/.test(String(x[0]))).slice(0, 60).map(x => [String(x[0]), String(x[1] || '').slice(0, 20), String(x[2] || '').slice(0, 60), String(x[3] || '').slice(0, 300)]);   // ผังความสัมพันธ์ [รหัส, ประเภท, หัวข้อ, เล่า]
   if (p.cm != null) o.cm = Math.max(0, Math.min(300, Math.round(Number(p.cm) || 0)));
   if (p.no != null) o.no = Math.max(0, Math.min(999, Math.round(Number(p.no) || 0)));
   if (col(p.color)) o.color = p.color; if (col(p.bg)) o.bg = p.bg;

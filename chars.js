@@ -12,8 +12,8 @@ async function api(op, body) {
 const col = (c, d) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : d;
 const src = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg || '');   // ใส่ผ่าน <img> เท่านั้น = สคริปต์ในภาพรันไม่ได้
 const img = (svg, alt, cls) => svg ? `<img src="${src(svg)}" alt="${esc(alt)}" class="${cls || ''}" draggable="false">` : `<span class="ch-noimg">ไม่มีภาพ</span>`;
-const F = [['role', 'บทบาท'], ['quote', 'คำติดปาก'], ['cm', 'ส่วนสูง (ซม.)'], ['age', 'อายุ'], ['job', 'อาชีพ'], ['study', 'เรียน'], ['mean', 'ชื่อแปลว่า'], ['weak', 'จุดอ่อน']];
-const LS = [['trait', 'นิสัย'], ['like', 'ชอบ'], ['dislike', 'ไม่ชอบ'], ['pay', 'เวลาหารเงิน'], ['rel', 'ความสัมพันธ์']];
+const F = [['role', 'บทบาท'], ['quote', 'คำติดปาก'], ['cm', 'ส่วนสูง (ซม.)'], ['sex', 'เพศ'], ['age', 'อายุ'], ['born', 'วันเกิด'], ['zod', 'ราศี'], ['nak', 'นักษัตร'], ['mbti', 'MBTI'], ['group', 'กลุ่ม'], ['job', 'อาชีพ'], ['study', 'เรียน'], ['mean', 'ชื่อแปลว่า'], ['weak', 'จุดอ่อน']];
+const LS = [['edu', 'ประวัติการเรียน'], ['hob', 'งานอดิเรก'], ['trait', 'นิสัย'], ['like', 'ชอบ'], ['dislike', 'ไม่ชอบ'], ['pay', 'เวลาหารเงิน'], ['rel', 'ความสัมพันธ์']];
 let list = [], cur = null, vi = 0, face = -1, edit = false;
 
 // ภาพเต็มตัวทุกตัววาดบนสเกลเดียวกัน (1.811 หน่วยต่อ ซม.) = เทียบส่วนสูงได้ตรงๆ จาก viewBox
@@ -37,16 +37,32 @@ function stage() {
   const r = $('#chRot'); if (r) r.value = vi;
   document.querySelectorAll('[data-face]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.face === face)));
 }
+/* ผังความสัมพันธ์ของตัวนี้: วงกลาง = ตัวเอง รอบนอก = คนที่รู้จัก สีเส้น = ประเภท · แตะหน้า = ไปตัวนั้น */
+const LC = { 'รัก': '#e0457b', 'ครอบครัว': '#1f9a6c', 'เพื่อน': '#3f7fd6', 'งาน': '#c9852a', 'ปลื้ม': '#8a5ac0', 'ไม่ถูกกัน': '#6b6f7d' }, LK = Object.keys(LC);
+const by = id => list.find(x => x.id === id);
+// หัวของตัวละครอยู่ช่วงบนของภาพเต็มตัวเสมอ = ตัด viewBox เอาเฉพาะหัว
+function head(c) { const m = /viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/.exec(c.front || ''); if (!m) return ''; const w = +m[3], h = +m[4], s = Math.min(w, h * .62); return src(c.front.replace(m[0], `viewBox="${+m[1] + (w - s) / 2} ${+m[2]} ${s} ${s}"`)); }
+function links() { return (cur.links || []).map(l => ({ o: by(l[0]), k: LC[l[1]] ? l[1] : 'เพื่อน', t: l[2], d: l[3] })).filter(l => l.o).sort((a, b) => LK.indexOf(a.k) - LK.indexOf(b.k)); }
+function ego() {
+  const L = links(), n = L.length; if (!n) return '';
+  const two = n > 8, m = 220, y0 = 214, near = Math.floor(n * .4), face = (x, y, r, c, k) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col(c.bg, '#eee')}" stroke="${k}" stroke-width="4"/><image href="${head(c)}" x="${x - r * .8}" y="${y - r * .84}" width="${r * 1.6}" height="${r * 1.6}"/>`;
+  const P = L.map((l, i) => { const inn = two && Math.round((i + 1) * near / n) > Math.round(i * near / n), r = two ? (inn ? 112 : 186) : 142, a = i / n * 2 * Math.PI - Math.PI / 2; return Object.assign({ x: Math.round(m + Math.cos(a) * r), y: Math.round(y0 + Math.sin(a) * r) }, l); });
+  return `<section class="ad-sec"><h2>ผังความสัมพันธ์</h2><svg class="ch-ego" viewBox="0 0 440 460" role="img" aria-label="ผังความสัมพันธ์ของ${esc(cur.name)}">${P.map(p => `<line x1="${m}" y1="${y0}" x2="${p.x}" y2="${p.y}" stroke="${LC[p.k]}" stroke-width="4"${p.k === 'ไม่ถูกกัน' ? ' stroke-dasharray="7 7"' : ''}/>`).join('')}${P.map(p => `<g data-go="${esc(p.o.id)}">${face(p.x, p.y, 26, p.o, LC[p.k])}<text x="${p.x}" y="${p.y + 41}">${esc(p.o.name)}</text></g>`).join('')}${face(m, y0, 46, Object.assign({}, cur, { front: ((cur.art && cur.art.views[0]) || [])[1] }), col(cur.color, '#333'))}</svg>
+    <p class="ch-leg">${LK.filter(k => L.some(l => l.k === k)).map(k => `<span><i style="background:${LC[k]}"></i>${k}</span>`).join('')}</p>
+    <div class="ch-lk">${L.map(l => `<button type="button" data-id="${esc(l.o.id)}"><img src="${head(l.o)}" alt="" style="background:${col(l.o.bg, '#eee')}"><span><b>${esc(l.o.name)}</b> <small style="color:${LC[l.k]}">${esc(l.t)}</small><br>${esc(l.d)}</span></button>`).join('')}</div></section>`;
+}
 function info() {
   const c = cur;
-  if (!edit) return `<section class="ad-sec"><h2>ข้อมูล</h2><dl class="ch-dl">${F.filter(([k]) => c[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl></section>
+  if (!edit) return `${c.bio ? `<section class="ad-sec"><h2>ประวัติ</h2><p class="ch-note">${esc(c.bio)}</p></section>` : ''}<section class="ad-sec"><h2>ข้อมูล</h2><dl class="ch-dl">${F.filter(([k]) => c[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl></section>
     ${LS.filter(([k]) => (c[k] || []).length).map(([k, l]) => `<section class="ad-sec ch-half"><h2>${l}</h2><ul>${c[k].map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}
+    ${ego()}
     ${c.note ? `<section class="ad-sec"><h2>โน้ต</h2><p class="ch-note">${esc(c.note)}</p></section>` : ''}
     <section class="ad-sec"><div class="ad-btns"><button type="button" class="btn sm" id="chEdit">แก้ข้อมูล</button><button type="button" class="btn sm" id="chPng">บันทึกภาพนี้</button><button type="button" class="mini danger" id="chDel">ลบตัวละคร</button></div></section>`;
   return `<form class="ad-sec ch-form" id="chForm"><h2>แก้ข้อมูล</h2>
     <label>ชื่อ<input name="name" value="${esc(c.name)}" maxlength="40" required></label><label>ชื่ออังกฤษ<input name="en" value="${esc(c.en)}" maxlength="40"></label>
     ${F.map(([k, l]) => `<label>${l}<input name="${k}" value="${esc(c[k])}" ${k === 'cm' ? 'type="number" inputmode="numeric" min="50" max="300"' : 'maxlength="120"'}></label>`).join('')}
     ${LS.map(([k, l]) => `<label>${l} <small>(บรรทัดละข้อ)</small><textarea name="${k}" rows="3">${esc((c[k] || []).join('\n'))}</textarea></label>`).join('')}
+    <label>ประวัติ<textarea name="bio" rows="6" maxlength="1500">${esc(c.bio)}</textarea></label>
     <label>โน้ตของคุณ<textarea name="note" rows="4" maxlength="3000" placeholder="ไอเดียตอน บทพูด เรื่องที่อยากเล่า">${esc(c.note)}</textarea></label>
     <div class="ad-btns"><button class="btn primary sm" id="chSave">บันทึก</button><button type="button" class="mini" id="chCancel">ยกเลิก</button></div></form>`;
 }
@@ -97,6 +113,7 @@ async function png() {
   c.toBlob(x => x ? dl(x, `${cur.name} ${f[0]}.png`) : uiAlert('บันทึกภาพไม่ได้'), 'image/png');
 }
 document.addEventListener('click', async e => {
+  const g = e.target.closest('[data-go]'); if (g) return openOne(g.dataset.go);
   const t = e.target.closest('button'); if (!t || !t.closest('main,header')) return;
   if (t.id === 'chRe') { if (edit && !(await askOk('ทิ้งที่แก้ไว้?', { ok: 'ทิ้ง', danger: true }))) return; edit = false; $('#chSub').textContent = 'เห็นเฉพาะคุณ · กำลังโหลด…'; return cur ? openOne(cur.id) : load(); }
   if (t.dataset.id) return openOne(t.dataset.id);

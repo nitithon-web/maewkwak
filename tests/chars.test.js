@@ -19,5 +19,7 @@ r=post({action:'money_chars',op:'save',key:'K',char:{id:'cash',job:'สไตล
 r=post({action:'money_chars',op:'save',key:'K',char:c});ok(r.char.note==='ตอน 1','นำเข้าทับ โน้ตไม่หาย');
 r=post({action:'money_chars',op:'list',key:'K'});ok(r.chars.length===1&&r.chars[0].front===svg&&!r.chars[0].art,'รายการย่อมีภาพหน้าตรง ไม่ส่งภาพทั้งชุด');
 ok(!post({action:'money_chars',op:'get',key:'K',id:'../x'}).ok,'รหัสแปลก = ไม่รับ');
+r=post({action:'money_chars',op:'save',key:'K',char:{id:'cash',bio:'ข'.repeat(2000),born:'1 มกราคม 2543',edu:['ประถม'],links:[['lira','รัก','หัวข้อ','เล่า'],['../x','รัก','ก','ข'],'พัง']}});ok(r.char.bio.length===1500&&r.char.links.length===1&&r.char.edu.length===1&&r.char.born,'ประวัติ วันเกิด ผัง เก็บได้ · รหัสแปลกในผังถูกตัด');
+r=post({action:'money_chars',op:'list',key:'K'});ok(!r.chars[0].bio&&!r.chars[0].links&&r.chars[0].born,'รายการย่อไม่พกประวัติกับผัง');
 r=post({action:'money_chars',op:'del',key:'K',id:'cash'});ok(r.ok&&r.chars.length===0&&!files['cash.json'],'ลบแล้วหายจากรายการ');
 console.log(bad?bad+' ไม่ผ่าน':'ผ่านหมด');process.exit(bad?1:0);
