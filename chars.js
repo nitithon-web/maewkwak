@@ -22,7 +22,7 @@ const groups = () => [...new Set(list.map(c => c.group || 'อื่นๆ'))];
 
 /* ---------- ภาพ ---------- */
 function vbH(svg) { const m = /viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/.exec(svg || ''); return m ? { x: +m[1], y: +m[2], w: +m[3], h: +m[4] } : { x: 0, y: 0, w: 260, h: 370 }; }
-// ภาพเต็มตัวทุกตัววาดสเกลเดียวกัน (1.811 หน่วยต่อ ซม. เท้าอยู่ที่ 0) = หาตำแหน่งหัวจากส่วนสูงได้ เด็กตัวเล็กหัวก็ไม่หลุดกรอบ
+// ภาพเต็มตัวทุกตัววาดสเกลเดียวกัน (1.72 หน่วยต่อ ซม. ถึงยอดหัว เท้าอยู่ที่ 0) = หาตำแหน่งหัวจากส่วนสูงได้ เด็กตัวเล็กหัวก็ไม่หลุดกรอบ
 const heads = {};
 function head(c) {
   const sv = c.front || ((c.art && c.art.views && c.art.views[0]) || [])[1] || '';
@@ -34,7 +34,7 @@ function head(c) {
 const face0 = (c, cls) => `<img src="${head(c)}" alt="" loading="lazy" draggable="false" class="ch-face ${cls || ''}" style="background:${col(c.bg, '#eee')}">`;
 const bub = (c, sub) => `<button type="button" class="ch-b" data-id="${esc(c.id)}">${face0(c)}<b>${esc(c.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
 const bubs = (a, sub) => `<div class="ch-bs">${a.map(c => bub(c, sub ? sub(c) : '')).join('')}</div>`;
-const txt = c => [c.name, c.en, c.role, c.job, c.group, c.sex, c.mbti, c.zod, c.nak, c.born, c.fam, c.study, (c.hob || []).join(' '), (c.home || []).join(' '), (c.side || []).join(' ')].join(' ').toLowerCase();
+const txt = c => [c.name, c.en, c.role, c.job, c.group, c.sex, c.mbti, c.zod, c.nak, c.born, c.fam, c.study, (c.hob || []).join(' '), (c.home || []).join(' '), (c.side || []).join(' '), ((meta && meta.work) || []).filter(w => w.k !== 'อาชีพ' && w.m.includes(c.id)).map(w => w.n + ' ' + w.t).join(' ')].join(' ').toLowerCase();
 const hit = c => !q || (c._t = c._t || txt(c)).includes(q);
 const none = t => `<p class="ch-none">${t}</p>`;
 
@@ -64,6 +64,8 @@ function vAll() {
   if (S) return h + `<section class="ch-sec">${bubs(L.slice().sort(S), sub)}</section>`;
   return h + G.map(g => {
     const A = L.filter(c => (c.group || 'อื่นๆ') === g); if (!A.length) return '';
+    const BD = /วง|เกิร์ล|บอย/.test(g) ? bandsOf().filter(w => w.m.filter(i => A.some(c => c.id === i)).length > 1 && !/^(นักร้องเดี่ยว|คู่พระนาง)/.test(w.n) && !/^วงเก่า/.test(w.t)) : [];
+    if (BD.length) { const seen = new Set(), H = BD.map(w => { const m = A.filter(c => w.m.includes(c.id) && !seen.has(c.id)); m.forEach(c => seen.add(c.id)); return m.length ? `<h3 class="ch-band">${esc(w.n)} <small>${m.length} คน</small></h3>${bubs(m, S ? sub : c => c.role)}` : ''; }).join(''), rest = A.filter(c => !seen.has(c.id)); return `<section class="ch-sec"><h2>${esc(g)} <small>${A.length} ตัว</small></h2>${H}${rest.length ? `<h3 class="ch-band">เดี่ยว</h3>${bubs(rest, sub)}` : ''}</section>`; }
     const big = g === G[0] || list.filter(c => c.group === g).length < 4, cut = !grp && !q && !big && !openSet.has('g:' + g) && A.length > 12;
     return `<section class="ch-sec"><h2>${esc(g)} <small>${A.length} ตัว</small></h2>${big ? `<div class="ch-grid">${A.map(card).join('')}</div>` : bubs(cut ? A.slice(0, 12) : A, sub)}${cut ? `<button type="button" class="ch-more" data-open="g:${esc(g)}">ดูอีก ${A.length - 12} ตัว</button>` : ''}</section>`;
   }).join('');
@@ -105,10 +107,14 @@ function vRel() {
 }
 
 /* ---------- อาชีพ / ก๊วน ---------- */
+const bandsOf = g => ((meta && meta.work) || []).filter(w => w.k === 'วง' && (!g || String(w.t).split(' · ')[0] === g));   // วงแยกตามชนิด (เกิร์ลกรุ๊ป บอยแบนด์ วงดนตรี …)
 function vWork() {
   if (!meta || !meta.work) return need();
-  const W = meta.work.map(w => [w, w.m.map(by).filter(c => c && hit(c))]).filter(x => x[1].length), part = (t, A) => A.length ? `<section class="ch-sec ch-list"><h2>${t}</h2>${A.map(([w, m]) => row('w:' + w.n, w.n, m.length + ' คน', m.map(c => c.id), () => bubs(m, c => c.job), !!q)).join('')}</section>` : '';
-  return part('ดูตามอาชีพ', W.filter(x => !x[0].t)) + part('ดูตามสังกัด', W.filter(x => x[0].t)) || none('ไม่เจออาชีพที่ตรงกับคำค้น');
+  const W = meta.work.map(w => [Object.assign({ k: w.t ? 'ค่าย' : 'อาชีพ' }, w), w.m.map(by).filter(c => c && hit(c))]).filter(x => x[1].length), K = ['วง', 'ค่าย', 'อาชีพ'].filter(k => W.some(x => x[0].k === k)), on = K.includes(kind.work) ? kind.work : K[0];
+  const rows = A => A.map(([w, m]) => row('w:' + w.n, w.n, `${m.length} คน${w.k === 'วง' && w.t ? ' · ' + w.t.split(' · ').slice(1).join(' · ') : ''}`, m.map(c => c.id), () => bubs(m, c => w.k === 'วง' ? c.role : c.job), !!q)).join('');
+  const part = (t, A) => A.length ? `<section class="ch-sec ch-list"><h2>${esc(t)} <small>${A.length} ${/อาชีพ/.test(t) ? 'กลุ่ม' : /ค่าย/.test(t) ? 'ค่าย' : 'วง'}</small></h2>${rows(A)}</section>` : '';
+  const one = k => { const A = W.filter(x => x[0].k === k); if (k !== 'วง') return part(k === 'ค่าย' ? 'ค่าย' : 'ดูตามอาชีพ', A); const T = [...new Set(A.map(x => String(x[0].t).split(' · ')[0]))]; const solo = x => /^(นักร้องเดี่ยว|คู่พระนาง)/.test(x[0].n); return T.map(t => part(t, A.filter(x => !solo(x) && String(x[0].t).split(' · ')[0] === t))).join('') + (A.some(solo) ? `<section class="ch-sec ch-list"><h2>เดี่ยวและนักแสดง</h2>${rows(A.filter(solo))}</section>` : ''); };
+  return (q ? '' : chips('work', K.map(k => [k, k, W.filter(x => x[0].k === k).length]), on)) + (q ? K.map(one).join('') : one(on)) || none('ไม่เจอวงหรืออาชีพที่ตรงกับคำค้น');
 }
 const clubIn = k => () => `<p class="ch-when">${esc(k.w)}${k.at ? `<br>ที่ ${esc(k.at)}` : ''}</p>${k.t ? `<p>${esc(k.t)}</p>` : ''}${bubs(k.m.map(by).filter(Boolean), c => c.id === k.m[0] ? 'ตั้งวง' : '')}`;
 const clubRow = (k, i) => row('c:' + k.n, k.n, k.m.length + ' คน · ' + k.w, k.m, clubIn(k));
@@ -132,9 +138,13 @@ function vEdu() {
 }
 
 /* ---------- ส่วนสูง ---------- */
+// มาตรฐานภาพเต็มตัว: 1 ซม. = 1.72 หน่วยภาพ วัดจากพื้น (y = 0) ถึงยอดหัวที่ตาเห็นรวมผม ไม่นับหูกับจุก
+const CMU = 1.72, TPX = .7;
 function vTall() {
-  const G = groups(), on = G.includes(kind.tall) ? kind.tall : G[0], A = list.filter(c => c.front && c.cm && (q ? hit(c) : (c.group || 'อื่นๆ') === on)).sort((x, y) => y.cm - x.cm);
-  return (q ? '' : chips('tall', G.map(g => [g, g]), on)) + (A.length ? `<section class="ch-sec"><h2>ยืนเทียบกัน <small>สูงไปเตี้ย เลื่อนดูได้</small></h2><div class="ch-line" tabindex="0">${A.map(c => `<button type="button" data-id="${esc(c.id)}"><img src="${src(c.front)}" alt="" loading="lazy" style="height:${Math.round(vbH(c.front).h * .5)}px" draggable="false"><b>${esc(c.name)}</b><small>${c.cm} ซม.</small></button>`).join('')}</div></section>` : none('ไม่เจอตัวละครที่ตรงกับคำค้น'));
+  const G = groups().concat(bandsOf().map(w => w.n).filter(n => !groups().includes(n))), on = G.includes(kind.tall) ? kind.tall : G[0], bw = !groups().includes(on) && bandsOf().find(w => w.n === on), A = list.filter(c => c.front && c.cm && (q ? hit(c) : bw ? bw.m.includes(c.id) : (c.group || 'อื่นๆ') === on)).sort((x, y) => y.cm - x.cm), up = v => (v * CMU * TPX).toFixed(1);
+  const top = A.length ? Math.ceil((A[0].cm + 12) / 10) * 10 : 0, R = []; for (let v = 0; v <= top; v += 10) R.push(`<i class="${v % 50 ? '' : 'm'}" style="bottom:${up(v)}px"><span>${v}</span></i>`);
+  const who = c => { const v = vbH(c.front), low = (v.y + v.h) * TPX; return `<button type="button" data-id="${esc(c.id)}"><span class="ch-man" style="height:${up(top)}px"><img src="${src(c.front)}" alt="" loading="lazy" style="height:${(v.h * TPX).toFixed(1)}px;bottom:${(-low).toFixed(1)}px" draggable="false"><em style="bottom:${up(c.cm)}px"></em></span><b>${esc(c.name)}</b><small>${c.cm} ซม.</small></button>`; };
+  return (q ? '' : chips('tall', G.map(g => [g, g]), on)) + (A.length ? `<section class="ch-sec"><h2>ยืนเทียบกัน <small>สูงไปเตี้ย เลื่อนดูได้</small></h2><div class="ch-tall"><div class="ch-rule" style="height:${up(top)}px" aria-hidden="true">${R.join('')}</div><div class="ch-line" tabindex="0">${A.map(who).join('')}</div></div><p class="ch-hint">เส้นห่างกัน 10 ซม. ขีดแดงคือส่วนสูงของแต่ละตัว วัดถึงยอดหัวรวมผม ไม่นับหูกับจุกผม</p></section>` : none('ไม่เจอตัวละครที่ตรงกับคำค้น'));
 }
 
 /* ---------- เรื่องย่อ ---------- */
