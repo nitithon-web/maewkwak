@@ -67,55 +67,81 @@
      แถว: [เลขภาพ, ส่วนสูงซม., คำลงท้าย, ร้านที่ไปบ่อย, ใส่หมวกเพิ่มได้, ตัวหลัก, อายุ, บทบาทลูกค้าประจำ, ร้านประจำ, ชื่อลูกค้าประจำ] · ร้าน a หม่าล่า b มินิมาร์ท c โชห่วย d แผงผัก e ชานม f งานวัด
      มีชื่อเฉพาะลูกค้าประจำ (เจ้าของสั่ง 26 ธ.ค. 2569) · ชื่อและเรื่องของตัวอื่นห้ามใส่ลงรีโป */
   const FOLK = [
-    [1,177,"ครับ","aef",0,1,26,"",""],[2,175,"ครับ","aef",0,1,25,"",""],[3,156,"ค่ะ","acdef",0,1,25,"",""],[4,165,"ค่ะ","aef",0,1,26,"",""],[5,178,"ครับ","af",0,1,24,"",""],[6,163,"ค่ะ","aef",0,1,22,"",""],
-    [7,174,"ครับ","ab",0,0,27,"ไรเดอร์หมวกส้ม","a","พี่ทอน"],[8,160,"ค่ะ","ae",0,0,21,"",""],[9,172,"ครับ","a",1,0,21,"",""],[10,166,"ค่ะ","a",1,0,36,"ผู้จัดการงานด่วน","a","พี่เดดไลน์"],[11,174,"ครับ","ab",1,0,31,"",""],[12,180,"ครับ","ae",0,0,19,"",""],
-    [13,167,"ค่ะ","a",1,0,19,"",""],[14,174,"ครับ","a",1,0,23,"",""],[15,184,"ครับ","a",0,0,26,"",""],[16,174,"ครับ","ab",1,0,28,"",""],[17,185,"ครับ","a",0,0,28,"มือเบสผมยาว","a","รูเบิล"],[18,168,"ค่ะ","a",0,0,27,"",""],
-    [19,168,"ค่ะ","a",0,0,26,"",""],[20,173,"ครับ","a",0,0,22,"",""],[21,162,"ค่ะ","a",0,0,25,"",""],[22,180,"ครับ","a",1,0,25,"",""],[23,178,"ครับ","a",0,0,23,"",""],[24,164,"ค่ะ","af",0,0,24,"",""],
-    [25,162,"ค่ะ","a",1,0,27,"",""],[26,175,"ครับ","a",1,0,31,"",""],[27,174,"ครับ","a",0,0,25,"",""],[28,173,"ครับ","a",0,0,33,"",""],[29,171,"ค่ะ","a",0,0,28,"",""],[30,176,"ครับ","a",0,0,24,"",""],
-    [31,163,"ค่ะ","a",0,0,24,"",""],[32,172,"ครับ","a",0,0,28,"",""],[33,171,"ครับ","ab",1,0,27,"",""],[34,162,"ค่ะ","abe",0,0,18,"",""],[35,173,"ครับ","d",1,0,38,"",""],[36,174,"ครับ","",1,0,21,"",""],
-    [37,183,"ครับ","bf",0,1,26,"",""],[38,170,"ครับ","bf",0,1,24,"",""],[39,170,"ค่ะ","bdf",0,1,24,"",""],[40,173,"ค่ะ","bef",0,1,25,"",""],[41,173,"ครับ","b",0,0,57,"รปภ. กะดึก","b","ลุงสำรอง"],[42,170,"ครับ","b",0,0,52,"",""],
-    [43,180,"ครับ","b",1,0,32,"",""],[44,174,"ครับ","be",0,0,29,"พยาบาลห้องฉุกเฉิน","b","วาลู"],[45,168,"ครับ","bc",0,0,57,"ลุงขับแท็กซี่","b","ลุงมิเตอร์"],[46,183,"ครับ","b",0,0,37,"",""],[47,169,"ค่ะ","b",0,0,25,"",""],[48,168,"ค่ะ","b",0,0,26,"",""],
-    [49,175,"ครับ","b",1,0,35,"",""],[50,185,"ครับ","b",0,0,33,"",""],[51,172,"ครับ","bc",1,0,50,"",""],[52,167,"ครับ","b",0,0,54,"",""],[53,179,"ครับ","b",1,0,29,"",""],[54,163,"ค่ะ","be",1,0,28,"",""],
-    [55,171,"ค่ะ","b",0,0,39,"",""],[56,177,"ครับ","bc",0,0,41,"",""],[57,173,"ค่ะ","b",1,0,35,"",""],[58,170,"ค่ะ","b",1,0,30,"",""],[59,167,"ค่ะ","b",1,0,27,"",""],[60,166,"ค่ะ","b",1,0,26,"",""],
-    [61,176,"ครับ","bf",1,0,28,"",""],[62,174,"ครับ","b",0,0,32,"",""],[63,171,"ครับ","b",1,0,27,"",""],[64,167,"ค่ะ","",1,0,36,"",""],[65,171,"ครับ","",1,0,20,"",""],[66,152,"จ้ะ","cd",0,0,62,"ป้าร้านตามสั่ง","c","ป้าตำลึง"],
-    [67,168,"จ้ะ","c",1,0,66,"",""],[68,158,"จ้ะ","c",0,0,58,"",""],[69,146,"จ้ะ","c",0,0,77,"อาม่าสอนภาษาจีน","c","อาม่าทองก้อน"],[70,148,"จ้ะ","c",0,0,74,"",""],[71,168,"จ้ะ","c",1,0,80,"",""],[72,154,"จ้ะ","c",1,0,82,"",""],
-    [73,160,"ค่ะ","c",1,0,57,"",""],[74,172,"ค่ะ","c",1,0,55,"",""],[75,162,"ค่ะ","cd",1,0,49,"",""],[76,160,"ค่ะ","c",1,0,56,"",""],[77,172,"ครับ","c",0,0,55,"พี่บุรุษไปรษณีย์","c","พ่อเต็มบาท"],[78,160,"ค่ะ","c",1,0,54,"",""],
-    [79,160,"ค่ะ","cd",1,0,48,"",""],[80,128,"ค่ะ","cf",1,0,10,"",""],[81,130,"ครับ","cf",1,0,10,"",""],[82,118,"ค่ะ","cf",1,0,7,"",""],[83,126,"ครับ","cf",1,0,9,"",""],[84,142,"ครับ","cf",1,0,12,"",""],
-    [85,150,"ครับ","cf",1,0,13,"",""],[86,190,"ครับ","cd",0,1,25,"เชฟผ้าโพกแดง","d","ปอนด์"],[87,156,"จ้ะ","c",1,0,62,"",""],[88,166,"ครับ","c",1,0,52,"",""],[89,158,"ค่ะ","c",1,0,49,"",""],[90,170,"ครับ","c",0,0,55,"",""],
-    [91,150,"จ้ะ","c",1,0,78,"",""],[92,158,"จ้ะ","cd",1,0,61,"",""],[93,173,"ครับ","cf",0,0,27,"",""],[94,183,"ครับ","c",1,0,27,"",""],[95,172,"ครับ","",1,0,55,"",""],[96,154,"ค่ะ","f",1,0,15,"",""],
-    [97,186,"ครับ","d",0,0,47,"",""],[98,162,"ค่ะ","d",0,0,48,"เจ๊ร้านส้มตำ","d","เจ๊เฟื้อง"],[99,178,"ครับ","d",0,0,38,"",""],[100,161,"ค่ะ","d",1,0,52,"",""],[101,154,"ค่ะ","d",1,0,50,"",""],[102,156,"ค่ะ","d",1,0,49,"",""],
-    [103,174,"จ้ะ","d",1,0,59,"",""],[104,177,"ครับ","d",1,0,32,"",""],[105,155,"ค่ะ","d",0,0,57,"",""],[106,160,"จ้ะ","d",0,0,58,"",""],[107,163,"ค่ะ","d",1,0,50,"",""],[108,161,"จ้ะ","d",1,0,58,"",""],
-    [109,174,"ครับ","d",1,0,61,"คุณหมอเด็ก","d","หมออวย"],[110,157,"ค่ะ","d",1,0,46,"",""],[111,170,"ครับ","d",1,0,52,"",""],[112,158,"ค่ะ","d",1,0,49,"",""],[113,158,"ค่ะ","d",1,0,47,"",""],[114,178,"ครับ","d",0,0,62,"",""],
-    [115,160,"ค่ะ","def",0,0,31,"",""],[116,166,"ค่ะ","d",0,0,21,"",""],[117,163,"ค่ะ","de",0,0,29,"",""],[118,165,"ค่ะ","d",0,0,44,"",""],[119,157,"ค่ะ","d",1,0,53,"",""],[120,157,"ค่ะ","",1,0,56,"",""],
-    [121,178,"ครับ","f",0,0,17,"",""],[122,161,"ค่ะ","e",0,0,22,"สาวโรงหนัง","e","น้องเสี้ยว"],[123,160,"ค่ะ","e",1,0,24,"",""],[124,165,"ค่ะ","e",1,0,20,"ช่างแต่งหน้างานรำ","e","โกลดี้"],[125,164,"ค่ะ","e",1,0,21,"",""],[126,162,"ค่ะ","e",1,0,19,"",""],
-    [127,158,"ค่ะ","e",1,0,23,"",""],[128,169,"ค่ะ","e",1,0,25,"",""],[129,172,"ค่ะ","e",1,0,27,"",""],[130,166,"ค่ะ","ef",1,0,17,"",""],[131,170,"ครับ","e",1,0,16,"",""],[132,158,"ค่ะ","ef",1,0,14,"",""],
-    [133,165,"ค่ะ","e",0,0,26,"",""],[134,163,"ค่ะ","e",1,0,25,"",""],[135,169,"ค่ะ","e",1,0,25,"",""],[136,166,"ค่ะ","e",0,0,28,"พยาบาลเยี่ยมบ้าน","e","ดิวี่"],[137,162,"ค่ะ","e",1,0,30,"",""],[138,158,"ค่ะ","e",1,0,22,"",""],
-    [139,161,"ค่ะ","e",1,0,17,"",""],[140,167,"ค่ะ","e",1,0,29,"",""],[141,163,"ค่ะ","",1,0,30,"",""],[142,120,"ครับ","f",1,0,8,"",""],[143,116,"ค่ะ","f",1,0,7,"น้อง ป.1 ตัวจิ๋ว","f","น้องซีโอดี"],[144,174,"ครับ","f",0,0,23,"หมอลำหนุ่ม","f","หัว"],
-    [145,162,"ค่ะ","f",0,0,23,"",""],[146,178,"ครับ","f",1,0,54,"",""],[147,173,"ครับ","f",0,0,52,"",""],[148,174,"ครับ","f",1,0,31,"ครูสอนเลข","f","ครูคลัง"],[149,177,"ครับ","f",0,0,49,"",""],[150,156,"ค่ะ","f",0,0,48,"",""],
-    [151,175,"ครับ","f",1,0,48,"",""],[152,172,"ครับ","",0,0,46,"",""]];
+    [1,177,"ครับ","aef",1,1,26,"",""],[2,175,"ครับ","aef",1,1,25,"",""],[3,156,"ค่ะ","acdef",1,1,25,"",""],[4,165,"ค่ะ","aef",1,1,26,"",""],[7,174,"ครับ","ab",1,0,27,"ไรเดอร์หมวกส้ม","a","พี่ทอน"],[8,160,"ค่ะ","ae",1,0,21,"",""],
+    [9,172,"ครับ","a",1,0,21,"",""],[10,166,"ค่ะ","a",1,0,36,"ผู้จัดการงานด่วน","a","พี่เดดไลน์"],[11,174,"ครับ","ab",1,0,31,"คนกลับดึกทุกคืน","a","โอที"],[12,180,"ครับ","ae",1,0,19,"นักศึกษาสายเกม","a","เลฟ"],[13,167,"ค่ะ","a",1,0,19,"",""],[16,174,"ครับ","ab",1,0,28,"",""],
+    [19,168,"ค่ะ","a",1,0,26,"คนทำเกมตอนตีสอง","a","นาโน"],[20,173,"ครับ","a",1,0,22,"",""],[21,162,"ค่ะ","a",1,0,25,"",""],[23,178,"ครับ","a",1,0,23,"",""],[25,162,"ค่ะ","a",1,0,27,"",""],[26,175,"ครับ","a",1,0,31,"",""],
+    [27,174,"ครับ","a",1,0,25,"",""],[28,173,"ครับ","a",1,0,33,"",""],[29,171,"ค่ะ","a",1,0,28,"",""],[30,176,"ครับ","a",1,0,24,"ตำรวจจักรยาน","a","หมู่ทิกเก็ต"],[31,163,"ค่ะ","a",1,0,24,"",""],[32,172,"ครับ","a",1,0,28,"หัวหน้าก๊วนแบด","a","พี่ซีก"],
+    [33,171,"ครับ","ab",1,0,27,"",""],[34,162,"ค่ะ","abe",1,0,18,"เด็ก ม.6 อ่านสอบดึก","b","คิวอาร์"],[35,173,"ครับ","d",1,0,38,"",""],[36,174,"ครับ","",1,0,21,"",""],[37,183,"ครับ","bf",1,1,26,"",""],[38,170,"ครับ","bf",1,1,24,"",""],
+    [41,173,"ครับ","b",1,0,57,"รปภ. กะดึก","b","ลุงสำรอง"],[42,170,"ครับ","b",1,0,52,"",""],[43,180,"ครับ","b",1,0,32,"หมอเวรดึก","b","หมออิ่ม"],[44,174,"ครับ","be",1,0,29,"พยาบาลห้องฉุกเฉิน","b","วาลู"],[45,168,"ครับ","bc",1,0,57,"ลุงขับแท็กซี่","b","ลุงมิเตอร์"],[46,183,"ครับ","b",1,0,37,"",""],
+    [47,169,"ค่ะ","b",1,0,25,"",""],[48,168,"ค่ะ","b",1,0,26,"",""],[49,175,"ครับ","b",1,0,35,"",""],[50,185,"ครับ","b",1,0,33,"",""],[51,172,"ครับ","bc",1,0,50,"",""],[52,167,"ครับ","b",1,0,54,"พี่เก็บขยะตีสี่","b","พ่อเปี่ยม"],
+    [53,179,"ครับ","b",1,0,29,"",""],[54,163,"ค่ะ","be",1,0,28,"",""],[55,171,"ค่ะ","b",1,0,39,"",""],[56,177,"ครับ","bc",1,0,41,"ช่างไฟสายกาแฟกระป๋อง","b","ช่างเบิก"],[57,173,"ค่ะ","b",1,0,35,"",""],[58,170,"ค่ะ","b",1,0,30,"",""],
+    [59,167,"ค่ะ","b",1,0,27,"",""],[60,166,"ค่ะ","b",1,0,26,"",""],[61,176,"ครับ","bf",1,0,28,"",""],[62,174,"ครับ","b",1,0,32,"",""],[63,171,"ครับ","b",1,0,27,"",""],[147,173,"ครับ","bf",1,0,52,"ลุงปั๊มน้ำมัน","b","ลุงเต็มถัง"],
+    [64,167,"ค่ะ","",1,0,36,"",""],[65,171,"ครับ","",1,0,20,"",""],[66,152,"จ้ะ","cd",1,0,62,"ป้าร้านตามสั่ง","c","ป้าตำลึง"],[67,168,"จ้ะ","c",1,0,66,"",""],[68,158,"จ้ะ","c",1,0,58,"",""],[69,146,"จ้ะ","c",1,0,77,"อาม่าสอนภาษาจีน","c","อาม่าทองก้อน"],
+    [70,148,"จ้ะ","c",1,0,74,"ยายร้านถ่ายรูป","c","ยายเบี้ยหวัด"],[71,168,"จ้ะ","c",1,0,80,"ปู่ซ่อมนาฬิกา","c","ปู่พดด้วง"],[72,154,"จ้ะ","c",1,0,82,"",""],[73,160,"ค่ะ","c",1,0,57,"",""],[74,172,"ค่ะ","c",1,0,55,"",""],[75,162,"ค่ะ","cd",1,0,49,"",""],
+    [76,160,"ค่ะ","c",1,0,56,"แม่บ้านตึกข้างๆ","c","แม่ทิป"],[77,172,"ครับ","c",1,0,55,"พี่บุรุษไปรษณีย์","c","พ่อเต็มบาท"],[78,160,"ค่ะ","c",1,0,54,"",""],[79,160,"ค่ะ","cd",1,0,48,"แม่ค้าลอดช่อง","d","แม่ลดหย่อน"],[80,128,"ค่ะ","cf",1,0,10,"",""],[81,130,"ครับ","cf",1,0,10,"เด็ก ป.4 สายขนม","c","น้องโทเค็น"],
+    [82,118,"ค่ะ","cf",1,0,7,"",""],[83,126,"ครับ","cf",1,0,9,"",""],[84,142,"ครับ","cf",1,0,12,"",""],[85,150,"ครับ","cf",1,0,13,"",""],[86,190,"ครับ","cd",1,1,25,"เชฟผ้าโพกแดง","d","ปอนด์"],[87,156,"จ้ะ","c",1,0,62,"ครูภาษาไทยเกษียณ","c","แม่เงินกลม"],
+    [88,166,"ครับ","c",1,0,52,"",""],[89,158,"ค่ะ","c",1,0,49,"",""],[90,170,"ครับ","c",1,0,55,"",""],[91,150,"จ้ะ","c",1,0,78,"",""],[92,158,"จ้ะ","cd",1,0,61,"",""],[93,173,"ครับ","cf",1,0,27,"",""],
+    [94,183,"ครับ","c",1,0,27,"",""],[95,172,"ครับ","",1,0,55,"",""],[96,154,"ค่ะ","f",1,0,15,"",""],[97,186,"ครับ","d",1,0,47,"หัวหน้าเชฟหนวดงอน","d","เชฟมาร์ก"],[98,162,"ค่ะ","d",1,0,48,"เจ๊ร้านส้มตำ","d","เจ๊เฟื้อง"],[99,178,"ครับ","d",1,0,38,"เจ้าของร้านหมูกระทะ","d","พี่ด้วง"],
+    [100,161,"ค่ะ","d",1,0,52,"",""],[101,154,"ค่ะ","d",1,0,50,"",""],[102,156,"ค่ะ","d",1,0,49,"",""],[103,174,"จ้ะ","d",1,0,59,"ครูคหกรรม","d","ป้าชั่งเงิน"],[104,177,"ครับ","d",1,0,32,"",""],[105,155,"ค่ะ","d",1,0,57,"",""],
+    [107,163,"ค่ะ","d",1,0,50,"",""],[108,161,"จ้ะ","d",1,0,58,"",""],[109,174,"ครับ","d",1,0,61,"คุณหมอเด็ก","d","หมออวย"],[110,157,"ค่ะ","d",1,0,46,"",""],[111,170,"ครับ","d",1,0,52,"พ่อร้านชาบู","d","พ่อเก็บหอม"],[112,158,"ค่ะ","d",1,0,49,"",""],
+    [113,158,"ค่ะ","d",1,0,47,"",""],[114,178,"ครับ","d",1,0,62,"",""],[115,160,"ค่ะ","def",1,0,31,"",""],[116,166,"ค่ะ","d",1,0,21,"",""],[117,163,"ค่ะ","de",1,0,29,"",""],[118,165,"ค่ะ","d",1,0,44,"",""],
+    [119,157,"ค่ะ","d",1,0,53,"",""],[169,167,"จ้ะ","d",1,0,59,"",""],[120,157,"ค่ะ","",1,0,56,"",""],[121,178,"ครับ","f",1,0,17,"",""],[122,161,"ค่ะ","e",1,0,22,"สาวโรงหนัง","e","น้องเสี้ยว"],[123,160,"ค่ะ","e",1,0,24,"ลูกสาวร้านชาบู","e","น้องอัฐ"],
+    [124,165,"ค่ะ","e",1,0,20,"ช่างแต่งหน้างานรำ","e","โกลดี้"],[125,164,"ค่ะ","e",1,0,21,"ช่างทำเล็บ","e","สลิป"],[130,166,"ค่ะ","ef",1,0,17,"นักเรียนแลกเปลี่ยน","e","ควาชา"],[131,170,"ครับ","e",1,0,16,"สารวัตรนักเรียน","e","น้องเตือน"],[132,158,"ค่ะ","ef",1,0,14,"ผู้รักษาประตูตัวน้อย","f","น้องมีเก็บ"],[133,165,"ค่ะ","e",1,0,26,"ช่างทำผม","e","ปัน"],
+    [135,169,"ค่ะ","e",1,0,25,"",""],[136,166,"ค่ะ","e",1,0,28,"พยาบาลเยี่ยมบ้าน","e","ดิวี่"],[137,162,"ค่ะ","e",1,0,30,"",""],[138,158,"ค่ะ","e",1,0,22,"",""],[139,161,"ค่ะ","e",1,0,17,"",""],[140,167,"ค่ะ","e",1,0,29,"",""],
+    [141,163,"ค่ะ","",1,0,30,"",""],[142,120,"ครับ","f",1,0,8,"น้อง ป.2 ชอบรถไฟ","f","น้องเช็คอิน"],[143,116,"ค่ะ","f",1,0,7,"น้อง ป.1 ตัวจิ๋ว","f","น้องซีโอดี"],[146,178,"ครับ","f",1,0,54,"พ่อค้าดอกไม้","f","พ่อทองม้วน"],[148,174,"ครับ","f",1,0,31,"ครูสอนเลข","f","ครูคลัง"],[149,177,"ครับ","f",1,0,49,"",""],
+    [150,156,"ค่ะ","f",1,0,48,"น้าไอติมกะทิ","f","น้าอบทอง"],[151,175,"ครับ","f",1,0,48,"ลุงเจ้าของสนามบอล","f","ลุงมัดจำ"],[152,172,"ครับ","",1,0,46,"",""]];
+  // ดารา: [เลขภาพ, ส่วนสูง, คำลงท้าย, ชื่อ, บทบาท, ร้านประจำ ('' = ขาจร), ของประจำตัว, แฟนคลับที่มาแอบมอง]
+  const STARS = [
+    [40,173,"ค่ะ","ลิร่า","ลีดเดอร์วง MONEKO","","card",[]],[39,170,"ค่ะ","โครน","วง MONEKO","b","card",[31,41,99]],[6,163,"ค่ะ","เหมาเหมา","วง MONEKO","e","card",[125,9,139]],[5,178,"ครับ","วอน","นักบอลธนา ยูไนเต็ด","","scarf",[]],[14,174,"ครับ","โบนัส","นักบอลธนา ยูไนเต็ด","","scarf",[]],[15,184,"ครับ","ตู้เซฟ","ผู้รักษาประตูและมือกลอง","","stick",[]],
+    [153,165,"ครับ","ต้น","นักบอลทรัพย์ทวี ซิตี้","","scarf",[]],[22,180,"ครับ","ค้ำ","นักบอลทรัพย์ทวี ซิตี้","","scarf",[]],[134,163,"ค่ะ","เก๊","นางแบบ","","pola",[]],[154,182,"ครับ","โปร","นายแบบ","","pola",[]],[155,181,"ครับ","ทองเอก","นักแสดง","","script",[]],[106,160,"จ้ะ","แม่ทองกวาว","นางเอกรุ่นใหญ่","d","script",[112,119,68]],
+    [18,168,"ค่ะ","ริน","นักร้องนำวงทอนไม่ครบ","a","pick",[8,11,65]],[17,185,"ครับ","รูเบิล","มือเบสวงทอนไม่ครบ","a","string",[65,8,10]],[156,167,"ค่ะ","ดีนาร์","ศิลปินเดี่ยว","","mic",[]],[157,179,"ครับ","เรียล","แร็ปเปอร์","","mic",[]],[158,173,"ค่ะ","คีนา","นักแสดงและนักร้อง","","script",[]],[129,172,"ค่ะ","ฟรังก์","วง LIVRE","e","card",[140,136,44]],
+    [128,169,"ค่ะ","เอกู","วง LIVRE","","card",[]],[127,158,"ค่ะ","นัยรา","วง LIVRE","","card",[]],[126,162,"ค่ะ","ปูลา","วง LIVRE","","card",[]],[159,181,"ครับ","มานัต","วง VAULT","","card",[]],[160,175,"ครับ","ดรัม","วง VAULT","","card",[]],[161,178,"ครับ","เก้า","วง VAULT","","card",[]],
+    [162,176,"ครับ","เทงเก","วง VAULT","b","card",[33,34]],[144,174,"ครับ","หัว","วงหัวก้อย","f","fan",[28,98,101]],[145,162,"ค่ะ","ก้อย","วงหัวก้อย","f","fan",[28,101,130]],[163,170,"ค่ะ","ออเรีย","นักร้องเสียงทรงพลัง","c","note",[70,74,77]],[164,180,"ครับ","กิลเดอร์","นักร้องโฟล์ก","c","note",[71,90,94]],[165,179,"ครับ","โคบัน","นักแสดงซีรีส์","d","script",[169,112]],
+    [166,172,"ค่ะ","เลโอนา","นางร้ายในจอ","","script",[]],[167,168,"ครับ","น้าปึก","ตลกและพิธีกร","","mic",[]],[24,164,"ค่ะ","โดเนท","นักรีวิวอาหาร","","chop",[]],[168,175,"ค่ะ","กะรัต","นักพากย์บอล","","pass",[]]];
   const FOLK_BOSS = {mala:[35,36],mart:[64,65],chow:[95,96],veg:[120,121],tea:[141,116],fair:[152,152]};
-  const FOLK_ON = { mala: 'a' };   // ร้านที่เปลี่ยนเป็นตัวละครแล้ว (ทำทีละร้าน)
-  const FOLK_FEST = { songkran: 'song', krathong: 'loy', cny: 'cny', halloween: 'hallo', xmas: 'xmas' };
-  const FOLK_V = 1; let folkDead = false;   // โหลดภาพไม่ได้ (ออฟไลน์) = กลับไปใช้แมวสุ่มแบบเดิม
+  const FOLK_ON = { mala: 'a', mart: 'b', chow: 'c', veg: 'd', tea: 'e', fair: 'f' };   // ร้านที่เปลี่ยนเป็นตัวละครแล้ว (ทำทีละร้าน)
+  const FOLK_FEST = { songkran: 'song', krathong: 'loy', cny: 'cny', halloween: 'hallo', xmas: 'xmas', newyear: 'ny' };
+  const FOLK_V = 2; let folkDead = false;   // โหลดภาพไม่ได้ (ออฟไลน์) = กลับไปใช้แมวสุ่มแบบเดิม
   const folkBase = (() => { try { return document.currentScript.src.replace(/[^/]*$/, ''); } catch (e) { return ''; } })();
-  const folkSrc = (c, k) => `${folkBase}folk/${k}${String(c.folk).padStart(3, '0')}${c.fsit || ''}.webp?f=${FOLK_V}`;
+  const folkSrc = (c, k) => `${folkBase}folk/${c.star ? (k === 'b' ? 's' : 't') : k}${String(c.folk).padStart(3, '0')}${c.fsit || ''}.webp?f=${FOLK_V}`;
   const folkOf = (r, fest) => ({ folk: r[0], cm: r[1], voice: r[2], acc: [], fsit: r[5] && FOLK_FEST[fest] || '', reg: r[9] || undefined, n: r[9], role: r[7], shop: r[8] });
   const folkGot = {};
   function folkLoad(c) { [folkSrc(c, 'f'), folkSrc(c, 'b')].forEach(u => { if (folkGot[u]) return; const i = folkGot[u] = new Image(); i.onerror = () => { folkDead = true; }; i.src = u; }); }
   /* คนในฉากหลัง = คนละกลุ่มกับลูกค้าที่มาคิดเงิน (คนเดียวกันอยู่สองที่พร้อมกันไม่ได้) */
   const bgRow = r => !r[8] && !r[5] && r[6] >= 15 && r[0] % 4 === 1;
-  const folkBg = (shop, n) => { const L = FOLK_ON[shop]; if (!L || folkDead) return null; const w = FOLK.filter(r => r[3].indexOf(L) > -1 && bgRow(r)); return w.length ? folkOf(w[Math.abs(Math.round(n)) % w.length]) : null; };
-  /* รอบหนึ่งไม่ซ้ำหน้า: สลับไพ่รายชื่อร้านนั้น · ลูกค้าประจำของร้านขึ้นมาเร็วกว่า */
-  function folkDeck(shop, fest) {
-    const L = FOLK_ON[shop]; if (!L || folkDead) return null;
-    const w = FOLK.filter(r => r[3].indexOf(L) > -1 && !bgRow(r)).map(r => ({ r: r, s: Math.random() * (r[8] === L ? .55 : fest && r[5] && FOLK_FEST[fest] ? .7 : 1) })).sort((a, b) => a.s - b.s).map(x => x.r);
-    let i = 0;
-    return () => { if (folkDead) return null; const c = folkOf(w[i++ % w.length], fest); folkLoad(c); return c; };
+  const folkBg = (shop, n, used) => { const L = FOLK_ON[shop]; if (!L || folkDead) return null; const w = FOLK.filter(r => r[3].indexOf(L) > -1 && bgRow(r) && used.indexOf(r[0]) < 0); if (!w.length) return null; const r = w[Math.abs(Math.round(n)) % w.length]; used.push(r[0]); return folkOf(r); };   // used = คนที่อยู่ในฉากแล้ว ไม่ให้ซ้ำ
+  /* ✦ ดารา (เจ้าของสั่ง 26 ธ.ค. 2569): ขาประจำ = มีร้านโปรด ราว 1 ใน 8 รอบ แฟนคลับมาแอบมองอยู่ก่อน · ขาจร = โผล่ร้านไหนก็ได้ ราว 1 ใน 25 รอบ คนในคิวตกใจ · รอบละไม่เกิน 1 คน · ไม่มีผลกับคะแนน
+     ภาพ sNNN = ครึ่งตัว 4 จังหวะ (แมสก์ · ตกใจ · ไม่พอใจ · ดึงแมสก์ลงยิ้ม) tNNN = เต็มตัว */
+  const starOf = (r, wander) => ({ folk: r[0], cm: r[1], voice: r[2], acc: [], fsit: '', star: r[3], role: r[4], own: r[6], fans: r[7], wander: !!wander });
+  function starPick(shop) {
+    const L = FOLK_ON[shop], T = typeof window !== 'undefined' && window.MKCAST_STAR; if (!L || folkDead) return null;   // MKCAST_STAR = 'home' | 'wander' ดูตัวอย่าง
+    const x = Math.random(), kind = T || (x < .125 ? 'home' : x < .165 ? 'wander' : ''); if (!kind) return null;
+    const P = STARS.filter(r => kind === 'home' ? r[5] === L : !r[5]); return P.length ? starOf(pick(P), kind === 'wander') : null;
   }
+  /* รอบหนึ่งไม่ซ้ำหน้า: สลับไพ่รายชื่อร้านนั้น · ลูกค้าประจำของร้านขึ้นมาเร็วกว่า · แฟนคลับที่แอบมองอยู่ไม่มาต่อคิว */
+  function folkDeck(shop, fest, star) {
+    const L = FOLK_ON[shop]; if (!L || folkDead) return null;
+    const no = star && !star.wander ? star.fans : [];
+    const w = FOLK.filter(r => r[3].indexOf(L) > -1 && !bgRow(r) && no.indexOf(r[0]) < 0).map(r => ({ r: r, s: Math.random() * (r[8] === L ? .7 : fest && r[5] && FOLK_FEST[fest] ? .7 : 1) })).sort((a, b) => a.s - b.s).map(x => x.r);
+    let i = 0;
+    return () => { if (folkDead) return null; const r = w[i++ % w.length], c = folkOf(r, fest); if (r[8] !== L) { c.reg = undefined; c.role = ''; } folkLoad(c); return c; };
+  }
+  /* แฟนคลับ 2-3 คนซ้อนกันหลังเสา โผล่มาดูทีละคน */
+  const POST = { mala: ['#6a6a78', '#8d8d9c'], mart: ['#e9eef4', '#ffffff'], chow: ['#a06a38', '#c58a50'], veg: ['#2f7d55', '#5aa57c'], tea: ['#c98d62', '#e5b48c'], fair: ['#d8342a', '#ffffff'] };   // เสา/ขอบชั้นของแต่ละร้าน
+  function fansSvg(c, shop) {
+    const [pc, pl] = POST[shop] || POST.mala, metal = !POST[shop] || shop === 'mala';
+    const F = c.fans.map(n => FOLK.find(r => r[0] === n)).filter(Boolean).map(r => folkOf(r)).sort((a, b) => b.cm - a.cm);
+    return `<svg viewBox="0 0 90 190" width="90" height="190" aria-hidden="true"><defs><clipPath id="mkfan"><rect x="-10" y="-20" width="72" height="230"/></clipPath></defs><g clip-path="url(#mkfan)">`
+      + F.map((f, i) => { folkLoad(f); return `<g class="mkf-fan" style="animation-delay:${(i * 1.1).toFixed(1)}s"><svg x="${30 + i % 2 * 5}" y="${14 + i * 38}" width="58" height="58" viewBox="42 74 156 156"><image href="${folkSrc(f, 'b')}" x="${i === 1 ? -240 : 0}" width="960" height="325" preserveAspectRatio="none"/></svg></g>`; }).reverse().join('')
+      + `</g><path d="M62 -10h${metal ? 15 : 28}v205h-${metal ? 15 : 28}z" fill="${pc}" stroke="${K}" stroke-width="3"/><path d="M67 -8v200" stroke="${pl}" stroke-width="${shop === 'fair' ? 7 : 3}"/>${metal ? `<path d="M58 40h23M58 120h23" stroke="${K}" stroke-width="5"/><path d="M59 40h21M59 120h21" stroke="#a7a7b5" stroke-width="2.4"/>` : ''}</svg>`;
+  }
+  const STAR_SAY = {
+    home: ['เหมือนเดิมนะ{p}', 'แวะมาอีกแล้ว{p} เบาๆ นะ', 'จำกันได้ด้วยเหรอ{p}'], wander: ['เพิ่งเคยมาครั้งแรก{p}', 'ผ่านมาพอดี{p} แวะหน่อย', 'เพิ่งเลิกงาน{p} เห็นร้านยังเปิดอยู่'],
+    ok: ['ชู่ว… อย่าบอกใครนะ{p}', 'ขอบคุณ{p} เก็บไว้เป็นที่ระลึกนะ{p2}'], short: ['เอ๊ะ ยังไม่ครบ{p}', 'ขาดไปนิดนึง{p}'] };
   const FOLK_REG = () => FOLK.filter(r => r[8] && Object.keys(FOLK_ON).some(k => FOLK_ON[k] === r[8])).map(r => Object.assign(folkOf(r), { shop: Object.keys(FOLK_ON).find(k => FOLK_ON[k] === r[8]) }));
   /* ครึ่งตัวหลังเคาน์เตอร์: คนสูงหัวอยู่สูง เด็กหัวอยู่ต่ำ ตามส่วนสูงจริง */
   function folkBust(c, mood) {
-    const m = { happy: 1, mad: 2, wow: 3 }[mood] || 0, s = .75, y = 92 + (165 - c.cm) * .62 - 190 * s;
+    const m = (c.star ? { happy: 3, mad: 2, wow: 1 } : { happy: 1, mad: 2, wow: 3 })[mood] || 0, s = .75, y = 92 + (165 - c.cm) * .62 - 190 * s;
     return `<svg class="mkc-cust" viewBox="0 -18 200 190" role="img" aria-label="ลูกค้า" overflow="visible" style="overflow:visible"><svg x="10" y="${y.toFixed(1)}" width="180" height="243.75" viewBox="0 0 240 325"><image href="${folkSrc(c, 'b')}" x="${-240 * m}" width="960" height="325" preserveAspectRatio="none"/></svg></svg>`;
   }
   function folkFull(c, o) {   // เดิน = ยกขาสลับข้าง (ขาอยู่ใต้ลำตัว)
@@ -233,8 +259,22 @@
     for (const yy of [y - 1, y, y + 1]) { const L = festLunar[yy] || {}; for (const k in L) { const w = FEST_WIN[k] || [3, 3], d = L[k].split('-').map(Number), n = Math.round((t - Date.UTC(d[0], d[1] - 1, d[2])) / 864e5); if (n >= -w[0] && n <= w[1]) return k; } }
     return '';
   }
+  /* 🎉 เทศกาลของเกมทอนเงิน (เจ้าของสั่ง 26 ธ.ค. 2569): แยกคริสต์มาส/ปีใหม่ · วันหนึ่งมีเทศกาลเดียว ปีที่ชนกันแบ่งช่วงให้ (festNow เดิมคงไว้ เพราะเกมจับคู่ต้องตรงกับหลังบ้าน) */
+  const FEST_BIG = ['cny', 'valentine', 'songkran', 'pride', 'halloween', 'krathong', 'xmas', 'newyear'];   // มีของที่ระลึกให้เก็บ
+  function festGame(ymd) {
+    if (typeof window !== 'undefined' && window.MKCAST_FEST !== undefined) return window.MKCAST_FEST;
+    ymd = ymd || ymdNow(); const D = 864e5, y0 = +ymd.slice(0, 4), U = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / D, t = U(ymd), W = [];
+    const fix = Object.assign({}, FEST_FIX, { xmas: ['12-20', '12-27', '12-25'], newyear: ['12-28', '01-03', '01-01'] });
+    [y0 - 1, y0, y0 + 1].forEach(y => {
+      for (const k in fix) { const [a, b, m] = fix[k], s = U(y + '-' + a), nx = v => U((v < a ? y + 1 : y) + '-' + v); W.push({ k: k, a: s, b: nx(b), m: nx(m) }); }
+      const L = festLunar[y] || {}; for (const k in L) { const w = FEST_WIN[k] || [3, 3], m = U(L[k]); W.push({ k: k, a: m - w[0], b: m + w[1], m: m }); }
+    });
+    W.sort((p, q) => p.m - q.m);
+    for (let i = 1; i < W.length; i++) { const p = W[i - 1], q = W[i]; if (p.b < q.a) continue; q.a = Math.max(q.a, p.m + 1); p.b = q.a - 1; p.a = Math.min(p.a, q.a - 5); q.b = Math.max(q.b, q.a + 4); }
+    const hit = W.find(w => t >= w.a && t <= w.b); return hit ? hit.k : '';
+  }
   // ชุด (outfit) หรือ ของบนหัว/ตัว (acc) · hatP = โอกาสใส่หมวกเพิ่ม
-  const FEST_LOOK = { valentine: { acc: 'fheart', hat: 1 }, songkran: { outfit: 'fsong' }, labour: { acc: 'flany' }, pride: { acc: 'pin' }, catday: { acc: 'fparty', hat: 1 },
+  const FEST_LOOK = { newyear: { acc: 'fparty', hat: 1 }, valentine: { acc: 'fheart', hat: 1 }, songkran: { outfit: 'fsong' }, labour: { acc: 'flany' }, pride: { acc: 'pin' }, catday: { acc: 'fparty', hat: 1 },
     moon: { acc: 'flamp' }, halloween: { acc: 'fwitch', hat: 1 }, krathong: { outfit: 'fsabai' }, cny: { outfit: 'fqipao' }, xmas: { outfit: 'fknit', also: 'fsanta', alsoP: 0.5 } };
   const FEST_NAME = { valentine: 'วาเลนไทน์', songkran: 'สงกรานต์', labour: 'วันแรงงาน', pride: 'เดือนไพรด์', catday: 'วันแมวสากล', moon: 'ไหว้พระจันทร์', halloween: 'ฮาโลวีน', krathong: 'ลอยกระทง', cny: 'ตรุษจีน', xmas: 'คริสต์มาส–ปีใหม่' };
   const FEST_DRESS_P = 0.75;   // ลูกค้าแต่งตัว 3 ใน 4 (ที่เหลือแต่งปกติ ให้ยังหลากหลาย)
@@ -372,6 +412,72 @@
     return '';
   }
 
+  /* ═════════════ ✦ ของที่ระลึกจากดารา (คนละไม่เกิน 6 ช่อง: ลายเซ็น · ของประจำตัว · แบบทอง + เทศกาลไม่เกิน 3, ขาจร 1) ═════════════
+     ช่องเทศกาลที่ยังไม่ได้ = เว้นว่าง ห้ามใบ้ว่าเทศกาลไหน (เจ้าของสั่ง) · เก็บในเครื่อง LS mkg:star {เลขภาพ: {n ครั้ง, sig ร้าน, own, gold, f:[เทศกาล]}} */
+  const STAR_LS = 'mkg:star';
+  const starSeen = () => { try { return JSON.parse(localStorage.getItem(STAR_LS) || '{}') || {}; } catch (e) { return {}; } };
+  const OWN_NAME = { pick: 'ปิ๊กกีตาร์', string: 'สายเบสเส้นเก่า', stick: 'ไม้กลอง', mic: 'ไมค์จิ๋ว', note: 'โน้ตเพลงเขียนมือ', fan: 'พัดหมอลำ', chop: 'ตะเกียบคู่โปรด', pass: 'บัตรห้องพากย์', script: 'บทหน้าที่ชอบ', pola: 'โพลารอยด์', scarf: 'ผ้าพันคอทีม', card: 'การ์ดรูป' };
+  const FEST_ITEM = { cny: 'ซองแดงวันตรุษจีน', valentine: 'การ์ดวาเลนไทน์', songkran: 'พวงมาลัยสงกรานต์', pride: 'ริบบิ้นไพรด์', halloween: 'ฟักทองฮาโลวีน', krathong: 'กระทงจิ๋ว', xmas: 'การ์ดคริสต์มาส', newyear: 'การ์ดอวยพรปีใหม่' };
+  const SIG_ON = { mala: 'ใบเสร็จหม่าล่า', mart: 'ถุงมินิมาร์ท', chow: 'ถุงกระดาษโชห่วย', veg: 'ป้ายราคาผัก', tea: 'แก้วชานม', fair: 'ตั๋วงานวัด' };
+  function starSign(n, col, w) {   // ลายเซ็นประจำตัว: เส้นเดียวต่อเนื่อง หน้าตาคงที่ต่อคน
+    const R = i => { const x = Math.sin((n + 3) * 91.7 + i * 47.3) * 43758.5453; return x - Math.floor(x); }; let x = -17; const y = (4 + R(2) * 6).toFixed(1), d0 = [`M-30 ${(R(1) * 8 - 2).toFixed(1)}C-34 -26 -14 -28 -17 ${y}`, `M-32 -14Q-20 -24 -14 -16T-26 -2Q-10 -6 -14 6T-34 8M-17 ${y}`, `M-22 -22Q-36 -20 -32 -4T-17 ${y}`, `M-34 8L-26 -22 -17 ${y}M-31 -4L-20 -7M-17 ${y}`, `M-30 -20V8M-36 -18Q-12 -26 -16 -10T-30 -6L-17 ${y}`][n % 5]; let d = d0;
+    const k = 3 + Math.floor(R(3) * 2); for (let i = 0; i < k; i++) { const st = 36 / k, h = 6 + R(i + 5) * 13; d += `S${(x + st * .9).toFixed(1)} ${(-h).toFixed(1)} ${(x + st).toFixed(1)} ${(3 + R(i + 11) * 4).toFixed(1)}`; x += st; }
+    d += `Q${x + 8} ${-4 - R(20) * 8} ${x + 14} -2`; const u = R(21) > .5 ? `M-26 14Q0 ${8 + R(22) * 4} 30 12` : `M-22 13Q6 20 34 6`;
+    return `<path d="${d}${u}" fill="none" stroke="${col}" stroke-width="${w || 2.6}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  const svgS = (b, r) => `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${r || 0} 50 50)" stroke-linejoin="round" stroke-linecap="round">${b}</g></svg>`;
+  function starItem(c, key, shop) {
+    const n = c.folk, k = `stroke="${K}" stroke-width="2.6"`, sg = (x, y, z, col, r) => `<g transform="translate(${x} ${y}) rotate(${r || -6}) scale(${z})">${starSign(n, col || '#2a3a8a')}</g>`, tilt = (n * 7 + key.length * 5) % 11 - 5;
+    if (key === 'sig') return svgS((shop === 'tea' ? `<path d="M28 18h44l-6 68H34z" fill="#fbe9cf" ${k}/><path d="M24 12h52v9H24z" fill="#fff" ${k}/>` : shop === 'fair' ? `<path d="M10 28h80v12a9 9 0 0 0 0 18v12H10V58a9 9 0 0 0 0-18z" fill="#ffd9a0" ${k}/>` : shop === 'mart' || shop === 'chow' ? `<path d="M22 26l6-10h44l6 10v62H22z" fill="${shop === 'mart' ? '#f4f8ff' : '#e0bd8a'}" ${k}/><path d="M22 26h56" ${k} fill="none"/>` : shop === 'veg' ? `<path d="M16 24h68v44H16z" fill="#fff7d6" ${k}/><path d="M50 68v24" ${k}/>`
+      : `<path d="M24 8h52v78l-6.500 5-6.500-5-6.500 5-6.500-5-6.500 5-6.500-5-6.500 5-6.500-5z" fill="#fffdf6" ${k}/><path d="M33 20h34M33 28h22M61 28h6M33 35h18M61 35h6" stroke="#b9b3a4" stroke-width="2.4"/><path d="M33 80h34" stroke="#b9b3a4" stroke-width="2.4" stroke-dasharray="3 4"/>`) + sg(50, 58, .78), tilt);
+    if (key === 'gold') return svgS(`<path d="M10 20h80v60H10z" fill="#2b2430" ${k}/><path d="M15 25h70v50H15z" fill="none" stroke="#e7b93c" stroke-width="2"/><path d="M22 70l6-6M72 36l6-6M24 34l3 3" stroke="#fff3c0" stroke-width="2"/>` + sg(50, 52, 1, '#f3cc55'), tilt);
+    if (key.slice(0, 2) === 'f:') {
+      const f = key.slice(2), bg = { cny: '#d8342a', valentine: '#ffd3e0', songkran: '#cdeffb', pride: '#fff', halloween: '#3a2566', krathong: '#24345c', xmas: '#1f6a4a', newyear: '#2c2a5a' }[f] || '#fff', dark = /cny|halloween|krathong|xmas|newyear/.test(f);
+      const m = { cny: '<circle cx="50" cy="34" r="13" fill="#ffd35c"/><path d="M44 34h12M50 28v12" stroke="#c8242c" stroke-width="3"/>', valentine: '<path d="M50 48C30 34 36 18 50 28 64 18 70 34 50 48z" fill="#e5304a"/>', songkran: [0, 1, 2, 3, 4].map(i => `<circle cx="${32 + i * 9}" cy="${28 + Math.sin(i * .8) * 9}" r="6" fill="${i % 2 ? '#fff' : '#ffc02a'}" stroke="#8a6a1a" stroke-width="1.200"/>`).join('') + '<path d="M50 40v10" stroke="#e5304a" stroke-width="5"/>', pride: RB.map((q, i) => `<path d="M20 ${20 + i * 4.500}h60" stroke="${q}" stroke-width="4.600"/>`).join(''), halloween: '<ellipse cx="50" cy="34" rx="17" ry="13" fill="#ff9a2c"/><path d="M41 32l4-5 4 5zM52 32l4-5 4 5zM41 38q9 7 18 0z" fill="#3a2320"/><path d="M50 21v-5" stroke="#6fae4a" stroke-width="4"/>', krathong: '<path d="M30 40l-4-10 9 4 4-9 6 7 5-10 5 10 6-7 4 9 9-4-4 10z" fill="#3f9a4a"/><path d="M50 26v-10" stroke="#ffe9b0" stroke-width="3"/><circle cx="50" cy="13" r="3.500" fill="#ffb01f"/>', xmas: '<path d="M50 14L36 32h7L32 46h36L57 32h7z" fill="#4fb36a"/><path d="M47 46h6v6h-6z" fill="#8a5a34"/><circle cx="50" cy="14" r="4" fill="#ffd35c"/><circle cx="45" cy="38" r="2.500" fill="#ff6a5a"/><circle cx="56" cy="41" r="2.500" fill="#ffd35c"/>', newyear: Array.from({ length: 12 }, (_, i) => `<path d="M${(50 + 6 * Math.cos(i * .5236)).toFixed(1)} ${(33 + 6 * Math.sin(i * .5236)).toFixed(1)}L${(50 + 17 * Math.cos(i * .5236)).toFixed(1)} ${(33 + 17 * Math.sin(i * .5236)).toFixed(1)}" stroke="${['#ffd35c', '#ff8fb3', '#8fd8ff'][i % 3]}" stroke-width="3"/>`).join('') }[f] || '';
+      return svgS(`<path d="M18 8h64v84H18z" fill="${bg}" ${k}/>${m}` + sg(50, 72, .8, dark ? '#fff3c4' : '#2a3a8a'), tilt);
+    }
+    const o = c.own, A = {   // ของประจำตัว
+      pick: `<path d="M50 88C30 70 12 42 22 24 32 10 68 10 78 24 88 42 70 70 50 88z" fill="#d8342a" ${k}/><path d="M30 26q8-8 20-8" stroke="#ff9a8a" stroke-width="4" fill="none"/>` + sg(50, 44, .72, '#fff'),
+      string: `<circle cx="50" cy="46" r="32" fill="none" stroke="${K}" stroke-width="9"/><circle cx="50" cy="46" r="32" fill="none" stroke="#c9ced8" stroke-width="4"/><circle cx="50" cy="46" r="25" fill="none" stroke="${K}" stroke-width="6"/><circle cx="50" cy="46" r="25" fill="none" stroke="#e6d3a0" stroke-width="2.600"/><path d="M76 66l12 18" stroke="${K}" stroke-width="6"/><path d="M76 66l12 18" stroke="#c9ced8" stroke-width="2.600"/><path d="M16 66h50v24H16z" fill="#fffaf0" ${k}/>` + sg(41, 77, .6),
+      stick: `<path d="M20 86L74 20" stroke="${K}" stroke-width="13"/><path d="M20 86L74 20" stroke="#e8c48a" stroke-width="8"/><ellipse cx="78" cy="15" rx="7" ry="9" transform="rotate(40 78 15)" fill="#e8c48a" ${k}/><path d="M34 90L88 40" stroke="${K}" stroke-width="13"/><path d="M34 90L88 40" stroke="#f0d4a0" stroke-width="8"/>` + sg(56, 64, .62, '#2a3a8a', -46),
+      mic: `<path d="M42 44h16l-4 44h-8z" fill="#3a3f4c" ${k}/><circle cx="50" cy="30" r="18" fill="#c9ced8" ${k}/><path d="M36 24q14 8 28 0M34 34q16 8 32 0" stroke="#8a90a0" stroke-width="2" fill="none"/>` + sg(50, 66, .5, '#ffe9a8', -90),
+      fan: `<path d="M50 88L10 38Q50 0 90 38z" fill="#ffd35c" ${k}/><path d="M50 88L28 24M50 88L50 18M50 88L72 24" stroke="#c98a1c" stroke-width="2.400"/>` + sg(50, 42, .78),
+      chop: `<path d="M36 90L30 10M56 90L62 10" stroke="${K}" stroke-width="9"/><path d="M36 90L30 10M56 90L62 10" stroke="#c9813a" stroke-width="5"/><path d="M22 44h52v20H22z" fill="#fffaf0" ${k}/>` + sg(48, 55, .6),
+      pass: `<path d="M34 2L50 22 66 2" fill="none" stroke="#d8342a" stroke-width="6"/><path d="M22 22h56v68H22z" fill="#fff" ${k}/><path d="M22 22h56v16H22z" fill="#2f6fd0" ${k}/>` + sg(50, 66, .78),
+      scarf: `<path d="M30 8h22v66H30z" fill="#24345c" ${k}/><path d="M50 8h22v52H50z" fill="#c8e62e" ${k}/><path d="M32 78v10M38 78v10M44 78v10M50 78v8M54 64v10M60 64v10M66 64v10" ${k}/>` + sg(41, 42, .6, '#fff', -84) };
+    if (A[o]) return svgS(A[o], tilt);
+    if (o === 'pola' || o === 'card') return svgS(`<path d="M20 8h60v84H20z" fill="${o === 'card' ? '#f1e3ff' : '#fff'}" ${k}/><svg x="26" y="14" width="48" height="50" viewBox="48 70 144 150"><rect x="0" y="0" width="240" height="325" fill="#bfe0f0"/><image href="${folkSrc(c, 'b')}" x="-720" width="960" height="325" preserveAspectRatio="none"/></svg><path d="M26 14h48v50H26z" fill="none" stroke="${K}" stroke-width="1.800"/>` + sg(50, 78, .7), tilt);
+    return svgS(`<path d="M20 6h60v88H20z" fill="#fffdf6" ${k}/>` + (o === 'note' ? [0, 1, 2].map(i => `<path d="M28 ${22 + i * 14}h44M28 ${26 + i * 14}h44" stroke="#b9b3a4" stroke-width="1.400"/><circle cx="${36 + i * 9}" cy="${26 + i * 14}" r="3.200" fill="${K}"/><path d="M${39 + i * 9} ${26 + i * 14}v-10" stroke="${K}" stroke-width="1.800"/>`).join('') : '<path d="M30 18h40M30 28h32M30 38h38M30 48h26" stroke="#b9b3a4" stroke-width="3"/><path d="M29 38h41" stroke="#ffe14a" stroke-width="8" opacity=".6"/>') + sg(52, 74, .78), tilt);
+  }
+  const starItemName = (c, key, shop) => key === 'sig' ? 'ลายเซ็นบน' + (SIG_ON[shop] || 'ใบเสร็จ') : key === 'gold' ? 'ลายเซ็นทอง' : key.slice(0, 2) === 'f:' ? FEST_ITEM[key.slice(2)] : OWN_NAME[c.own] || 'ของประจำตัว';
+  /* ทอนให้ดาราถูก = ได้ครั้งละ 1 ชิ้น ไม่ซ้ำ · คืน null = ครบแล้ว/ยังไม่ถึงคิว */
+  function starGive(c, shop, fest) {
+    const M = starSeen(), o = M[c.folk] = Object.assign({ n: 0, f: [] }, M[c.folk]); o.n++; if (!Array.isArray(o.f)) o.f = [];
+    const max = STARS.some(r => r[0] === c.folk && r[5]) ? 3 : 1; let key = null;
+    if (FEST_BIG.indexOf(fest) > -1 && o.f.length < max && o.f.indexOf(fest) < 0 && Math.random() < (fest === 'pride' ? .3 : .6)) { key = 'f:' + fest; o.f.push(fest); }
+    else if (c.wander && !o.gold) { key = 'gold'; o.gold = 1; }
+    else if (!o.sig) { key = 'sig'; o.sig = shop; }
+    else if (!o.own) { key = 'own'; o.own = 1; }
+    else if (!o.gold && o.n >= 10) { key = 'gold'; o.gold = 1; }
+    try { localStorage.setItem(STAR_LS, JSON.stringify(M)); } catch (e) {}
+    return key;
+  }
+  /* 🧑‍🍳 เจ้าของร้าน/ลูกจ้าง (i = 0 เจ้าของ 1 ลูกจ้าง) */
+  function boss(shop, i, mood) { const B2 = FOLK_BOSS[/^(mala|mart|chow|veg|tea)$/.test(shop) ? shop : 'fair'], r = !folkDead && B2 && FOLK.find(x => x[0] === B2[i || 0]); if (!r) return ''; const c = folkOf(r); folkLoad(c); return folkBust(c, mood); }
+  /* สมุดลูกค้าประจำ แยกตามร้าน (seen = {ชื่อ: ครั้ง}) · ยังไม่เจอ = เงาดำ */
+  function regBook(seen) {
+    const ks = Object.keys(FOLK_ON), nm = k => k === 'fair' ? 'งานวัด' : shops[k].name;
+    return `<div class="mks-book reg"><div class="mks-h"><b>★ ลูกค้าประจำ</b><span>เจอแล้ว ${REGULARS.filter(x => seen[x.n]).length} จาก ${REGULARS.length} คน</span></div>` + ks.map(k => { const L = REGULARS.filter(x => x.shop === k), h = L.filter(x => seen[x.n]).length; return `<div class="mks-pg"><div class="mks-sh"><b>${nm(k)}</b><span class="${h === L.length ? 'full' : ''}">${h === L.length ? 'ครบแล้ว ✓' : h + '/' + L.length}</span></div><div class="mks-rg">${L.map(x => { const n = seen[x.n] || 0; return `<div class="${n ? '' : 'un'}"><span class="ph">${folkBust(x, n ? 'happy' : '')}</span>${n ? `<b>${x.n}</b><small>${x.role}<br>มา ${n} ครั้ง</small>` : ''}</div>`; }).join('')}</div></div>`; }).join('') + '</div>';
+  }
+  /* หน้าพิเศษ: คนที่เจอแล้ว = รูปกับ 6 ช่อง · ยังไม่เจอ = เงาดำ ไม่บอกชื่อ */
+  function starBook() {
+    const M = starSeen(), L = STARS.filter(r => M[r[0]] || (r[5] && Object.keys(FOLK_ON).some(k => FOLK_ON[k] === r[5])) || !r[5]), met = L.filter(r => M[r[0]]).sort((a, b) => M[b[0]].n - M[a[0]].n), un = L.filter(r => !M[r[0]]);
+    const slot = (c, key, shop) => key ? `<div class="sl"><i class="tp"></i>${starItem(c, key, shop)}<small>${starItemName(c, key, shop)}</small></div>` : '<div class="sl no"></div>';
+    return `<div class="mks-book"><div class="mks-h"><b>✦ ดาราที่แวะมา</b><span>เจอแล้ว ${met.length} จาก ${L.length} คน</span></div>`
+      + met.map(r => { const c = starOf(r), o = M[r[0]], f = o.f || [], max = r[5] ? 3 : 1; return `<div class="mks-pg"><div class="mks-who"><span class="ph">${folkBust(c, 'happy')}</span><div><b>${r[3]}</b><small>${r[4]}</small><small>เจอ ${o.n} ครั้ง</small></div></div><div class="mks-gr">${slot(c, o.sig && 'sig', o.sig)}${slot(c, o.own && 'own')}${slot(c, o.gold && 'gold')}${Array.from({ length: max }, (_, i) => slot(c, f[i] && 'f:' + f[i])).join('')}</div></div>`; }).join('')
+      + (un.length ? `<p class="mks-un-t">ยังไม่เจออีก ${un.length} คน</p><div class="mks-un">${un.slice(0, 12).map(r => `<span>${folkBust(starOf(r), '')}</span>`).join('')}</div>` : '') + '</div>';
+  }
+
   /* ═════════════ 💬 คำพูด + ความคิด ═════════════ */
   const LINES = {
     reg: ['มาอีกแล้ว{p}', 'ร้านประจำเลย{p}', 'วันนี้ก็มาอุดหนุน{p}', 'จำกันได้ไหม{p}', 'เหมือนเดิม{p}'],
@@ -404,10 +510,12 @@
   FOLK_REG().forEach(x => { for (let i = REGULARS.length - 1; i >= 0; i--) if (!REGULARS[i].folk && REGULARS[i].shop === x.shop) REGULARS.splice(i, 1); });
   REGULARS.unshift.apply(REGULARS, FOLK_REG());   // ร้านที่ทำแล้ว ลูกค้าประจำ = ตัวละครของเรา
   function say(c, kind, shop) {
-    const pool = (kind === 'hi' && LINES[shop] && Math.random() < 0.5 ? LINES[shop] : LINES[kind]) || LINES.hi;
+    const st = c && c.star && (kind === 'hi' || kind === 'reg' ? STAR_SAY[c.wander ? 'wander' : 'home'] : STAR_SAY[kind === 'tip' ? 'ok' : kind]);
+    const pool = st || (kind === 'hi' && LINES[shop] && Math.random() < 0.5 ? LINES[shop] : LINES[kind]) || LINES.hi;
     const s = pick(pool); let p = (c && c.voice) || 'จ้า';
-    if (/(ไหม|เหรอ)\{p\}/.test(s) && QEND[p] != null) p = QEND[p];   // คำถามลงท้าย "คะ" ไม่ใช่ "ค่ะ"
-    return s.replace('{p}', p).replace(/\s+/g, ' ').trim();
+    const p2 = QEND[p] != null ? QEND[p] : p;
+    if (/(ไหม|เหรอ|นะ)\{p\}/.test(s)) p = p2;   // คำถามลงท้าย "คะ" ไม่ใช่ "ค่ะ"
+    return s.replace('{p}', p).replace('{p2}', p2).replace(/\s+/g, ' ').trim();
   }
   const think = () => pick(THINK);
 
@@ -613,8 +721,9 @@
 
     // ตัวประกอบ (แมวลูกค้าคนอื่น · ครึ่งตัว) · yb = ขอบล่าง · ไกล = เล็ก + จาง
     const base = Math.floor(Math.random() * 1e6), sr = m => () => { m = (m * 16807 + 11) % 2147483647; return m / 2147483647; };
-    const extra = (seed, x, yb, w, o) => { o = o || {}; const c = folkBg(k, seed + base) || random({ rnd: sr(seed * 7919 + 13 + base), pose: o.pose || 'none' }), h = w * .95; return `<g opacity="${o.op == null ? 1 : o.op}"><g class="mkg-bob" style="--t:${(3.2 + R(seed) * 1.8).toFixed(1)}s;animation-delay:-${(R(seed + 5) * 3).toFixed(1)}s">` + cat(c, o.mood || '').replace(/^<svg class="mkc-cust" /, `<svg x="${(x - w / 2).toFixed(1)}" y="${(yb - h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}" `) + '</g></g>'; };
-    const walker = (seed, yb, w, o) => { o = o || {}; const c = folkBg(k, seed + base + 1) || random({ rnd: sr(seed * 7919 + 29 + base), pose: 'none' }), h = w * 330 / 200; return `<g opacity="${o.op == null ? 1 : o.op}"><g class="mkg-walk" style="--t:${o.t || 20}s;animation-delay:-${(R(seed) * 18).toFixed(1)}s${o.rev ? ';animation-direction:reverse' : ''}"><g class="mkg-step">${catFull(c, { w: w, x: -w / 2, y: (yb - h + w * 18 / 200).toFixed(1), bag: o.basket })}</g></g></g>`; };   // คนเดินผ่าน (เต็มตัว ขาก้าว)
+    const bgUsed = [];
+    const extra = (seed, x, yb, w, o) => { o = o || {}; const c = folkBg(k, seed + base, bgUsed) || random({ rnd: sr(seed * 7919 + 13 + base), pose: o.pose || 'none' }), h = w * .95; return `<g opacity="${o.op == null ? 1 : o.op}"><g class="mkg-bob" style="--t:${(3.2 + R(seed) * 1.8).toFixed(1)}s;animation-delay:-${(R(seed + 5) * 3).toFixed(1)}s">` + cat(c, o.mood || '').replace(/^<svg class="mkc-cust" /, `<svg x="${(x - w / 2).toFixed(1)}" y="${(yb - h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}" `) + '</g></g>'; };
+    const walker = (seed, yb, w, o) => { o = o || {}; const c = folkBg(k, seed + base + 1, bgUsed) || random({ rnd: sr(seed * 7919 + 29 + base), pose: 'none' }), h = w * 330 / 200; return `<g opacity="${o.op == null ? 1 : o.op}"><g class="mkg-walk" style="--t:${o.t || 20}s;animation-delay:-${(R(seed) * 18).toFixed(1)}s${o.rev ? ';animation-direction:reverse' : ''}"><g class="mkg-step">${catFull(c, { w: w, x: -w / 2, y: (yb - h + w * 18 / 200).toFixed(1), bag: o.basket })}</g></g></g>`; };   // คนเดินผ่าน (เต็มตัว ขาก้าว)
     const clip = (x, y, w, h) => { const id = U + 'c' + n++; defs += `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath>`; return `clip-path="url(#${id})"`; };
     const haze = (c, a) => `<rect width="${W}" height="${H}" fill="${c}" opacity="${a}"/>`;
     const basket = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-12 0 h24 l-3 14 h-18z" fill="#e53935" ${L(1.2)}/><path d="M-9 0 q9 -12 18 0" fill="none" stroke="#e53935" stroke-width="2"/><path d="M-10 5 h20 M-9 9 h18" stroke="#fff" stroke-width="1" opacity=".6"/></g>`;
@@ -754,5 +863,5 @@
     return `<svg class="mkg-scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${defs}</defs>${s}</svg>`;
   }
 
-  window.MKCast = { folkDeck, FOLK, FOLK_BOSS, REGULARS, random, cat, catFull, say, think, item, teaCup, skewer, tipIcon, money, scene, shops, FAIR, FAIR_BASE, fairOf, lunarFest, festNow, setLunar, dress, FEST_NAME, FEST_FIX, FEST_LUNAR, FEST_WIN, shopDef, POS, BREEDS, BODY, OUTFITS, ACC, POSES, LINES, THINK, STICK, COIN };
+  window.MKCast = { boss, regBook, starGive, starItem, starItemName, starBook, starSeen, folkDeck, starPick, STARS, starOf, folkLoad, fansSvg, festGame, FEST_BIG, FOLK, FOLK_BOSS, REGULARS, random, cat, catFull, say, think, item, teaCup, skewer, tipIcon, money, scene, shops, FAIR, FAIR_BASE, fairOf, lunarFest, festNow, setLunar, dress, FEST_NAME, FEST_FIX, FEST_LUNAR, FEST_WIN, shopDef, POS, BREEDS, BODY, OUTFITS, ACC, POSES, LINES, THINK, STICK, COIN };
 })();
