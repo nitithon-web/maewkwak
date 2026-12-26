@@ -481,9 +481,17 @@ function grpBillHero_(b) {
   let n = 7; String(b.id || '').split('').forEach(c => { n = (n * 33 + c.charCodeAt(0)) % 99991; });
   return [k].concat(v)[n % (v.length + 1)];
 }
+const grpHeroOf_ = s => { const h = BILL_HERO.find(x => x[1].test(s)); return h ? h[0] : ''; };
+/** บิลหลายรายการ: รวมยอดตามเรื่อง ยอดมากสุดได้ภาพ (รายการที่เดาไม่ออก เช่น "ลูก" นับรวมกับรายการก่อนหน้า) · บิลเดียวที่พิมพ์หลายอย่างในชื่อ: ไม่รู้ยอดแยก = เอาอย่างแรกที่พิมพ์ */
 function grpBillKey_(b) {
-  const s = String(b.title || ''), hit = BILL_HERO.find(x => x[1].test(s));
-  if (hit) return hit[0];
+  if (b.parts && b.parts.length > 1) {
+    const sum = {}, wait = []; let last = '';
+    b.parts.forEach(pt => { const k = grpHeroOf_(String(pt.name || '')) || (last && !pt.cat ? last : BILL_HERO_CAT[pt.cat] || last); if (!k) { wait.push(pt.totalS || 0); return; } last = k; sum[k] = (sum[k] || 0) + (pt.totalS || 0); });
+    const K = Object.keys(sum); if (K.length) { sum[K[0]] += wait.reduce((x, y) => x + y, 0); return K.reduce((x, y) => sum[y] > sum[x] ? y : x); }
+  }
+  const s = String(b.title || ''), seg = s.split(/\s*[+,&]\s*|\s+แล้ว(?:ก็)?|\s+และ/).map(x => x.trim()).filter(Boolean);
+  const hit = (seg.length > 1 && seg.map(grpHeroOf_).find(Boolean)) || grpHeroOf_(s);
+  if (hit) return hit;
   if (BILL_HERO_CAT[b.cat]) return BILL_HERO_CAT[b.cat];
   let n = 0; String(b.id || '').split('').forEach(c => { n = (n * 31 + c.charCodeAt(0)) % 9973; });
   return n % 2 ? '24-1' : '24';
