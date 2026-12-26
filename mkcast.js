@@ -115,13 +115,13 @@
   const FOLK_REG = () => FOLK.filter(r => r[8] && Object.keys(FOLK_ON).some(k => FOLK_ON[k] === r[8])).map(r => Object.assign(folkOf(r), { shop: Object.keys(FOLK_ON).find(k => FOLK_ON[k] === r[8]) }));
   /* ครึ่งตัวหลังเคาน์เตอร์: คนสูงหัวอยู่สูง เด็กหัวอยู่ต่ำ ตามส่วนสูงจริง */
   function folkBust(c, mood) {
-    const m = { happy: 1, mad: 2, wow: 3 }[mood] || 0, s = .75, y = 92 + (165 - c.cm) * .62 - 165 * s;
-    return `<svg class="mkc-cust" viewBox="0 -18 200 190" role="img" aria-label="ลูกค้า"><svg x="10" y="${y.toFixed(1)}" width="180" height="225" viewBox="0 0 240 300"><image href="${folkSrc(c, 'b')}" x="${-240 * m}" width="960" height="300" preserveAspectRatio="none"/></svg></svg>`;
+    const m = { happy: 1, mad: 2, wow: 3 }[mood] || 0, s = .75, y = 92 + (165 - c.cm) * .62 - 190 * s;
+    return `<svg class="mkc-cust" viewBox="0 -18 200 190" role="img" aria-label="ลูกค้า"><svg x="10" y="${y.toFixed(1)}" width="180" height="243.75" viewBox="0 0 240 325"><image href="${folkSrc(c, 'b')}" x="${-240 * m}" width="960" height="325" preserveAspectRatio="none"/></svg></svg>`;
   }
   function folkFull(c, o) {   // เดิน = ยกขาสลับข้าง (ขาอยู่ใต้ลำตัว)
-    const H = Math.round(c.cm * 1.84 - 138) + 169, s = .75, id = nid('mkf'), cut = H - 50, im = `<image href="${folkSrc(c, 'f')}" width="240" height="${H}" preserveAspectRatio="none"/>`;
+    const H = Math.round(c.cm * 1.84 - 138) + 194, s = .75, id = nid('mkf'), cut = H - 50, im = `<image href="${folkSrc(c, 'f')}" width="240" height="${H}" preserveAspectRatio="none"/>`;
     return `<svg viewBox="0 -18 200 330" width="${o.w || 40}" height="${((o.w || 40) * 330 / 200).toFixed(1)}" x="${o.x || 0}" y="${o.y || 0}" overflow="visible" aria-hidden="true"><defs><clipPath id="${id}a"><rect y="${cut - 14}" width="120" height="70"/></clipPath><clipPath id="${id}b"><rect x="120" y="${cut - 14}" width="120" height="70"/></clipPath><clipPath id="${id}t"><path d="M0 -20H240V${cut}H0Z"/></clipPath></defs>`
-      + `<g transform="translate(${100 - 120 * s} ${(92 + (165 - c.cm) * .62 - 165 * s).toFixed(1)}) scale(${s})"><g class="mkf-a"><g clip-path="url(#${id}a)">${im}</g></g><g class="mkf-b"><g clip-path="url(#${id}b)">${im}</g></g><g clip-path="url(#${id}t)">${im}</g></g></svg>`;
+      + `<g transform="translate(${100 - 120 * s} ${(92 + (165 - c.cm) * .62 - 190 * s).toFixed(1)}) scale(${s})"><g class="mkf-a"><g clip-path="url(#${id}a)">${im}</g></g><g class="mkf-b"><g clip-path="url(#${id}b)">${im}</g></g><g clip-path="url(#${id}t)">${im}</g></g></svg>`;
   }
   const PANTS = { student: '#1f3a8a', office: '#2f3e5c', rider: '#2a2f38', chef: '#3a3a3a', doctor: '#5a6b7c', worker: '#3d5a80', farmer: '#1f2a44', thai: '#7a4a2a' };
   const SHIRT = { student: '#ffffff', office: '#2f3e5c', rider: '#ff7a1a', apron: '#f7d9e3', hawaii: '#2bb3a3', hoodie: '#6c63c9', jersey: '#e53935', chef: '#ffffff', doctor: '#ffffff', worker: '#f5c400', farmer: '#1f2a44', sweater: '#c0392b', thai: '#e8dcc6' };
