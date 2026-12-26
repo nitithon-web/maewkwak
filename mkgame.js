@@ -375,7 +375,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
         </div>
         ${stars}
         <div class="mkg-box mkg-board2"><b>🏆 อันดับสัปดาห์นี้กับเพื่อน</b>${boardList()}</div>
-        <div class="mkg-box"><b>⭐ ลูกค้าประจำ (${C.REGULARS.filter(x => regSeen()[x.n]).length}/${C.REGULARS.length})</b><div class="mkg-regs">${C.REGULARS.map(x => { const n = regSeen()[x.n] || 0; return `<div class="${n ? '' : 'un'}"><span>${n ? C.cat(x, 'happy') : '<i aria-hidden="true">?</i>'}</span><b>${n ? esc(x.n) : '???'}</b><small>${n ? `มา ${n} ครั้ง · ชอบ${esc(shopDef(x.shop).name.replace('ซุ้มงานวัด', 'งานวัด'))}` : 'ยังไม่เคยมา'}</small></div>`; }).join('')}</div></div>
+        <div class="mkg-box"><b>⭐ ลูกค้าประจำ (${C.REGULARS.filter(x => regSeen()[x.n]).length}/${C.REGULARS.length})</b><div class="mkg-regs">${C.REGULARS.map(x => { const n = regSeen()[x.n] || 0; return `<div class="${n ? '' : 'un'}"><span>${n ? C.cat(x, 'happy') : '<i aria-hidden="true">?</i>'}</span><b>${n ? esc(x.n) : '???'}</b><small>${n ? `${x.role ? esc(x.role) + '<br>' : ''}มา ${n} ครั้ง · ชอบ${esc(shopDef(x.shop).name.replace('ซุ้มงานวัด', 'งานวัด'))}` : 'ยังไม่เคยมา'}</small></div>`; }).join('')}</div></div>
         <div class="mkg-box" style="display:grid;gap:10px"><b>ร้านที่จะได้ไปทำงาน (สุ่มทุกรอบ)</b>
           <div class="mkg-shops">${NORMAL.map(k => `<div><i aria-hidden="true">${SHOP_IC[k]}</i>${esc(shopDef(k).name)}<small>${shopDef(k).pos ? 'มีจอบอกยอด · ทอนถูก +1 วิ' : k === 'mala' ? 'นับไม้ตามสี · +3 วิ' : 'ดูป้ายแล้วบวกเอง · +3 วิ'}</small></div>`).join('')}<div class="sp"><i aria-hidden="true">🎪</i>${esc(fair.name)}<small>นานๆ มา · แต้ม ×2</small></div></div></div>
         <div class="mkg-box" style="display:grid;gap:10px"><b>รางวัลต่อรอบ</b>
@@ -488,7 +488,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
     function face(cls, md, line, kind) {   // ลูกค้า: ท่าทาง + สีหน้า + คำพูด/ความคิด
       mood = md || '';
       const cw = q$('[data-cw]'); if (!cw) return;
-      cw.innerHTML = `<div class="mkg-cust ${cls || 'idle'}">${cur.reg ? `<span class="mkg-reg">⭐ ลูกค้าประจำ · ${esc(cur.reg)}</span>` : ''}${C.cat(cur, md)}</div>`;
+      cw.innerHTML = `<div class="mkg-cust ${cls || 'idle'}">${cur.reg ? `<span class="mkg-reg">★ ${cur.role ? `${esc(cur.reg)} · ${esc(cur.role)}` : `ลูกค้าประจำ · ${esc(cur.reg)}`}</span>` : ''}${C.cat(cur, md)}</div>`;
       const old = q$('.mkg-bub'); if (old) old.remove();
       if (line) { const b = document.createElement('div'); b.className = 'mkg-bub' + (kind === 'think' ? ' think' : '') + (cls === 'in' ? ' late' : ''); b.textContent = line; q$('[data-scene]').appendChild(b); }
       if (cls && cls !== 'idle' && cls !== 'tap') later(() => { const c = q$('.mkg-cust'); if (c && !over && !/out/.test(c.className)) c.className = 'mkg-cust ' + (mood === 'wait' || mood === 'mad' ? 'tap' : 'idle'); }, 680);
