@@ -101,7 +101,7 @@
   const FOLK_BOSS = {mala:[35,36],mart:[64,65],chow:[95,96],veg:[120,121],tea:[141,116],fair:[152,152]};
   const FOLK_ON = { mala: 'a', mart: 'b', chow: 'c', veg: 'd', tea: 'e', fair: 'f' };   // ร้านที่เปลี่ยนเป็นตัวละครแล้ว (ทำทีละร้าน)
   const FOLK_FEST = { songkran: 'song', krathong: 'loy', cny: 'cny', halloween: 'hallo', xmas: 'xmas', newyear: 'ny' };
-  const FOLK_V = 5; let folkDead = false;   // โหลดภาพไม่ได้ (ออฟไลน์) = กลับไปใช้แมวสุ่มแบบเดิม
+  const FOLK_V = 6; let folkDead = false;   // โหลดภาพไม่ได้ (ออฟไลน์) = กลับไปใช้แมวสุ่มแบบเดิม
   const folkBase = (() => { try { return document.currentScript.src.replace(/[^/]*$/, ''); } catch (e) { return ''; } })();
   const folkSrc = (c, k) => `${folkBase}folk/${c.star ? (k === 'b' ? 's' : 't') : c.fake != null ? (k === 'b' ? 'd' : 'e') : k}${String(c.folk).padStart(3, '0')}${c.fsit || ''}.webp?f=${FOLK_V}`;
   const folkOf = (r, fest) => ({ folk: r[0], cm: r[1], voice: r[2], acc: [], fsit: r[5] && FOLK_FEST[fest] || '', reg: r[9] || undefined, n: r[9], role: r[7], shop: r[8] });
