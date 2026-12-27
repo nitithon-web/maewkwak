@@ -2598,15 +2598,28 @@ async function frSlip(x, btn, pid) {
   try { const r = await call('hk_fr', { op: 'slip', id: x.id, pid: p.id }); busy(btn, false); dlg(`<h1 style="font-size:18px">🧾 สลิปที่ ${esc(x.with.name)} แจ้งคืน</h1><img class="photo" alt="สลิป" src="data:image/jpeg;base64,${r.data}" style="max-height:70vh;object-fit:contain"><button class="btn" type="button" id="fsX">ปิด</button>`, d => { $('#fsX').onclick = () => d.close(); }); }
   catch (e) { busy(btn, false); toast(e.message); }
 }
-function frPayDlg(title, max) {
+/* 💳 โอนคืนเพื่อน: บัญชี/QR ที่เพื่อนตั้งไว้ (v258) */
+async function frPayTo(id) {
+  let pay; try { pay = (await call('hk_fr', { op: 'payto', id })).pay || {}; } catch (e) { const x = $('#fpTo'); if (x) x.hidden = true; return; }
+  const box = $('#fpTo'); if (!box) return;
+  if (!pay.bank && !pay.pp && !pay.qr) { box.innerHTML = '<div class="lbl">เพื่อนยังไม่ได้ตั้งบัญชีรับเงินที่ใช้ตรงนี้ได้ ถามเลขจากเขาได้เลย</div>'; return; }
+  const line = (t, v, ic) => `<div style="display:flex;align-items:center;gap:10px;padding:6px 0">${ic}<div style="flex:1;min-width:0"><div class="h num" style="font-size:17px;font-weight:700">${esc(v)}</div><div class="lbl">${esc(t)}</div></div><button class="btn sm" type="button" data-cp="${esc(v.replace(/\D/g, ''))}">คัดลอก</button></div>`;
+  box.innerHTML = (pay.bank ? line(pay.bank.name + (pay.bank.holder ? ' · ' + pay.bank.holder : ''), fmtAcct(pay.bank.acct), bankBadge(pay.bank.code, 34)) : '') + (pay.pp ? line('พร้อมเพย์', pay.pp, bankBadge('other', 34)) : '') + (pay.pp || pay.qr ? '<img id="fpQr" alt="QR โอนคืนเพื่อน" style="display:block;width:190px;margin:8px auto 0;border-radius:12px"><div class="lbl" style="text-align:center">QR ใส่ยอดให้แล้ว</div>' : '');
+  box.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copyText(b.dataset.cp, 'คัดลอกแล้ว'));
+  const im = $('#fpQr'), inp = $('#faAmt'), draw = () => { const s = toS(inp.value), t = s > 0 ? (pay.qr ? emvAmount(pay.qr, s) : ppPayload(pay.pp, s)) : ''; im.style.display = t ? 'block' : 'none'; if (t) im.src = qrCanvas(t, 'โอน ' + baht(s), '').toDataURL('image/png'); };
+  if (im) { try { draw(); } catch (e) { im.remove(); return; } inp.addEventListener('input', () => { try { draw(); } catch (e) { im.style.display = 'none'; } }); }
+}
+function frPayDlg(title, max, id) {
   let via = 'transfer', slip = null;
   return new Promise(res => dlg(`<h1 style="font-size:18px">${esc(title)}</h1>
     <label class="field"><span class="lbl">ยอด (บาท) เหลือ ${baht(max)}</span><input id="faAmt" class="num" type="text" inputmode="decimal" value="${plain(max)}"></label>
     <div class="lbl">คืนแบบไหน</div>
     <div class="chips" id="fpVia"><button type="button" class="chip" data-v="transfer" aria-pressed="true">🏦 โอน</button><button type="button" class="chip" data-v="cash" aria-pressed="false">💵 เงินสด</button></div>
+    <div id="fpTo">${id ? '<div class="lbl">กำลังหาบัญชีของเพื่อน…</div>' : ''}</div>
     <div id="fpSlipRow"><button class="btn" type="button" id="fpSlip" style="width:100%">📎 แนบสลิป</button><div class="lbl" id="fpSlipT" style="text-align:center;margin-top:4px">แนบสลิปแล้วแมวตรวจให้ ถ้าตรงปิดยอดให้ทันที</div></div>
     <div class="row2"><button class="btn" type="button" id="faX">ยกเลิก</button><button class="btn ink" type="button" id="faOk">แจ้งคืน</button></div>`, d => {
-    document.querySelectorAll('#fpVia [data-v]').forEach(b => b.onclick = () => { via = b.dataset.v; document.querySelectorAll('#fpVia [data-v]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('#fpSlipRow').hidden = via === 'cash'; });
+    document.querySelectorAll('#fpVia [data-v]').forEach(b => b.onclick = () => { via = b.dataset.v; document.querySelectorAll('#fpVia [data-v]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('#fpSlipRow').hidden = $('#fpTo').hidden = via === 'cash'; });
+    if (id) frPayTo(id);
     $('#fpSlip').onclick = async () => { const f = await pickFile(); if (!f) return; try { slip = await shrink(f, 1600, 0.82); $('#fpSlip').textContent = '📎 เปลี่ยนรูป'; $('#fpSlipT').textContent = '✓ แนบสลิปแล้ว'; } catch (e) { toast('อ่านรูปไม่ได้ ลองรูปอื่น'); } };
     $('#faX').onclick = () => { d.close(); res(null); };
     $('#faOk').onclick = () => { const s = toS($('#faAmt').value); if (s <= 0 || s > max) { toast('ยอดต้องไม่เกิน ' + baht(max)); return; } d.close(); res({ s, via, slip: via === 'cash' ? null : slip }); };
@@ -2623,7 +2636,7 @@ function frAmt(title, max) {
 async function frAct(k, x, btn) {
   try {
     if (k === 'ok' || k === 'no') { if (k === 'no' && !(await askOk('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + baht(x.toldS) + '?'))) return; await frCall('ok', { id: x.id, no: k === 'no' }, btn); }
-    else if (k === 'pay') { const r = await frPayDlg('แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - x.toldS); if (!r) return; await frCall('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn); }
+    else if (k === 'pay') { const r = await frPayDlg('แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - x.toldS, x.id); if (!r) return; await frCall('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn); }
     else if (k === 'slip') await frSlip(x, btn);
     else if (k === 'got') { const s = await frAmt('ได้รับเงินคืนจาก ' + x.with.name, x.leftS); if (!s) return; await frCall('pay', { id: x.id, amtS: s }, btn); }
     else if (k === 'more') {

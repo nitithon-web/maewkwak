@@ -1405,16 +1405,45 @@ async function frShowSlip(v, btn) {
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fslip]'); if (b) { e.stopPropagation(); frShowSlip(b.dataset.fslip, b); } });
 /** แจ้งคืนเพื่อน: ยอด + 💵 เงินสด / 🏦 โอน (แนบสลิปได้) แบบหารในกลุ่ม · คืน {s, via, slip} */
-function frPayDlg(title, max) {
+/* 💳 โอนคืนเพื่อน: บัญชี/QR ที่เพื่อนตั้งไว้ (ชุดเดียวกับเว็บกลุ่ม) · QR ใส่ยอดให้ */
+const ppCrc = s => { let c = 0xFFFF; for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, '0'); };
+function emvAmount(s, amountS) {
+  const t = []; let i = 0;
+  while (i < s.length) { const id = s.substr(i, 2), n = parseInt(s.substr(i + 2, 2), 10); if (!/^\d\d$/.test(id) || isNaN(n)) return ''; t.push([id, s.substr(i + 4, n)]); i += 4 + n; }
+  if (i !== s.length) return '';
+  const f = t.filter(x => x[0] !== '54' && x[0] !== '63');
+  const p = f.find(x => x[0] === '01'); if (p) p[1] = '12'; else f.splice(1, 0, ['01', '12']);
+  let at = f.findIndex(x => +x[0] > 54); if (at < 0) at = f.length;
+  f.splice(at, 0, ['54', (amountS / 100).toFixed(2)]);
+  const str = f.map(x => x[0] + String(x[1].length).padStart(2, '0') + x[1]).join('') + '6304';
+  return str + ppCrc(str);
+}
+async function frPayTo(d, id) {
+  const box = d.querySelector('#fpTo'), inp = d.querySelector('[name=a]'); let pay;
+  try { pay = (await api('money_fr', { op: 'payto', id })).pay || {}; } catch (e) { box.hidden = true; return; }
+  if (!box.isConnected) return;
+  if (!pay.bank && !pay.pp && !pay.qr) { box.innerHTML = `<small>${pay.qrImg ? 'เพื่อนตั้งเป็นรูป QR ไว้ เปิดดูได้ในเว็บแมวกวักใน LINE' : 'เพื่อนยังไม่ได้ตั้งบัญชีรับเงิน ถามเลขจากเขาได้เลย'}</small>`; return; }
+  const line = (t, v, c) => `<div class="fp-ln"><span><b>${esc(v)}</b><small>${esc(t)}</small></span><button type="button" class="mini" data-cp="${esc(c)}">คัดลอก</button></div>`;
+  box.innerHTML = (pay.bank ? line(pay.bank.name + (pay.bank.holder ? ' · ' + pay.bank.holder : ''), pay.bank.acct, pay.bank.acct) : '') + (pay.pp ? line('พร้อมเพย์', pay.pp, pay.pp) : '') + (pay.pp || pay.qr ? '<img class="fp-qr" alt="QR โอนคืนเพื่อน"><small class="fp-c"></small>' : '');
+  box.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = '✓ แล้ว'; } catch (e) { b.textContent = 'กดค้างที่เลข'; } setTimeout(() => { b.textContent = 'คัดลอก'; }, 1800); });
+  const im = box.querySelector('.fp-qr'), draw = () => {
+    const s = toS(inp.value), t = s > 0 ? (pay.qr ? emvAmount(pay.qr, s) : ppPayload(pay.pp, s)) : ''; im.hidden = !t; box.querySelector('.fp-c').textContent = t ? 'สแกนหรือบันทึกรูปไปเปิดในแอปธนาคาร · ใส่ยอด ' + bahtS(s) + ' ให้แล้ว' : ''; if (!t) return;
+    const q = qrcode(0, 'M'); q.addData(t); q.make(); const n = q.getModuleCount(), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = (n + 8) * 8; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#0b2c5f'; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect((k + 4) * 8, (r + 4) * 8, 8, 8); im.src = c.toDataURL('image/png');
+  };
+  if (im) { try { draw(); inp.addEventListener('input', () => { try { draw(); } catch (e) { im.hidden = true; } }); } catch (e) { im.hidden = true; } }
+}
+function frPayDlg(title, max, id) {
   let via = 'transfer', slip = null;
   return new Promise(res => frDlg(`<h2>${esc(title)}</h2><label>จำนวนเงิน (เหลือ ${bahtS(max)}) <input name="a" inputmode="decimal" value="${fromS(max)}"></label>
     <div class="lbl" style="margin-top:6px">คืนแบบไหน</div>
     <div class="chips" id="fpVia"><button type="button" class="chip on" data-v="transfer">🏦 โอน</button><button type="button" class="chip" data-v="cash">💵 เงินสด</button></div>
+    <div id="fpTo" class="fp-to" role="status"><small>กำลังหาบัญชีของเพื่อน…</small></div>
     <div id="fpSlipRow" style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="mini pri" id="fpSlip">📎 แนบสลิป</button><span class="meta" id="fpSlipT">แนบสลิปแล้วแมวตรวจให้ ถ้าตรงปิดยอดให้ทันที</span></div>
     <input type="file" accept="image/*" id="fpFile" hidden>
     <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" data-x>ยกเลิก</button><button type="button" class="primary" data-ok>แจ้งคืน</button></div>`, d => {
+    if (id) frPayTo(d, id); else d.querySelector('#fpTo').remove();
     const row = d.querySelector('#fpSlipRow'), fi = d.querySelector('#fpFile');
-    d.querySelectorAll('#fpVia [data-v]').forEach(b => b.onclick = () => { via = b.dataset.v; d.querySelectorAll('#fpVia [data-v]').forEach(x => x.classList.toggle('on', x === b)); row.style.display = via === 'cash' ? 'none' : 'flex'; });
+    d.querySelectorAll('#fpVia [data-v]').forEach(b => b.onclick = () => { via = b.dataset.v; d.querySelectorAll('#fpVia [data-v]').forEach(x => x.classList.toggle('on', x === b)); row.style.display = via === 'cash' ? 'none' : 'flex'; const to = d.querySelector('#fpTo'); if (to) to.style.display = via === 'cash' ? 'none' : ''; });
     d.querySelector('#fpSlip').onclick = () => { fi.value = ''; fi.click(); };
     fi.onchange = async () => { const f = fi.files[0]; if (!f) return; try { slip = (await prepare(f)).data; d.querySelector('#fpSlip').textContent = '📎 เปลี่ยนรูป'; d.querySelector('#fpSlipT').textContent = '✓ แนบสลิปแล้ว'; } catch (e) { showStatus(e.message); } };
     d.querySelector('[data-x]').onclick = () => { d.close(); res(null); };
@@ -1435,7 +1464,7 @@ async function frAct(k, x, btn) {
     else if (k === 'rej') { if ((await askOk('แจ้ง ' + x.with.name + ' ว่ารายการ ' + bahtS(x.amtS) + ' ไม่ใช่ของคุณ?'))) await frOp('reject', { id: x.id }, btn); }
     else if (k === 'ok') await frOp('ok', { id: x.id }, btn);
     else if (k === 'no') { if ((await askOk('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + bahtS(x.toldS) + '?'))) await frOp('ok', { id: x.id, no: true }, btn); }
-    else if (k === 'pay') { const r = await frPayDlg('แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - x.toldS); if (r) await frOp('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn, r.slip ? { say: 'แมวกำลังตรวจสลิป… รอสักครู่', done: '✓ ส่งแล้ว' } : { say: 'กำลังแจ้ง ' + x.with.name + '…', done: '✓ แจ้งคืนแล้ว · รอ ' + x.with.name + ' ยืนยัน' }); }
+    else if (k === 'pay') { const r = await frPayDlg('แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - x.toldS, x.id); if (r) await frOp('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn, r.slip ? { say: 'แมวกำลังตรวจสลิป… รอสักครู่', done: '✓ ส่งแล้ว' } : { say: 'กำลังแจ้ง ' + x.with.name + '…', done: '✓ แจ้งคืนแล้ว · รอ ' + x.with.name + ' ยืนยัน' }); }
     else if (k === 'got') { const s = await frAmt('ได้รับเงินคืนจาก ' + x.with.name, x.leftS); if (s) await frOp('pay', { id: x.id, amtS: s }, btn); }
     else if (k === 'more') {
       const del = x.byMe ? ['reject', 'ลบรายการนี้ (จดผิด)'] : x.dir === 'me' && !x.paidS ? ['reject', 'ไม่ใช่ของเรา (แจ้งเพื่อน)'] : null;

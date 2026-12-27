@@ -493,6 +493,7 @@ function frRoute_(a, me, body) {
     case 'pay':      return frHome_(me, fdPay_(me, body));
     case 'ok':       return frHome_(me, fdOk_(me, body));
     case 'slip':     return fdSlip_(me, body);
+    case 'payto':    { const r = fdGet_(body.id, me, lnkRows_()); if (r.b !== me.uid || !fdOpen_(r)) throw new Error('ดูช่องทางรับเงินได้เฉพาะรายการที่คุณยังค้างเขา'); return { pay: hkPayInfo_(r.a) }; }   // 💳 โอนคืนเพื่อน: บัญชี/QR ของเจ้าหนี้
     case 'forgive':  return frHome_(me, fdForgive_(me, body));
     case 'reject':   return frHome_(me, fdReject_(me, body));
     case 'share':    return frHome_(me, fdShare_(me, body));     // 🔗 ส่งรายการเดิมในค้างกันให้เพื่อนเห็น (เชื่อมชื่อ)

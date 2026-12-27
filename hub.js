@@ -341,7 +341,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const gc = (op, b) => window.api('money_gacha', Object.assign({ op }, b || {}));
   const snapMe = () => { const s = window.hubSnap && window.hubSnap.get('me'); return (s && s.v && s.v.p && s.v.p.profile) || null; };
   let pg = 'home', PF = null, PAY = null, BKN = null, D = null, sxMsg = '', sxErr = false;
-  const avIn = (av, nm) => /^m\d/.test(av) && window.MKCat && MKCat.av ? MKCat.av(av) : e2(av || (nm || '?').trim().charAt(0));
+  const avIn = (av, nm) => /^f\d/.test(av) && window.MKCat && MKCat.av ? MKCat.av(av) : e2(av || (nm || '?').trim().charAt(0));
   const avt = (p, cls) => `<span class="sx-av${cls ? ' ' + cls : ''}" style="background:${AVC[+p.avc || 0] || AVC[0]}" aria-hidden="true">${avIn(p.av, p.nick || p.name)}</span>`;
   const bday = () => { try { return (localStorage.getItem('m:bday') || '').split('-').map(Number); } catch (e) { return []; } };
   const msgHtml = () => `<p class="sx-msg${sxErr ? ' bad' : ''}" role="status">${e2(sxMsg)}</p>`;
@@ -362,11 +362,11 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     profile: () => {
       const p = PF || snapMe(); if (!p || !p.avs) return ['โปรไฟล์', wait(sxMsg || 'กำลังโหลดโปรไฟล์…')];
-      if (!D) { const b = bday(); D = { nick: p.nick || '', av: p.av || '', avc: +p.avc || 0, m: b[0] || 0, d: b[1] || 0, tab: window.MKCat && MKCat.avs && (!p.av || /^m\d/.test(p.av)) ? 'cat' : 'emo' }; }
+      if (!D) { const b = bday(); D = { nick: p.nick || '', av: p.av || '', avc: +p.avc || 0, m: b[0] || 0, d: b[1] || 0, tab: window.MKCat && MKCat.avs && (!p.av || /^f\d/.test(p.av)) ? 'cat' : 'emo' }; }
       const opt = (n, cur, f) => Array.from({ length: n }, (_, i) => `<option value="${i + 1}"${cur === i + 1 ? ' selected' : ''}>${f(i)}</option>`).join('');
       return ['โปรไฟล์', `<div class="sx-hero">${avt({ av: D.av, avc: D.avc, nick: D.nick, name: p.name }, 'xl')}</div>` +
         grp('', field('sxNick', 'ชื่อ', D.nick, p.name || 'ชื่อ LINE', 'maxlength="20" autocomplete="nickname" enterkeyhint="done"'), 'ชื่อที่เพื่อนเห็นทั้งในแอปและเว็บกลุ่ม · เว้นว่าง = ใช้ชื่อ LINE') +
-        grp('รูปแทนตัว', (window.MKCat && MKCat.avs ? `<div class="sx-tab">${seg('avt', [['cat', 'แมวกวัก'], ['emo', 'อีโมจิ']], D.tab)}</div>` : '') + `<div class="sx-avs" style="--av:${AVC[D.avc] || AVC[0]}" role="radiogroup" aria-label="รูปแทนตัว">${(D.tab === 'cat' ? MKCat.avs : [''].concat(p.avs)).map((a, i) => `<button type="button" role="radio" aria-checked="${D.av === a}" data-av="${a}" aria-label="${D.tab === 'cat' ? 'แมวกวัก แบบ ' + (i + 1) : a || 'ตัวอักษรแรกของชื่อ'}">${avIn(a, D.nick || p.name)}</button>`).join('')}</div><div class="sx-cols" role="radiogroup" aria-label="สีพื้น">${AVC.map((c, i) => `<button type="button" role="radio" aria-checked="${D.avc === i}" data-avc="${i}" style="--c:${c}" aria-label="สีพื้น ${i + 1}"></button>`).join('')}</div>`) +
+        grp('รูปแทนตัว', (window.MKCat && MKCat.avs ? `<div class="sx-tab">${seg('avt', [['cat', 'ตัวละคร'], ['emo', 'อีโมจิ']], D.tab)}</div>` : '') + `<div class="sx-avs" style="--av:${AVC[D.avc] || AVC[0]}" role="radiogroup" aria-label="รูปแทนตัว">${(D.tab === 'cat' ? MKCat.avs : [''].concat(p.avs)).map((a, i) => `<button type="button" role="radio" aria-checked="${D.av === a}" data-av="${a}" aria-label="${D.tab === 'cat' ? 'ตัวละคร ' + (i + 1) : a || 'ตัวอักษรแรกของชื่อ'}">${avIn(a, D.nick || p.name)}</button>`).join('')}</div><div class="sx-cols" role="radiogroup" aria-label="สีพื้น">${AVC.map((c, i) => `<button type="button" role="radio" aria-checked="${D.avc === i}" data-avc="${i}" style="--c:${c}" aria-label="สีพื้น ${i + 1}"></button>`).join('')}</div>`) +
         grp('วันเกิด', `<div class="sx-r sx-bd"><select id="sxBd" aria-label="วันที่"><option value="0">วันที่</option>${opt(31, D.d, i => i + 1)}</select><select id="sxBm" aria-label="เดือน"><option value="0">เดือน</option>${opt(12, D.m, i => MON[i])}</select></div>`, 'แมวจะใส่หมวกฉลองให้ในวันนั้น · เก็บเฉพาะในเครื่องนี้') + msgHtml() + `<div class="sx-save"><button type="button" class="sx-btn" data-save="profile">บันทึก</button></div>`];
     },
     pay: () => {

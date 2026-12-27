@@ -11,7 +11,7 @@ r = run('U1', { uid: 'U2', set: { acct: '99', bank: 'kbank', uid: 'U2', nick: '�
 ok('แก้ของตัวเองเท่านั้น', got.me.uid === 'U1' && DB.U2.acct === '2' && r.pay.uid === 'U1');
 ok('รับเฉพาะช่องเรื่องเงิน', Object.keys(got.p).sort().join() === 'acct,bank');
 ok('ไม่ผูกกลุ่ม', got.g === null); ok('บอกจำนวนสลิปที่ผ่านอย่างเดียว', r.okN === 1 && !r.rechk);
-const re = new Function(src.match(/const GACHA_AVM = .*;/)[0].replace('const GACHA_AVM =', 'return'))();
-ok('รูปแมว m1–m24 เท่านั้น', ['m1', 'm9', 'm10', 'm24'].every(x => re.test(x)) && !['m0', 'm25', 'm1x', '<img>', 'm', ''].some(x => re.test(x)));
-ok('จำนวนรูปหน้าเว็บ = หลังบ้าน', (() => { const m = fs.readFileSync(path.join(__dirname, '../mkcat.js'), 'utf8'), a = m.indexOf('const AVD = ['), b = m.indexOf('const AVC = {}', a); return (m.slice(a + 12, b).match(/\[('|\])/g) || []).length === 24; })());
+const num = (f, k) => fs.readFileSync(path.join(__dirname, f), 'utf8').match(new RegExp('const ' + k + ' = \\[([\\d, ]+)\\]'))[1];
+const A = num('../mkcat.js', 'AVF'), av = A.split(',').map(x => x.trim().padStart(3, '0') + '.webp').sort().join();
+ok('ตัวละครหน้าเว็บ = หลังบ้าน', A === num('../apps-script/Gacha.gs', 'GACHA_AVF')); ok('มีไฟล์ภาพครบพอดี', av === fs.readdirSync(path.join(__dirname, '../av')).sort().join());
 console.log(bad ? `ไม่ผ่าน ${bad}/${n}` : `ผ่าน ${n} ข้อ`); process.exit(bad ? 1 : 0);

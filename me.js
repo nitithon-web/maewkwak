@@ -11,7 +11,7 @@
     if (!P.nick) {   // 🙋 v219 ยังไม่ตั้งชื่อเล่น = ชวนตั้ง (ปุ่มเด่น)
       set('#meSub', 'แตะเพื่อตั้งชื่อและรูป ให้เพื่อนจำคุณได้');
     }
-    const av = $('.me-av'); if (av) { if (/^m\d/.test(P.av) && window.MKCat && MKCat.av) av.innerHTML = MKCat.av(P.av); else av.textContent = P.av || (P.nick || P.name || '?').trim().charAt(0); av.style.background = AVC[+P.avc || 0]; }
+    const av = $('.me-av'); if (av) { if (/^f\d/.test(P.av) && window.MKCat && MKCat.av) av.innerHTML = MKCat.av(P.av); else av.textContent = P.av || (P.nick || P.name || '?').trim().charAt(0); av.style.background = AVC[+P.avc || 0]; }
     const n = (F.list || []).length, rq = (F.reqIn || []).length;
     set('#meFr', (rq ? `มีคำขอเป็นเพื่อน ${rq} คน · ` : '') + (n ? `เพื่อน ${n} คน` : 'ยังไม่มีเพื่อน · ส่งลิงก์ชวนได้'));
     { const o = document.querySelector('.me-list .me-dot'); if (o) o.remove(); }

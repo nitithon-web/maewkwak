@@ -1128,7 +1128,7 @@ function activity(el, o) {
   document.addEventListener('mk:profile', e => { if (!root.isConnected || !FR || !FR.me) return; FR.me.av = e.detail.av; FR.me.avc = e.detail.avc; if (tab === 'friends') { const y = window.scrollY; drawTab(); window.scrollTo(0, y); } });
   const AVC = ['#ffe7c2', '#d8f2e2', '#dbeafe', '#fde2e4', '#ede4ff', '#fff4b8', '#e2e8f0', '#ffd8c2'];
   const hue = n => AVC[[...String(n || '?')].reduce((a, c) => a + c.codePointAt(0), 0) % AVC.length];
-  const avHtml = (f, cls) => `<span class="mkf-av${cls ? ' ' + cls : ''}" aria-hidden="true" style="background:${f.av ? AVC[+f.avc || 0] || AVC[0] : hue(f.name)}">${/^m\d/.test(f.av) && window.MKCat && MKCat.av ? MKCat.av(f.av) : f.av ? esc(f.av) : esc((f.name || '?').trim().charAt(0))}</span>`;
+  const avHtml = (f, cls) => `<span class="mkf-av${cls ? ' ' + cls : ''}" aria-hidden="true" style="background:${f.av ? AVC[+f.avc || 0] || AVC[0] : hue(f.name)}">${/^f\d/.test(f.av) && window.MKCat && MKCat.av ? MKCat.av(f.av) : f.av ? esc(f.av) : esc((f.name || '?').trim().charAt(0))}</span>`;
   const IC = k => (window.ICO && window.ICO[k]) || '';
   /* 👥 เพื่อน v258: คำขอ → ชวนเพื่อน → รายชื่อ (แตะ = การ์ดเพื่อน) → คนที่อาจรู้จัก · โปรไฟล์ของเราแก้ที่ ตั้งค่า → โปรไฟล์ ที่เดียว */
   function friendsHtml() {

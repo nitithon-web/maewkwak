@@ -1913,27 +1913,10 @@ function shop(pose, o) {
 }
 /* แมวตัวเดียวพร้อมของเทศกาล (ไม่มีฉาก/ของสุ่ม) · ใช้ในป้ายงาน eventbg.js */
 const festCat = f => catSVG({ hat: f && HAT[f] ? HAT[f]() : '', held: f && HELD[f] ? HELD[f]() : '' });
-/* 🙋 v258 รูปแทนตัว: หัวแมวกวัก (สีหน้า + ของบนหัว + สีขน) เป็นภาพนิ่ง · MKCat.avs = รายการ · MKCat.av('m5') → <img> · หลังบ้านรับ m1–m24 (GACHA_AVM) */
-const AV_X = {
-  crown: `<path d="M82 60 L74 12 L104 36 L128 2 L152 36 L182 12 L174 60 Q128 42 82 60Z" fill="#f7c948" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><circle cx="128" cy="34" r="6" fill="#e0344a"/><circle cx="100" cy="44" r="4.500" fill="#3b8fc8"/><circle cx="156" cy="44" r="4.500" fill="#3b8fc8"/>`,
-  bow: `<g transform="translate(172 44) rotate(18)"><path d="M0 0 L-30 -18 Q-36 0 -30 18Z M0 0 L30 -18 Q36 0 30 18Z" fill="#ff6f91" stroke="${K}" stroke-width="5.500" stroke-linejoin="round"/><circle r="8" fill="#ff9fb5" stroke="${K}" stroke-width="5"/></g>`,
-  chef: `<path d="M88 58 L84 26 C62 20 66 -10 92 -8 C100 -26 156 -26 164 -8 C190 -10 194 20 172 26 L168 58 Q128 42 88 58Z" fill="#fff" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M108 26 v14 M128 22 v14 M148 26 v14" stroke="#d5d9dc" stroke-width="5" stroke-linecap="round"/>`,
-  glasses: `<g fill="rgba(214,239,255,.45)" stroke="${K}" stroke-width="5.500"><circle cx="106" cy="98" r="18"/><circle cx="150" cy="98" r="18"/><path d="M124 96 q4 -4 8 0" fill="none"/></g>`,
-  flower: [[86, 56, '#ff8fab'], [106, 46, '#ffd166'], [128, 42, '#ff8fab'], [150, 46, '#ffd166'], [170, 56, '#ff8fab']].map(([x, y, c]) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map(r => `<circle cx="0" cy="-8" r="7" transform="rotate(${r})" fill="${c}" stroke="${K}" stroke-width="2.500"/>`).join('')}<circle r="5" fill="#fff6d6" stroke="${K}" stroke-width="2.500"/></g>`).join(''),
-  phones: `<path d="M66 96 C62 14 194 14 190 96" fill="none" stroke="${K}" stroke-width="15"/><path d="M66 96 C62 14 194 14 190 96" fill="none" stroke="#6b4fe0" stroke-width="7"/><rect x="54" y="78" width="24" height="42" rx="11" fill="#6b4fe0" stroke="${K}" stroke-width="5.500"/><rect x="178" y="78" width="24" height="42" rx="11" fill="#6b4fe0" stroke="${K}" stroke-width="5.500"/>`
-};
-const FUR = { o: ['#f6b765', '#d97f2a'], g: ['#c3c9d1', '#8f98a5'], c: ['#f3dfc1', '#a87b4f'] };
-const AVD = [[], ['grin'], ['cheer'], ['smug', T_ART.shades], ['', AV_X.crown], ['', AV_X.bow], ['', AV_X.glasses], ['', AV_X.flower], ['grin', AV_X.phones], ['', AV_X.chef], ['cop', POL_CAP], ['', HELM],
-  ['', HAT.santa()], ['grin', HAT.halloween()], ['cheer', party('#6b4fe0', '#f7c948')], ['hib', T_ART.cap], ['grin', T_ART.hair], ['mad1'], ['', '', 'o'], ['cheer', AV_X.bow, 'o'], ['', '', 'g'], ['smug', T_ART.shades, 'g'], ['', '', 'c'], ['grin', AV_X.flower, 'c']];
-const AVC = {};
-function avImg(id) {
-  if (AVC[id]) return AVC[id];
-  const d = AVD[+String(id).slice(1) - 1]; if (!/^m\d+$/.test(id) || !d) return '';
-  let s = catSVG({ face: d[0] || undefined, hat: d[1] || '' }); s = s.slice(s.indexOf('<g class="head">'), s.indexOf('<g class="collar">'));
-  if (d[2]) s = s.split(`fill="${W}"`).join(`fill="${FUR[d[2]][0]}"`).replace('fill="#e5a93b"', `fill="${FUR[d[2]][1]}"`);
-  const css = (d[0] ? '' : '.eyeC,') + '.eyeS,.eyeW,.yawn,.mouthO,.steam,.pw,.st{display:none}';
-  return AVC[id] = `<img class="mk-avi" alt="" draggable="false" src="data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${d[1] ? '40 -28 180 180' : '53 9 150 150'}"><style>${css}</style>${s}</svg>`)}">`;
-}
-window.MKCat = { av: avImg, avs: AVD.map((x, i) => 'm' + (i + 1)), html: (p, o) => html(pick(p, o), o), raw: html, festCat, transform, finish, mood, tier, piggyBank, party: nyParty, police, loot: { draw, lootSVG, DRAW, LOOT, RATE, dance, beat, DANCE }, pick, ding, rain, overlay, saving, season, soundOn, catSVG,
+/* 🙋 v258 รูปแทนตัว = หน้าตัวละครเด่นในเกม (ภาพ av/NNN.webp จาก tools_av.py) · MKCat.avs = รายการ 'fNNN' · MKCat.av('f001') → <img> · ต้องตรงกับ GACHA_AVF ใน Gacha.gs */
+const AVF = [1, 2, 3, 4, 5, 6, 37, 38, 39, 40, 80, 81, 86, 94, 19, 20, 21, 12, 50, 46, 97, 98, 119, 139];
+const avId = n => 'f' + String(n).padStart(3, '0');
+const avImg = id => AVF.some(n => avId(n) === id) ? `<img class="mk-avi" alt="" draggable="false" src="av/${id.slice(1)}.webp">` : '';
+window.MKCat = { av: avImg, avs: AVF.map(avId), html: (p, o) => html(pick(p, o), o), raw: html, festCat, transform, finish, mood, tier, piggyBank, party: nyParty, police, loot: { draw, lootSVG, DRAW, LOOT, RATE, dance, beat, DANCE }, pick, ding, rain, overlay, saving, season, soundOn, catSVG,
   shop: (p, o) => { let q = pick(p, o); if (q === 'astro' || !SAY[q]) q = p; return shop(q, o); } };
 })();

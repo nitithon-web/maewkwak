@@ -16,7 +16,7 @@ const GACHA_POSES = 10;
 const GACHA_PITY_E = 10;    // ครบ 10 ครั้งไม่ได้ Epic ขึ้นไป → ครั้งที่ 10 ได้แน่
 const GACHA_PITY_L = 80;    // ครบ 80 ครั้งไม่ได้ Legend ขึ้นไป → ครั้งที่ 80 ได้แน่
 const GACHA_PT = { n: 1, r: 2, e: 4, l: 10, m: 30 };   // เจ้าของปรับ 2 ธ.ค.: ตั๋ว 3 แต้ม · Rare มากกว่า Normal · คืนเฉลี่ยตอนสะสมครบแล้ว ~2 แต้ม/ครั้ง ≈ 66% ของตั๋ว (ตอนยังสะสมไม่ครบได้น้อยกว่านี้มาก เพราะใบใหม่ไม่ได้แต้ม)   // แลกการ์ดซ้ำ 1 ใบ = แต้มตามระดับ
-const GACHA_AVM = /^m([1-9]|1\d|2[0-4])$/;   // รูปหัวแมวกวัก (วาดใน mkcat.js AVD)
+const GACHA_AVF = [1, 2, 3, 4, 5, 6, 37, 38, 39, 40, 80, 81, 86, 94, 19, 20, 21, 12, 50, 46, 97, 98, 119, 139].map(n => 'f' + String(n).padStart(3, '0'));   // หน้าตัวละครเด่น (ตรงกับ AVF ใน mkcat.js)
 const GACHA_AV = ['🐱', '😺', '😸', '😻', '😼', '🐈', '🐈‍⬛', '🦁', '🐯', '🐼', '🐰', '🦊', '🐶', '🐹', '🐻', '🐨'];   // รูปแทนตัวในหน้าเพื่อน
 const GACHA_AVC = ['#ffe7c2', '#d8f2e2', '#dbeafe', '#fde2e4', '#ede4ff', '#fff4b8', '#e2e8f0', '#ffd8c2'];
 const GACHA_SHOP = [   // 🛒 ร้านแลกแต้ม · g = ใบการันตี (สุ่ม 1 ครั้งได้ระดับนั้นขึ้นไปแน่นอน)
@@ -106,7 +106,7 @@ function gachaApi_(uid, op, body) {
       const nk = String(body.nick || '').replace(/[<>"'`\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
       hkUserSave_(uid, { nick: nk });
     }
-    if (body.av !== undefined) { r.d.av = GACHA_AV.indexOf(String(body.av)) > -1 || GACHA_AVM.test(String(body.av)) ? String(body.av) : ''; r.d.avc = Math.max(0, Math.min(GACHA_AVC.length - 1, Math.floor(Number(body.avc) || 0))); lnkSave_(r); }
+    if (body.av !== undefined) { r.d.av = GACHA_AV.indexOf(String(body.av)) > -1 || GACHA_AVF.indexOf(String(body.av)) > -1 ? String(body.av) : ''; r.d.avc = Math.max(0, Math.min(GACHA_AVC.length - 1, Math.floor(Number(body.avc) || 0))); lnkSave_(r); }
     const u2 = body.nick !== undefined ? hkUser_(uid) : u;
     return { profile: { nick: u2.nick || '', name: u2.name || '', shown: frName_(uid), av: r.d.av || '', avc: +r.d.avc || 0, avs: GACHA_AV, avcs: GACHA_AVC }, friends: body.full ? gachaFriends_(uid) : undefined };
   }
