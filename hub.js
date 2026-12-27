@@ -220,6 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
   /* 🖊 v259 ไอคอนเส้นแทนอีโมจิในปุ่ม หัวข้อ และป้ายสถานะ ทุกหน้าต่าง (อีโมจิหน้าข้อความ → ICO) · ที่เดียว ไม่ต้องไล่แก้ทุกข้อความ
      ไม่แตะ: หมวดเงิน รายการที่จด ชื่อที่คนพิมพ์ หน้ากิจกรรม/แมว · อีโมจิที่ไม่อยู่ในตาราง = คงเดิม */
   Object.assign(ICO, {
+    dice: sv('<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/><path d="M9 9v.1M15 9v.1M12 12v.1M9 15v.1M15 15v.1" stroke-width="2.600"/>'),
     clip: sv('<path d="M19 11.5l-7.4 7.4a4.6 4.6 0 0 1-6.5-6.5l8-8a3.1 3.1 0 0 1 4.4 4.4l-8 8a1.5 1.5 0 0 1-2.2-2.2l7-7"/>'),
     pen: sv('<path d="M4.5 19.5l1-4L16 5a2.1 2.1 0 0 1 3 3L8.500 18.500z"/><path d="M14 7l3 3"/>'),
     trash: sv('<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7M10.500 10.500v5.500M13.500 10.500v5.500"/>'),
@@ -414,12 +415,13 @@ document.addEventListener('DOMContentLoaded', () => {
     avatar: () => {
       const p = PF || snapMe(); if (!p || !p.avs) return ['เลือกรูป', wait(sxMsg || 'กำลังโหลด…')];
       const cats = window.MKCat && MKCat.avs;
-      if (!D) D = { av: p.av || '', avc: +p.avc || 0, tab: !cats || (p.av && !/^f\d/.test(p.av)) ? 'emo' : (MKCat.avg.find(g => g[2].includes(p.av)) || MKCat.avg[0])[0] };
-      const G = cats && MKCat.avg.find(g => g[0] === D.tab);
-      const nm = p.nick || p.name;
-      return ['เลือกรูป', `<div class="sx-pv">${avt({ av: D.av, avc: D.avc, nick: nm }, 'xl')}</div>` + (cats ? `<div class="sx-tabs" data-k="avt" role="tablist" aria-label="หมวดรูป">${MKCat.avg.concat([['emo', 'อีโมจิ']]).map(g => `<button type="button" role="tab" aria-selected="${D.tab === g[0]}" data-v="${g[0]}">${g[1]}</button>`).join('')}</div>` : '') +
-        `<div class="sx-avs${G ? '' : ' emo'}" style="--av:${AVC[D.avc] || AVC[0]}" role="radiogroup" aria-label="รูปแทนตัว">${(G ? G[2] : [''].concat(p.avs)).map((a, i) => `<button type="button" role="radio" aria-checked="${D.av === a}" data-av="${a}" aria-label="${G ? G[1] + ' ' + (i + 1) : a || 'ตัวอักษรแรกของชื่อ'}">${avIn(a, nm)}</button>`).join('')}</div>` +
-        `<h3 class="sx-h">สีพื้น</h3><div class="sx-g sx-cols" role="radiogroup" aria-label="สีพื้น">${AVC.map((c, i) => `<button type="button" role="radio" aria-checked="${D.avc === i}" data-avc="${i}" style="--c:${c}" aria-label="สีพื้น ${i + 1}"></button>`).join('')}</div>` + msgHtml(), 'avatar'];
+      if (!cats) return ['เลือกรูป', wait('กำลังโหลด…')];
+      if (!D) D = { av: p.av || '', avc: +p.avc || 0, tab: (MKCat.avg.find(g => g[2].includes(p.av)) || MKCat.avg[0])[0] };
+      const G = MKCat.avg.find(g => g[0] === D.tab), nm = p.nick || p.name, FN = { ny: 'ปีใหม่', cny: 'ตรุษจีน', song: 'สงกรานต์', hallo: 'ฮาโลวีน', loy: 'ลอยกระทง', xmas: 'คริสต์มาส' }; let last = '';
+      const cell = (a, i) => { const f = FN[a.replace(/^f\d+/, '')] || '', h = f && f !== last ? `<h4>${f}</h4>` : ''; last = f; return h + `<button type="button" role="radio" aria-checked="${D.av === a}" data-av="${a}" aria-label="${G[1]} ${i + 1}">${avIn(a, nm)}</button>`; };
+      return ['เลือกรูป', `<div class="sx-pv">${avt({ av: D.av, avc: D.avc, nick: nm }, 'xl')}<button type="button" class="sx-rnd" data-rnd="1">${ICO.dice}สุ่มให้หน่อย</button></div>` + `<div class="sx-g sx-cols" role="radiogroup" aria-label="สีพื้น">${AVC.map((c, i) => `<button type="button" role="radio" aria-checked="${D.avc === i}" data-avc="${i}" style="--c:${c}" aria-label="สีพื้น ${i + 1}"></button>`).join('')}</div>` + `<div class="sx-tabs" data-k="avt" role="tablist" aria-label="หมวดรูป">${MKCat.avg.map(g => `<button type="button" role="tab" aria-selected="${D.tab === g[0]}" data-v="${g[0]}">${g[1]}</button>`).join('')}</div>` +
+        `<div class="sx-avs" style="--av:${AVC[D.avc] || AVC[0]}" role="radiogroup" aria-label="${G[1]}">${G[2].map(cell).join('')}</div>` +
+        '' + msgHtml(), 'avatar'];
     },
     pay: () => {
       if (!PAY) return ['การรับ-จ่ายเงิน', wait(sxMsg || 'กำลังโหลด…')];
@@ -568,6 +570,10 @@ document.addEventListener('DOMContentLoaded', () => {
           if (b.dataset.sw === 'sound') { try { localStorage.setItem('m:sound', on ? '1' : '0'); } catch (x) {} if (on && window.MKCat) MKCat.ding(); b.setAttribute('aria-checked', on); return; }
           if (b.dataset.sw === 'bds') { b.setAttribute('aria-checked', on); dlg.querySelector('.sx-sv').disabled = false; return; }
           if (b.dataset.sw === 'man') { if (b.disabled) return; b.disabled = true; b.setAttribute('aria-checked', on); try { const r = await gc('payme', { set: { man: !on } }); PAY = r.pay; const f = b.closest('.sx-g').nextElementSibling; if (f) f.textContent = on ? 'สลิปผ่านการตรวจ = ติ๊กจ่ายแล้วให้เลย กดยกเลิกได้' : 'ปิดอยู่ · คุณต้องกดยืนยันเองทุกใบ'; } catch (x) { b.setAttribute('aria-checked', !on); const m = dlg.querySelector('.sx-msg'); if (m) { m.textContent = 'เปลี่ยนไม่สำเร็จ: ' + x.message; m.classList.add('bad'); } } b.disabled = false; return; }   // ไม่วาดใหม่ทั้งหน้า (กันช่องที่พิมพ์ค้างหาย)
+        }
+        if (q('[data-rnd]') && D) {   // 🎲 สุ่มตัวละคร + สีพื้น (ไม่ซ้ำตัวเดิม · ยังไม่บันทึกจนกว่าจะกด)
+          const L = MKCat.avs.filter(a => a !== D.av), a = L[Math.floor(Math.random() * L.length)]; D.av = a; D.avc = Math.floor(Math.random() * AVC.length); D.tab = MKCat.avg.find(g => g[2].includes(a))[0]; D.chg = 1; if (window.MKCat && MKCat.ding) MKCat.ding();
+          uiPaint(dlg); const p = dlg.querySelector('.sx-pv .sx-av'), z = dlg.querySelector('[data-rnd]'); if (p) p.classList.add('pop'); if (z) z.focus({ preventScroll: true }); return;
         }
         if ((b = q('[data-av],[data-avc]')) && D) {
           if (b.dataset.av != null) D.av = b.dataset.av; else D.avc = +b.dataset.avc; D.chg = true; dlg.querySelector('.sx-sv').disabled = false;

@@ -2899,3 +2899,11 @@ body.vault .top h1 { line-height: 1.4; }   /* สระอูไม่ชนค�
 #qCats .qc-t .ic { font-size: 24px; line-height: 1.2; }
 #qCats .qc-sub { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 16px; background: var(--sunken); }
 #qCats .qc-sub small { color: var(--muted); }
+.sx-avs h4 { grid-column: 1 / -1; margin: 6px 0 -4px; font-size: calc(14px * var(--fs, 1)); font-weight: 600; color: var(--muted); }
+.sx-pv + .sx-cols { margin: 0 0 18px; }
+.sx-pv { display: grid; justify-items: center; gap: 12px; }
+.sx-rnd { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: calc(15px * var(--fs, 1)); font-weight: 600; cursor: pointer; }
+.sx-rnd svg { width: 20px; height: 20px; }
+.sx-pv .pop { animation: sxPop .28s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes sxPop { from { transform: scale(.82); } }
+@media (prefers-reduced-motion: reduce) { .sx-pv .pop { animation: none; } }
