@@ -6,7 +6,7 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbwzD8Bffxcrd4Md_RgM-XcxiBWssGCvqV3zasNlXL-UR1Ulet2XySmBAz5MV6iERtJA/exec';   // 💰 ระบบเงิน
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const toS = v => Math.round(Number(String(v == null ? '' : v).replace(/[,\s฿]/g, '')) * 100) || 0;
+const toS = v => Math.round(Number(String(v == null ? '' : v).replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)).replace(/[,\s฿]|บาท/g, '')) * 100) || 0;
 const baht = s => '฿' + (s / 100).toLocaleString('th-TH', { minimumFractionDigits: s % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const plain = s => (s / 100).toFixed(2).replace(/\.00$/, '');
 const fmtDur = ms => { const m = Math.round((ms || 0) / 6e4); return m < 1 ? 'ทันที' : m < 60 ? m + ' นาที' : m < 1440 ? Math.round(m / 6) / 10 + ' ชม.' : Math.round(m / 144) / 10 + ' วัน'; };
@@ -1365,7 +1365,7 @@ function drawEatNew() {
       <div class="tabs" role="group" aria-label="เลือกอะไร"><button type="button" class="tab" data-ek="type" aria-pressed="${k === 'type'}">🍜 อาหาร</button><button type="button" class="tab" data-ek="shop" aria-pressed="${k === 'shop'}">🏪 ร้าน</button><button type="button" class="tab" data-ek="go" aria-pressed="${G}">🧭 ไปไหนต่อ</button></div>
       <div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><div class="nm">${G ? 'ที่ไปให้เลือก' : k === 'type' ? 'ประเภทอาหาร' : 'ร้านให้เลือก'} <span class="eat-cnt" id="eCnt">${view.seed.length}/${EAT_MAX}</span> <span class="lbl">แตะชื่อเพื่อเลือก · แตะ ☆ ให้กลุ่มจำเป็น${what}ประจำ</span></div>
         <div class="chips">${pool.length ? pool.map(chip).join('') : '<span class="lbl">ยังไม่มีประวัติร้านในกลุ่มนี้ พิมพ์ชื่อร้านเพิ่มได้เลย หรือเปิดไว้ก่อนให้เพื่อนช่วยเสนอ</span>'}</div>
-        <div class="eat-add"><input id="eAdd" type="text" maxlength="30" placeholder="${G ? 'เพิ่มที่ไป เช่น สวนสนุก' : k === 'type' ? 'เพิ่มประเภท เช่น ข้าวมันไก่' : 'เพิ่มชื่อร้าน เช่น เจ๊ไฝ'}"><button type="button" class="btn sm ink" id="eAddB">＋ เพิ่ม</button></div></div>
+        <div class="eat-add"><input id="eAdd" type="text" maxlength="30" aria-label="เพิ่มตัวเลือก" placeholder="${G ? 'เพิ่มที่ไป เช่น สวนสนุก' : k === 'type' ? 'เพิ่มประเภท เช่น ข้าวมันไก่' : 'เพิ่มชื่อร้าน เช่น เจ๊ไฝ'}"><button type="button" class="btn sm ink" id="eAddB">＋ เพิ่ม</button></div></div>
       <div class="sec" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
         <label class="field"><span class="lbl">หัวข้อ (ไม่ใส่ก็ได้)</span><input id="eTitle" type="text" maxlength="40" placeholder="${G ? 'ไปไหนต่อดี' : k === 'type' ? 'มื้อนี้กินอะไรดี' : 'มื้อนี้กินร้านไหนดี'}" value="${esc(view.t ? 'กิน' + view.t + ' ร้านไหนดี' : '')}"></label>
         <div><div class="lbl">${view.mode === 'spin' ? 'สุ่มเองเมื่อครบเวลา (หรือกดสุ่มก่อนก็ได้)' : 'ปิดโหวตใน'}</div><div class="chips">${[0, 10, 15, 30, 60].map(m => `<button type="button" class="chip" data-em="${m}" aria-pressed="${view.mins === m}">${m ? m + ' นาที' : 'ไม่ตั้งเวลา'}</button>`).join('')}</div></div>

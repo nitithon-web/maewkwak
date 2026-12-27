@@ -167,7 +167,7 @@ const st16b=(()=>{ const r=run('gachaRow_')('Ugame'); r.d.gc.sc=2; run('lnkSave_
 ok(st16b.album.gc.sc===1,'เหรียญธรรมดาหมด = ใช้เหรียญพิเศษ');
 let e16=ga('gend',{id:st16b.run.id,ans:[{g:giveOf(st16b.run.qs[0].y-st16b.run.qs[0].p),t:9000}]});
 ok(e16.result.void && e16.result.pt===0,'อ้างเวลาเกินเวลาจริง = รอบนี้ไม่นับ');
-let e16b=''; try{ ga('gend',{id:st16b.run.id,ans:[]}); }catch(e){ e16b=e.message; } ok(/จบไปแล้ว/.test(e16b),'ส่งผลรอบเดิมซ้ำไม่ได้');
+{ const p0=run('gachaRow_')('Ugame').d.pt, z=ga('gend',{id:st16b.run.id,ans:[]}); ok(z.result.void && run('gachaRow_')('Ugame').d.pt===p0,'ส่งผลรอบเดิมซ้ำ = ได้ผลเดิม ไม่บวกแต้มซ้ำ'); let e=''; try{ ga('gend',{id:'nope'}); }catch(x){ e=x.message; } ok(/จบไปแล้ว/.test(e),'รอบที่ไม่มีจริง = ไม่รับ'); }
 // 17) ×1–×3: ใช้เหรียญเท่าตัวคูณ แต้มคูณตาม
 { const r=run('gachaRow_')('Ugame'); r.d.gc.c=2; r.d.gc.sc=2; run('lnkSave_')(r); }
 const pt17=ga('album').album.pt, st17=ga('gstart',{x:3});

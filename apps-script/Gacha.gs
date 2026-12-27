@@ -6,9 +6,9 @@
  * ใช้ได้ทั้งเว็บ (hk_gacha), แอปเจ้าของ (money_gacha), แอปผู้ใช้ (app_gacha ผ่าน sess) · การ์ดไม่ผูกกับกลุ่ม
  */
 const GACHA_TIERS = [   // ระดับ: id, ชื่อ, เรต (%)
-  { k: 'm', name: 'Mythic', th: 'ตำนานเทพ', p: 0.5 },
+  { k: 'm', name: 'Mythic', th: 'ในตำนาน', p: 0.5 },
   { k: 'l', name: 'Legend', th: 'ตำนาน', p: 3 },
-  { k: 'e', name: 'Epic', th: 'มหากาพย์', p: 10 },
+  { k: 'e', name: 'Epic', th: 'หายากมาก', p: 10 },
   { k: 'r', name: 'Rare', th: 'หายาก', p: 26.5 },
   { k: 'n', name: 'Normal', th: 'ธรรมดา', p: 60 }
 ];

@@ -320,8 +320,8 @@ function moneyAttachAll_(m, parts) {
 /* ===================== LINE ===================== */
 
 /** "จ่าย 120 ข้าว", "-120 ข้าว", "รับ 25000 เงินเดือน", "+500 ขายของ", "จ่าย ข้าว 80" */
-function moneyFromChat_(text) {
-  const p = moneyParse_(text, todayStr_());
+function moneyFromChat_(text) { return moneySaveP_(moneyParse_(text, todayStr_())); }
+function moneySaveP_(p) {
   if (p.amount == null) return null;
   const type = p.type === 'in' ? 'in' : 'out', all = moneyAll_();
   return moneySave_({ type: type, date: p.date || todayStr_(), amount: p.amount, note: p.note || (type === 'in' ? 'รายรับ' : 'รายจ่าย'), cat: moneyGuessCat_(type, p.note, all) });
@@ -534,8 +534,9 @@ function moneyBudUsed_(list, keys) {
 function moneyRecPaid_(r, list, recur) {
   const full = String(r.note || '').trim(), clash = (recur || moneyCfg_().recur || []).some(o => o !== r && o.id !== r.id && String(o.note || '').trim().slice(0, 6) === full.slice(0, 6));   // ผ่อนรถ เก๋ง / ผ่อนรถ กระบะ = ต้องตรงทั้งชื่อ
   const nm = clash ? full : full.slice(0, 6), t = r.type === 'in' ? 'in' : 'out', rg = r.cat ? moneyCatGroup_(t, r.cat) : '';
+  const longer = clash ? (recur || moneyCfg_().recur || []).map(o => String(o.note || '').trim()).filter(n => n.length > full.length && n.indexOf(full) > -1) : [];   // ค่าเน็ต กับ ค่าเน็ตมือถือ
   const tree = MONEY_TREE[t].find(g => g[0] === r.cat), leaf = r.cat && !MONEY_CAT_OLD[r.cat] && !(tree && tree[2].length);
-  return (list || []).some(x => x.type === t && !x.goal && ((nm && String(x.note || '').indexOf(nm) > -1 && (!rg || !x.cat || moneyCatGroup_(t, x.cat) === rg)) || (leaf && x.cat === r.cat && (r.vary || Number(x.amount) === Number(r.amount)))));
+  return (list || []).some(x => x.type === t && !x.goal && ((nm && String(x.note || '').indexOf(nm) > -1 && !longer.some(n => String(x.note || '').indexOf(n) > -1) && (!rg || !x.cat || moneyCatGroup_(t, x.cat) === rg)) || (leaf && x.cat === r.cat && (r.vary || Number(x.amount) === Number(r.amount)))));
 }
 /** ✏️ เปลี่ยนชื่อกระเป๋าในรายการที่จดไว้ {เดิม: ใหม่} · ช่อง pay ทุกรายการ + ปลายทางของการโอน (cat ของ tr) */
 function moneyRenPay_(ren) {

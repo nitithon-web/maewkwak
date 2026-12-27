@@ -11,7 +11,7 @@ let oweLoaded = false;
 
 /* ---------- เงินเป็นสตางค์ (กันเศษทศนิยมเพี้ยน) ---------- */
 let FRD = LS.get('frData', null);   // 👥 เพื่อนในแมวกวัก (ประกาศก่อน renderOwe ถูกเรียก)
-const toS = v => Math.round(Number(String(v ?? '').replace(/[,\s฿]/g, '')) * 100) || 0;
+const toS = v => Math.round(Number(String(v ?? '').replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)).replace(/[,\s฿]|บาท/g, '')) * 100) || 0;
 const fromS = s => s / 100;
 const bahtS = s => baht(fromS(s));
 
@@ -434,14 +434,14 @@ function paintPerson() {
   });
   // ข้อความทวง
   const msg = net > 0
-    ? `${pName} ยอดค้าง${p.open.filter(d => d.dir === 'they').map(d => d.title).filter(Boolean).slice(0, 3).join(', ') ? ' (' + p.open.filter(d => d.dir === 'they').map(d => d.title).filter(Boolean).slice(0, 3).join(', ') + ')' : ''} เหลือ ${fromS(net).toLocaleString('th-TH')} บาทนะ สะดวกโอนเมื่อไหร่บอกได้เลย 🙏`
+    ? `${pName} ยอดค้าง${p.open.filter(d => d.dir === 'they').map(d => d.title).filter(Boolean).slice(0, 3).join(', ') ? ' (' + p.open.filter(d => d.dir === 'they').map(d => d.title).filter(Boolean).slice(0, 3).join(', ') + ')' : ''} เหลือ ${fromS(net).toLocaleString('th-TH', { minimumFractionDigits: net % 100 ? 2 : 0 })} บาทนะ สะดวกโอนเมื่อไหร่บอกได้เลย 🙏`
     : '';
   $('#pNudge').hidden = !msg;
   $('#pMsg').textContent = msg;
   if (msg) ppBox($('#pQr'), net, pName);
   $('#pLine').href = 'https://line.me/R/share?text=' + encodeURIComponent(msg);
 }
-$('#pCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#pMsg').textContent); $('#pCopy').textContent = '✓ ก็อปแล้ว'; setTimeout(() => $('#pCopy').textContent = '📋 ก็อป', 1500); } catch {} };
+$('#pCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#pMsg').textContent); $('#pCopy').textContent = '✓ คัดลอกแล้ว'; setTimeout(() => $('#pCopy').textContent = '📋 คัดลอก', 1500); } catch {} };
 $('#pClose').onclick = () => $('#pDlg').close();
 $('#pSlipBtn').onclick = () => $('#pSlip').click();
 $('#pSlip').addEventListener('change', async e => {
@@ -1303,7 +1303,7 @@ if ($('#dDlg')) {
   $('#dClose').onclick = () => { $('#dDlg').close(); history.replaceState(null, '', location.pathname); };
   $('#dEdit').onclick = () => { const s = splits().find(x => x.id === dId); if (s) { $('#dDlg').close(); openSplit(s); } };
   $('#dDel').onclick = async () => { const s = splits().find(x => x.id === dId); if (!s) return; sp = s; $('#sDel').onclick(); $('#dDlg').close(); };
-  $('#dCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#dMsg').textContent); $('#dCopy').textContent = '✓ ก็อปแล้ว'; setTimeout(() => $('#dCopy').textContent = '📋 ก็อป', 1500); } catch {} };
+  $('#dCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#dMsg').textContent); $('#dCopy').textContent = '✓ คัดลอกแล้ว'; setTimeout(() => $('#dCopy').textContent = '📋 คัดลอก', 1500); } catch {} };
   $('#dSlip').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = '';
     if (!f || !dSlipFor) return;

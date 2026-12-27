@@ -166,6 +166,9 @@
     @media (prefers-reduced-motion: reduce){.pl-sw .sw,.pl-sw .sw::after{transition:none}}
       .qtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; margin: 10px 0; }   /* 3 ช่อง (มีกลุ่ม) / 2 ช่อง เต็มแถวพอดี */
     .qt { all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); text-align: center; min-height: 76px; }
+    .qt:focus-visible { outline: 3px solid var(--link, #2f7fe0); outline-offset: 2px; }
+    .lnk[data-by] { display: inline-flex; align-items: center; min-height: 36px; }
+    .pill[data-undo] { min-height: 36px; padding: 0 12px; }
     .qt .qi { font-size: 22px; } .qt b { font-size: 13px; } .qt small { font-size: 11px; color: var(--mute); overflow-wrap: anywhere; line-height: 1.2; }
     .qt .qd { position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad, #dc2626); }
     .hk-intro { position: fixed; inset: 0; z-index: 60; background: rgba(10, 12, 10, .55); display: flex; align-items: flex-end; justify-content: center; }
@@ -523,6 +526,7 @@
     @media (min-width: 560px) { .top { padding-left: max(10px, calc((100% - 500px) / 2)); padding-right: max(6px, calc((100% - 500px) / 2)); } }   /* จอกว้าง: หัวเรียงตรงกับคอลัมน์เนื้อหา */
     dialog .in h1 { font-size: 19px; }
     @media (prefers-color-scheme: dark) {
+      :root { --ok: #7cc48b; --ok-bg: #1e3324; }
       :root { --hint: #f2c66b; --av-l: 40%; }
       .qt-frGo .qi { background: #1d2a38; color: #8bb9e6; } .qt-gSum .qi { background: #1e3324; color: #7cc48b; } .qt-actGo .qi { background: #3b1f1a; color: #f09a88; } .qt-eatGo .qi { background: #3a2516; color: #f3a56b; }
       .hero .hi.out { color: #f09a88; }

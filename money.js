@@ -34,9 +34,10 @@ function render() {
   const pI = sum(prev.filter(x => x.type === 'in')), pO = sum(prev.filter(x => x.type === 'out'));
   countTo($('#sIn'), I, baht);
   countTo($('#sOut'), O, baht);
+  [['#sIn', I], ['#sOut', O]].forEach(([k, v]) => $(k).classList.toggle('lng', baht(v).length > 10));   // ยอดยาว = ตัวเล็กลง ไม่ถูกตัด
   countTo($('#sBal'), I - O, v => (v < 0 ? '-' : '') + baht(Math.abs(v)));
   $('#hero').classList.toggle('neg', I - O < 0);
-  const cmp = (a, b) => !b ? '' : (a >= b ? '▲ ' : '▼ ') + Math.abs(Math.round((a - b) / b * 100)) + (curM ? '% จากช่วงเดียวกันเดือนก่อน' : '% จากเดือนก่อน');
+  const cmp = (a, b) => !b ? '' : a > b * 10 ? '▲ มากกว่า 10 เท่า' + (curM ? 'ของช่วงเดียวกันเดือนก่อน' : 'ของเดือนก่อน') : (a >= b ? '▲ ' : '▼ ') + Math.abs(Math.round((a - b) / b * 100)) + (curM ? '% จากช่วงเดียวกันเดือนก่อน' : '% จากเดือนก่อน');
   $('#sInCmp').textContent = cmp(I, pI);
   $('#sOutCmp').textContent = cmp(O, pO);
   // แถบ: ใช้ไปกี่ % ของรายรับ (เกิน 100% = ใช้เกินรายรับ)
@@ -426,8 +427,8 @@ function renderChart(mm) {
   const t = document.createElement('section');
   t.className = 's-card';
   t.dataset.jump = 'ตาราง';
-  t.innerHTML = `<h3>สรุปรายเดือน</h3><table class="mo-tbl"><thead><tr><th>เดือน</th><th>รายรับ</th><th>รายจ่าย</th><th>คงเหลือ</th></tr></thead><tbody>${data.slice().reverse().filter(d => d[1] || d[2]).map(([m, i, o]) =>
-    `<tr><td>${monthName(m)}</td><td class="in">${baht(i)}</td><td class="out">${baht(o)}</td><td class="${i - o < 0 ? 'out' : ''}">${i - o < 0 ? '-' : ''}${baht(Math.abs(i - o))}</td></tr>`).join('') || '<tr><td colspan="4" class="hint">ยังไม่มีข้อมูล</td></tr>'}</tbody></table>`;
+  t.innerHTML = `<h3>สรุปรายเดือน</h3><div class="mo-tblw" tabindex="0" role="region" aria-label="ตารางสรุปรายเดือน"><table class="mo-tbl"><thead><tr><th>เดือน</th><th>รายรับ</th><th>รายจ่าย</th><th>คงเหลือ</th></tr></thead><tbody>${data.slice().reverse().filter(d => d[1] || d[2]).map(([m, i, o]) =>
+    `<tr><td>${monthName(m)}</td><td class="in">${baht(i)}</td><td class="out">${baht(o)}</td><td class="${i - o < 0 ? 'out' : ''}">${i - o < 0 ? '-' : ''}${baht(Math.abs(i - o))}</td></tr>`).join('') || '<tr><td colspan="4" class="hint">ยังไม่มีข้อมูล</td></tr>'}</tbody></table></div>`;
   box.appendChild(t);
   // 📍 ปุ่มลัดไปแต่ละการ์ด (ชื่อสั้นจากหัวการ์ด)
   const SHORT = [[/งบ/, 'งบ'], [/รายจ่ายแยก/, 'หมวด'], [/จ่ายประจำ/, 'ประจำ'], [/จ่ายบ่อย/, 'ร้าน'], [/แนวโน้ม/, 'แนวโน้ม'], [/รายรับแยก/, 'รายรับ'], [/12 เดือน/, '12 เดือน'], [/สรุปรายเดือน/, 'ตาราง']];
@@ -651,8 +652,9 @@ function recHitsIn(r, from, to) {
   // ชื่อตรงต้องอยู่กลุ่มเดียวกัน (ค่าน้ำ ≠ ค่าน้ำมัน) · หมวดตรงนับเฉพาะหมวดย่อย (ชื่อกลุ่ม/ชื่อเดิมกว้างเกิน)
   const full = String(r.note || '').trim(), clash = (mcfg.recur || []).some(o => o !== r && o.id !== r.id && String(o.note || '').trim().slice(0, 6) === full.slice(0, 6));
   const nm = clash ? full : full.slice(0, 6), t = r.type === 'in' ? 'in' : 'out', rg = r.cat ? catGroup(t, r.cat) : '';
+  const longer = clash ? (mcfg.recur || []).map(o => String(o.note || '').trim()).filter(n => n.length > full.length && n.includes(full)) : [];   // ค่าเน็ต กับ ค่าเน็ตมือถือ
   const leaf = r.cat && !CAT_OLD[r.cat] && !(CAT_GRP[t][r.cat] === r.cat && catSubs(t, r.cat).length);
-  return items.filter(x => x.date >= from && x.date <= to && x.type === t && !x.goal && ((nm && String(x.note || '').includes(nm) && (!rg || !x.cat || catGroup(t, x.cat) === rg)) || (leaf && x.cat === r.cat && (r.vary || Number(x.amount) === Number(r.amount)))));
+  return items.filter(x => x.date >= from && x.date <= to && x.type === t && !x.goal && ((nm && String(x.note || '').includes(nm) && !longer.some(n => String(x.note || '').includes(n)) && (!rg || !x.cat || catGroup(t, x.cat) === rg)) || (leaf && x.cat === r.cat && (r.vary || Number(x.amount) === Number(r.amount)))));
 }
 const recPaid = (r, ym) => recHits(r, ym).length > 0;
 const recLast = r => { if ((r.freq || 'm') === 'm') return sum(recHits(r, addMonth(today().slice(0, 7), -1))); const d = recD(recPer(r, today()).from); d.setDate(d.getDate() - 1); const p = recPer(r, ymd(d)); return sum(recHitsIn(r, p.from, p.to)); };
@@ -951,11 +953,12 @@ syncCfg();   // ⚡ v259 ยิงพร้อม money_list (เดิมรอ
 
 /* ---------- จดเร็ว ---------- */
 /* อ่านข้อความเป็นรายการเงิน: ตัวเดียวกับบอทในแชท (moneyParse_ ใน mcore.js = Chat.gs) · เลือกชนิด/หมวดไว้เอง = เชื่อที่เลือก */
-function parseQuick(text) { const r = moneyParse_(text, today()); return { type: r.type && !(r.auto && (qType === 'in' || qCat)) ? r.type : qType, date: r.date, amount: r.amount, note: r.note }; }
+function quickOf(r) { return { type: r.type && !(r.auto && (qType === 'in' || qCat)) ? r.type : qType, date: r.date, amount: r.amount, note: r.note }; }
+function parseQuick(text) { return quickOf(moneyParse_(text, today())); }
 $('#qType').querySelectorAll('button').forEach(b => b.onclick = () => { qType = b.dataset.v; qCat = ''; qGrp = ''; render(); });
 $('#mQuick').addEventListener('submit', async e => {
   e.preventDefault();
-  const raw = $('#mInput').value, parts = qCat ? [raw] : moneySplit_(raw), ps = parts.map(parseQuick);
+  const raw = $('#mInput').value, ps = qCat ? [parseQuick(raw)] : moneyMany_(raw, today()).map(quickOf);
   if (ps.some(p => p.amount === null)) { showStatus('ใส่จำนวนเงินด้วย เช่น 120 ข้าว'); return; }
   if (ps.some(p => !(p.amount > 0)) && !(await askOk('ยอดเป็น 0 บาท จดเลยไหม?', { ok: 'จดเลย' }))) return;
   showStatus('');
@@ -1203,16 +1206,23 @@ document.querySelectorAll('.tabbar a[href="money.html"], .tabbar a[href="money.h
 }));
 /* 📝 แผ่นจด: ปุ่มกลางแถบล่าง · อยู่หน้านี้ = เปิดแผ่นทับหน้าเดิม (หน้าอื่นลิงก์มาที่ money.html#jod) */
 function openJod(text) {
-  document.body.classList.add('jod');
+  document.body.classList.add('jod'); jodInert(true);
   $('#jodBack').hidden = false;
   if (text !== undefined) $('#mInput').value = text;
   setTimeout(() => $('#mInput').focus(), 60);
 }
-let jodClosing = false;
+let jodClosing = false, jodFrom = null;
+/** แผ่นจดเปิดอยู่ = ส่วนข้างหลังกด Tab ไปไม่ถึง · ปิดแล้วคืนโฟกัสให้ปุ่มเดิม */
+function jodInert(on) {
+  const sh = document.querySelector('.mo-comp'); if (!sh) return;
+  if (on) jodFrom = document.activeElement;
+  for (let n = sh; n && n !== document.body; n = n.parentElement) for (const x of n.parentElement.children) if (x !== n && x.id !== 'jodBack' && !/^(SCRIPT|STYLE|DIALOG)$/.test(x.tagName) && x.id !== 'toast' && x.id !== 'status') x.inert = on;
+  if (!on && jodFrom && jodFrom !== document.body && jodFrom.isConnected) { try { jodFrom.focus({ preventScroll: true }); } catch (e) {} jodFrom = null; }
+}
 function closeJod() {
   if (!document.body.classList.contains('jod') || jodClosing) return;
   $('#mInput').blur();
-  const fin = () => { jodClosing = false; document.body.classList.remove('jod'); $('#jodBack').hidden = true; sh.style.transform = ''; $('#jodBack').style.opacity = ''; };
+  const fin = () => { jodClosing = false; document.body.classList.remove('jod'); jodInert(false); $('#jodBack').hidden = true; sh.style.transform = ''; $('#jodBack').style.opacity = ''; };
   const sh = document.querySelector('.mo-comp');
   // 🎞 เลื่อนลงแล้วค่อยหาย (เดิมหายวับ ไม่เหมือนแผ่นอื่น) · ลดการเคลื่อนไหว = ปิดทันที
   if (!sh || !sh.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return fin();

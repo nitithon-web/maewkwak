@@ -797,7 +797,7 @@ function grpSetSt_(b, list, st) {
     if (close && !m.owePay) { try { grpOwePay_(b, m); } catch (e) { console.warn('grpOwePay: ' + e); } }
     else if (!close && m.owePay) { try { grpOweUnpay_(b, m); } catch (e) { console.warn('grpOweUnpay: ' + e); } }   // ↩️ ยกเลิก = เปิดค้างกันกลับ
     if (st === 'wait') delete m.paidAt;
-    if (st === 'wait' && b.over && b.over[grpResp_(m)] && b.over[grpResp_(m)].st === 'ask') delete b.over[grpResp_(m)];   // ยกเลิก ✓ = ไม่มีเงินเกินให้เลือกแล้ว
+    if (st === 'wait' && b.over && b.over[grpResp_(m)] && b.over[grpResp_(m)].st === 'ask') { const u = grpResp_(m), pt = (b.part || {})[u]; if (b.over[u].fp && pt) pt.s += b.over[u].fp; delete b.over[u]; }   // ยกเลิก ✓ = ไม่มีเงินเกินให้เลือกแล้ว
   });
   if (st === 'ok') { try { b._tk = gachaPayEvent_(b, list.filter(m => m.paidAt)); } catch (e) { console.warn('gacha: ' + e); } }   // 🎰 ตั๋ว + สถิติภารกิจ
   b.status = b.members.every(x => x.st === 'ok') ? 'done' : 'open';
@@ -1050,6 +1050,7 @@ function grpVoidFlex_(b) {
     btns: [{ label: 'ดูบิลที่เหลือ', action: { type: 'uri', uri: hkUrl_(tok) } }] });
 }
 function hkVoidBill_(b) {
+  grpNetUndo_(b, b.members);   // ลบบิลที่หักลบกันไว้ = คืนยอดบิลอื่นในชุดด้วย (เดิมอีกฝั่งยังนับว่าจ่ายแล้ว)
   b.status = 'void';
   try { grpCreditBack_(b); } catch (e) { console.warn('creditBack: ' + e); }
   try { grpOweVoid_(b); } catch (e) { console.warn('grpOweVoid: ' + e); }
@@ -1872,7 +1873,8 @@ function hkCreate_(me, grp, p, old) {
   if (ridK) { const done = CacheService.getScriptCache().get(ridK); if (done) { try { const ob = hkGet_(done); return { bill: hkView_(ob, me), msg: hkCardFlex_(ob, 'บิลใหม่'), dup: true }; } catch (e) {} } }
   const seen = (grpCfg_()[gid] || {}).seen || {};
   const totalS = Math.round(Number(p.totalS) || 0);
-  if (totalS <= 0 || totalS > 100000000) throw new Error('ยอดรวมไม่ถูกต้อง');
+  if (totalS > 100000000) throw new Error('บิลละไม่เกิน 1,000,000 บาท แบ่งเป็นหลายบิลได้');
+  if (totalS <= 0) throw new Error('ยอดรวมไม่ถูกต้อง');
   if (old && old.poolRole && old.poolRole !== 'spend') throw new Error('บิลของกองกลาง แก้ในหน้ากองกลางแทน');
   let pool = null;
   const poolId = old ? (old.poolRole === 'spend' ? old.pool : '') : p.pool;
@@ -2309,7 +2311,7 @@ function hkSettle_(me, grp, p) {
 function grpNetUndo_(b, list) {
   const ids = [...new Set(list.map(m => m.netId).filter(Boolean))];
   if (!ids.length) return [];
-  const sets = [b].concat(grpRows_().filter(x => x.gid === b.gid && x.id !== b.id && !x.kind)).map(x => ({ b: x, rows: (x.members || []).filter(m => m.netId && ids.indexOf(m.netId) > -1) })).filter(x => x.rows.length);
+  const sets = [b].concat(grpRows_().filter(x => x.gid === b.gid && x.id !== b.id && !x.kind && x.status !== 'void')).map(x => ({ b: x, rows: (x.members || []).filter(m => m.netId && ids.indexOf(m.netId) > -1) })).filter(x => x.rows.length);
   sets.forEach(x => grpAppPaidGuard_(x.rows));
   const back = [];
   sets.forEach(x => { x.rows.forEach(m => { delete m.via; delete m.netAmt; delete m.netId; back.push(m); }); grpSetSt_(x.b, x.rows, 'wait'); });
@@ -2742,10 +2744,17 @@ function hkUnits_(me, b, p) {
   hkUnitsRecalc_(b);
   b.edited = stamp_();
   grpSave_(b);
+  grpPartFix_(b);
   const ch = b.members.filter(x => before[x.k] !== x.amtS).map(x => x.name + ' ' + grpB_(x.amtS)).slice(0, 8);
   return { bill: hkView_(b, me), msg: ch.length ? hkTell_(b.gid, p, grpText_('⏱ ' + me.disp + ' แก้ชั่วโมงเป็น ' + u + ' ชม. ("' + b.title + '") · ยอดใหม่: ' + ch.join(', '))) : null };
 }
 
+/** 🤝 จ่ายเผื่อที่กดตอนแจ้งจ่าย: ยกเลิก/ตีกลับ = คืนแถวให้เจ้าของ แล้วบันทึก (เดิมลบแค่ในหน่วยความจำ หนี้ติดที่คนจ่ายเผื่อ) */
+function grpByBack_(b, rows) {
+  const x = rows.filter(m => m.byPay && m.st === 'wait'); if (!x.length) return;
+  x.forEach(m => { delete m.by; delete m.byPay; delete m.rej; });
+  grpSave_(b);
+}
 /** คนที่ต้องจ่ายกด "ฉันจ่ายแล้ว" · via: transfer (+ สลิป: ยอดตรง/วันที่ใหม่/ไม่เคยใช้ = ยืนยันให้เลย) | cash (รอคนจ่ายก่อนยืนยันว่าได้รับ) */
 function hkPaid_(me, b, p) {
   if (b.payer.uid === me.uid) throw new Error('คุณเป็นคนจ่ายก่อนของบิลนี้');
@@ -2755,7 +2764,7 @@ function hkPaid_(me, b, p) {
     const nb = grpNetUndo_(b, told), told2 = told.filter(m => nb.indexOf(m) < 0);
     told.forEach(m => { delete m.via; delete m.slip; delete m.slipHash; delete m.slipRef; delete m.auto; delete m.slipAmt; delete m.slipWant; delete m.slipWhy; delete m.slipFrom; delete m.slipRefP; });
     if (told2.length) grpSetSt_(b, told2, 'wait');
-    told.forEach(m => { if (m.byPay) { delete m.by; delete m.byPay; } });   // จ่ายเผื่อที่กดตอนแจ้งจ่าย = คืนให้เจ้าของแถว
+    grpByBack_(b, told);
     return { bill: hkView_(b, me), text: me.disp + ' ยกเลิกการแจ้งจ่าย ' + b.title, msg: hkTell_(b.gid, p, grpText_('↩️ ' + me.disp + ' ยกเลิกการแจ้งจ่าย "' + b.title + '"' + (nb.length ? ' · คืนยอดที่หักลบกันไว้ทั้งชุด' : ' (ยังไม่ได้จ่าย)'))) };
   }
   // 🤝 จ่ายเผื่อเพื่อนในบิล (คนละ 100 โอน 200 รวมของอ๊อก): แถวที่ยังไม่จ่ายและยังไม่มีใครจ่ายแทน → ย้ายมาเป็นของเรา (byPay = ยกเลิกแจ้งจ่ายแล้วคืนเจ้าของ)
@@ -2869,6 +2878,7 @@ function hkReject_(me, b, list, why) {
   rows.forEach(m => { const u = grpResp_(m); if (u && u !== me.uid) tell[u] = 1; });
   const txt = { none: ' แจ้งว่ายังไม่ได้รับเงิน', fake: ' ตรวจแล้วสลิปไม่ผ่าน' }[why];
   Object.keys(tell).forEach(u => { try { frNotify_(u, b.payer.name + txt + ' · ' + cut_(b.title, 40) + ' ' + grpB_(sumS) + '\nลองเช็กการโอนอีกครั้ง แล้วแจ้งจ่ายใหม่ในหน้าบิล (ถ้าโอนแล้วจริง ส่งสลิปตัวจริงหรือคุยกับ ' + b.payer.name + ')'); } catch (e) { console.warn('rej notify: ' + e); } });
+  grpByBack_(b, rows);
   return { bill: hkView_(b, me), rejected: rows.length };
 }
 
@@ -3053,9 +3063,18 @@ function grpPay_(b, uid, amt, info, name) {
     m.auto = !info.c;
   });
   const overS = amt - dueS;
-  if (overS > 0) { b.over = b.over || {}; b.over[uid] = { s: overS, name: name || '', at: stamp_(), st: 'ask' }; }
+  if (overS > 0) grpOverAdd_(b, uid, overS, name, 0);
   grpSetSt_(b, list, 'ok');   // (บันทึกบิลในนี้)
   return { full: true, leftS: 0, overS: overS, paidS: paidS };
+}
+/** จดเงินเกิน · มีของเดิมอยู่ = รวมกัน ไม่เขียนทับสิ่งที่เจ้าของเงินเลือกไว้แล้ว · fp = ส่วนที่มาจากการแก้บิล (ย้อนกลับเป็นจ่ายบางส่วนได้) */
+function grpOverAdd_(b, uid, s, name, fp) {
+  b.over = b.over || {};
+  const o = b.over[uid];
+  if (o && o.st === 'ask') { o.s += s; if (fp) o.fp = (o.fp || 0) + fp; return; }
+  if (o && o.st === 'keep') { o.s += s; grpCreditAdd_(b.gid, b.payer.uid, uid, s); return; }
+  if (o && o.st === 'refund' && o.rst === 'wait') { o.s += s; o.rs += s; return; }
+  b.over[uid] = Object.assign({ s: s, name: name || '', at: stamp_(), st: 'ask' }, fp ? { fp: fp } : {});
 }
 /** 💸 หลังแก้บิล: คนที่จ่ายมาบางส่วนครบ/เกินยอดใหม่แล้ว → ติ๊กจ่ายแล้ว · เกิน = จด over ให้คนโอนเลือก (เดิมส่วนเกินหาย + ยังโดนทวง) */
 function grpPartFix_(b) {
@@ -3065,7 +3084,7 @@ function grpPartFix_(b) {
     if (!pt || !pt.s || !list.length || pt.s < sum) return;
     const last = (pt.l || [])[(pt.l || []).length - 1] || {}, overS = pt.s - sum;
     list.forEach(m => { m.via = last.c ? 'credit' : 'transfer'; if (last.f) { m.slip = last.f; m.slipHash = last.h || ''; m.slipRef = last.r || ''; } });
-    if (overS > 0) { b.over = b.over || {}; b.over[uid] = { s: overS, name: (list[0].by || list[0]).name || '', at: stamp_(), st: 'ask' }; }
+    if (overS > 0) grpOverAdd_(b, uid, overS, (list[0].by || list[0]).name, overS);
     pt.s = sum; grpSetSt_(b, list, 'ok');
   });
 }
@@ -3087,7 +3106,10 @@ function grpCreditApply_(b) {
 function grpCreditBack_(b) {
   Object.keys(b.part || {}).forEach(uid => {
     const a = (b.part[uid].l || []).filter(e => e.c).reduce((t, e) => t + e.a, 0);
-    if (a) grpCreditAdd_(b.gid, b.payer.uid, uid, a);
+    if (!a) return;
+    const all = b.part[uid].l.reduce((t, e) => t + e.a, 0), o = (b.over || {})[uid], out = o ? (o.st === 'ask' ? 0 : o.s) : 0;   // ส่วนที่เก็บ/ขอคืนไปแล้ว ไม่คืนซ้ำ (เดิมเงินเก็บงอก)
+    if (o && o.st === 'ask' && all === a) delete b.over[uid];
+    grpCreditAdd_(b.gid, b.payer.uid, uid, Math.max(0, Math.min(a, all - out)));
   });
 }
 /**

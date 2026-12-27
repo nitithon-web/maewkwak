@@ -46,7 +46,7 @@ function moneyLineText_(ev, text) {
     if (out && typeof out === 'object') return line_('reply', { replyToken: tk, messages: [out] });
     if (out) return reply_(tk, out);
   }
-  if (hasAmount_(moneyNum_(text))) return withLock_(lock, tk, () => { const ps = moneySplit_(text); return ps.length > 1 ? saveMany_(tk, ps) : saveAs_(tk, moneyParse_(text, todayStr_()).type === 'in' ? 'mi' : 'mo', text); });
+  if (hasAmount_(moneyNum_(text))) return withLock_(lock, tk, () => { const ps = moneyMany_(text, todayStr_()); return ps.length > 1 ? saveMany_(tk, ps) : saveAs_(tk, moneyParse_(text, todayStr_()).type === 'in' ? 'mi' : 'mo', text); });
   if (/\d/.test(text)) return askKind_(tk, text);
   return reply_(tk, MONEY_HELP);
 }

@@ -825,9 +825,9 @@ function album(el, data) {
   const unzoom = () => { const z = root.querySelector('.mka-zoom'); if (!z || z.hidden) return; const id = zList[zi]; z.hidden = true; z.innerHTML = ''; zi = -1; const b = root.querySelector(`.mka-slot[data-id="${id}"]`); b && b.focus({ preventScroll: true }); };
   async function doSwap(cards) {
     if (typeof D.onSwap !== 'function') return;
-    root.classList.add('busy');
+    root.classList.add('is-busy');
     try { const r = await D.onSwap(cards); if (r && typeof r === 'object') { const keep = { onSpin: D.onSpin, onSwap: D.onSwap, onClose: D.onClose }; D = norm(Object.assign({}, r, keep)); sel = {}; ding(false); draw(); } }
-    finally { root.classList.remove('busy'); }
+    finally { root.classList.remove('is-busy'); }
   }
   root.addEventListener('click', e => {
     const b = e.target.closest('button, .mkz-bd'); if (!b) return;
@@ -933,13 +933,13 @@ function activity(el, o) {
   };
   const gainText = (b, a) => { if (!b || !a) return ''; const x = []; const dt = (+a.t || 0) - (+b.t || 0), dp = (+a.pt || 0) - (+b.pt || 0); if (dt > 0) x.push(`ตั๋ว +${dt}`); if (dp > 0) x.push(`แต้ม +${dp}`); Object.keys(INV).forEach(k => { const d = ((a.inv || {})[k] || 0) - ((b.inv || {})[k] || 0); if (d > 0) x.push(`${INV[k][0]} +${d}`); }); return x.join(' · '); };
   async function api(op, body, quiet) {
-    if (busy) return null; busy = true; root.classList.add('busy');
+    if (busy) return null; busy = true; root.classList.add('is-busy');
     try {
       const r = await call(op, body || {});
       if (!r || r.ok === false || r.err || r.error) throw new Error((r && (r.err || r.error || r.msg)) || 'ทำรายการไม่สำเร็จ');
       return r;
     } catch (e) { if (!quiet) toast('😿 ' + (e && e.message || 'ทำรายการไม่สำเร็จ ลองใหม่อีกครั้ง'), 'bad'); return null; }
-    finally { busy = false; root.classList.remove('busy'); }
+    finally { busy = false; root.classList.remove('is-busy'); }
   }
   let mut = 0;   // นับครั้งที่ข้อมูลเปลี่ยน (ผลดึงเบื้องหลังที่มาช้ากว่าการกดของผู้ใช้ = ทิ้ง)
   const setA = r => { if (r && r.album) { A = r.album; mut++; if (o.snap) o.snap.set('act', A); } };
@@ -1539,7 +1539,7 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 /* สมุดสะสม */
 .mka{--a-ink:var(--ink,var(--text,#1c1f1c));--a-mute:var(--mute,var(--muted,#5f645e));--a-card:var(--card,#fff);--a-line:var(--line,#d9ddd4);--a-bg:var(--bg,#eef0ec);color:var(--a-ink);font-family:Anuphan,'IBM Plex Sans Thai Looped',sans-serif;max-width:760px;margin:0 auto;padding:12px 12px 28px;display:flex;flex-direction:column;gap:12px}
 .mka.ov{background:var(--a-bg);min-height:100%;max-width:none;padding:12px max(12px,calc((100% - 760px) / 2)) 32px}
-.mka.busy{opacity:.6;pointer-events:none}
+.mka.is-busy{opacity:.6;pointer-events:none}
 .mka-top{display:flex;align-items:center;gap:10px}
 .mka-x{all:unset;box-sizing:border-box;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;cursor:pointer;font-size:18px;flex:none}
 .mka-x:focus-visible,.mka-chip:focus-visible,.mka-slot:focus-visible,.mka-tab:focus-visible,.mkz-in button:focus-visible,.mka-step button:focus-visible{outline:3px solid #4fb4ff;outline-offset:2px}
@@ -1710,7 +1710,7 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkx{--x-ink:var(--ink,var(--text,#1c1f1c));--x-on:var(--on-ink,var(--card,#fff));--x-mute:var(--mute,var(--muted,#5f645e));--x-card:var(--card,#fff);--x-line:var(--line,#d9ddd4);--x-bg:var(--bg,#eef0ec);--x-soft:var(--soft,var(--sunken,#e4e9e3));--a-ink:var(--x-ink);--a-mute:var(--x-mute);--a-card:var(--x-card);--a-line:var(--x-line);--a-bg:var(--x-bg);
   position:relative;color:var(--x-ink);font-family:'IBM Plex Sans Thai Looped',Anuphan,system-ui,sans-serif;max-width:560px;margin:0 auto;padding:12px 14px 96px;display:flex;flex-direction:column;gap:12px}
 .mkx.flush{padding:0 0 24px}.mkx.flush .mkx-stats{margin:0}.mkx.ov{background:var(--x-bg);min-height:100%;max-width:none;padding:12px max(14px,calc((100% - 560px) / 2)) 96px}
-.mkx.busy .mkx-p,.mkx.busy .mkx-daily{opacity:.6;pointer-events:none}
+.mkx.is-busy .mkx-p,.mkx.is-busy .mkx-daily{opacity:.6;pointer-events:none}
 .mkx .mk-btn.ink{background:var(--x-ink);color:var(--x-on);box-shadow:none;border-radius:12px}
 .mkx .mk-btn.ghost{border-radius:12px;box-shadow:inset 0 0 0 1px var(--x-line);opacity:1}
 .mkx .mk-btn.sm{min-height:40px;padding:8px 14px;font-size:14px}

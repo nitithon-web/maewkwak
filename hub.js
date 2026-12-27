@@ -936,6 +936,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }, err => {
         inflight = Math.max(0, inflight - 1);
         if (queueable) { paint(); return enqueue(url, b); }            // ส่งไม่ออก / หมดเวลา = เก็บไว้ก่อน
+        if (b && window.hubLoaded) window.hubLoaded(b.action);   // ไม่มีเน็ต = เอาแมวรอโหลดออกให้เห็นข้อความ
         lastErr = String(err && err.message || err); paint(); throw err;
       });
     };
@@ -1002,7 +1003,8 @@ if (window.JK_APP === 'money') {
     try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
   };
   const ask = () => { if (window.JK_NOKEY && !/hk\.html/.test(location.pathname)) window.hubConnect(); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ask); else ask();
+  // รอ acct.js สลับเป็นหน้าล็อกอินก่อน (เดิมแผ่น "เชื่อมเครื่องนี้" ของเจ้าของโผล่ให้ทุกคน)
+  if (document.readyState !== 'complete') window.addEventListener('load', ask, { once: true }); else ask();
 }
 
 /* ===================== ↩️ ปุ่มกลับ/ปัดขอบจอ = ถอยทีละชั้น (v259) =====================
