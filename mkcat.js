@@ -1914,9 +1914,16 @@ function shop(pose, o) {
 /* แมวตัวเดียวพร้อมของเทศกาล (ไม่มีฉาก/ของสุ่ม) · ใช้ในป้ายงาน eventbg.js */
 const festCat = f => catSVG({ hat: f && HAT[f] ? HAT[f]() : '', held: f && HELD[f] ? HELD[f]() : '' });
 /* 🙋 v258 รูปแทนตัว = หน้าตัวละครเด่นในเกม (ภาพ av/NNN.webp จาก tools_av.py) · MKCat.avs = รายการ 'fNNN' · MKCat.av('f001') → <img> · ต้องตรงกับ GACHA_AVF ใน Gacha.gs */
-const AVF = [1, 2, 3, 4, 5, 6, 37, 38, 39, 40, 80, 81, 86, 94, 19, 20, 21, 12, 50, 46, 97, 98, 119, 139];
-const avId = n => 'f' + String(n).padStart(3, '0');
-const avImg = id => AVF.some(n => avId(n) === id) ? `<img class="mk-avi" alt="" draggable="false" src="av/${id.slice(1)}.webp">` : '';
-window.MKCat = { av: avImg, avs: AVF.map(avId), html: (p, o) => html(pick(p, o), o), raw: html, festCat, transform, finish, mood, tier, piggyBank, party: nyParty, police, loot: { draw, lootSVG, DRAW, LOOT, RATE, dance, beat, DANCE }, pick, ding, rain, overlay, saving, season, soundOn, catSVG,
+const AVG = [
+  ['hit', 'ยอดนิยม', '001 002 003 004 005 006 037 038 039 040 080 081 086 094 019 020 021 012 050 046 097 098 119 139'],
+  ['job', 'อาชีพ', '007 010 011 029 030 043 048 055 077 090 104 109 118 136 147 149'],
+  ['teen', 'วัยรุ่น', '008 013 016 023 027 031 033 034 059 060 061 096 102 110 111 122 123 124 125 130 132 140 141 143 169'],
+  ['old', 'รุ่นใหญ่', '042 045 053 066 067 068 069 070 071 072 073 074 091 103 146 151'],
+  ['fest', 'เทศกาล', '001cny 006cny 002cny 040hallo 003hallo 039hallo 005song 003song 004loy 006loy 040ny 001ny 003xmas 040xmas 086xmas']
+];
+const AVF = AVG.map(g => g[2]).join(' ').split(' ');
+const avId = n => 'f' + n;
+const avImg = id => AVF.some(n => avId(n) === id) ? `<img class="mk-avi" alt="" draggable="false" loading="lazy" src="av/${id.slice(1)}.webp">` : '';
+window.MKCat = { av: avImg, avs: AVF.map(avId), avg: AVG.map(g => [g[0], g[1], g[2].split(' ').map(avId)]), html: (p, o) => html(pick(p, o), o), raw: html, festCat, transform, finish, mood, tier, piggyBank, party: nyParty, police, loot: { draw, lootSVG, DRAW, LOOT, RATE, dance, beat, DANCE }, pick, ding, rain, overlay, saving, season, soundOn, catSVG,
   shop: (p, o) => { let q = pick(p, o); if (q === 'astro' || !SAY[q]) q = p; return shop(q, o); } };
 })();

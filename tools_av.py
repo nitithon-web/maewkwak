@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""🙋 รูปแทนตัวจากตัวละครเด่นในเกม: ตัดเฉพาะหัวจาก folk/bNNN.webp (สีหน้าแรก) → av/NNN.webp (224px)
+"""🙋 รูปแทนตัวจากตัวละครเด่นในเกม: ตัดเฉพาะหัวจาก folk/bNNN.webp (สีหน้าแรก) → av/NNN.webp (224px · NNNxmas = ชุดเทศกาล)
 ไม่ใส่ชื่อหรือเรื่องของตัวละคร (รีโปเปิดสาธารณะ) · เพิ่ม/ลดตัว: แก้ P แล้วรัน แล้วแก้ AVF ใน mkcat.js กับ GACHA_AVF ใน Gacha.gs ให้ตรงกัน"""
 import os, glob
 from PIL import Image
-P = [1, 2, 3, 4, 5, 6, 37, 38, 39, 40, 80, 81, 86, 94, 19, 20, 21, 12, 50, 46, 97, 98, 119, 139]
+P = '001 002 003 004 005 006 037 038 039 040 080 081 086 094 019 020 021 012 050 046 097 098 119 139 007 010 011 029 030 043 048 055 077 090 104 109 118 136 147 149 008 013 016 023 027 031 033 034 059 060 061 096 102 110 111 122 123 124 125 130 132 140 141 143 169 042 045 053 066 067 068 069 070 071 072 073 074 091 103 146 151 001cny 006cny 002cny 040hallo 003hallo 039hallo 005song 003song 004loy 006loy 040ny 001ny 003xmas 040xmas 086xmas'.split()
 FIX = {21: 60, 27: 60}   # ผมทรงสูง: เลื่อนกรอบลง
 os.makedirs('av', exist_ok=True)
 for f in glob.glob('av/*'): os.remove(f)
-for n in P:
-    m = Image.open(f'folk/b{n:03d}.webp').convert('RGBA'); q = m.crop((0, 0, m.width // 4, m.height)); cx = q.width // 2
+for v in P:
+    n = int(v[:3])
+    m = Image.open(f'folk/b{v}.webp').convert('RGBA'); q = m.crop((0, 0, m.width // 4, m.height)); cx = q.width // 2
     a = q.getchannel('A').point(lambda v: 255 if v > 60 else 0); top = a.getbbox()[1]; b = a.tobytes(); w = q.width
     def span(y):
         r = b[y * w:(y + 1) * w]; L = r.rfind(b'\0', 0, cx) + 1; R = r.find(b'\0', cx); return L, (w if R < 0 else R)
@@ -21,5 +22,5 @@ for n in P:
         l, r = S.get(y, (0, w))
         for x in list(range(0, max(0, l - 1))) + list(range(min(w, r + 1), w)): px[x, y] = (0, 0, 0, 0)
     s = int(max((fr - fl) * 1.2, (bot - top) * 1.03)); cxh = (fl + fr) // 2   # หน้ากว้างเท่ากันทุกตัว · หมวก/ผมสูง = ย่อให้พอดี
-    o = Image.new('RGBA', (s, s)); o.paste(q, (s // 2 - cxh, s // 2 - (top + bot) // 2 + int(s * .01))); o.resize((224, 224), Image.LANCZOS).save(f'av/{n:03d}.webp', quality=84)
+    o = Image.new('RGBA', (s, s)); o.paste(q, (s // 2 - cxh, s // 2 - (top + bot) // 2 + int(s * .01))); o.resize((224, 224), Image.LANCZOS).save(f'av/{v}.webp', quality=84)
 print(len(P), 'ตัว', sum(os.path.getsize(f) for f in glob.glob('av/*')), 'ไบต์')

@@ -28,8 +28,8 @@ cfg.pp = N(877777777); ok('เบอร์เดิมในแอปของ�
 for (let i = 0; i < 6; i++) go('M', { op: 'add', t: 'pp', v: N(810000000 + i), n: 'ม' }); ok('ไม่เกิน 6', /ไม่เกิน/.test(err(() => go('M', { op: 'add', t: 'pp', v: N(810000009), n: 'ม' })))); ok('รายการยังอยู่ครบ', L('M').length === 6 && L('M').filter(x => x.on).length === 1);
 ok('ชื่ออันตรายถูกตัด', (go('X', { op: 'add', t: 'pp', v: N(811111111), n: '<b>ก"' }), DB.X.acctName === 'bก' || DB.X.acctName === 'b>ก' || !/[<>"]/.test(DB.X.acctName)));
 lib('A', 'payme', { set: { man: true, snd: {}, nick: 'ปลอม', pp: '1', uid: 'B', inChat: 1 } }); ok('set รับแค่ชื่อในสลิปกับวิธีตรวจ ของตัวเอง', set.last.me.uid === 'A' && Object.keys(set.last.p).sort().join() === 'man,snd');
-const num = (f, k) => R(f).match(new RegExp('const ' + k + ' = \\[([\\d, ]+)\\]'))[1], A = num('../mkcat.js', 'AVF'), av = A.split(',').map(x => x.trim().padStart(3, '0') + '.webp').sort().join();
-ok('ตัวละครหน้าเว็บ = หลังบ้าน', A === num('../apps-script/Gacha.gs', 'GACHA_AVF')); ok('มีไฟล์ภาพครบพอดี', av === fs.readdirSync(path.join(__dirname, '../av')).sort().join());
+const mk0 = R('../mkcat.js'), A = new Function(cut(mk0, 'const AVG = [', 'const avId') + ';return AVF')(), GB = ga.match(/const GACHA_AVF = '([^']+)'/)[1].split(' '), av = A.map(x => x + '.webp').sort().join();
+ok('ตัวละครหน้าเว็บ = หลังบ้าน', A.join() === GB.join() && new Set(A).size === A.length); ok('มีไฟล์ภาพครบพอดี', av === fs.readdirSync(path.join(__dirname, '../av')).sort().join());
 // เบอร์ที่ QR ทวงเงินใช้ · ซ่อน · เบอร์เดิมของเจ้าของไม่โผล่กลับ
 r = go('P', { op: 'add', t: 'pp', v: N(820000001), n: 'ป' }); go('P', { op: 'add', t: 'bank', v: '1112223334', b: 'scb', n: 'ป' }); go('P', { op: 'use', id: L('P')[1].id });
 r = go('P', { op: 'edit', id: L('P')[0].id, v: N(820000002), n: 'ป' }); ok('แก้พร้อมเพย์ที่ไม่ได้เลือก = เบอร์ทวงเปลี่ยนตาม', r.ppUse === N(820000002) && go('P').ppUse === N(820000002) && DB.P.pp === '');

@@ -414,10 +414,11 @@ document.addEventListener('DOMContentLoaded', () => {
     avatar: () => {
       const p = PF || snapMe(); if (!p || !p.avs) return ['เลือกรูป', wait(sxMsg || 'กำลังโหลด…')];
       const cats = window.MKCat && MKCat.avs;
-      if (!D) D = { av: p.av || '', avc: +p.avc || 0, tab: cats && (!p.av || /^f\d/.test(p.av)) ? 'cat' : 'emo' };
+      if (!D) D = { av: p.av || '', avc: +p.avc || 0, tab: !cats || (p.av && !/^f\d/.test(p.av)) ? 'emo' : (MKCat.avg.find(g => g[2].includes(p.av)) || MKCat.avg[0])[0] };
+      const G = cats && MKCat.avg.find(g => g[0] === D.tab);
       const nm = p.nick || p.name;
-      return ['เลือกรูป', `<div class="sx-pv">${avt({ av: D.av, avc: D.avc, nick: nm }, 'xl')}</div>` + (cats ? seg('avt', [['cat', 'ตัวละคร'], ['emo', 'อีโมจิ']], D.tab) : '') +
-        `<div class="sx-avs${D.tab === 'cat' ? '' : ' emo'}" style="--av:${AVC[D.avc] || AVC[0]}" role="radiogroup" aria-label="รูปแทนตัว">${(D.tab === 'cat' ? cats : [''].concat(p.avs)).map((a, i) => `<button type="button" role="radio" aria-checked="${D.av === a}" data-av="${a}" aria-label="${D.tab === 'cat' ? 'ตัวละคร ' + (i + 1) : a || 'ตัวอักษรแรกของชื่อ'}">${avIn(a, nm)}</button>`).join('')}</div>` +
+      return ['เลือกรูป', `<div class="sx-pv">${avt({ av: D.av, avc: D.avc, nick: nm }, 'xl')}</div>` + (cats ? `<div class="sx-tabs" data-k="avt" role="tablist" aria-label="หมวดรูป">${MKCat.avg.concat([['emo', 'อีโมจิ']]).map(g => `<button type="button" role="tab" aria-selected="${D.tab === g[0]}" data-v="${g[0]}">${g[1]}</button>`).join('')}</div>` : '') +
+        `<div class="sx-avs${G ? '' : ' emo'}" style="--av:${AVC[D.avc] || AVC[0]}" role="radiogroup" aria-label="รูปแทนตัว">${(G ? G[2] : [''].concat(p.avs)).map((a, i) => `<button type="button" role="radio" aria-checked="${D.av === a}" data-av="${a}" aria-label="${G ? G[1] + ' ' + (i + 1) : a || 'ตัวอักษรแรกของชื่อ'}">${avIn(a, nm)}</button>`).join('')}</div>` +
         `<h3 class="sx-h">สีพื้น</h3><div class="sx-g sx-cols" role="radiogroup" aria-label="สีพื้น">${AVC.map((c, i) => `<button type="button" role="radio" aria-checked="${D.avc === i}" data-avc="${i}" style="--c:${c}" aria-label="สีพื้น ${i + 1}"></button>`).join('')}</div>` + msgHtml(), 'avatar'];
     },
     pay: () => {
@@ -455,6 +456,7 @@ document.addEventListener('DOMContentLoaded', () => {
     dlg.querySelector('h2').textContent = t; dlg.classList.toggle('sx-l2', !home);
     dlg.querySelector('.sx-back').hidden = home; dlg.querySelector('.ui-x').hidden = !home; sv.hidden = !save; sv.dataset.save = save || ''; sv.textContent = 'บันทึก'; sv.disabled = !((save === 'avatar' && D && D.chg) || (save === 'bday' && bdOf().old));
     b.innerHTML = h; b.scrollTop = keep ? y : 0;
+    const tb = b.querySelector('.sx-tabs [aria-selected="true"]'); if (tb) tb.parentElement.scrollLeft = tb.offsetLeft - (tb.parentElement.clientWidth - tb.offsetWidth) / 2;
   }
   function uiGo(dlg, to, back) {
     pg = to; D = null; sxMsg = ''; sxErr = false; if (to !== 'noti') wpMsg = '';

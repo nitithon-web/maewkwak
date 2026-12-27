@@ -83,7 +83,7 @@ function allCats(type) {
   if (qCat && type === qType && !base.includes(qCat) && !used.includes(qCat)) used.push(qCat);
   return base.slice(0, -1).concat(used, base.slice(-1));
 }
-let catsOpen = false;
+let qGrp = '', catsOpen = false;
 /* หมวดที่โชว์ก่อนตอนยังไม่เคยจด (ไม่งั้นเรียงตามที่ใช้บ่อย) */
 const CAT_START = { out: ['อาหาร', 'กาแฟ', 'เดินทาง', 'ของใช้', 'ค่าบิล', 'ช้อปปิ้ง', 'บันเทิง'], in: ['เงินเดือน', 'งานเสริม/ฟรีแลนซ์', 'ขายของ', 'ได้เงินคืน'] };
 /* หมวดเรียงตามที่ใช้บ่อย (90 วันล่าสุด) · โชว์ 7 อันแรก ที่เหลือกด "หมวดอื่น" */
@@ -140,15 +140,27 @@ function renderQCats() {
     return b;
   };
   if (catsOpen) {
-    // 🗂 ทุกหมวดแยกตามกลุ่ม: แตะชื่อกลุ่ม = หมวดทั่วไปของกลุ่ม · หมวดย่อยตามมา
-    CAT_TREE[qType].forEach(([g, , subs]) => {
-      const row = document.createElement('div'); row.className = 'qc-grp';
-      const h = chip(g); h.classList.add('qc-g'); row.appendChild(h);
-      subs.forEach(([n]) => row.appendChild(chip(n)));
-      box.appendChild(row);
-    });
-    const own = list.filter(c => !CAT_GRP[qType][c]);
-    if (own.length) { const row = document.createElement('div'); row.className = 'qc-grp'; const l = document.createElement('span'); l.className = 'qc-l'; l.textContent = '✏️ ตั้งเอง'; row.appendChild(l); own.forEach(c => row.appendChild(chip(c))); box.appendChild(row); }
+    // 🗂 v259: ค้นหา + ตารางกลุ่ม · แตะกลุ่ม = เลือกหมวดกลุ่มนั้นและกางหมวดย่อยใต้แถว (เดิมโชว์ทุกหมวดเรียงยาว)
+    const own = list.filter(c => !CAT_GRP[qType][c]), T = CAT_TREE[qType].concat(own.length ? [['ตั้งเอง', '🏷', own.map(c => [c, icon(qType, c)])]] : []);
+    const f = document.createElement('input'); f.type = 'search'; f.className = 'qc-q'; f.placeholder = 'ค้นหาหมวด เช่น ตัดผม'; f.setAttribute('aria-label', 'ค้นหาหมวด'); f.autocomplete = 'off'; box.appendChild(f);
+    const body = document.createElement('div'); body.className = 'qc-body'; box.appendChild(body);
+    const paint = () => {
+      const q = f.value.trim().toLowerCase(); body.innerHTML = '';
+      if (q) {
+        const hit = [...new Set(T.flatMap(([g, , subs]) => [g].concat(subs.map(x => x[0]))))].filter(c => c !== 'ตั้งเอง' && c.toLowerCase().includes(q)), k = guessCat(qType, q); if (k && k !== 'อื่นๆ' && !hit.includes(k)) hit.push(k);
+        const row = document.createElement('div'); row.className = 'qc-sub'; hit.slice(0, 12).forEach(c => row.appendChild(chip(c)));
+        if (!hit.length) { row.innerHTML = '<small>ไม่พบ กด "ตั้งชื่อเอง" ด้านล่างได้เลย</small>'; } body.appendChild(row); return;
+      }
+      const cur = qGrp || (qCat ? (own.includes(qCat) ? 'ตั้งเอง' : catGroup(qType, qCat)) : ''), grid = document.createElement('div'); grid.className = 'qc-grid'; body.appendChild(grid);
+      const at = T.findIndex(x => x[0] === cur), sub = at > -1 ? T[at][2] : [];
+      T.forEach(([g, ic, subs], n) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'qc-t' + (g === cur ? ' on' : ''); b.innerHTML = '<span class="ic"></span><span></span>'; b.firstChild.textContent = ic; b.lastChild.textContent = g; if (subs.length) b.setAttribute('aria-expanded', String(g === cur)); else b.setAttribute('aria-pressed', String(g === cur));
+        b.onclick = () => { if (g === cur) { qGrp = ''; qCat = ''; } else { qGrp = g; qCat = g === 'ตั้งเอง' ? '' : g; } paint(); };
+        grid.appendChild(b);
+        if (sub.length && n === Math.min(T.length - 1, Math.floor(at / 4) * 4 + 3)) { const row = document.createElement('div'); row.className = 'qc-sub'; if (cur !== 'ตั้งเอง') row.appendChild(chip(cur, 'ทั่วไป')); sub.forEach(x => row.appendChild(chip(x[0]))); grid.appendChild(row); }
+      });
+    };
+    f.oninput = paint; paint();
   } else {
     let shown = list.slice(0, SHOW);
     if (qCat && !shown.includes(qCat)) shown = shown.concat(qCat);
@@ -157,13 +169,13 @@ function renderQCats() {
   if (list.length > SHOW) {
     const m = document.createElement('button');
     m.type = 'button'; m.className = 'more';
-    m.textContent = catsOpen ? '▴ ย่อ' : `🗂 หมวดทั้งหมด (${list.length - SHOW})`;
-    m.onclick = () => { catsOpen = !catsOpen; renderQCats(); };
+    m.textContent = catsOpen ? 'ย่อ' : 'หมวดทั้งหมด';
+    m.onclick = () => { catsOpen = !catsOpen; qGrp = ''; renderQCats(); };
     box.appendChild(m);
   }
   const w = document.createElement('button');
   w.type = 'button'; w.className = 'more';
-  w.textContent = '✏️ ตั้งชื่อเอง';
+  w.textContent = 'ตั้งชื่อเอง';
   w.onclick = async () => {
     const v = ((await askText('ชื่อหมวด (เช่น ค่าขนม, ของฝาก)')) || '').trim().slice(0, 40);
     if (!v) return;
