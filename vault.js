@@ -154,6 +154,10 @@ async function api(action, payload = {}) {
   finally { clearTimeout(tm); }
 }
 function showStatus(msg, ok) {
+  // แผ่นเปิดอยู่ = ขึ้นข้อความในแผ่นนั้น (ที่ #status หลังแผ่นมองไม่เห็น)
+  document.querySelectorAll('.dlg-err').forEach(e => e.remove());
+  const d = !ok && msg ? [...document.querySelectorAll('dialog[open]')].pop() : null;
+  if (d) { const h = d.querySelector('form') || d, e = document.createElement('p'); e.className = 'dlg-err'; e.setAttribute('role', 'alert'); e.textContent = msg; h.insertBefore(e, h.querySelector(':scope > .dlg-actions')); return; }
   const el = $('#status');
   el.textContent = msg || '';
   el.hidden = !msg;

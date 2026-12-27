@@ -296,6 +296,7 @@ function fdPrep_(me, p) {
   p.__bytes = Utilities.base64Decode(String(p.slip).replace(/^data:[^,]*,/, ''));
   if (p.__bytes.length > 4 * 1024 * 1024) throw new Error('รูปสลิปใหญ่เกินไป');
   p.__hash = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, p.__bytes).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('').slice(0, 32);
+  if (adminOff_(me.uid)) return;
   if (me.uid !== props.getProperty('LINE_USER_ID')) { try { aiReserveOk_(); } catch (e) { return; } }
   if (aiTake_('hks:' + me.uid.slice(-16) + todayStr_(), 20)) p.__slip = hkSlipRead_(p.__bytes) || { kind: '' };
 }

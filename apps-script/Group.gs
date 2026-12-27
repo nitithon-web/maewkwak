@@ -3216,6 +3216,7 @@ function grpSlipLite_(o) { const r = {}; ['kind', 'amount', 'date', 'ref', 'bank
 const RC_GRP_DAY = 20;
 function grpRcptImage_(ev, gid, uid, src, bytes, mid) {
   const own = uid === props.getProperty('LINE_USER_ID');
+  if (adminOff_(uid)) return 'cap';   // ถูกระงับ = หารบิลได้ แต่ใช้ AI ไม่ได้
   if (!bytes) {
     const res = UrlFetchApp.fetch('https://api-data.line.me/v2/bot/message/' + (mid || ev.message.id) + '/content', { headers: { Authorization: 'Bearer ' + props.getProperty('LINE_TOKEN') }, muteHttpExceptions: true });
     if (res.getResponseCode() !== 200 || !/^image\//.test(String((res.getHeaders() || {})['Content-Type'] || (res.getHeaders() || {})['content-type'] || 'image/'))) return 'gone';   // ไม่ใช่รูป/หมดอายุ = ยังไม่นับโควตา
@@ -3250,6 +3251,7 @@ function hkRcq_(me, p) {
 }
 /** รูปที่ส่งในกลุ่ม: ถ้าคนส่งยังค้างอยู่ และเป็นสลิปที่ยอดตรง = ติ๊กจ่ายให้เอง (รูปอื่นไม่เก็บ) */
 function grpSlipImage_(ev, gid, uid, src) {
+  if (adminOff_(uid)) return;   // ถูกระงับ = ไม่ใช้ AI ให้ (คนจ่ายก่อนกดยืนยันเองได้)
   const due = grpBills_(gid).map(b => ({ b: b, list: grpMine_(b, uid, '').filter(m => m.st !== 'ok') })).filter(x => x.list.length);
   if (!due.length) { try { CacheService.getScriptCache().put('rcimg:' + gid.slice(-16) + uid.slice(-16), String(ev.message.id), 180); } catch (e) {} return; }   // ไม่ได้ค้างใคร = ไม่อ่าน · จำรูปล่าสุดไว้ 3 นาที เผื่อพิมพ์ "หาร" (ใบเสร็จ)
   const res = UrlFetchApp.fetch('https://api-data.line.me/v2/bot/message/' + ev.message.id + '/content', { headers: { Authorization: 'Bearer ' + props.getProperty('LINE_TOKEN') }, muteHttpExceptions: true });

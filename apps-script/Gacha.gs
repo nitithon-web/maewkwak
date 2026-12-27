@@ -851,14 +851,19 @@ function gameApi_(uid, op, body) {
   }
   // gend
   const run = g.run;
-  if (!run || run.id !== String(body.id || '')) throw new Error('รอบนี้จบไปแล้ว');
+  const doneK = 'gend:' + uid.slice(-16) + ':' + String(body.id || '').slice(0, 12), cc = CacheService.getScriptCache();
+  if (!run || run.id !== String(body.id || '')) {   // คำตอบรอบก่อนหายกลางทาง → ส่งซ้ำได้ผลเดิม ไม่บวกแต้มซ้ำ
+    const old = body.id && cc.get(doneK); if (old) return { result: JSON.parse(old), album: gachaView_(r) };
+    throw new Error('รอบนี้จบไปแล้ว');
+  }
   delete g.run;
-  if (run.game === 'pair') return pairEnd_(uid, r, g, run, body);
+  const fin = z => { try { cc.put(doneK, JSON.stringify(z.result), 1800); } catch (e) {} return z; };
+  if (run.game === 'pair') return fin(pairEnd_(uid, r, g, run, body));
   const ans = Array.isArray(body.ans) ? body.ans.slice(0, GAME_QS) : [];
   const kind = gameKind(run.s, GAME_CAT.POS[run.s]), res = gameScore_(gameQs_(run.seed, GAME_QS, run.s || 'mart', run.ymd), ans, kind, gameBonus_(run.s)), real = Date.now() - run.at;
   // เวลาจริงต้องไม่น้อยกว่าที่อ้าง (ส่งคำตอบล่วงหน้าไม่ได้) และไม่นานเกินเวลาเกม + ช่วงอนิเมชันต่อคน + 25 วิ (หยุดคิดนานๆ แล้วอ้างว่าเร็วไม่ได้)
   const lastT = ans.reduce((x, a) => Math.max(x, Math.floor(Number((a || {}).t) || 0)), 0);
-  if (lastT > real + 1000 || lastT < (res.ok || 0) * 500 || real > res.end + ans.length * GAME_ANIM + 60000) { lnkSave_(r); return { result: Object.assign(res, { pt: 0, medal: '', x: +run.x || 1, void: true }), album: gachaView_(r) }; }
+  if (lastT > real + 1000 || lastT < (res.ok || 0) * 500 || real > res.end + ans.length * GAME_ANIM + 60000) { lnkSave_(r); return fin({ result: Object.assign(res, { pt: 0, medal: '', x: +run.x || 1, void: true }), album: gachaView_(r) }); }
   const m = gameMedalOf(res.score, kind), fairX = run.s === 'fair' ? 2 : 1;   // 🎪 เทศกาลคูณแต้ม ไม่คูณคะแนน
   const x = Math.max(1, Math.min(3, +run.x || 1));
   const out = Object.assign(res, { medal: m, kind: kind, fairX: fairX, x: x, pt: m ? GAME_MEDAL_PT[m] * x * fairX : 0, record: false, ticket: 0 });
@@ -876,5 +881,5 @@ function gameApi_(uid, op, body) {
     const cur = g.wbs.s[sk] || { sc: 0, ok: 0 }; if (res.score > (+cur.sc || 0)) g.wbs.s[sk] = { sc: res.score, ok: res.ok }; }   // 🏆 คะแนนดีสุดสัปดาห์นี้ (อันดับเพื่อน)
   r.d.s = Object.assign({}, r.d.s); r.d.s.gbest = Math.max(r.d.s.gbest || 0, res.ok);
   if (out.ticket) gachaGrant_(uid, 1, 'game', r); else lnkSave_(r);
-  return { result: out, album: gachaView_(r) };
+  return fin({ result: out, album: gachaView_(r) });
 }

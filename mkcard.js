@@ -694,9 +694,10 @@ function spin(el, result, opt) {
   R.addEventListener('keydown', e => {
     const go = e.key === 'Enter' || e.key === ' ';
     if (st === 'intro' && (go || e.key === 'Escape')) { e.preventDefault(); multi ? toGrid(true) : enterWait(); }
-    else if (st === 'wait' && go) { e.preventDefault(); open(); }
+    else if (st === 'wait' && (go || e.key === 'Escape')) { e.preventDefault(); open(); }
     else if (st === 'opening' && (go || e.key === 'Escape')) { e.preventDefault(); final(true); }
     else if (e.key === 'Escape' && !Q('.mkg-zoom').hidden) zoomHide();
+    else if (st === 'grid' && e.key === 'Escape') { e.preventDefault(); openAll(); }   // ปุ่มกลับตอนเหลือลูกยังไม่เปิด = เปิดให้หมด แล้วกดอีกทีค่อยปิด
     else if (st === 'end' && e.key === 'Escape' && (ov || opt.onClose)) { if (opt.onClose) opt.onClose(); finish('close'); }
   });
   function finish(act) { removeEventListener('resize', setSh); if (act === 'close' && ov) close(); res(act); }
