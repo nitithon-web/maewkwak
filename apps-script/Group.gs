@@ -669,7 +669,7 @@ function grpHandle_(ev) {
     else if (/^ทวง/.test(text)) out = grpNag_(gid, text.replace(/^ทวง(หน่อย)?\s*/, ''));
     else if (/^(จ่ายแล้ว|โอนแล้ว)/.test(text)) out = grpPaidAsk_(gid, uid, name);   // ไม่มียอดค้าง = เงียบ
     grpCfgSave_(c2);
-    if (out && out.length) grpReplyMsgs_(ev.replyToken, typeof out === 'string' ? grpText_(out) : out);
+    if (out && [].concat(out).length) grpReplyMsgs_(ev.replyToken, typeof out === 'string' ? grpText_(out) : out);   // การ์ดใบเดียว (object) ก็ต้องตอบ
   });
 }
 
@@ -883,6 +883,7 @@ function grpPodiumFlex_(b, rank, hall, gname, showHall, fix) {   // #32 บิ�
     btns: [{ label: 'ดูสรุปกลุ่ม', action: { type: 'message', text: 'สรุปกลุ่ม' } }, { label: 'เปิดบิลนี้', action: { type: 'uri', uri: hkUrl_(tok, b.id) } }] });
 }
 
+let PODIUM_DEFER = false, PODIUM_OUT = null;   // โพเดียมที่รอเว็บส่งเองผ่าน liff (เดิมไม่ได้ประกาศ = สลิปในแชทปิดบิลแล้วการ์ดไม่ขึ้น)
 function grpPodiumPush_(b, force) {
   const cfg = grpCfg_()[b.gid];
   if (!cfg || !cfg.on || cfg.podium === false) return;
@@ -3440,7 +3441,8 @@ function grpPushWhy_(gid) {   // '' = ส่งเองได้ · อื่�
 function grpPush_(gid, msgs, kind) {
   msgs = [].concat(msgs).filter(Boolean).slice(0, 5);
   if (!msgs.length) return false;
-  if (grpPushWhy_(gid)) { grpPendAdd_(gid, msgs, kind); return false; }
+  const hr = Number(Utilities.formatDate(new Date(), TZ, 'H'));
+  if (grpPushWhy_(gid) || (kind === 'podium' && (hr >= 22 || hr < 8))) { grpPendAdd_(gid, msgs, kind); return false; }   // 🌙 โพเดียมตอนดึก = รอตอบกลับตอนมีคนพิมพ์
   const c = CacheService.getScriptCache(), k = 'gpd:' + gid.slice(-16) + todayStr_();
   c.put(k, String(Number(c.get(k) || 0) + 1), 86400);
   LINE_SENDER = HK_SENDER; PUSH_KIND = kind || 'group';
@@ -3448,19 +3450,33 @@ function grpPush_(gid, msgs, kind) {
   CacheService.getScriptCache().remove('quota');
   return true;
 }
-function grpPendQ_() { try { return JSON.parse(props.getProperty('GRP_PENDQ') || '{}') || {}; } catch (e) { return {}; } }
+const PENDQ_TAB = 'PendQ';
+function grpPendQ_() {
+  const s = props.getProperty('GRP_PENDQ') || '{}';
+  if (s !== 'tab') { try { return JSON.parse(s) || {}; } catch (e) { return {}; } }
+  const q = {}, sh = grpTab_(PENDQ_TAB, ['gid', 'data']), last = sh.getLastRow();   // คิวใหญ่เกินช่องค่าตั้ง (9KB) = อยู่ในแท็บ
+  if (last >= 2) sh.getRange(2, 1, last - 1, 2).getDisplayValues().forEach(r => { if (r[0]) try { q[r[0]] = JSON.parse(r[1]); } catch (e) {} });
+  return q;
+}
+function grpPendSave_(q) {
+  const js = JSON.stringify(q), was = props.getProperty('GRP_PENDQ') === 'tab';
+  if (js.length < 8500) { props.setProperty('GRP_PENDQ', js); if (was) { const sh = grpTab_(PENDQ_TAB, ['gid', 'data']); if (sh.getLastRow() >= 2) sh.getRange(2, 1, sh.getLastRow() - 1, 2).clearContent(); } return; }
+  const sh = grpTab_(PENDQ_TAB, ['gid', 'data']), last = sh.getLastRow();
+  const rows = Object.keys(q).map(g => { let l = q[g]; while (l.length > 1 && JSON.stringify(l).length > 45000) l = l.slice(1); return [g, JSON.stringify(l)]; });
+  if (last >= 2) sh.getRange(2, 1, last - 1, 2).clearContent();
+  if (rows.length) sh.getRange(2, 1, rows.length, 2).setNumberFormat('@').setValues(rows);
+  props.setProperty('GRP_PENDQ', 'tab');
+}
 function grpPendAdd_(gid, msgs, kind) {
   const q = grpPendQ_(), today = todayStr_();
   Object.keys(q).forEach(g => { q[g] = (q[g] || []).filter(x => daysBetween_(x.d, today) <= 3); if (!q[g].length) delete q[g]; });
   q[gid] = (q[gid] || []).filter(x => !(kind && x.k === kind && kind !== 'rec')).concat(msgs.map(m => ({ m: m, k: kind || '', d: today }))).slice(-4);   // ประเภทเดิม (ยกเว้นบิลประจำ) = เอาฉบับใหม่
-  const js = JSON.stringify(q);
-  if (js.length > 60000) { console.warn('GRP_PENDQ ใหญ่เกิน ทิ้งคิวเก่า'); props.setProperty('GRP_PENDQ', JSON.stringify({ [gid]: q[gid] })); return; }
-  props.setProperty('GRP_PENDQ', js);
+  grpPendSave_(q);
 }
 function grpPendTake_(gid) {
   const q = grpPendQ_(); if (!q[gid]) return [];
   const out = q[gid].filter(x => daysBetween_(x.d, todayStr_()) <= 3).map(x => x.m);
-  delete q[gid]; props.setProperty('GRP_PENDQ', JSON.stringify(q));
+  delete q[gid]; grpPendSave_(q);
   return out;
 }
 

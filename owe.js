@@ -323,8 +323,8 @@ if ($('#oDlg')) $('#oForm').addEventListener('submit', e => {
   if (!d.person) return;
   const tg = !oEditing && loanTarget(d.person), sendFr = tg && f.toFr && f.toFr.checked;
   if (sendFr) {
-    $('#oDlg').close();
-    frOp('new', { with: tg.uid, dir: d.dir, amtS: a, title: d.title, due: d.due, date: d.date }).catch(() => {});
+    const sb = e.target.querySelector('[type=submit]');   // ส่งผ่านแล้วค่อยปิดแผ่น (เดิมปิดก่อน ระบบไม่ว่าง = รายการหาย)
+    frOp('new', { with: tg.uid, dir: d.dir, amtS: a, title: d.title, due: d.due, date: d.date }, sb).then(() => $('#oDlg').close()).catch(() => {});
     return;
   }
   d.status = d.status === 'forgiven' ? 'forgiven' : leftS(d) ? 'open' : 'done';
@@ -457,6 +457,12 @@ function applyPay(name, amountS, date, via, file) {
   const net = p.they - p.me, dir = net >= 0 ? 'they' : 'me';
   let rest = amountS;
   const changed = [];
+  // คืนครบยอดสุทธิ + ค้างกันสองทาง = ปิดทั้งสองฝั่ง (เดิมเหลือการ์ดค้าง ฿0)
+  if (amountS === Math.abs(net) && net && p.they && p.me) {
+    let f = file || null;
+    p.open.forEach(d => { d.payments = [...(d.payments || []), { id: uid(), date, amount: fromS(leftS(d)), via: d.dir === dir ? via : 'หักลบกัน', file: d.dir === dir ? f : null }]; if (d.dir === dir) f = null; d.status = 'done'; changed.push(d); });
+    return changed;
+  }
   p.open.filter(d => d.dir === dir).sort((a, b) => a.date.localeCompare(b.date)).forEach(d => {
     if (rest <= 0) return;
     const take = Math.min(rest, leftS(d));
@@ -748,8 +754,8 @@ function billSharesRaw(b) {
     let tot = subT * (b.svc ? 1.1 : 1) * (b.vat ? 1.07 : 1) - toS(b.disc);
     const whole = b.items.every(it => toS(it.price) % 100 === 0 && toS(it.disc) % 100 === 0) && toS(b.disc) % 100 === 0;
     tot = whole ? Math.round(tot / 100) * 100 : Math.round(tot);
-    const names = Object.keys(sub);
-    const parts = apportion(Math.max(0, tot), names.map(p => sub[p]), whole ? 100 : 1);
+    const names = Object.keys(sub), rp = b.payer && b.payer !== '__pool' && names.includes(b.payer) && names.length > 1;   // มีคนจ่ายก่อนอยู่ในบิล = แบ่งเป็นสตางค์ก่อน แล้ว payerRoundUp ปัดเพื่อนขึ้นตามกฎเดียวกับหารเท่ากัน
+    const parts = apportion(Math.max(0, tot), names.map(p => sub[p]), whole && !rp ? 100 : 1);
     names.forEach((p, i) => { sh[p] = parts[i]; });
     return { shares: sh, total: Math.max(0, tot) };
   }
@@ -970,9 +976,18 @@ async function saveSplit(quiet) {
   if (sp.people.length < 2) { uiAlert('เพิ่มชื่อเพื่อนที่หารด้วยก่อนครับ'); return; }
   const r = calcSplit();
   if (!r.total) { uiAlert('ยังไม่มียอดเงินครับ'); return; }
+  // 🛡 ยอดที่ไม่มีใครรับ / ติดลบ = ไม่ให้บันทึก (เดิมหายเงียบ ๆ)
+  for (const b of sp.bills) {
+    const neg = [b.total, ...Object.values(b.custom || {}), ...(b.items || []).map(it => it.price), ...(b.lines || []).map(l => l.price)].some(v => toS(v) < 0);
+    const lone = b.method === 'menu' ? (b.items || []).filter(it => toS(it.price) > 0 && !(it.who || []).some(p => sp.people.includes(p))) : [];
+    const none = !['menu', 'unit', 'custom'].includes(b.method) && toS(b.total) > 0 && !(b.who || []).some(p => sp.people.includes(p));
+    if (neg || lone.length || none) { uiAlert(neg ? 'ยอดเงินติดลบไม่ได้ ถ้าเป็นส่วนลดใส่ในช่องส่วนลด' : lone.length ? 'ยังไม่ได้เลือกว่าใครกิน: ' + lone.map(it => it.name || 'เมนู ' + num(toS(it.price))).join(', ') : 'เลือกคนที่หารด้วยก่อน' + (b.title ? ' (' + b.title + ')' : '')); return; }
+  }
   const old = debts().filter(d => d.splitId === sp.id);
   // 🛡 คนที่คืนเงินมาแล้ว: เอาออกจากบิล หรือลดยอดให้ต่ำกว่าที่คืนแล้ว = ยอดหาย (ไม่มีใครรู้ว่าต้องคืนส่วนเกิน) → ไม่ให้บันทึก (เช็กก่อนแก้ข้อมูลจริง)
   const nextS = {}; r.transfers.filter(t => t.from === ME || t.to === ME).forEach(t => { nextS[(t.from === ME ? t.to : t.from) + '|' + (t.from === ME ? 'me' : 'they')] = t.amountS; });
+  const mvd = old.filter(d => (d.payments || []).some(x => x.moved));
+  if (mvd.length && mvd.some(d => toS(d.amount) !== (nextS[d.person + '|' + d.dir] || 0))) { uiAlert('บิลนี้ส่งยอดรวมให้ ' + mvd.map(d => d.person).join(', ') + ' ไปแล้ว ถ้าจะแก้ยอด ไปที่ ค้างกัน → แตะชื่อ → ดึงยอดรวมกลับก่อน'); return; }
   const lost = old.filter(d => paidS(d) > 0 && d.status !== 'void' && !(paidS(d) <= (nextS[d.person + '|' + d.dir] || 0)));
   // รายการค้างที่เกี่ยวกับเรา (เก็บประวัติการคืนเดิมถ้าคนเดิม ทิศเดิม)
   if (lost.length) {
@@ -1007,8 +1022,9 @@ async function saveSplit(quiet) {
   return mine;
 }
 if ($('#sDlg')) $('#sDel').onclick = async () => {
-  if (!sp || !(await askOk(`ลบบิล "${sp.title}" และยอดค้างที่มาจากบิลนี้ทั้งหมด?`))) return;
-  const rel = debts().filter(d => d.splitId === sp.id);
+  const rel = sp ? debts().filter(d => d.splitId === sp.id) : [], mvd = rel.filter(d => (d.payments || []).some(x => x.moved));
+  if (mvd.length && !(await askOk('บิลนี้ส่งยอดรวมให้ ' + mvd.map(d => d.person).join(', ') + ' ไปแล้ว ลบบิลแล้วยอดฝั่งเพื่อนยังอยู่\nถ้าไม่อยากเก็บเงินแล้ว ดึงยอดรวมกลับในหน้า ค้างกัน → แตะชื่อ ก่อน', { ok: 'ลบเฉพาะบิล', danger: 1 }))) return;
+  if (!sp || (!mvd.length && !(await askOk(`ลบบิล "${sp.title}" และยอดค้างที่มาจากบิลนี้ทั้งหมด?`)))) return;
   const ids = [sp.id, ...rel.map(d => d.id)];
   moneyDel(sp.moneyId);
   rel.forEach(d => { if (d.moneyId) moneyDel(d.moneyId); });   // รายจ่ายจาก "ไม่ทวงแล้ว" ไม่ค้างเป็นรายการกำพร้า
@@ -1249,7 +1265,8 @@ function paintDetail() {
     const slips = d ? (d.payments || []).filter(x => x.file) .map(x => x.file) : (t.file ? [t.file] : []);
     const el = document.createElement('div');
     el.className = 'd-tr' + (leftT ? '' : ' ok');
-    const verb = t.to === ME ? 'ได้รับแล้ว' : t.from === ME ? 'จ่ายแล้ว' : 'โอนแล้ว';
+    const moved = d && (d.payments || []).some(x => x.moved);
+    const verb = moved ? 'ย้ายไปยอดรวมกับเพื่อนแล้ว' : t.to === ME ? 'ได้รับแล้ว' : t.from === ME ? 'จ่ายแล้ว' : 'โอนแล้ว';
     el.innerHTML = `<div class="d-row"><span class="d-who">${esc(who(t.from))} <i>→</i> ${esc(who(t.to))}</span><b>${bahtS(amtS)}</b></div>
       <div class="meta">${leftT ? (paid ? `ได้แล้ว ${bahtS(paid)} · เหลือ ${bahtS(leftT)}` : 'ยังไม่ได้โอน') : '✓ ' + verb}${d && d.status === 'forgiven' ? ' · ไม่ทวงแล้ว' : ''}
         ${slips.map(f => ` <a class="tag ok" href="${esc(f.url)}" target="_blank" rel="noopener">สลิป</a>`).join('')}</div>
@@ -1275,11 +1292,11 @@ function paintDetail() {
     .concat(typeof poolMsgLines === 'function' ? poolMsgLines(s) : [])
     .concat(['', 'ส่วนของแต่ละคน:'])
     .concat((s.people || []).map(p => `• ${whoMsg(p)} ${fromS(share[p] || 0).toLocaleString('th-TH')}`))
-    .concat((s.transfers || []).length ? ['', 'โอนให้จบ:'].concat(s.transfers.map(t => `• ${whoMsg(t.from)} → ${whoMsg(t.to)} ${Number(t.amount).toLocaleString('th-TH')} บาท`)) : []);
+    .concat((s.transfers || []).length ? ['', 'โอนให้จบ:'].concat(s.transfers.map(t => { const d = t.from === ME || t.to === ME ? splitDebt(s, t) : null, l = d ? (isOpen(d) ? leftS(d) : 0) : t.done ? 0 : toS(t.amount); return `• ${whoMsg(t.from)} → ${whoMsg(t.to)} ${l && l < toS(t.amount) ? 'เหลือ ' + num(l) + ' บาท (จาก ' + num(toS(t.amount)) + ')' : Number(t.amount).toLocaleString('th-TH') + ' บาท' + (l ? '' : ' ✓')}`; })) : []);
   const msg = lines.join('\n');
   $('#dMsg').textContent = msg;
-  const toMe = (s.transfers || []).filter(t => t.to === ME && !t.done);
-  if ($('#dQr')) { $('#dQr').hidden = !toMe.length; if (toMe.length) ppBox($('#dQr'), new Set(toMe.map(t => toS(t.amount))).size === 1 ? toS(toMe[0].amount) : 0, s.title); }
+  const toMe = (s.transfers || []).filter(t => t.to === ME).map(t => { const d = splitDebt(s, t); return d ? (isOpen(d) ? leftS(d) : 0) : t.done ? 0 : toS(t.amount); }).filter(v => v > 0);   // ยอดที่ยังเหลือจริง (เดิม QR ใส่ยอดเต็มทั้งที่จ่ายมาแล้ว)
+  if ($('#dQr')) { $('#dQr').hidden = !toMe.length; if (toMe.length) ppBox($('#dQr'), new Set(toMe).size === 1 ? toMe[0] : 0, s.title); }
   $('#dLine').href = 'https://line.me/R/share?text=' + encodeURIComponent(msg);
 }
 if ($('#dDlg')) {
@@ -1390,7 +1407,7 @@ function renderFr() {
       ${x.toldS ? `<div class="meta warn">${x.dir === 'they' ? esc(x.with.name) + ' แจ้งคืน ' + bahtS(x.toldS) + ' เช็กแล้วกดยืนยัน' : 'แจ้งคืนแล้ว ' + bahtS(x.toldS) + ' รอยืนยัน'}${frHow(x) ? ' · ' + frHow(x) : ''}</div>` : ''}</div>
       <b class="${x.dir === 'they' ? 'in' : 'out'}">${bahtS(x.leftS)}</b>
       <div class="btns">${x.dir === 'they' && x.toldS ? `${frSlipBtn(x)}<button type="button" class="mini" data-fa="no:${x.id}">ยังไม่ได้รับ</button><button type="button" class="mini pri" data-fa="ok:${x.id}">ยืนยันได้รับ</button>`
-        : x.dir === 'they' ? `<button type="button" class="mini" data-fa="more:${x.id}">อื่นๆ</button><button type="button" class="mini pri" data-fa="got:${x.id}">ได้รับเงินแล้ว</button>`
+        : x.dir === 'they' ? `<button type="button" class="mini" data-fa="more:${x.id}">อื่นๆ</button>${x.ack === false && x.byMe ? '<span class="meta warn">รอ ' + esc(x.with.name) + ' ยืนยัน</span>' : `<button type="button" class="mini pri" data-fa="got:${x.id}">ได้รับเงินแล้ว</button>`}`
         : `<button type="button" class="mini" data-fa="more:${x.id}">อื่นๆ</button>${x.leftS > x.toldS ? `<button type="button" class="mini pri" data-fa="pay:${x.id}">แจ้งว่าคืนแล้ว</button>` : ''}`}</div></div>`).join('')}
     ${!fo.list.length ? `<p class="hint">${FRD.friends.length ? 'ไม่มียอดค้างกับเพื่อน · รายการเดิมด้านบนกด 🔗 ในหน้าคนนั้นเพื่อลิงก์กับเพื่อนได้' : 'ชวนเพื่อนที่ใช้ LINE มาเป็นเพื่อนกัน จดยืม-คืนแล้วเพื่อนเห็นยอดและกดแจ้งคืนได้เอง'}</p>` : ''}
     <div class="ow-fr-b">${FRD.friends.length ? '<button type="button" class="mini pri" id="frNewB">+ จดกับเพื่อน</button>' : ''}<button type="button" class="mini" id="frInvB">ชวนเพื่อน / รายชื่อ</button></div></section>`;

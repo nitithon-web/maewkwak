@@ -161,7 +161,7 @@ function billPostback_(ev) {
     return;
   }
   if (p[0] === 'drop') {
-    try { DriveApp.getFileById(p[1]).setTrashed(true); } catch (e) {}
+    try { const f = DriveApp.getFileById(p[1]), pr = f.getParents(); if (pr.hasNext() && pr.next().getName() !== 'รอจัด') { reply_(ev.replyToken, 'รูปนี้จัดไปแล้ว ไม่ได้ลบให้นะ'); return; } f.setTrashed(true); } catch (e) {}   // จดไปแล้ว = ห้ามทิ้งหลักฐาน
     billNextPending_(ev.replyToken, '🗑 ไม่ใช้รูปนี้แล้ว');
   }
 }

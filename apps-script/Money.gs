@@ -321,19 +321,10 @@ function moneyAttachAll_(m, parts) {
 
 /** "จ่าย 120 ข้าว", "-120 ข้าว", "รับ 25000 เงินเดือน", "+500 ขายของ", "จ่าย ข้าว 80" */
 function moneyFromChat_(text) {
-  let s = String(text).trim(), type = 'out', m;
-  if ((m = s.match(/^(รับ(?!ประทาน)|รายรับ|\+)\s*/))) { type = 'in'; s = s.slice(m[0].length); }
-  else if ((m = s.match(/^(จ่าย|รายจ่าย|-)\s*/))) { s = s.slice(m[0].length); }
-  let date = todayStr_();
-  if ((m = s.match(/^(เมื่อวาน|เมื่อวานนี้)\s*/))) { date = addDays_(date, -1); s = s.slice(m[0].length); }
-  s = s.replace(/(?<![\d.,/-])\d+(?:\.\d{1,2})?(?:\s*\+\s*\d+(?:\.\d{1,2})?)+(?![\d,/])/g, x => String(Math.round(x.split('+').reduce((t, y) => t + Number(y), 0) * 100) / 100));   // 100+50 = 150
-  const AMT = /(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(บาท|บ\.|บ(?![ก-๙]))?/, am = maskNum_(s).match(AMT) || s.match(AMT);   // ข้ามเลขที่ไม่ใช่เงินก่อน (25 ธ.ค. ข้าว 60 = 60 · ข้าว 2 จาน 120 = 120)
-  if (!am) return null;
-  const amount = Number(am[1].replace(/,/g, ''));
-  const note = (s.slice(0, am.index) + ' ' + s.slice(am.index + am[0].length)).replace(/\s+/g, ' ').trim();
-  const all = moneyAll_();
-  const it = moneySave_({ type: type, date: date, amount: amount, note: note || (type === 'in' ? 'รายรับ' : 'รายจ่าย'), cat: moneyGuessCat_(type, note, all) });
-  return it;
+  const p = moneyParse_(text, todayStr_());
+  if (p.amount == null) return null;
+  const type = p.type === 'in' ? 'in' : 'out', all = moneyAll_();
+  return moneySave_({ type: type, date: p.date || todayStr_(), amount: p.amount, note: p.note || (type === 'in' ? 'รายรับ' : 'รายจ่าย'), cat: moneyGuessCat_(type, p.note, all) });
 }
 
 function moneyMonth_(month) {
@@ -491,8 +482,8 @@ function moneyDaily_() {
   const yearList = due.some(r => r.freq === 'y') ? moneyAll_().filter(x => String(x.date).slice(0, 4) === today.slice(0, 4)) : null;
   due.forEach(r => {
     const per = moneyRecPer_(r, today), inPer = (r.freq || 'm') === 'm' ? mon : (r.freq === 'y' ? yearList : mon.concat(per.from.slice(0, 7) < month ? moneyMonth_(per.from.slice(0, 7)).list : [])).filter(x => x.date >= per.from && x.date <= per.to);
-    if (!r.auto) { r.nag = per.key; changed = true; if (!moneyRecPaid_(r, inPer)) remind.push(r); return; }
-    if (r.auto && moneyRecPaid_(r, inPer)) { r.last = per.key; changed = true; return; }   // จดเองไปแล้ว (จ่ายก่อนกำหนด) = ไม่จดซ้ำ
+    if (!r.auto) { r.nag = per.key; changed = true; if (!moneyRecPaid_(r, inPer, c.recur)) remind.push(r); return; }
+    if (r.auto && moneyRecPaid_(r, inPer, c.recur)) { r.last = per.key; changed = true; return; }   // จดเองไปแล้ว (จ่ายก่อนกำหนด) = ไม่จดซ้ำ
     if (r.auto) { moneySave_({ id: 'rc' + String(r.id || r.note).replace(/\W/g, '').slice(0, 24) + per.key.replace(/\W/g, ''), date: today, type: r.type, amount: r.amount, cat: r.cat, note: '🔁 ' + r.note }); done.push(r); }   // ไอดีตายตัวต่อรอบ: รันซ้ำ = ทับรายการเดิม ไม่จดซ้ำ
     r.last = per.key; changed = true;
   });

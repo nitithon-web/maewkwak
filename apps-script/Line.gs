@@ -8,7 +8,7 @@ const MONEY_HELP = [
   '• รับ 5000 เงินเดือน → รายรับ',
   '• ส่งรูปสลิป/ใบเสร็จ → AI อ่านให้ แล้วเลือก จ่าย/รับ/คืนเงิน',
   '• เงิน → สรุปเดือนนี้ · สรุปเดือน → ภาพรวม',
-  '• ใครค้าง · ต้นยืม 500 · ต้นคืน 200 · หาร 1200 ชาบู เอ็ม เจ',
+  '• ใครค้าง · ต้นยืม 500 · ต้นคืน 200 · หาร ชาบู 1200 เอ็ม เจ',
   '• ลิงก์ → ลิงก์เข้าแอปเงิน',
   '👥 ในกลุ่ม: เชิญแมวกวักเข้ากลุ่ม แล้วพิมพ์ แมวกวัก',
 ].join('\n');
@@ -16,7 +16,7 @@ const MONEY_HELP = [
 /** 📖 วิธีใช้ของเจ้าของ (การ์ด · ข้อความ MONEY_HELP ยังใช้ตอนพิมพ์ไม่ตรงคำสั่ง) */
 function oaHelpOwnerFlex_() {   // #8 ป้ายไฟนีออน
   return oaCard_({ theme: 'night', hero: '8', alt: 'คำสั่งแมวกวัก (จดเงิน)', kicker: 'เปิด 24 ชม.', title: 'แมวกวักรับจดตลอดคืน', sub: 'พิมพ์ในแชทนี้ได้เลย ไทยล้วน แมวเข้าใจ',
-    body: [{ t: 'rows', r: [['ข้าว 60 · จ่าย 120 ข้าวมันไก่', 'รายจ่าย', 'out'], ['รับ 5000 เงินเดือน', 'รายรับ', 'in'], ['ส่งรูปสลิป / ใบเสร็จ', 'AI อ่านให้'], ['เงิน · สรุปเดือน', 'ดูสรุป'], ['ใครค้าง · ต้นยืม 500 · หาร 1200 ชาบู เอ็ม เจ', 'ค้างกัน', 'warn'], ['ลิงก์', 'ลิงก์เข้าแอปเงิน']] }],
+    body: [{ t: 'rows', r: [['ข้าว 60 · จ่าย 120 ข้าวมันไก่', 'รายจ่าย', 'out'], ['รับ 5000 เงินเดือน', 'รายรับ', 'in'], ['ส่งรูปสลิป / ใบเสร็จ', 'AI อ่านให้'], ['เงิน · สรุปเดือน', 'ดูสรุป'], ['ใครค้าง · ต้นยืม 500 · หาร ชาบู 1200 เอ็ม เจ', 'ค้างกัน', 'warn'], ['ลิงก์', 'ลิงก์เข้าแอปเงิน']] }],
     btns: [{ label: 'เปิดแอปเงิน', action: { type: 'uri', uri: HK_WEB + 'money.html' } }, { label: 'เพิ่มแมวกวักเข้ากลุ่ม', action: { type: 'message', text: 'เพิ่มเข้ากลุ่ม' } }] });
 }
 /** 🔑 ลิงก์เข้าแอป (#16 กุญแจจากหมวก) · ส่งคู่กับข้อความลิงก์ (กดค้างคัดลอกได้) */
@@ -38,7 +38,7 @@ function moneyLineText_(ev, text) {
   if (/^(รอจัด|รูป|รูปรอจัด)$/.test(text)) return billNextPending_(tk, '');
   if (/^(จ่าย|รับ|รายจ่าย|รายรับ)\s*[\d,]+(\.\d+)?(\s|บ|$)/.test(text) || /^(จ่าย|รายจ่าย|รายรับ)\s+\S.*\s[\d,]+(\.\d+)?\s*(บาท|บ\.?)?$/.test(text) || /^รับ\s+\S.*\s[\d,]+(\.\d+)?\s*(บาท|บ\.?)$/.test(text) || /^[+-]\s*\d/.test(text))
     return withLock_(lock, tk, () => saveAs_(tk, /^(รับ|รายรับ|\+)/.test(text) ? 'mi' : 'mo', text));
-  if (/^(ใครค้าง|ค้าง|ค้างกัน|ใครติด|หนี้|🤝)$/.test(text) || /^หาร\s/.test(text) || /(ยืม|คืน)\s*[\d,]*\d/.test(maskNum_(text))) {
+  if (/^(ใครค้าง|ค้าง|ค้างกัน|ใครติด|หนี้|🤝)$/.test(text) || /^หาร\s/.test(text) || /(ยืม|คืน)\s*[\d,]*\d/.test(maskNum_(text)) || /^(ยืม|คืน)\s*\S+\s+[\d,]*\d/.test(maskNum_(text))) {
     if (!lock.tryLock(25000)) return line_('reply', { replyToken: tk, messages: [busyFlex_('ระบบกำลังยุ่ง ส่งข้อความเดิมอีกครั้งได้เลย')] });
     memoReset_();
     let out = '';
@@ -46,7 +46,7 @@ function moneyLineText_(ev, text) {
     if (out && typeof out === 'object') return line_('reply', { replyToken: tk, messages: [out] });
     if (out) return reply_(tk, out);
   }
-  if (hasAmount_(text)) return withLock_(lock, tk, () => saveAs_(tk, 'mo', text));
+  if (hasAmount_(moneyNum_(text))) return withLock_(lock, tk, () => { const ps = moneySplit_(text); return ps.length > 1 ? saveMany_(tk, ps) : saveAs_(tk, moneyParse_(text, todayStr_()).type === 'in' ? 'mi' : 'mo', text); });
   if (/\d/.test(text)) return askKind_(tk, text);
   return reply_(tk, MONEY_HELP);
 }
@@ -80,7 +80,7 @@ function moneyMonthText_() {
 
 /** สรุปเช้าของ OA แมวกวัก (ส่งเฉพาะเมื่อมีเรื่อง) */
 function moneyMorning_() {
-  let money = '', owe = '';
+  let money = '', owe = ''; const cfg0 = props.getProperty('MONEY_CFG');
   try { money = moneyDaily_(); } catch (e) { console.warn('moneyDaily: ' + e); }
   try { owe = oweDueLine_(); } catch (e) {}
   const q = quota_();
@@ -90,8 +90,11 @@ function moneyMorning_() {
   if (!msg || !owe && String(money).split('\n\n').every(x => !x || /^🔁 จดรายการประจำให้แล้ว/.test(x))) return;
   // #14 กาแฟกับหนังสือพิมพ์ · เนื้อความเดิม แบ่งเป็นหัวข้อ
   const parts = [money, owe, warn].filter(Boolean).map(x => { const l = String(x).split('\n'); return { h: l[0], b: l.slice(1).join('\n') }; });
-  pushCard_(oaCard_({ theme: 'paper', hero: '14', alt: msg.slice(0, 380), kicker: 'สรุปเช้า ' + fmt_(todayStr_(), ''), title: 'อรุณสวัสดิ์ ☕ วันนี้มีเรื่องนี้',
+  const sent = pushCard_(oaCard_({ theme: 'paper', hero: '14', alt: msg.slice(0, 380), kicker: 'สรุปเช้า ' + fmt_(todayStr_(), ''), title: 'อรุณสวัสดิ์ ☕ วันนี้มีเรื่องนี้',
     body: parts.map(p => ({ t: 'note', x: (p.h + (p.b ? '\n' + p.b : '')).slice(0, 900) })),
     btns: [{ label: 'เปิดแอปเงิน', action: { type: 'uri', uri: HK_WEB + 'money.html' } }] }));
+  if (sent === false && cfg0) {   // ส่งไม่ออก = พรุ่งนี้เตือนใหม่ (คืนเฉพาะเครื่องหมาย "เตือนแล้ว" · รายการที่จดให้แล้วไม่จดซ้ำ)
+    try { const a = JSON.parse(cfg0), c = moneyCfg_(); (c.recur || []).forEach(r => { const o = (a.recur || []).find(x => x.id === r.id); if (o) r.nag = o.nag || ''; }); c.warned = a.warned || {}; c.monthSent = a.monthSent || ''; props.setProperty('MONEY_CFG', JSON.stringify(c)); } catch (e) { console.warn('nag back: ' + e); }
+  }
 }
 

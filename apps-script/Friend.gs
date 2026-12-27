@@ -345,6 +345,7 @@ function fdForgive_(me, p) {
   const rows = lnkRows_(), r = fdGet_(p.id, me, rows);
   if (r.a !== me.uid) throw new Error('เฉพาะคนให้ยืม');
   if (!fdOpen_(r)) throw new Error('รายการนี้จบแล้ว');
+  if (fdPaid_(r.d, 'told')) throw new Error(frName_(r.b) + ' แจ้งคืน ' + grpB_(fdPaid_(r.d, 'told')) + ' ไว้ ยืนยันหรือแจ้งว่ายังไม่ได้รับก่อน');
   r.d.status = 'forgiven'; r.d.forgivenS = fdLeft_({ d: Object.assign({}, r.d, { status: 'open' }) }); r.d.closed = todayStr_();
   lnkSave_(r, rows);
   return { msg: 'ไม่ทวงแล้ว ' + grpB_(r.d.forgivenS), forgivenS: r.d.forgivenS };
@@ -523,7 +524,7 @@ function frLinkOwe_(body) {
   const S = v => grpS_(v);
   const paid = (d.payments || []).map(x => ({ amtS: S(x.amount), at: x.date || '' })).filter(x => x.amtS > 0);
   if (S(d.amount) - paid.reduce((s, x) => s + x.amtS, 0) <= 0) throw new Error('รายการนี้คืนครบแล้ว');
-  fdNew_(me, { with: body.with, dir: d.dir === 'me' ? 'me' : 'they', amtS: S(d.amount), title: d.title || '', date: d.date || '', due: d.due || '', paid: paid, from: 'app', notify: body.notify !== false });
+  fdNew_(me, { with: body.with, dir: d.dir === 'me' ? 'me' : 'they', amtS: S(d.amount), title: d.title || '', date: d.date || '', due: d.due || '', paid: paid, from: 'app', notify: body.notify !== false, src: { id: d.id, doc: d } });   // src = ยอดที่คืนแล้วติดไปด้วย + ดึงกลับได้ (เดิมเพื่อนโดนเก็บเต็ม)
   oweDelete_([d.id]);
   return frHome_(me, { msg: 'ลิงก์กับเพื่อนแล้ว', docs: oweAll_() });
 }
@@ -643,7 +644,7 @@ function richMenuSetup() { const r = richMenuSetup_(); console.log(JSON.stringif
  * ธีม = สีเดียวกับแกลเลอรี · ภาพหัว = oa2-<เลข>[-เหตุการณ์].png (600×320 ×2) · ปุ่มเป็นกล่องกดได้ (คุมสีตัวหนังสือได้ต่างจากปุ่ม LINE)
  * บล็อก: list(r) note(x) people(r:[ชื่อ,สถานะ,โทน]) big(l,v,tone,s) rows(r:[ซ้าย,ขวา,โทน]) chips(r:[ข้อความ] / [{label,action}]) kv(r:[หัว,ค่า]) steps(r,n) */
 const OA_TH = {
-  night: { bg: '#1f2a55', ink: '#f6f1e2', mut: '#c4c9e4', soft: '#2c3870', line: '#3a478a', acc: '#f2c14e', kickInk: '#1c1f1c', btn: '#f2c14e', btnInk: '#1c1f1c', out: '#ff9a8f', in: '#9be3b1', warn: '#ffc078', head: '#f6f1e2' },
+  night: { bg: '#1f2a55', ink: '#f6f1e2', mut: '#c4c9e4', soft: '#2c3870', line: '#3a478a', acc: '#f2c14e', numInk: '#1c1f1c', kickInk: '#1c1f1c', btn: '#f2c14e', btnInk: '#1c1f1c', out: '#ff9a8f', in: '#9be3b1', warn: '#ffc078', head: '#f6f1e2' },
   peach: { bg: '#fff6f2', ink: '#1c1f1c', mut: '#5f645e', soft: '#ffe6de', line: '#f6d3c7', acc: '#e8604c', kickInk: '#ffffff', btn: '#e8604c', btnInk: '#ffffff', out: '#c0392b', in: '#2f7d46', warn: '#a3530f', head: '#8c2f20' },
   paper: { bg: '#fffdf6', ink: '#1c1f1c', mut: '#5f645e', soft: '#f1f6fc', line: '#d9e7f5', acc: '#2b6cb0', kickBg: '#ffd34d', kickInk: '#1c1f1c', btn: '#2b6cb0', btnInk: '#ffffff', out: '#c0392b', in: '#2f7d46', warn: '#a3530f', head: '#1c1f1c', numBg: '#ffffff', numInk: '#c8372d' },
   shop: { bg: '#fff8ec', ink: '#1c1f1c', mut: '#5f645e', soft: '#fff0d6', line: '#f0dfbf', acc: '#c8372d', kickInk: '#ffffff', btn: '#1c1f1c', btnInk: '#ffd34d', out: '#c0392b', in: '#2f7d46', warn: '#a3530f', head: '#1c1f1c', numBg: '#f2c14e', numInk: '#1c1f1c', top: '#c8372d' },

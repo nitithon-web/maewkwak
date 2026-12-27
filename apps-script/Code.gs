@@ -259,12 +259,21 @@ function doPost0_(e) {
 
 /* ===================== LINE webhook ===================== */
 
+/** ทำทีละข้อความ: ใบหนึ่งพลาด ใบอื่นไม่หายตาม + บอกคนส่งเสมอ (เดิมชีตล้มชั่วขณะ = เงียบ แล้ว LINE ส่งซ้ำก็ถูกข้าม) */
 function handleLine_(events, verified) {
   events.forEach(ev => {
+    try { handleLineOne_(ev, verified); }
+    catch (err) {
+      console.error('line: ' + (err && err.stack || err));
+      try { if (ev.replyToken) reply_(ev.replyToken, '🙀 ระบบสะดุดชั่วคราว รายการนี้อาจยังไม่ได้จด\nรอสักครู่แล้วส่งใหม่อีกครั้ง (เช็กในแอปก่อนได้ กันจดซ้ำ)'); } catch (e) {}
+    }
+  });
+}
+function handleLineOne_(ev, verified) {
     // 👥 กลุ่ม/ห้องแชท → หารกันในกลุ่ม (Group.gs) แยกจากแชทส่วนตัวของเจ้าของทั้งหมด
     const st = ev.source && ev.source.type;
     if (st === 'group' || st === 'room') {
-      try { grpHandle_(ev); } catch (err) { console.error('group: ' + (err.stack || err)); }
+      try { grpHandle_(ev); } catch (err) { console.error('group: ' + (err.stack || err)); const t0 = String((ev.message && ev.message.text) || '').trim(); if (ev.replyToken && (ev.type === 'postback' || /^(หาร|จ่ายแล้ว|โอนแล้ว|ทวง|ค้าง|ใครค้าง)(\s|$)/.test(t0))) { try { reply_(ev.replyToken, 'ระบบสะดุดชั่วคราว ลองส่งอีกครั้งนะ'); } catch (e) {} } }
       LINE_SENDER = null;   // แชทส่วนตัวในชุดเดียวกันใช้ชื่อบัญชีตามเดิม
       return;
     }
@@ -325,7 +334,6 @@ function handleLine_(events, verified) {
 
     const text = ev.message.text.trim();
     moneyLineText_(ev, text);
-  });
 }
 
 /* ===================== แจ้งเตือน ===================== */
@@ -482,6 +490,7 @@ let LINE_SENDER = null;  // 🐱 ในกลุ่ม: ตอบในชื่
 function line_(path, payload) {
   if (path === 'push' && payload && payload.to && payload.to === props.getProperty('LINE_USER_ID')) { try { wpFromLine_(payload.messages); } catch (e) { console.warn('wpFromLine: ' + e); } }   // 🔔 เด้งบนเครื่องด้วย (ถึงแม้โควตา LINE เต็ม)
   if (LINE_SENDER && payload && Array.isArray(payload.messages)) payload.messages.forEach(m => { if (!m.sender) m.sender = LINE_SENDER; });
+  if (path === 'reply' && REPLY_PREFIX && payload && payload.messages && payload.messages[0] && payload.messages[0].type !== 'text') { payload.messages = [{ type: 'text', text: REPLY_PREFIX.trim().slice(0, 1000) }].concat(payload.messages).slice(0, 5); REPLY_PREFIX = ''; }   // 🎙 การ์ด: บอก "ได้ยินว่า…" เป็นข้อความก่อน
   if (path === 'reply' && REPLY_PREFIX && payload && payload.messages && payload.messages[0] && payload.messages[0].type === 'text') {
     payload.messages[0].text = (REPLY_PREFIX + payload.messages[0].text).slice(0, 4900);
     REPLY_PREFIX = '';
@@ -498,9 +507,10 @@ function line_(path, payload) {
     payload: JSON.stringify(payload),
     muteHttpExceptions: true,
   });
-  if (res.getResponseCode() !== 200) { console.error('LINE ' + path + ': ' + res.getContentText()); PUSH_KIND = ''; return; }
+  if (res.getResponseCode() !== 200) { console.error('LINE ' + path + ': ' + res.getContentText()); PUSH_KIND = ''; return false; }
   if (path === 'push' && payload && payload.to) { try { const to = String(payload.to), grp = /^[CR]/.test(to); pushUse_(PUSH_KIND || (grp ? 'group' : to === props.getProperty('LINE_USER_ID') ? 'owner' : 'user'), grp ? to : '', grp ? grpSize_(to) : 1); } catch (e) { console.warn('pushUse: ' + e); } }
   PUSH_KIND = '';
+  return true;
 }
 
 /* ===================== 📨 นับข้อความ push (โควตา LINE OA) ===================== */
@@ -553,8 +563,9 @@ function push_(text) {
 function pushCard_(msg) {
   const to = props.getProperty('LINE_USER_ID');
   if (!to) return;
-  line_('push', { to: to, messages: [].concat(msg).slice(0, 5) });
+  const ok = line_('push', { to: to, messages: [].concat(msg).slice(0, 5) });
   CacheService.getScriptCache().remove('quota');
+  return ok;
 }
 
 /** reply = ไม่นับโควตา (ส่งได้หลายข้อความในครั้งเดียว สูงสุด 5) */

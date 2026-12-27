@@ -478,7 +478,8 @@ async function handle(b) {
       const S = v => Math.round(Number(String(v || '').replace(/[,\s฿]/g, '')) * 100) || 0;
       const paid = (d.payments || []).map(x => ({ amtS: S(x.amount), at: x.date || '' })).filter(x => x.amtS > 0);
       if (S(d.amount) - paid.reduce((a, x) => a + x.amtS, 0) <= 0) throw new Error('รายการนี้คืนครบแล้ว');
-      const r = await remote({ action: 'money_fr', op: 'new', with: b.with, dir: d.dir === 'me' ? 'me' : 'they', amtS: S(d.amount), title: d.title || '', date: d.date || '', due: d.due || '', paid, from: 'app', notify: b.notify !== false });
+      const r = await remote({ action: 'money_fr', op: 'share', with: b.with, notify: b.notify !== false, delOwe: false, items: [{ src: { id: d.id, doc: d }, dir: d.dir === 'me' ? 'me' : 'they', amtS: S(d.amount), title: d.title || '', date: d.date || '', due: d.due || '', paid }] });   // ทางเดียวกับ "ส่งให้เพื่อน" = ยอดที่คืนแล้วติดไปด้วย
+      if (!(r.shared || []).length) throw new Error(r.msg || 'ส่งไม่สำเร็จ');
       del('Owe', d.id);
       return { fr: r.fr, msg: 'ลิงก์กับเพื่อนแล้ว', docs: list('Owe') };
     }

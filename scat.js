@@ -97,7 +97,8 @@ function unitShares(b, people) {
     const us = people.map(p => unitsOf(l, p));
     const T = lineTotalS(l, people);
     if (!T || !us.some(Boolean)) return;
-    const parts = apportion(T, us, T % 100 === 0 && !l.rate ? 100 : 1);
+    const rp = b.payer && b.payer !== '__pool' && people.includes(b.payer);   // แบ่งเป็นสตางค์ก่อน แล้วปัดตามกฎเดียวกับหารเท่ากัน (payerRoundUp)
+    const parts = apportion(T, us, T % 100 === 0 && !l.rate && !rp ? 100 : 1);
     people.forEach((p, i) => { if (parts[i]) sh[p] = (sh[p] || 0) + parts[i]; });
     tot += T;
   });

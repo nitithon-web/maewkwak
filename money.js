@@ -809,7 +809,7 @@ async function jodEarn() {
     if (n < 3) return;
     LS.set('gearnJod', d);
     const r = await api('money_gacha', { op: 'gearn', k: 'jod' });
-    if (r && r.earned && typeof toast === 'function') setTimeout(() => toast('🪙 จดครบ 3 รายการวันนี้ ได้เหรียญตู้เกม +' + r.earned), $('#toast').hidden ? 0 : 5000);   // รอให้ปุ่มยกเลิกของรายการที่เพิ่งจดหมดเวลาก่อน
+    if (r && r.earned && typeof toast === 'function') setTimeout(() => toast('🪙 จดครบ 3 รายการวันนี้ ได้เหรียญตู้เกม +' + r.earned), ($('#toast') || {}).hidden ? 0 : 5000);   // รอให้ปุ่มยกเลิกของรายการที่เพิ่งจดหมดเวลาก่อน
   } catch (e) {}
 }
 /* 🕰 เพื่อนค้างเราเกิน 30 วันโดยไม่มีวันนัด รวมรายคน (ป้ายเดียวในต้องจัดการ · ซ่อนได้ถึงสิ้นเดือน LS oldHide) */
@@ -950,37 +950,32 @@ $('#recForm').addEventListener('submit', async e => {
 syncCfg();   // ⚡ v259 ยิงพร้อม money_list (เดิมรอ 0.8 วิ)
 
 /* ---------- จดเร็ว ---------- */
-function parseQuick(text) {
-  let s = normNum(text).trim(), type = qType, date = '', m;
-  if ((m = s.match(/^(\+|รับ(?!ประทาน)\s*)/))) { type = 'in'; s = s.slice(m[0].length); }
-  else if ((m = s.match(/^(-|จ่าย\s*)/))) { type = 'out'; s = s.slice(m[0].length); }
-  if ((m = s.match(/^(เมื่อวาน(นี้)?)\s*/))) { date = ymd(new Date(Date.now() - 864e5)); s = s.slice(m[0].length); }
-  else if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\s+/))) {   // วันที่ต้องมีจริง · ยังมาไม่ถึง = ของปีก่อน (2 ม.ค. พิมพ์ 31/12)
-    const now = new Date(); let d = new Date(now.getFullYear(), +m[2] - 1, +m[1]);
-    if (d.getMonth() === +m[2] - 1 && d.getDate() === +m[1]) { if (ymd(d) > today()) d = new Date(now.getFullYear() - 1, +m[2] - 1, +m[1]); if (d.getDate() === +m[1]) { date = ymd(d); s = s.slice(m[0].length); } }
-  }
-  s = sumNum_(s);
-  const AMT = /(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(บาท|บ\.|บ(?![ก-๙]))?/, am = maskNum_(s).match(AMT) || s.match(AMT);
-  const amount = am ? Number(am[1].replace(/,/g, '')) : null;
-  const note = am ? (s.slice(0, am.index) + ' ' + s.slice(am.index + am[0].length)).replace(/\s+/g, ' ').trim() : s.trim();
-  return { type, date, amount, note };
-}
+/* อ่านข้อความเป็นรายการเงิน: ตัวเดียวกับบอทในแชท (moneyParse_ ใน mcore.js = Chat.gs) · เลือกชนิด/หมวดไว้เอง = เชื่อที่เลือก */
+function parseQuick(text) { const r = moneyParse_(text, today()); return { type: r.type && !(r.auto && (qType === 'in' || qCat)) ? r.type : qType, date: r.date, amount: r.amount, note: r.note }; }
 $('#qType').querySelectorAll('button').forEach(b => b.onclick = () => { qType = b.dataset.v; qCat = ''; qGrp = ''; render(); });
 $('#mQuick').addEventListener('submit', async e => {
   e.preventDefault();
-  const p = parseQuick($('#mInput').value);
-  if (p.amount === null) { showStatus('ใส่จำนวนเงินด้วย เช่น 120 ข้าว'); return; }
+  const raw = $('#mInput').value, parts = qCat ? [raw] : moneySplit_(raw), ps = parts.map(parseQuick);
+  if (ps.some(p => p.amount === null)) { showStatus('ใส่จำนวนเงินด้วย เช่น 120 ข้าว'); return; }
+  if (ps.some(p => !(p.amount > 0)) && !(await askOk('ยอดเป็น 0 บาท จดเลยไหม?', { ok: 'จดเลย' }))) return;
   showStatus('');
-  const now = new Date().toISOString();
-  const x = { id: uid(), type: p.type, date: p.date || qDate || today(), amount: String(p.amount),
-    note: p.note || qCat || (p.type === 'in' ? 'รายรับ' : 'รายจ่าย'), cat: qCat || guessCat(p.type, p.note), pay: (window.walletPick && walletPick()) || '', file: null, created: now };
+  const mk = p => ({ id: uid(), type: p.type, date: p.date || qDate || today(), amount: String(p.amount),
+    note: p.note || qCat || (p.type === 'in' ? 'รายรับ' : 'รายจ่าย'), cat: qCat || guessCat(p.type, p.note), pay: (window.walletPick && walletPick()) || '', file: null, created: new Date().toISOString() });
+  const xs = ps.map(mk), x = xs[0];
   $('#mInput').value = '';
   qCat = ''; qGrp = '';   // ล้างไฮไลต์กลุ่มด้วย (เดิมค้างเหมือนเลือกอยู่)
   closeJod();
-  upsert(x);
+  xs.forEach(upsert);
   if (!inMonth(x, month)) month = x.date.slice(0, 7);
   render();
-  toast(`${x.type === 'in' ? '💰 รับ' : '💸 จ่าย'} ${baht(x.amount)} · ${x.note}${x.cat ? ' [' + x.cat + ']' : ''}`, () => del(x.id), () => openDlg(x));
+  if (xs.length > 1) {
+    toast(`จด ${xs.length} รายการแล้ว · ${xs.map(q => q.note + ' ' + baht(q.amount)).join(' · ')}`, () => xs.forEach(q => del(q.id)));
+    if (window.MKCat) MKCat.ding();
+    try { for (const q of xs) upsert((await api('money_save', { item: q })).item); render(); jodEarn(); } catch (err) { showStatus('บันทึกไม่สำเร็จ: ' + err.message); }
+    return;
+  }
+  const dTxt = x.date !== today() ? ' · ลงวันที่ ' + x.date.slice(8) + '/' + x.date.slice(5, 7) : '';
+  toast(`${x.type === 'in' ? '💰 รับ' : '💸 จ่าย'} ${baht(x.amount)} · ${x.note}${x.cat ? ' [' + x.cat + ']' : ''}${dTxt}`, () => del(x.id), () => openDlg(x));
   if (window.MKCat) MKCat.ding();
   try { upsert((await api('money_save', { item: x })).item); render(); jodEarn(); }
   catch (err) { showStatus('บันทึกไม่สำเร็จ: ' + err.message); }
@@ -1098,7 +1093,7 @@ async function snapFiles(all) {
   let preps;
   try { preps = await Promise.all(files.map(prepare)); } catch (err) { showStatus(err.message); return; }
   // หลายรูป: ถามว่าแยกเป็นทีละรายการ หรือรวมเป็นรายการเดียว
-  if (preps.length > 1 && (await askOk(`เลือกมา ${preps.length} รูป\n\nตกลง = แยกเป็น ${preps.length} รายการ (สลิปคนละครั้ง)\nยกเลิก = รวมเป็นรายการเดียว (ยอดรวมทุกใบ)`))) return snapEach(preps, p);
+  if (preps.length > 1 && (await askOk(`เลือกมา ${preps.length} รูป จดแบบไหนดี?`, { ok: 'แยก ' + preps.length + ' รายการ', cancel: 'รวมเป็นรายการเดียว' }))) return snapEach(preps, p);
   const prep = preps.length === 1 ? preps[0] : { files: preps };
   busyStart(preps[0].thumb);
   if (preps.length > 1) $('#busyMsg').textContent = `กำลังอ่าน ${preps.length} รูป แล้วรวมยอด…`;

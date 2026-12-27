@@ -1550,7 +1550,7 @@ function applyReceipt(r) {
     else toast(cs.items.length ? 'อ่านได้ ' + cs.items.length + ' รายการ' + (discTotal ? ' หักส่วนลด ' + baht(toS(discTotal)) + ' แล้ว' : '') + (cs.mode === 'items' ? ' แตะชื่อคนที่กินแต่ละเมนู' : '') : 'อ่านได้แค่ยอดรวม');
   } catch (e) { toast(e.message); }
   drawCreate();
-  if (cs.items.length > 1 && cs.mode !== 'items' && r.ok2) askOk('อ่านได้ ' + cs.items.length + ' เมนู อยากหารแบบไหน?', { ok: 'ใครกินอันไหนจ่ายอันนั้น', no: 'หารเท่ากัน' }).then(y => { if (y) { cs.mode = 'items'; drawCreate(); toast('แตะชื่อคนที่กินแต่ละเมนู'); } });
+  if (cs.items.length > 1 && cs.mode !== 'items' && r.ok2) askOk('อ่านได้ ' + cs.items.length + ' เมนู อยากหารแบบไหน?', { ok: 'ใครกินอันไหนจ่ายอันนั้น', cancel: 'หารเท่ากัน' }).then(y => { if (y) { cs.mode = 'items'; drawCreate(); toast('แตะชื่อคนที่กินแต่ละเมนู'); } });
 }
 
 async function submitCreate() {
