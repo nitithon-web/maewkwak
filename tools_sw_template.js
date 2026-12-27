@@ -73,7 +73,8 @@ function timed(req, ms) {
     let done = false;
     const use = r => { if (!done && r) { done = true; resolve(r); } };
     const t = setTimeout(() => caches.match(keyOf(req)).then(use), ms);
-    net.then(r => { if (!r.ok) return caches.match(keyOf(req)).then(h => { clearTimeout(t); use(h || r); }); clearTimeout(t); use(r); })   // GitHub ตอบ 404/503 = ใช้ของในเครื่องแทน.catch(() => { clearTimeout(t); caches.match(keyOf(req)).then(r => use(r || Response.error())); });
+    net.then(r => { if (!r.ok) return caches.match(keyOf(req)).then(h => { clearTimeout(t); use(h || r); }); clearTimeout(t); use(r); })   // GitHub ตอบ 404/503 = ใช้ของในเครื่องแทน
+      .catch(() => { clearTimeout(t); caches.match(keyOf(req)).then(r => use(r || Response.error())); });
   });
 }
 self.addEventListener('fetch', e => {

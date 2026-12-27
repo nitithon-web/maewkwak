@@ -847,6 +847,16 @@ function hubStatus() {
 window.hubStatus = hubStatus;
 
 
+/* ⚡ v257 ภาพล่าสุดของหน้า (กิจกรรม/ฉัน): ขึ้นทันทีแล้วค่อยอัปเดตจากหลังบ้าน · LS hub:snap:<ชื่อ> {w: บัญชี, d: วันที่, v} · บัญชีไม่ตรง = ไม่ใช้ · ออกจากระบบล้างทุกคีย์ hub* */
+window.hubSnap = (() => {
+  const who = () => { let c = {}, u = {}; try { c = JSON.parse(localStorage.getItem('cfg') || '{}') || {}; u = JSON.parse(localStorage.getItem('m:user') || 'null') || {}; } catch (e) {} return c.key ? (u.uid || u.id || u.name || 'owner') : ''; };
+  const day = () => new Date().toDateString();
+  return {
+    get: k => { try { const s = JSON.parse(localStorage.getItem('hub:snap:' + k) || 'null'), w = who(); return s && w && s.w === w ? { v: s.v, today: s.d === day() } : null; } catch (e) { return null; } },
+    set: (k, v) => { const w = who(); if (w) try { localStorage.setItem('hub:snap:' + k, JSON.stringify({ w, d: day(), v })); } catch (e) {} }
+  };
+})();
+
 /* ===================== 🐱 หน้ารอโหลดครั้งแรก + โครงร่าง · 📲 ชวนติดตั้งแอป (แอปเงิน) ===================== */
 if (window.JK_APP === 'money') (() => {
   const pg = (location.pathname.split('/').pop() || 'money.html');
@@ -854,7 +864,8 @@ if (window.JK_APP === 'money') (() => {
   try { cfgK = (JSON.parse(localStorage.getItem('cfg') || '{}') || {}).key || ''; } catch (e) {}
   const cacheKey = { 'money.html': 'money', '': 'money', 'index.html': 'money', 'split.html': 'owe', 'activity.html': 'act', 'vault.html': 'vault', 'admin.html': 'admin', 'chars.html': 'chars' }[pg];
   const ALWAYS = { act: 1, vault: 1, admin: 1, chars: 1 };   // หน้าที่ต้องรอหลังบ้านทุกครั้ง = แมวรอโหลดทุกครั้ง
-  const noCache = cacheKey && (ALWAYS[cacheKey] || !localStorage.getItem(cacheKey));   // 🎁 หน้ากิจกรรมรอหลังบ้านทุกครั้ง = แมวรอโหลดทุกครั้ง
+  const snapAct = cacheKey === 'act' && location.hash !== '#game' && !!(window.hubSnap && window.hubSnap.get('act'));   // ⚡ v257 มีภาพล่าสุดของหน้ากิจกรรม = ขึ้นเลย ไม่ต้องมีแมวบัง
+  const noCache = cacheKey && !snapAct && (ALWAYS[cacheKey] || !localStorage.getItem(cacheKey));   // 🎁 หน้ากิจกรรมรอหลังบ้านทุกครั้ง = แมวรอโหลดทุกครั้ง
   const SAY = ['แมวกวักกำลังนับเหรียญ…', 'กวักเงินกลับมาให้อยู่…', 'เปิดสมุดบัญชีแป๊บนึง…'];
   let el = null, t1 = 0, t2 = 0;
   const want = { owe: 'owe_list', act: 'money_gacha', vault: 'vault_list', admin: 'money_admin', chars: 'money_chars' }[cacheKey] || 'money_list';   // หน้านี้รอข้อมูลหลักอันไหน

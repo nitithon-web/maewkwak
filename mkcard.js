@@ -940,7 +940,9 @@ function activity(el, o) {
     } catch (e) { if (!quiet) toast('😿 ' + (e && e.message || 'ทำรายการไม่สำเร็จ ลองใหม่อีกครั้ง'), 'bad'); return null; }
     finally { busy = false; root.classList.remove('busy'); }
   }
-  const setA = r => { if (r && r.album) A = r.album; };
+  let mut = 0;   // นับครั้งที่ข้อมูลเปลี่ยน (ผลดึงเบื้องหลังที่มาช้ากว่าการกดของผู้ใช้ = ทิ้ง)
+  const setA = r => { if (r && r.album) { A = r.album; mut++; if (o.snap) o.snap.set('act', A); } };
+  const idle = async () => { while (busy) await new Promise(x => setTimeout(x, 150)); };
 
   root.addEventListener('submit', async e => {
     const pf = e.target.closest('[data-pff]'), al = e.target.closest('[data-alf]');
@@ -959,11 +961,28 @@ function activity(el, o) {
     await frDo('add', { code }, '🤝 เป็นเพื่อนกันแล้ว');
   });
   async function load() {
+    // ⚡ v257 มีภาพล่าสุด = ขึ้นเลย แล้วดึงของใหม่เบื้องหลัง (ไม่ล็อกปุ่ม) · ตู้เกมรอข้อมูลสดเสมอ (จำนวนเหรียญต้องตรง)
+    const s = o.snap && tab !== 'game' ? o.snap.get('act') : null;
+    if (s && s.v && s.v.c) {
+      A = s.v; if (!s.today) A.daily = false; draw();
+      const m0 = mut, was = JSON.stringify(A), r = await call('album', {}).catch(() => null);
+      if (!root.isConnected) return;
+      if (!r || !r.album) { toast('อัปเดตไม่สำเร็จ · กำลังแสดงข้อมูลล่าสุดที่มี', 'bad'); return; }
+      if (mut === m0) { setA(r); if (JSON.stringify(A) !== was) soft(); }
+      if (!A.daily) { await idle(); await daily(soft); }
+      return;
+    }
     const r = await api('album', {}, true);
     if (!r || !r.album) { root.innerHTML = `<div class="mkx-load">โหลดกิจกรรมไม่สำเร็จ<button type="button" class="mk-btn ink mkx-retry">ลองใหม่</button></div>`; return; }
     setA(r);
-    if (!A.daily) { const d = await api('daily', {}, true); if (d && d.album) { setA(d); A.daily = true; pressed = true; draw(); pressed = false; const D2 = d.daily || {}, x = []; if (+D2.t) x.push(`+${D2.t} ตั๋ว`); if (D2.special) x.push(`${D2.special.name} ${calRw(D2.special)}`); if (D2.monthly) x.push(`ครบ ${D2.monthly.n} วัน ${calRw(D2.monthly.rw)}`); setTimeout(() => { ding(!!(D2.special || D2.monthly)); toast(`🐾 ประทับตราวันนี้แล้ว${x.length ? ' · ' + x.join(' · ') : ''}`); }, 650); return; } }
+    if (!A.daily && await daily(draw)) return;
     draw();
+  }
+  // วาดใหม่เบื้องหลัง: ไม่แตะแท็บที่กำลังเล่น/พิมพ์/โหลดเองอยู่
+  const soft = () => { if (tab === 'game' || tab === 'friends' || busy || Object.keys(sel).length || root.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return; draw(); };
+  async function daily(paint) {
+    { const d = await api('daily', {}, true); if (d && d.album) { setA(d); A.daily = true; pressed = true; paint(); pressed = false; const D2 = d.daily || {}, x = []; if (+D2.t) x.push(`+${D2.t} ตั๋ว`); if (D2.special) x.push(`${D2.special.name} ${calRw(D2.special)}`); if (D2.monthly) x.push(`ครบ ${D2.monthly.n} วัน ${calRw(D2.monthly.rw)}`); setTimeout(() => { ding(!!(D2.special || D2.monthly)); toast(`🐾 ประทับตราวันนี้แล้ว${x.length ? ' · ' + x.join(' · ') : ''}`); }, 650); return true; } }
+    return false;
   }
   const cnt = id => getC(A.c, id);
   const ptOf = k => +((A.ptOf || {})[k]) || TIERS[TI[k]].pt;
@@ -1112,7 +1131,7 @@ function activity(el, o) {
   }
   /* 👥 เพื่อน: ดูฉายา การ์ดที่สะสม ตู้เกมสัปดาห์นี้ · เทียบกับเรา · แตะชื่อ = เปิดดูการ์ดเด่น */
   let PF = null, pfEdit = false, pfDraft = null;
-  async function loadFriends() { const [r, p] = await Promise.all([api('friends', {}), call('profile', {}).catch(() => null)]); FR = (r && r.friends) || { me: null, list: [] }; PF = (p && p.profile) || null; if (tab === 'friends') { const y = window.scrollY; drawTab(); window.scrollTo(0, y); } }
+  async function loadFriends() { await idle(); const [r, p] = await Promise.all([api('friends', {}), call('profile', {}).catch(() => null)]); FR = (r && r.friends) || { me: null, list: [] }; PF = (p && p.profile) || null; if (tab === 'friends') { const y = window.scrollY; drawTab(); window.scrollTo(0, y); } }
   const AVC = ['#ffe7c2', '#d8f2e2', '#dbeafe', '#fde2e4', '#ede4ff', '#fff4b8', '#e2e8f0', '#ffd8c2'];
   const avHtml = (f, cls) => `<span class="mkf-av${cls ? ' ' + cls : ''}" aria-hidden="true"${f.av ? ` style="background:${AVC[+f.avc || 0] || AVC[0]}"` : ''}>${f.av ? f.av : esc((f.name || '?').trim().charAt(0))}</span>`;
   /* 🙋 โปรไฟล์: ชื่อที่เพื่อนเห็น + รูปแทนตัว (แก้ได้ที่นี่และในตั้งค่า) */

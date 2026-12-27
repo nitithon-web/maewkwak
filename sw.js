@@ -1,15 +1,15 @@
-/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v256)
+/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v257)
  * เปิดจากเครื่องทันที (ไม่รอเน็ต) · ติดตั้งเวอร์ชันใหม่เบื้องหลัง: ดึงทุกไฟล์สด แล้วเช็กลายนิ้วมือ (SHA-1) ต้องตรงชุดทุกไฟล์ ไม่ตรง = ไม่ติดตั้ง (กันไฟล์เก่า/ใหม่ปนกัน)
  * ติดตั้งเสร็จแล้วรอ (หน้าแอปขึ้นแถบ "มีเวอร์ชันใหม่" → แตะ = ข้อความ skip) · hk.html/hk.js (แอปเล็กใน LINE) ใช้เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง
  * ไฟล์นี้สร้างด้วย build_sw.py (อย่าแก้ HASH เอง) */
-const VER = '256';
+const VER = '257';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
  "bgpat.css": "07587d6af1c5",
- "money.html": "bc098c6dd06a",
- "split.html": "bb3d39ba9193",
- "vault.html": "0f304aa74e1c",
- "hk.html": "b77572523618",
+ "money.html": "b8844828ae08",
+ "split.html": "a15f89be85f2",
+ "vault.html": "4af66dcef056",
+ "hk.html": "f9ac46d3a37a",
  "hk.js": "71df59398129",
  "hkhead.js": "6ca89cd3309a",
  "hkld.js": "0fe207cc1780",
@@ -28,28 +28,28 @@ const HASH = {
  "jod-sloth.png": "b3ee213a8729",
  "manifest.json": "9972460c302f",
  "style.css": "13fd6f5874e0",
- "hub.js": "495044299641",
+ "hub.js": "f6872bc48e06",
  "mcore.js": "aa73c9da74d3",
  "money.js": "65dbd51895d0",
  "owe.js": "d5ab51a55ec1",
  "scat.js": "e948cb655edc",
  "qrcode.js": "e84be42f244b",
  "vault.js": "252c48c22962",
- "admin.html": "c3203298a55a",
+ "admin.html": "a9bc91a9f622",
  "admin.js": "9ba684b2882a",
- "chars.html": "09713c92c39c",
+ "chars.html": "235af124da04",
  "chars.js": "bb7e700f6c7d",
  "acct.js": "7bd7cfd44205",
  "mkcat.js": "d91ca66a9610",
- "mkcard.js": "540ec3d88a9b",
+ "mkcard.js": "9f09f2fe8411",
  "mkcast.js": "05e7c6cb2d1b",
  "mkgame.js": "90a9e6481bdb",
  "mkpair.js": "b8b051eed608",
  "eventbg.js": "173a56d4ccc8",
- "activity.html": "7858c74758c8",
- "activity.js": "5fa0072e1bcf",
- "me.html": "896c6b1fa115",
- "me.js": "17f5bcce8846",
+ "activity.html": "64dc043d203d",
+ "activity.js": "c73b67d0d2d4",
+ "me.html": "63f203ea65c7",
+ "me.js": "f2aae568b2a4",
  "mkscene.js": "5bd0bc909d5c",
  "mextra.js": "3e571e7a8276",
  "mkfb.js": "bae1cd43ba1d",
@@ -127,7 +127,8 @@ function timed(req, ms) {
     let done = false;
     const use = r => { if (!done && r) { done = true; resolve(r); } };
     const t = setTimeout(() => caches.match(keyOf(req)).then(use), ms);
-    net.then(r => { if (!r.ok) return caches.match(keyOf(req)).then(h => { clearTimeout(t); use(h || r); }); clearTimeout(t); use(r); })   // GitHub ตอบ 404/503 = ใช้ของในเครื่องแทน.catch(() => { clearTimeout(t); caches.match(keyOf(req)).then(r => use(r || Response.error())); });
+    net.then(r => { if (!r.ok) return caches.match(keyOf(req)).then(h => { clearTimeout(t); use(h || r); }); clearTimeout(t); use(r); })   // GitHub ตอบ 404/503 = ใช้ของในเครื่องแทน
+      .catch(() => { clearTimeout(t); caches.match(keyOf(req)).then(r => use(r || Response.error())); });
   });
 }
 self.addEventListener('fetch', e => {
