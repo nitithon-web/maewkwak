@@ -1643,7 +1643,7 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkg.grid .mkg-gb{opacity:1;pointer-events:auto}.mkg.end .mkg-gb{display:none}.mkg-gb .mk-btn{width:100%}.mkg-left{font:600 14px Anuphan,sans-serif;color:rgba(255,255,255,.85)}
 .mkg.grid .mkg-mc:not(.shown){cursor:pointer}@media (hover:hover){.mkg.grid .mkg-mc:not(.shown):hover{transform:translateY(-3px)}}
 .mkg-new{position:absolute;top:-7px;right:-5px;z-index:3;font:700 11px/1 Anuphan,sans-serif;background:#e8303a;color:#fff;border:2px solid #fff;border-radius:999px;padding:3px 7px;white-space:nowrap;opacity:0}
-.mkg-mc.shown .mkg-new,.mkg.end .mkg-new{opacity:1;transition:opacity .2s}
+.mkg-mc.shown .mkg-new,.mkg.end .mkg-new{opacity:1;transition:opacity .2s}.mkg-mc[data-pity] .mkg-new{top:auto;bottom:-7px}
 .mkg-mc.t-l.shown,.mkg.end .mkg-mc.t-l{filter:drop-shadow(0 0 10px rgba(255,205,70,.9))}
 .mkg-mc.t-m.shown,.mkg.end .mkg-mc.t-m{filter:drop-shadow(0 0 12px rgba(255,140,220,.95))}
 .mkg-mc.t-e.shown,.mkg.end .mkg-mc.t-e{filter:drop-shadow(0 0 8px rgba(164,107,255,.8))}
@@ -1654,12 +1654,10 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkg-pity::after{content:'';position:absolute;left:50%;bottom:-6px;width:8px;height:8px;margin-left:-4px;background:#f6c443;border-right:1.5px solid #8a5a00;border-bottom:1.5px solid #8a5a00;transform:rotate(45deg)}
 @keyframes mkPtIn{from{opacity:0;transform:translate(-50%,6px) scale(.6)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 .mkg.grid .mkg-mc[data-pity] .mkg-ballr{outline:2px dashed rgba(255,226,122,.9);outline-offset:4px;border-radius:50%}
-.mkg-mc.shown .mkg-pity,.mkg.end .mkg-pity{opacity:1;animation:mkPtOut .5s 2.6s ease-in forwards}
-@keyframes mkPtOut{to{opacity:0;transform:translate(-50%,-8px)}}
+.mkg-mc.shown .mkg-pity,.mkg.end .mkg-pity{opacity:1;animation:none}
 .mkg-ptag{position:absolute;left:50%;top:calc(41% + 92px);transform:translateX(-50%);z-index:7;white-space:nowrap;font:700 15px/1 Anuphan,sans-serif;color:#3a2200;background:linear-gradient(180deg,#fff1b0,#f6c443);border:2px solid #8a5a00;border-radius:999px;padding:7px 14px 6px;box-shadow:0 0 18px rgba(255,200,60,.6);opacity:0;transition:opacity .3s;pointer-events:none}
 .mkg.waiting .mkg-ptag,.mkg.open:not(.end) .mkg-ptag{opacity:1}.mkg.popped:not(.end) .mkg-ptag{opacity:0}
-.mkg.end .mkg-ptag{top:calc(41% - min(250px,62vw,calc((var(--sh, 640px) - 330px) * .714)) * .7 - 40px);opacity:1;animation:mkPtOut2 .6s 2.8s ease-in forwards}
-@keyframes mkPtOut2{to{opacity:0}}
+.mkg.end .mkg-ptag{top:calc(41% - min(250px,62vw,calc((var(--sh, 640px) - 330px) * .714)) * .7 - 40px);opacity:1}
 @media (max-width:360px){.mkg-pity{font-size:9.5px;padding:3px 4px 2px;top:-19px}}
 @media (prefers-reduced-motion: reduce){.mkg-pity{opacity:1;animation:none}.mkg-mc.shown .mkg-pity,.mkg.end .mkg-pity,.mkg.end .mkg-ptag{animation:none}}
 /* 🟡 แคปซูลกาชาปอง (×10 + ลูกเดี่ยว) */
