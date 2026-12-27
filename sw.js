@@ -27,7 +27,7 @@ const HASH = {
  "jod-snail.png": "86deaff59ef6",
  "jod-sloth.png": "b3ee213a8729",
  "manifest.json": "9972460c302f",
- "style.css": "632bc1a7b54a",
+ "style.css": "6c98c9149b42",
  "hub.js": "26b01042bc11",
  "mcore.js": "aa73c9da74d3",
  "money.js": "65dbd51895d0",
