@@ -79,7 +79,12 @@ ok(!!run('frRoute_')('payto',{uid:'Ubbb2'},{id:pid}).pay,'คนค้างเ�
 for (const u of ['Uaaa1','Uzzz9']) { let e=''; try { run('frRoute_')('payto',{uid:u},{id:pid}); } catch (x) { e=x.message; } ok(!!e,'payto: '+u+' ดูไม่ได้'); }
 // 8.2) จดเองว่าเราค้างเพื่อน = ไม่ได้เลขบัญชีเพื่อน
 run('frRoute_')('new',{uid:'Uaaa1'},{with:'Ubbb2',dir:'me',amtS:1,notify:false});
-{ const sf=run('frRoute_')('friends',{uid:'Uaaa1'},{}).fr.debts.find(x=>x.amtS===1), q=run('frRoute_')('payto',{uid:'Uaaa1'},{id:sf.id}); ok(q.wait===true&&!Object.keys(q.pay).length,'payto: ลูกหนี้จดเองฝ่ายเดียว = ไม่เห็นเลขบัญชี'); }
+{ const D=u=>run('frRoute_')('friends',{uid:u},{}).fr.debts.find(x=>x.amtS===1), P=()=>run('frRoute_')('payto',{uid:'Uaaa1'},{id:D('Uaaa1').id});
+  let q=P(); ok(q.wait===true&&!Object.keys(q.pay).length&&D('Ubbb2').ask===1&&!D('Uaaa1').ask,'payto: ลูกหนี้จดเองฝ่ายเดียว = รอเจ้าหนี้กดก่อน');
+  run('frRoute_')('ack',{uid:'Uaaa1'},{ids:[D('Uaaa1').id]}); ok(P().wait===true,'ลูกหนี้กดยืนยันแทนไม่ได้');
+  run('frRoute_')('ack',{uid:'Ubbb2'},{ids:[D('Uaaa1').id]}); q=P(); ok(!q.wait&&!!q.pay&&!D('Ubbb2').ask,'เจ้าหนี้กดถูกต้อง = เห็นบัญชี');
+  run('frRoute_')('new',{uid:'Uaaa1'},{with:'Ubbb2',dir:'me',amtS:2,notify:false}); const z=run('frRoute_')('friends',{uid:'Uaaa1'},{}).fr.debts.find(x=>x.amtS===2);
+  ok(!run('frRoute_')('payto',{uid:'Uaaa1'},{id:z.id}).wait,'ครั้งต่อไปไม่ต้องรออีก'); }
 // 9) ทวงแบบประหยัด: คิวรายกลุ่ม ใช้ได้ครั้งเดียวต่อวัน
 store.GRP_NAGQ=JSON.stringify({G1:'2026-12-03'});
 ok(run('grpNagTake_')('G1')===true && run('grpNagTake_')('G1')===false,'ทวงรอตอบกลับ: ใช้ได้ครั้งเดียว');
@@ -455,6 +460,14 @@ let err17=''; try{ ga('gstart',{x:2}); }catch(e){ err17=e.message; } ok(/ไม�
   err = ''; try { run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: { enF: 'เบญ', enL: 'ใจ' } }, {}); } catch (e) { err = e.message; }
   ok(/A–Z/.test(err), 'ช่องอังกฤษต้องเป็นตัว A–Z');
   run('hkMeSet_')({ uid: 'Uben', name: 'เบน' }, { snd: { thF: 'สมใจ', thL: 'รักดี', enF: 'Somjai', enL: 'Rakdee' } }, {});
+// 8.3) 💳 แก้บัญชีในเว็บกลุ่ม = รายการในแอปตรงกัน
+{ const me={uid:'Uweb1',name:'เว็บ'}, S=p=>run('hkMeSet_')(me,p,null), _0=run("hkUserSave_('Uweb1',{name:'เว็บ',nick:'',pp:'',qr:'',qrFile:'',acct:'',bank:'',acctName:'',hide:'',pays:'',snd:{}})"), A=()=>run('hkAccts_')('Uweb1'), T=n=>'08'+String(n).padStart(8,'0');
+  S({acct:'1112223334',bank:'kbank',acctName:'ก ข'}); S({acct:'5556667778',bank:'scb',acctName:'ก ข'});
+  ok(A().length===2&&A().filter(x=>x.on).length===1&&A().find(x=>x.on).v==='5556667778','เปลี่ยนธนาคารในเว็บ = อันเก่ายังอยู่ในแอป');
+  S({pp:T(1)}); run('hkAcctSet_')('Uweb1','edit',{id:A().find(x=>x.t==='pp').id,v:'',n:'ชื่อพร้อมเพย์'});
+  ok(A().find(x=>x.t==='pp').n==='ชื่อพร้อมเพย์'&&A().find(x=>x.v==='5556667778').n==='ก ข','เปิดสองช่องทาง = ชื่อไม่ทับกัน');
+  S({acct:''}); ok(!A().some(x=>x.v==='5556667778')&&A().some(x=>x.t==='pp'&&x.on),'ลบธนาคารในเว็บ = หายจากแอป');
+  S({clearPay:true}); ok(A().length===1&&A()[0].v==='1112223334'&&!A()[0].on,'ลบพร้อมเพย์ในเว็บ = หายจากแอป'); }
   ok(run('JSON.stringify(globalThis.__U.Uben.snd.s)') === '["สมใจ รักดี","Somjai Rakdee"]', 'บันทึกชื่อไทย+อังกฤษ');
   ok(run('hkNameHit_')(run('hkSenderOf_')('Uben', 'เบน', 'Uowner', { gid: 'G9', members: [] }).names, 'MR. SOMJAI R'), 'สลิปชื่ออังกฤษตรงกับที่ใส่')
 }

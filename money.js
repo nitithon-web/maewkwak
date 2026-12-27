@@ -69,7 +69,6 @@ function render() {
   ['#hero', '.m-bar'].forEach(q => { const el = $(q); if (el) el.hidden = view === 'owe'; });
   renderTodo();
   if (view === 'owe' && typeof renderOwe === 'function') renderOwe();
-  renderBudStrip(mm);
   if (view === 'list') renderList(mm);
   if (view === 'cal') renderCal(mm);
   if (view === 'chart') renderChart(mm);
@@ -260,7 +259,7 @@ function searchBar() {
   let bar = $('#mSearch');
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'mSearch'; bar.className = 'mo-search';
-    bar.innerHTML = '<input type="search" placeholder="🔎 ค้นหารายการ เช่น กาแฟ, 65, อาหาร" aria-label="ค้นหารายการทุกเดือน" enterkeyhint="search"><span class="mo-sres" aria-live="polite"></span>';
+    bar.innerHTML = '<input type="search" placeholder="ค้นหารายการ เช่น กาแฟ, 65, อาหาร" aria-label="ค้นหารายการทุกเดือน" enterkeyhint="search"><span class="mo-sres" aria-live="polite"></span>';
     $('#vList').before(bar);
     let t = 0;
     bar.querySelector('input').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { mq = e.target.value.trim(); render(); }, 180); });
@@ -418,7 +417,7 @@ function renderChart(mm) {
     `<tr><td>${monthName(m)}</td><td class="in">${baht(i)}</td><td class="out">${baht(o)}</td><td class="${i - o < 0 ? 'out' : ''}">${i - o < 0 ? '-' : ''}${baht(Math.abs(i - o))}</td></tr>`).join('') || '<tr><td colspan="4" class="hint">ยังไม่มีข้อมูล</td></tr>'}</tbody></table>`;
   box.appendChild(t);
   // 📍 ปุ่มลัดไปแต่ละการ์ด (ชื่อสั้นจากหัวการ์ด)
-  const SHORT = [[/งบ/, '🎯 งบ'], [/รายจ่ายแยก/, '🍩 หมวด'], [/จ่ายประจำ/, '🔁 ประจำ'], [/จ่ายบ่อย/, '🏪 ร้าน'], [/แนวโน้ม/, '📈 แนวโน้ม'], [/รายรับแยก/, '💰 รายรับ'], [/12 เดือน/, '📊 12 เดือน'], [/สรุปรายเดือน/, '🗓 ตาราง']];
+  const SHORT = [[/งบ/, 'งบ'], [/รายจ่ายแยก/, 'หมวด'], [/จ่ายประจำ/, 'ประจำ'], [/จ่ายบ่อย/, 'ร้าน'], [/แนวโน้ม/, 'แนวโน้ม'], [/รายรับแยก/, 'รายรับ'], [/12 เดือน/, '12 เดือน'], [/สรุปรายเดือน/, 'ตาราง']];
   box.querySelectorAll('.s-card:not(.mo-tools)').forEach(c => {
     const h = c.querySelector('h3'), k = h && SHORT.find(x => x[0].test(h.textContent));
     if (!k) return;
@@ -438,7 +437,7 @@ function recCard() {
   const est = rows.reduce((t, x) => t + Number(x.est || 0), 0), paid = rows.reduce((t, x) => t + x.cur, 0);
   const c = document.createElement('section');
   c.className = 's-card rec-card';
-  c.innerHTML = `<h3>🔁 จ่ายประจำ <small>เดือนละประมาณ ${baht(Math.round(est))}</small></h3>
+  c.innerHTML = `<h3>จ่ายประจำ <small>เดือนละประมาณ ${baht(Math.round(est))}</small></h3>
     <p class="rec-sum">จ่ายแล้ว ${rows.filter(x => x.cur).length} จาก ${rows.length} รายการ · ${baht(paid)}</p>
     ${rows.map(({ r, cur, prev }) => {
       const ch = cur && prev ? (cur - prev) / prev : 0;
@@ -465,7 +464,7 @@ function shopCard() {
   if (!top.length) return null;
   const c = document.createElement('section');
   c.className = 's-card shop-card';
-  c.innerHTML = `<h3>🏪 จ่ายบ่อย <small>90 วันล่าสุด</small></h3>${top.map(o => `<div class="rec-row"><span class="trend-k">${icon('out', o.cat)} ${esc(o.name)} <em class="shop-n">×${o.n}</em></span><span class="trend-v"><b>${baht(Math.round(o.total))}</b><small>เฉลี่ยครั้งละ ${baht(Math.round(o.total / o.n))}</small></span></div>`).join('')}`;
+  c.innerHTML = `<h3>จ่ายบ่อย <small>90 วันล่าสุด</small></h3>${top.map(o => `<div class="rec-row"><span class="trend-k">${icon('out', o.cat)} ${esc(o.name)} <em class="shop-n">×${o.n}</em></span><span class="trend-v"><b>${baht(Math.round(o.total))}</b><small>เฉลี่ยครั้งละ ${baht(Math.round(o.total / o.n))}</small></span></div>`).join('')}`;
   return c;
 }
 
@@ -486,7 +485,7 @@ function trendCard() {
   c.className = 's-card trend-card';
   const mx = Math.max(...cats.flatMap(x => x.v), 1);
   const up = cats.filter(x => x.avg && x.ch >= 0.2 && x.cur - x.avg >= 300).sort((a, b) => (b.cur - b.avg) - (a.cur - a.avg))[0];
-  c.innerHTML = `<h3>📈 แนวโน้ม 6 เดือน <small>${ms.map(monthShort).join(' ')}</small></h3>
+  c.innerHTML = `<h3>แนวโน้ม 6 เดือน <small>${ms.map(monthShort).join(' ')}</small></h3>
     ${up ? `<p class="trend-note">⚠️ <b>${esc(up.k)}</b> เดือนนี้ ${baht(up.cur)} สูงกว่าค่าเฉลี่ย 3 เดือนก่อน ${baht(Math.round(up.cur - up.avg))} (+${Math.round(up.ch * 100)}%)</p>` : ''}
     ${cats.map(x => `<div class="trend-r"><span class="trend-k">${icon('out', x.k)} ${esc(x.k)}</span>
       <span class="spark">${x.v.map((v, i) => `<i style="height:${Math.max(2, Math.round(v / mx * 26))}px"${i === 5 ? ' class="now"' : ''} title="${monthShort(ms[i])} ${baht(v)}"></i>`).join('')}</span>
@@ -501,7 +500,7 @@ function goalCard(mm) {
   const c = document.createElement('section');
   c.className = 's-card goal-card';
   const left = by => { if (!by) return 0; const [y, m] = by.split('-').map(Number), [y0, m0] = today().slice(0, 7).split('-').map(Number); return Math.max(1, (y - y0) * 12 + (m - m0) + 1); };
-  c.innerHTML = `<h3>🐷 เป้าออมเงิน <button type="button" class="mini" id="goalAdd">＋ ตั้งเป้า</button></h3>` + (goals.length ? goals.map((g, i) => {
+  c.innerHTML = `<h3>เป้าออมเงิน <button type="button" class="mini" id="goalAdd">＋ ตั้งเป้า</button></h3>` + (goals.length ? goals.map((g, i) => {
     const p = Math.min(100, Math.round(g.saved / g.target * 100)), rest = Math.max(0, g.target - g.saved), n = left(g.by), per = n ? Math.ceil(rest / n) : 0;
     return `<div class="goal" data-i="${i}"><div class="goal-h"><b>${esc(g.name)}</b><span>${baht(g.saved)} <small>/ ${baht(g.target)}</small></span></div>
       <i class="goal-bar"><em style="width:${p}%"></em></i>
@@ -591,15 +590,21 @@ function renderTodo() {
   if (bills.length) box.insertAdjacentHTML('beforeend', bills.map(b => `<div class="todo-r bud bill"><span><b>${icon('out', b.k)} ${esc(b.k)} เดือนนี้แพงกว่าปกติ ${Math.round(b.pct * 100)}%</b><small>${baht(b.cur)} · เฉลี่ย ${b.n} เดือนก่อน ${baht(Math.round(b.avg))} · ลองเช็กบิลว่ามีอะไรผิดปกติไหม</small></span><button type="button" class="link-btn" data-billh="${esc(b.k)}">ซ่อน</button></div>`).join(''));
   if (plan.length) box.insertAdjacentHTML('beforeend', `<button type="button" class="todo-r recat" id="recatGo"><span><b>🗂 แยกหมวดย่อยให้รายการเก่า ${plan.length} รายการ</b><small>เช่น ค่าน้ำไฟ → ค่าไฟ / ค่าน้ำ · ดูก่อนได้ ยกเลิกทีหลังได้</small></span><em>ดูเลย</em></button>`);
   const rg = box.querySelector('#recatGo'); if (rg) rg.onclick = openRecat;
-  // เกิน 3 แถว = พับไว้ (แท็บรายการอยู่ใกล้ขึ้น) · แตะ "อีก N รายการ" เปิดดู
-  const nRows = box.querySelectorAll('.todo-r').length;
-  box.querySelectorAll('.todo-r').forEach((r, i) => { r.hidden = nRows > 3 && !todoOpen && i >= 3; });
-  if (nRows > 3) { const m = document.createElement('button'); m.type = 'button'; m.className = 'todo-more'; m.textContent = todoOpen ? '▴ ย่อ' : `อีก ${nRows - 3} รายการ ▾`; m.onclick = () => { todoOpen = !todoOpen; renderTodo(); }; box.appendChild(m); }
+  // มากกว่า 1 เรื่อง = ย่อเป็นแถวเดียว บอกจำนวน + เรื่องแรก · แตะเพื่อกาง (รายการอยู่ใกล้ขึ้น · 28 ธ.ค. 2569)
+  const rows = [...box.querySelectorAll('.todo-r')], fold = rows.length > 1;
+  box.classList.toggle('one', !fold); box.classList.toggle('shut', fold && !todoOpen);
+  if (fold) {
+    const h = box.querySelector('h3'), m = document.createElement('button'), t1 = rows[0].querySelector('b').textContent.trim().replace(/\s+/g, ' ');
+    m.type = 'button'; m.className = 'todo-sum'; m.setAttribute('aria-expanded', String(todoOpen));
+    m.innerHTML = `<span><b>ต้องจัดการ ${rows.length} เรื่อง</b><small>${esc(t1)}${rows.length > 1 ? ' และอีก ' + (rows.length - 1) + ' เรื่อง' : ''}</small></span><i aria-hidden="true">${(window.ICO && ICO.next) || '›'}</i>`;
+    m.onclick = () => { todoOpen = !todoOpen; renderTodo(); const n = $('#todo .todo-sum'); if (n) n.focus({ preventScroll: true }); };
+    h.replaceWith(m);
+  }
   const og = box.querySelector('#oldGo'); if (og) og.onclick = og.onkeydown = e => { if (e.type === 'keydown' && e.key !== 'Enter') return; if (e.target.closest('[data-oldh]')) { e.stopPropagation(); LS.set('oldHide', ym); renderTodo(); return; } location.hash = 'owe'; };
   box.querySelectorAll('[data-billh]').forEach(b => b.onclick = e => { e.stopPropagation(); const h = LS.get('billHide', {}); h[b.dataset.billh] = ym; LS.set('billHide', h); renderTodo(); });
   box.querySelectorAll('[data-bh]').forEach(b => b.onclick = e => { e.stopPropagation(); const h = LS.get('budHide', {}); h[b.dataset.bh] = ym; LS.set('budHide', h); renderTodo(); });
   box.querySelectorAll('[data-b]').forEach(b => b.onclick = () => goView('chart'));
-  if (due.length) { const rl = document.createElement('button'); rl.type = 'button'; rl.className = 'link-btn'; rl.textContent = '🔁 จัดการรายการประจำ'; rl.onclick = openRec; box.appendChild(rl); }
+  if (due.length) { const rl = document.createElement('button'); rl.type = 'button'; rl.className = 'link-btn'; rl.textContent = 'จัดการรายการประจำ'; rl.onclick = openRec; box.appendChild(rl); }
   box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => jodRec(due[+b.dataset.i]));
   box.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const x = dues[+b.dataset.d]; location.hash = 'owe'; setTimeout(() => { if (x.person && typeof openPerson === 'function') openPerson(x.person, false, x.they); }, 60); });
 }
@@ -848,23 +853,13 @@ function budUse(mm) {
   return Object.entries(keys).map(([k, lim]) => ({ k, lim, used: by[k] || 0, pct: lim ? (by[k] || 0) / lim * 100 : 0 })).sort((a, b) => b.pct - a.pct);
 }
 const budBar = b => `<div class="bud-r${b.pct >= 100 ? ' over' : b.pct >= 80 ? ' near' : ''}"><span>${icon('out', b.k)} ${esc(b.k)}</span><b>${baht(b.used)} <small>/ ${baht(b.lim)}</small></b><i><em style="width:${Math.min(100, b.pct)}%"></em></i></div>`;
-function renderBudStrip(mm) {
-  const el = $('#budStrip');
-  const list = budUse(mm);
-  el.hidden = !list.length || view === 'owe' || view === 'chart';
-  if (el.hidden) return;
-  const top = list.slice(0, 3);
-  el.innerHTML = `<button type="button" class="bud-h" id="budMore"><b>🎯 งบเดือนนี้</b><small>${list.filter(b => b.pct >= 100).length ? '🔴 เกินงบ ' + list.filter(b => b.pct >= 100).length + ' หมวด' : list.filter(b => b.pct >= 80).length ? '🟡 ใกล้เต็ม ' + list.filter(b => b.pct >= 80).length + ' หมวด' : 'อยู่ในงบ'} · ดูทั้งหมด ›</small></button>${top.map(budBar).join('')}`;
-  el.querySelector('#budMore').onclick = () => goView('chart');
-  const be = document.createElement('button'); be.type = 'button'; be.className = 'link-btn bud-edit'; be.textContent = '⚙️ ตั้งงบ'; be.onclick = openBud; el.appendChild(be);   // ตั้งงบได้จากการ์ดเลย (เดิมต้องไปแท็บสรุป)
-}
 function budCard(mm) {
   const list = budUse(mm);
   if (!list.length) return null;
   const c = document.createElement('section');
   c.className = 's-card bud-card';
   const lim = list.reduce((s, b) => s + b.lim, 0), used = list.reduce((s, b) => s + Math.min(b.used, b.lim * 10), 0);
-  c.innerHTML = `<h3>🎯 งบเดือนนี้ <small>${baht(used)} / ${baht(lim)}</small></h3>${list.map(budBar).join('')}`;
+  c.innerHTML = `<h3>งบเดือนนี้ <small>${baht(used)} / ${baht(lim)}</small></h3>${list.map(budBar).join('')}`;
   return c;
 }
 function openBud() {

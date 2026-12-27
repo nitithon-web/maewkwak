@@ -335,7 +335,7 @@ function renderMonth() {
   const groups = Object.entries(byGroup).sort((a, b) => b[1].s - a[1].s);
   const max = Math.max(1, ...cats.map(x => x.s));
   const wasOpen = box.querySelector('details') ? box.querySelector('details').open : false;
-  box.innerHTML = `<details class="sp-month"${wasOpen ? ' open' : ''}><summary><b>📊 สรุป${esc(ymLabel(ym))}</b><small>${list.length ? `${list.length} บิล · ส่วนเรา ${bahtS(mine)}` : 'ยังไม่มีบิล'}</small></summary>
+  box.innerHTML = `<details class="sp-month"${wasOpen ? ' open' : ''}><summary><b>สรุป${esc(ymLabel(ym))}</b><small>${list.length ? `${list.length} บิล · ส่วนเรา ${bahtS(mine)}` : 'ยังไม่มีบิล'}</small></summary>
     <div class="spm-nav"><button type="button" class="mini" data-m="-1" aria-label="เดือนก่อน">‹</button><span>${esc(ymLabel(ym))}</span><button type="button" class="mini" data-m="1" ${monthOff >= 0 ? 'disabled' : ''} aria-label="เดือนถัดไป">›</button></div>
     ${list.length ? `<div class="spm-k"><div><small>ยอดบิลทั้งหมด</small><b>${bahtS(all)}</b></div><div><small>ส่วนของเรา</small><b>${bahtS(mine)}</b></div></div>
     <h4>แยกหมวด</h4>${cats.map(x => `<div class="spm-r"><span>${x.c.ic} ${esc(x.c.n)}<small>${x.n} บิล</small></span><i style="--w:${Math.round(x.s / max * 100)}%"></i><b>${bahtS(x.s)}</b></div>`).join('')}

@@ -224,11 +224,16 @@ function fdView_(r, uid, users) {
     forgivenS: d.forgivenS || 0, closed: d.closed || '', sentAt: d.sentAt || '', ackAt: d.ackAt || '',   // แอปเจ้าหนี้จดรายจ่ายให้ถ้า "ไม่ทวงแล้ว" กดจากเว็บ
     src: d.by === uid && d.src ? { id: d.src.id, person: (d.src.doc && d.src.doc.person) || '' } : null };
 }
+/** 💳 เจ้าหนี้เคยรับรองลูกหนี้คนนี้ด้วยตัวเองแล้วอย่างน้อย 1 ครั้ง (จดเอง · กดถูกต้อง · กดได้รับเงิน) = เห็นบัญชีรับเงินได้ทุกครั้งต่อจากนั้น
+ *  แมวปิดยอดให้เอง (auto) หรือยอดที่ลูกหนี้ส่งมาพร้อมรายการเก่า ไม่นับ */
+function fdTrust_(r, rows) {
+  return rows.some(x => x.kind === 'debt' && x.a === r.a && x.b === r.b && (x.d.by === r.a || x.d.ackAt || (x.d.pays || []).some(y => y.st === 'ok' && y.okAt && !y.auto)));
+}
 function fdList_(uid, rows, users) {
   const today = todayStr_();
   return rows.filter(r => r.kind === 'debt' && (r.a === uid || r.b === uid))
     .filter(r => fdOpen_(r) || fdPaid_(r.d, 'told') || daysBetween_(String(r.d.closed || r.d.date || today).slice(0, 10), today) <= 30)
-    .map(r => fdView_(r, uid, users)).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+    .map(r => Object.assign(fdView_(r, uid, users), r.a === uid && fdOpen_(r) && !fdTrust_(r, rows) ? { ask: 1 } : {})).sort((x, y) => String(y.date).localeCompare(String(x.date)));
 }
 
 function fdNew_(me, p, rows) {
@@ -409,7 +414,7 @@ function fdShare_(me, body) {
 function fdAck_(me, body) {
   const rows = lnkRows_(), ids = [].concat(body.ids || []).map(String), acked = [];
   let n = 0;
-  rows.filter(r => r.kind === 'debt' && ids.indexOf(r.id) > -1 && (r.a === me.uid || r.b === me.uid) && r.d.by !== me.uid && r.d.ack === false)
+  rows.filter(r => r.kind === 'debt' && ids.indexOf(r.id) > -1 && (r.a === me.uid || r.b === me.uid) && r.d.by !== me.uid && (r.d.ack === false || (r.a === me.uid && !r.d.ackAt)))
     .forEach(r => { r.d.ack = true; r.d.ackAt = todayStr_(); lnkSave_(r, rows); n++; acked.push(r); });
   const byWho = {}; acked.forEach(r => { (byWho[r.d.by] = byWho[r.d.by] || []).push({ title: r.d.title, amtS: r.d.amtS }); });
   Object.keys(byWho).forEach(u => { try { fdLog_(me.uid, u, 'ack', byWho[u]); } catch (e) {} });
@@ -493,7 +498,7 @@ function frRoute_(a, me, body) {
     case 'pay':      return frHome_(me, fdPay_(me, body));
     case 'ok':       return frHome_(me, fdOk_(me, body));
     case 'slip':     return fdSlip_(me, body);
-    case 'payto':    { const r = fdGet_(body.id, me, lnkRows_()); if (r.b !== me.uid || !fdOpen_(r)) throw new Error('ดูช่องทางรับเงินได้เฉพาะรายการที่คุณยังค้างเขา'); if (r.d.by === me.uid && !r.d.ackAt) return { pay: {}, wait: true }; return { pay: hkPayInfo_(r.a) }; }   // 💳 โอนคืนเพื่อน: บัญชี/QR ของเจ้าหนี้ · 🔐 รายการที่ลูกหนี้จดเองฝ่ายเดียว = ไม่ส่งเลขบัญชี (กันจดยอดเล็ก ๆ เพื่อดูดเลขเพื่อน)
+    case 'payto':    { const rows = lnkRows_(), r = fdGet_(body.id, me, rows); if (r.b !== me.uid || !fdOpen_(r)) throw new Error('ดูช่องทางรับเงินได้เฉพาะรายการที่คุณยังค้างเขา'); if (!fdTrust_(r, rows)) return { pay: {}, wait: true, who: frName_(r.a), url: frUrl_('fr=1') }; return { pay: hkPayInfo_(r.a) }; }   // 💳 โอนคืนเพื่อน: บัญชี/QR ของเจ้าหนี้ · 🔐 เจ้าหนี้ต้องกด "ถูกต้อง" ครั้งแรกครั้งเดียว (กันจดยอดเล็ก ๆ เพื่อดูดเลขเพื่อน)
     case 'forgive':  return frHome_(me, fdForgive_(me, body));
     case 'reject':   return frHome_(me, fdReject_(me, body));
     case 'share':    return frHome_(me, fdShare_(me, body));     // 🔗 ส่งรายการเดิมในค้างกันให้เพื่อนเห็น (เชื่อมชื่อ)
@@ -741,8 +746,8 @@ function fdCard_(ev, o) {
   const T = o.title ? ' (' + o.title + ')' : '', B = grpB_(o.amtS || 0), n = o.name, open = [{ label: 'เปิดดูรายการ', action: { type: 'uri', uri: frUrl_('fr=1') } }];
   const base = { theme: 'paper', kicker: 'ยืม-คืน' };
   if (ev === 'new') return oaCard_(Object.assign(base, { hero: '5', alt: n + ' จดยืม-คืน ' + B, title: n + (o.lend ? ' จดว่าคุณยืมไป ' : ' จดว่ายืมคุณไป ') + B,
-    sub: (o.title || 'ยืม-คืน') + (o.due ? ' · นัดคืน ' + o.due : '') + ' · ถ้าไม่ใช่ของคุณ กด "ไม่ใช่ของฉัน" ในหน้าเพื่อนได้เลย',
-    body: [{ t: 'big', l: o.lend ? 'คุณยืม' + n : n + 'ยืมคุณ', v: B, tone: o.lend ? 'out' : 'in' }], btns: [{ label: o.lend ? 'เปิดดูแล้วยืนยัน' : 'เปิดดูรายการ', action: open[0].action }] }));
+    sub: (o.title || 'ยืม-คืน') + (o.due ? ' · นัดคืน ' + o.due : '') + (o.lend ? ' · ถ้าไม่ใช่ของคุณ กด "ไม่ใช่ของฉัน" ในหน้าเพื่อนได้เลย' : ' · กดถูกต้อง แล้ว' + n + 'จะเห็นบัญชีรับเงินของคุณไว้โอนคืน'),
+    body: [{ t: 'big', l: o.lend ? 'คุณยืม' + n : n + 'ยืมคุณ', v: B, tone: o.lend ? 'out' : 'in' }], btns: [{ label: 'เปิดดูแล้วยืนยัน', action: open[0].action }] }));
   if (ev === 'told') return oaCard_(Object.assign(base, { hero: '5-1', alt: n + ' แจ้งคืนเงิน ' + B, title: n + ' แจ้งว่าคืนเงินแล้ว ' + B, sub: 'เช็กบัญชีแล้วกดยืนยัน ยอดจะหักให้ทั้งสองฝั่ง' + T,
     body: o.leftS != null ? [{ t: 'rows', r: [['คืนครั้งนี้', '−' + B, 'in'], ['เหลือ', grpB_(o.leftS), 'out']] }] : [], btns: [{ label: 'เปิดดูแล้วยืนยัน', action: open[0].action }] }));
   if (ev === 'auto') return oaCard_(Object.assign(base, { hero: '5-1', alt: n + ' คืนเงินแล้ว ' + B, title: n + ' คืนเงินแล้ว ' + B + ' ✅', sub: 'แมวตรวจสลิปแล้ว ยอด วันที่ และชื่อตรง ปิดยอดให้แล้ว · ถ้าเงินไม่เข้า กดยังไม่ได้รับในหน้าเพื่อนได้' + T,

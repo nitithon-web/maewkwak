@@ -80,7 +80,7 @@ let subSel = '';
 let editing = null;
 let idleTimer = null, hiddenTimer = null, hiddenAt = 0;
 const stash = { work: null, personal: null };   // สถานะของตู้ที่ไม่ได้เปิดอยู่ (กุญแจอยู่ในหน่วยความจำเท่านั้น)
-const SPACE_NAME = { work: '🔒 ตู้รหัส', personal: '🔒 ตู้รหัส' };   // ตู้เดียว
+const SPACE_NAME = { work: 'ตู้รหัส', personal: 'ตู้รหัส' };   // ตู้เดียว
 function paintSpace() {
   document.querySelectorAll('#vSpace button').forEach(b => b.classList.toggle('on', b.dataset.s === space));
   document.body.classList.toggle('vault-personal', space === 'personal');

@@ -206,14 +206,15 @@ function renderInbox() {
   let box = $('#owInbox'); const L = $('#owList'); if (!L) return;
   if (!box) { box = document.createElement('div'); box.id = 'owInbox'; L.before(box); }
   const pend = FRD ? FRD.debts.filter(x => x.status === 'open' && x.ack === false && !x.byMe) : [];
-  if (!pend.length) { box.innerHTML = ''; box.hidden = true; return; }
+  const asks = FRD ? FRD.debts.filter(x => x.ask && pend.indexOf(x) < 0) : [];   // 💳 เพื่อนจดว่ายืมเรา: กดครั้งแรกครั้งเดียว เขาจะเห็นบัญชีเราไว้โอนคืน
+  if (!pend.length && !asks.length) { box.innerHTML = ''; box.hidden = true; return; }
   box.hidden = false;
   const by = {}; pend.forEach(x => { (by[x.with.uid] = by[x.with.uid] || { name: x.with.name, list: [] }).list.push(x); });
   box.innerHTML = Object.keys(by).map(u => { const g = by[u], net = g.list.reduce((a, x) => a + (x.dir === 'they' ? x.leftS : -x.leftS), 0);
     return `<section class="ow-inbox"><b>📨 ${esc(g.name)} ส่งยอดค้างมาให้ยืนยัน</b><div class="meta">${g.list.length} รายการ · ${net >= 0 ? esc(g.name) + ' ค้างคุณ' : 'คุณค้าง ' + esc(g.name)} ${bahtS(Math.abs(net))} · ถูกต้องแล้วยอดจะขึ้นตรงกันทั้งสองฝั่ง</div>
       ${g.list.map(x => `<div class="ow-ib-r"><div class="grow"><b>${x.dir === 'me' ? 'คุณค้าง ' + esc(g.name) : esc(g.name) + ' ค้างคุณ'} ${bahtS(x.leftS)}</b><div class="meta">${esc([x.title, fmtD(x.date)].filter(Boolean).join(' · '))}</div></div>
         <button type="button" class="mini" data-ib="rej:${esc(x.id)}">ไม่ใช่</button><button type="button" class="mini pri" data-ib="ack:${esc(x.id)}">ถูกต้อง</button></div>`).join('')}
-      ${g.list.length > 1 ? `<button type="button" class="mini pri ow-ib-all" data-iball="${esc(u)}">✓ ถูกต้องทั้งหมด ${g.list.length} รายการ</button>` : ''}</section>`; }).join('');
+      ${g.list.length > 1 ? `<button type="button" class="mini pri ow-ib-all" data-iball="${esc(u)}">✓ ถูกต้องทั้งหมด ${g.list.length} รายการ</button>` : ''}</section>`; }).join('') + (asks.length ? `<section class="ow-inbox"><b>เพื่อนจดว่ายืมคุณ</b><div class="meta">กดถูกต้อง แล้วเขาจะเห็นบัญชีรับเงินของคุณไว้โอนคืน</div>${asks.map(x => `<div class="ow-ib-r"><div class="grow"><b>${esc(x.with.name)} ค้างคุณ ${bahtS(x.leftS)}</b><div class="meta">${esc([x.title, fmtD(x.date)].filter(Boolean).join(' · '))}</div></div><button type="button" class="mini pri" data-ib="ack:${esc(x.id)}">ถูกต้อง</button></div>`).join('')}</section>` : '');
   box.querySelectorAll('[data-ib]').forEach(b => b.onclick = () => { const [k, id] = b.dataset.ib.split(':'); frAct(k, FRD.debts.find(x => x.id === id), b); });
   box.querySelectorAll('[data-iball]').forEach(b => b.onclick = async () => { const ids = by[b.dataset.iball].list.map(x => x.id); try { await frOp('ack', { ids }, b, { done: '✓ ยืนยันแล้ว ' + ids.length + ' รายการ' }); } catch (e) {} });
 }
@@ -1044,7 +1045,7 @@ function renderSplits() {
   if ($('#spCount')) $('#spCount').textContent = all.length ? `${q ? list.length + '/' : ''}${all.length} บิล` : '';
   const E = window.MKScene;
   box.innerHTML = list.length ? '' : q ? (E ? E.empty('search', 'ไม่พบบิลที่ค้นหา', 'ลองค้นด้วยชื่อร้านหรือชื่อเพื่อน') : '<p class="empty">ไม่พบบิลที่ค้นหา</p>')
-    : (E ? E.empty('split', 'ยังไม่มีบิลหาร', 'แตะ 🍜 หารบิลใหม่ หรือ 📷 ถ่ายใบเสร็จ ด้านบน') : '<p class="empty">ยังไม่มีบิลหาร<br>แตะ 🍜 หารบิลใหม่ หรือ 📷 ถ่ายใบเสร็จ ด้านบน</p>');
+    : (E ? E.empty('split', 'ยังไม่มีบิลหาร', 'แตะ ถ่ายใบเสร็จ หรือ หารบิลใหม่ ด้านบน') : '<p class="empty">ยังไม่มีบิลหาร<br>แตะ ถ่ายใบเสร็จ หรือ หารบิลใหม่ ด้านบน</p>');
   const fixN = oldDiscBills().length;
   if (fixN && !q) { const fx = document.createElement('div'); fx.className = 'note sp-fix'; fx.innerHTML = `🏷 มีบิลเก่า ${fixN} บิลที่ส่วนลดอาจยังไม่ได้อยู่กับเมนูที่ถูก <button type="button" class="link-btn">จัดเลย</button>`; fx.querySelector('button').onclick = () => fixOldDiscounts(); box.appendChild(fx); }
   const open = [], closed = [];
@@ -1419,10 +1420,15 @@ function emvAmount(s, amountS) {
   return str + ppCrc(str);
 }
 async function frPayTo(d, id) {
-  const box = d.querySelector('#fpTo'), inp = d.querySelector('[name=a]'); let pay, wait;
-  try { const r = await api('money_fr', { op: 'payto', id }); pay = r.pay || {}; wait = r.wait; } catch (e) { box.hidden = true; return; }
+  const box = d.querySelector('#fpTo'), inp = d.querySelector('[name=a]'); let pay, wait, r0;
+  try { r0 = await api('money_fr', { op: 'payto', id }); pay = r0.pay || {}; wait = r0.wait; } catch (e) { box.hidden = true; return; }
   if (!box.isConnected) return;
-  if (!pay.bank && !pay.pp && !pay.qr) { box.innerHTML = `<small>${wait ? 'รายการนี้คุณจดเอง แมวจึงไม่แสดงเลขบัญชีของเพื่อน ถามจากเขาได้เลย' : pay.qrImg ? 'เพื่อนตั้งเป็นรูป QR ไว้ เปิดดูได้ในเว็บแมวกวักใน LINE' : 'เพื่อนยังไม่ได้ตั้งบัญชีรับเงิน ถามเลขจากเขาได้เลย'}</small>`; return; }
+  if (wait) {   // ครั้งแรกกับเพื่อนคนนี้: ให้เขากดถูกต้องก่อน 1 ครั้ง
+    box.innerHTML = `<b>รอ ${esc(r0.who)} กด "ถูกต้อง" ก่อน 1 ครั้ง</b><small>แล้วบัญชีกับ QR ของเขาจะขึ้นตรงนี้ ครั้งต่อไปไม่ต้องรออีก</small><button type="button" class="mini pri" data-ask>ส่งลิงก์ให้เขากด</button>`;
+    box.querySelector('[data-ask]').onclick = async e => { const text = 'แมวกวัก: เราจดไว้ว่ายังค้างเงินเธออยู่ ช่วยเปิดลิงก์นี้แล้วกด "ถูกต้อง" ให้หน่อย เราจะได้เห็นบัญชีไว้โอนคืน ' + r0.url; try { if (navigator.share) { await navigator.share({ text }); return; } } catch (x) { if (x.name === 'AbortError') return; } try { await navigator.clipboard.writeText(text); e.target.textContent = '✓ คัดลอกข้อความแล้ว'; } catch (x) { showStatus('คัดลอกไม่ได้'); } };
+    return;
+  }
+  if (!pay.bank && !pay.pp && !pay.qr) { box.innerHTML = `<small>${pay.qrImg ? 'เพื่อนตั้งเป็นรูป QR ไว้ เปิดดูได้ในเว็บแมวกวักใน LINE' : 'เพื่อนยังไม่ได้ตั้งบัญชีรับเงิน ถามเลขจากเขาได้เลย'}</small>`; return; }
   const line = (t, v, c) => `<div class="fp-ln"><span><b>${esc(v)}</b><small>${esc(t)}</small></span><button type="button" class="mini" data-cp="${esc(c)}">คัดลอก</button></div>`;
   box.innerHTML = (pay.bank ? line(pay.bank.name + (pay.bank.holder ? ' · ' + pay.bank.holder : ''), pay.bank.acct, pay.bank.acct) : '') + (pay.pp ? line('พร้อมเพย์', pay.pp, pay.pp) : '') + (pay.pp || pay.qr ? '<img class="fp-qr" alt="QR โอนคืนเพื่อน"><small class="fp-c"></small>' : '');
   box.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = '✓ แล้ว'; } catch (e) { b.textContent = 'กดค้างที่เลข'; } setTimeout(() => { b.textContent = 'คัดลอก'; }, 1800); });

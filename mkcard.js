@@ -922,7 +922,7 @@ function activity(el, o) {
   let evb = null, pvT = 0;
   if (!ov && o.event !== false && window.MKEventBg) { const slot = document.createElement('div'); host.insertBefore(slot, root); evb = window.MKEventBg.mount(slot, o.event || {}); if (evb) evb.mini(SUB[o.tab]); }
   let A = null, tab = SUB[o.tab] ? o.tab : 'home', busy = false, sel = {}, bq = {}, FR = null, albumView = null, toastT = 0, calYM = '', pressed = false;
-  let calOpen = false; try { calOpen = localStorage.getItem('mk:calOpen') === '1'; } catch (e) {}
+  let calOpen = true; try { calOpen = localStorage.getItem('mk:calOpen') !== '0'; } catch (e) {}   // เปิดเต็มเดือน เห็นรางวัลทุกวันพิเศษ (ย่อเองได้)
   root.innerHTML = `<div class="mkx-load" role="status"><i class="mk-spin"></i> กำลังเปิดกิจกรรม…</div>`;
 
   const toast = (msg, kind) => {
@@ -1013,7 +1013,7 @@ function activity(el, o) {
   }
   function subHead() {
     if (o.solo) return '';
-    return `<div class="mkx-subh"><button type="button" class="mkx-back" data-home="1"><span aria-hidden="true">‹</span> กลับโฮมกิจกรรม</button><h2 class="mkx-subt"><span class="mkx-subi">${HI[tab] || ''}</span>${SUB[tab] || ''}</h2></div>`;
+    return `<div class="mkx-subh"><button type="button" class="mkx-back" data-home="1" aria-label="กลับหน้ากิจกรรม">${(window.ICO && window.ICO.back) || '<span aria-hidden="true">‹</span>'}</button><h2 class="mkx-subt"><span class="mkx-subi">${HI[tab] || ''}</span>${SUB[tab] || ''}</h2></div>`;
   }
   /* เปลี่ยนหน้า: ปุ่มย้อนกลับของเครื่อง/เบราว์เซอร์ = กลับโฮม (history.pushState · o.hash = ใส่ #หน้า ใน URL) */
   const hashOf = p => o.hash ? (p === 'home' ? location.pathname + location.search : '#' + p) : location.href;
@@ -1842,10 +1842,10 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkh-soon{position:absolute;right:10px;top:12px;z-index:2;font:600 11px/1 Anuphan,sans-serif;font-style:normal;padding:5px 8px;border-radius:999px;background:var(--x-soft);color:var(--x-mute)}
 .mkh-c.off{cursor:default;opacity:.72;box-shadow:none;background:repeating-linear-gradient(135deg,var(--x-card) 0 10px,color-mix(in srgb,var(--x-soft) 60%,var(--x-card)) 10px 20px)}.mkh-c.off:active{transform:none}
 .mkh-c.hot{border-color:#e5243b}
-.mkx-subh{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
-.mkx-back{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px 6px 10px;border-radius:999px;background:var(--x-card);border:1px solid var(--x-line);font:600 14px/1 Anuphan,sans-serif;cursor:pointer;color:var(--x-ink);box-shadow:0 4px 12px -8px rgba(0,0,0,.4)}
+.mkx-subh{display:flex;align-items:center;gap:8px}
+.mkx-back{all:unset;box-sizing:border-box;flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--x-card);border:1px solid var(--x-line);cursor:pointer;color:var(--x-ink)}.mkx-back svg{width:22px;height:22px}
 .mkx-back span{font-size:20px;line-height:.8}.mkx-back:focus-visible{outline:2px solid var(--x-ink);outline-offset:2px}
-.mkx-subt{display:flex;align-items:center;gap:8px;margin:2px 0 0;font:700 22px/1.2 Anuphan,sans-serif}.mkx-subi svg{width:34px;height:34px;display:block}
+.mkx-subt{display:flex;align-items:center;gap:8px;margin:0;font:700 22px/1.2 Anuphan,sans-serif}.mkx-subi svg{width:34px;height:34px;display:block}
 .mkx-p .mkx-cal .mkc-tg{display:none}
 @media (max-width:360px){.mkh-c{min-height:124px;padding:10px}.mkh-tx>b{font-size:15.5px}.mkh-ic{width:44px;height:44px}.mkh-ic svg{width:36px;height:36px}.mkh-c.big .mkh-ic{width:60px;height:60px}.mkh-c.big .mkh-ic svg{width:50px;height:50px}.mkh-c.big .mkh-tx>b{font-size:19px}.mkh-s b{font-size:17px}.mkh-np{padding:7px 9px}}
 @media (prefers-reduced-motion: reduce){.mkh-live i{animation:none}.mkh-c{transition:none}}

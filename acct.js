@@ -48,7 +48,7 @@ if (ROLE === 'none') window.hubConnect = () => window.hubLogin();
 /* ===================== ⚙ ตั้งค่า → บัญชี ===================== */
 /* ข้อมูลบัญชีให้หน้าตั้งค่า (hub.js) วาดเอง */
 window.acctInfo = () => { const u = L.get('user', {}), dv = L.get('drive', null); return { role: ROLE, name: u.name || '', drive: dv ? { id: dv.id, email: dv.email || '' } : null, dirty: L.get('dirty', []).length, login: ROLE === 'none' ? loginUrl() : '' }; };
-const CLEAR = ['money', 'owe', 'moneyCfg', 'ppId', 'ppChecked', 'frData', 'gpools', 'moneyView', 'moneyVer', 'moneyVerAt'];
+const CLEAR = ['money', 'owe', 'moneyCfg', 'ppId', 'ppSrv', 'ppChecked', 'frData', 'gpools', 'moneyView', 'moneyVer', 'moneyVerAt'];
 window.acctAct = async (k, dlg) => {
   if (k === 'drive') { dlg && dlg.close(); return driveConnect(); }
   if (k === 'delete') {   // 🗑 ลบบัญชีและข้อมูลของฉัน (PDPA)

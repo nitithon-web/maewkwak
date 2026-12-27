@@ -441,7 +441,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   const paySnap = () => { const a = (PAY.accts || []).find(x => x.on); if (window.hubSnap) window.hubSnap.set('pay', { l: a ? (a.t === 'bank' ? a.bn : a.t === 'pp' ? 'พร้อมเพย์' : 'QR ธนาคาร') : '' }); };   // เก็บแค่ชื่อธนาคาร ไม่เก็บเลขบัญชี
   const val = id => { const e = document.getElementById(id); return e ? e.value.trim().replace(/\s+/g, ' ') : ''; };
-  const ppSync = async r => { if (r.ppUse === undefined || String(get('ppId', '') || '') === r.ppUse) return; put('ppId', r.ppUse); try { await window.api('money_cfg_set', { pp: r.ppUse }); } catch (e) {} document.dispatchEvent(new Event('mk:pp')); };   // QR ทวงเงินในแอปใช้เบอร์เดียวกับที่ ✓
+  const ppSync = async r => { const now = String(get('ppId', '') || ''); if (r.ppUse === undefined && now && now === get('ppSrv', '')) r.ppUse = ''; if (r.ppUse === undefined) return; put('ppSrv', r.ppUse); if (now === r.ppUse) return;   /* เบอร์ที่เคยมาจากรายการแล้วถูกลบในเว็บ = ล้างในเครื่องด้วย */ put('ppId', r.ppUse); try { await window.api('money_cfg_set', { pp: r.ppUse }); } catch (e) {} document.dispatchEvent(new Event('mk:pp')); };   // QR ทวงเงินในแอปใช้เบอร์เดียวกับที่ ✓
   async function acSend(a) {
     const r = await gc('payme', { acct: a }); if (!r.pay || !r.pay.accts) throw new Error('หลังบ้านยังเป็นรุ่นเก่า');
     PAY = r.pay; BKN = r.banks; paySnap();
@@ -772,7 +772,7 @@ document.addEventListener('DOMContentLoaded', () => {
     else { cls = 'idle'; txt = '• ยังไม่ได้ซิงก์'; }
     pill.className = 'sync-pill ' + cls; pill.textContent = txt;
     let k0 = ''; try { k0 = (JSON.parse(localStorage.getItem('cfg') || '{}') || {}).key || ''; } catch (e) {}
-    pill.hidden = !k0;   // ยังไม่ได้เข้าสู่ระบบ = ไม่ขึ้น "✓ ซิงก์แล้ว" หลอกตา
+    pill.hidden = !k0 || cls !== 'warn';   // ปกติไม่โชว์ (กำลังซิงก์ = หลอดบนจอ) · โชว์เฉพาะตอนมีปัญหาหรือรอส่ง · ยังไม่ได้เข้าสู่ระบบ = ไม่ขึ้น "✓ ซิงก์แล้ว" หลอกตา
     // ＋จด: ตัวเลขรายการที่ยังรอส่ง + จุดเทาตอนออฟไลน์ (เห็นชัดกว่าป้ายเล็กด้านบน)
     document.querySelectorAll('.tabbar a.tb-jod').forEach(f => { f.dataset.q = nq ? String(nq > 99 ? '99+' : nq) : ''; f.classList.toggle('off', !navigator.onLine); f.setAttribute('aria-label', 'จด' + (nq ? ` (รอส่ง ${nq} รายการ)` : '') + (!navigator.onLine ? ' · ออฟไลน์' : '')); });
   }

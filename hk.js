@@ -2500,6 +2500,7 @@ function frDebtRow(x, i) {
   if (open && x.dir === 'they') {
     act = x.toldS ? `<div class="lbl" style="color:var(--warn)">${esc(x.with.name)} แจ้งคืน ${baht(x.toldS)}${frHow(x) ? ' · ' + frHow(x) : ''} เช็กแล้วกดยืนยัน</div>${(x.pays || []).some(p => p.st === 'told' && p.slip) ? `<button class="btn sm" type="button" data-fd="slip:${i}" style="width:100%;margin-bottom:6px">🧾 ดูสลิป</button>` : ''}<div class="row2"><button class="btn sm" type="button" data-fd="no:${i}">ยังไม่ได้รับ</button><button class="btn sm ink" type="button" data-fd="ok:${i}">ยืนยันได้รับ</button></div>`
       : `<div class="row2"><button class="btn sm" type="button" data-fd="more:${i}">อื่นๆ</button><button class="btn sm" type="button" data-fd="got:${i}">ได้รับเงินแล้ว</button></div>`;
+    if (x.ask) act = `<div class="lbl">กดถูกต้อง แล้วเขาจะเห็นบัญชีรับเงินของคุณไว้โอนคืน</div><button class="btn sm ink" type="button" data-fpok="${esc(x.id)}" style="width:100%">ถูกต้อง</button>` + act;
   } else if (open) {
     const room = x.leftS - x.toldS;
     act = (x.toldS ? `<div class="lbl">แจ้งคืนแล้ว ${baht(x.toldS)} รอ ${esc(x.with.name)} ยืนยัน</div>` : '') + `<div class="row2"><button class="btn sm" type="button" data-fd="more:${i}">อื่นๆ</button>${room > 0 ? `<button class="btn sm ink" type="button" data-fd="pay:${i}">แจ้งว่าคืนแล้ว</button>` : ''}</div>`;
@@ -2600,9 +2601,14 @@ async function frSlip(x, btn, pid) {
 }
 /* 💳 โอนคืนเพื่อน: บัญชี/QR ที่เพื่อนตั้งไว้ (v258) */
 async function frPayTo(id) {
-  let pay, wait; try { const r = await call('hk_fr', { op: 'payto', id }); pay = r.pay || {}; wait = r.wait; } catch (e) { const x = $('#fpTo'); if (x) x.hidden = true; return; }
+  let pay, wait, r0; try { r0 = await call('hk_fr', { op: 'payto', id }); pay = r0.pay || {}; wait = r0.wait; } catch (e) { const x = $('#fpTo'); if (x) x.hidden = true; return; }
   const box = $('#fpTo'); if (!box) return;
-  if (!pay.bank && !pay.pp && !pay.qr) { box.innerHTML = `<div class="lbl">${wait ? 'รายการนี้คุณจดเอง แมวจึงไม่แสดงเลขบัญชีของเพื่อน ถามจากเขาได้เลย' : 'เพื่อนยังไม่ได้ตั้งบัญชีรับเงินที่ใช้ตรงนี้ได้ ถามเลขจากเขาได้เลย'}</div>`; return; }
+  if (wait) {
+    box.innerHTML = `<div class="nm">รอ ${esc(r0.who)} กด "ถูกต้อง" ก่อน 1 ครั้ง</div><div class="lbl">แล้วบัญชีกับ QR ของเขาจะขึ้นตรงนี้ ครั้งต่อไปไม่ต้องรออีก</div><button class="btn sm ink" type="button" id="fpAsk" style="margin-top:8px">ส่งลิงก์ให้เขากด</button>`;
+    $('#fpAsk').onclick = async () => { const text = 'แมวกวัก: เราจดไว้ว่ายังค้างเงินเธออยู่ ช่วยเปิดลิงก์นี้แล้วกด "ถูกต้อง" ให้หน่อย เราจะได้เห็นบัญชีไว้โอนคืน ' + r0.url; try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e.name === 'AbortError') return; } copyText(text, 'คัดลอกข้อความแล้ว ส่งให้เพื่อนได้เลย'); };
+    return;
+  }
+  if (!pay.bank && !pay.pp && !pay.qr) { box.innerHTML = '<div class="lbl">เพื่อนยังไม่ได้ตั้งบัญชีรับเงินที่ใช้ตรงนี้ได้ ถามเลขจากเขาได้เลย</div>'; return; }
   const line = (t, v, ic) => `<div style="display:flex;align-items:center;gap:10px;padding:6px 0">${ic}<div style="flex:1;min-width:0"><div class="h num" style="font-size:17px;font-weight:700">${esc(v)}</div><div class="lbl">${esc(t)}</div></div><button class="btn sm" type="button" data-cp="${esc(v.replace(/\D/g, ''))}">คัดลอก</button></div>`;
   box.innerHTML = (pay.bank ? line(pay.bank.name + (pay.bank.holder ? ' · ' + pay.bank.holder : ''), fmtAcct(pay.bank.acct), bankBadge(pay.bank.code, 34)) : '') + (pay.pp ? line('พร้อมเพย์', pay.pp, bankBadge('other', 34)) : '') + (pay.pp || pay.qr ? '<img id="fpQr" alt="QR โอนคืนเพื่อน" style="display:block;width:190px;margin:8px auto 0;border-radius:12px"><div class="lbl" style="text-align:center">QR ใส่ยอดให้แล้ว</div>' : '');
   box.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copyText(b.dataset.cp, 'คัดลอกแล้ว'));
