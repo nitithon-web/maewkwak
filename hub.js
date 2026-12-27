@@ -812,7 +812,7 @@ if (window.JK_APP === 'money') (() => {
     clearTimeout(t1); clearInterval(t2);
     document.body && document.body.classList.remove('mk-skel');
     if (el) { const x = el; el = null; const out = () => { x.classList.add('out'); setTimeout(() => x.remove(), 350); };
-      if (window.MKCat && MKCat.finish) MKCat.finish(x, out); else out(); }   // 🚪 แมวกำลังโชว์ของ = แตะเพื่อเข้า / รอจบ (ไม่เกิน 4 วิ)
+      out(); }   // ⚡ ข้อมูลมา = เข้าหน้าเลย ไม่รอแมวโชว์จบ (v255)
     window.hubLoaded = () => {};
   };
   if (cfgK && noCache) {

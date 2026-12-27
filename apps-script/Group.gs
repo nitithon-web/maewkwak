@@ -53,7 +53,9 @@ const GRP_HELP = [
 
 /* ===================== ที่เก็บ ===================== */
 function grpSS_() { return ss_(); }
+let TAB_MEMO = null;   // ⚡ แท็บที่เปิดแล้วในคำขอนี้ (ผูกกับไฟล์ชีตที่เปิดอยู่) ไม่ต้องหาใหม่ทุกครั้ง
 function grpTab_(name, headers) {
+  if (TAB_MEMO && TAB_MEMO.ss === SS_MEMO && TAB_MEMO[name]) return TAB_MEMO[name];
   const ss = grpSS_();
   let sh = ss.getSheetByName(name);
   if (!sh) {
@@ -62,6 +64,8 @@ function grpTab_(name, headers) {
     sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
     sh.setFrozenRows(1);
   }
+  if (!TAB_MEMO || TAB_MEMO.ss !== SS_MEMO) TAB_MEMO = { ss: SS_MEMO };
+  TAB_MEMO[name] = sh;
   return sh;
 }
 function grpSheet_() { return grpTab_(GRP_SHEET, GRP_HEADERS); }
@@ -149,8 +153,10 @@ function grpSave_(b) {
 /* ตั้งค่ากลุ่ม: 1 Script Property ต่อกลุ่ม `LG_<gid>` (เดิมรวมทุกกลุ่มใน LINE_GROUPS ค่าเดียว จำกัด 9 KB = เต็มที่ 3–5 กลุ่ม)
  * อ่านครั้งแรกหลังอัปเดต = ย้าย LINE_GROUPS เดิมมาเป็นรายกลุ่มให้เอง · ขนาดต่อค่านับเป็นไบต์ (ชื่อไทย 3 ไบต์/ตัว) */
 const GRP_PROP_MAX = 8800;   // ไบต์ต่อกลุ่ม (เพดานจริงของ Script Property 9 KB)
+let LG_MEMO = null;   // ⚡ ค่าตั้งของทุกกลุ่ม (ข้อความดิบ) อ่านครั้งเดียวต่อคำขอ · คืนออบเจกต์ใหม่ทุกครั้งเหมือนเดิม
 function grpCfg_() {
-  const P = props.getProperties(), c = {};
+  const P = LG_MEMO || props.getProperties(), c = {};
+  if (!LG_MEMO && !P.LINE_GROUPS) { LG_MEMO = {}; Object.keys(P).forEach(k => { if (k.indexOf('LG_') === 0) LG_MEMO[k] = P[k]; }); }
   Object.keys(P).forEach(k => { if (k.indexOf('LG_') === 0) { try { c[k.slice(3)] = JSON.parse(P[k]); } catch (e) {} } });
   if (P.LINE_GROUPS) {   // 🔁 ย้ายของเดิมครั้งเดียว
     let old = {}; try { old = JSON.parse(P.LINE_GROUPS) || {}; } catch (e) {}
@@ -170,21 +176,24 @@ function grpCfgSave_(c) {
     let json = JSON.stringify(o);
     while (grpBytes_(json) > GRP_PROP_MAX && (k = Object.keys(o.seen || {})).length) { delete o.seen[k[0]]; json = JSON.stringify(o); }   // เกิน = ลืมชื่อเก่าสุดก่อน ไม่ให้ทั้งระบบพัง
     if (grpBytes_(json) > GRP_PROP_MAX) throw new Error('ตั้งค่ากลุ่มนี้ใหญ่เกิน');
-    if (snap[g] !== json) { props.setProperty('LG_' + g, json); snap[g] = json; }
+    if (snap[g] !== json) { props.setProperty('LG_' + g, json); snap[g] = json; if (LG_MEMO) LG_MEMO['LG_' + g] = json; }
   });
-  Object.keys(snap).forEach(g => { if (!(g in c)) { props.deleteProperty('LG_' + g); delete snap[g]; } });
+  Object.keys(snap).forEach(g => { if (!(g in c)) { props.deleteProperty('LG_' + g); delete snap[g]; if (LG_MEMO) delete LG_MEMO['LG_' + g]; } });
 }
 
 /* ---------- ผู้ใช้ (ชื่อเล่น, พร้อมเพย์, QR) ---------- */
 function hkuSheet_() {
-  const sh = grpTab_(HKU_SHEET, HKU_HEADERS);
+  const had = !!(TAB_MEMO && TAB_MEMO.ss === SS_MEMO && TAB_MEMO[HKU_SHEET]), sh = grpTab_(HKU_SHEET, HKU_HEADERS);
+  if (had) return sh;   // เช็กหัวตารางครั้งเดียวต่อคำขอ
   if (sh.getLastColumn() < HKU_HEADERS.length) sh.getRange(1, 1, 1, HKU_HEADERS.length).setValues([HKU_HEADERS]).setFontWeight('bold');   // เพิ่มคอลัมน์บัญชีธนาคาร
   return sh;
 }
+// ⚡ อ่านแท็บ HkUsers ครั้งเดียวต่อคำขอ (เดิมอ่านใหม่ทุกครั้งที่ถามชื่อ/ช่องทางรับเงิน = 5–8 รอบต่อคำขอ) · hkUserSave_ อัปเดตที่จำไว้ · ได้ล็อก = อ่านใหม่ (memoReset_)
+let HKU_MEMO = null;
 function hkUsers_() {
-  const sh = hkuSheet_(), last = sh.getLastRow(), out = {};
-  if (last < 2) return out;
-  sh.getRange(2, 1, last - 1, HKU_HEADERS.length).getDisplayValues().forEach((r, i) => {
+  const out = {};
+  if (!HKU_MEMO) { const sh = hkuSheet_(), last = sh.getLastRow(); HKU_MEMO = last < 2 ? [] : sh.getRange(2, 1, last - 1, HKU_HEADERS.length).getDisplayValues(); }
+  HKU_MEMO.forEach((r, i) => {
     if (r[0]) out[r[0]] = { uid: r[0], name: r[1], nick: r[2], pp: r[3], qr: r[4], qrFile: r[5], bank: r[7] || '', acct: r[8] || '', acctName: r[9] || '', ttl: r[10] || '', man: r[11] || '', snd: hkSndParse_(r[12]), hide: r[13] || '', _row: i + 2 };
   });
   return out;
@@ -224,6 +233,7 @@ function hkManual_(uid) { return !!(uid && hkUser_(uid).man); }
 function hkUserSave_(uid, patch) {
   const sh = hkuSheet_(), all = hkUsers_(), cur = Object.assign({ uid: uid, name: '', nick: '', pp: '', qr: '', qrFile: '', bank: '', acct: '', acctName: '', ttl: '', man: '', snd: hkSndParse_(''), hide: '' }, all[uid] || {}, patch);
   const row = (all[uid] && all[uid]._row) || sh.getLastRow() + 1;
+  HKU_MEMO = null;   // เขียนแล้ว = ครั้งต่อไปอ่านใหม่
   sh.getRange(row, 1, 1, HKU_HEADERS.length).setNumberFormat('@').setValues([[uid, cur.name, cur.nick, cur.pp, cur.qr, cur.qrFile, stamp_(), cur.bank, cur.acct, cur.acctName, cur.ttl, cur.man ? '1' : '', JSON.stringify(cur.snd || {}), cur.hide || '']]);
   CacheService.getScriptCache().remove('gn:' + uid);
   return cur;

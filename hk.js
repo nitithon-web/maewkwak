@@ -200,14 +200,7 @@ async function call(action, payload, tries) {
     throw new Error(d ? 'ระบบกำลังยุ่ง ลองใหม่อีกครั้ง' : 'ระบบหลังบ้านไม่ตอบ ลองใหม่อีกครั้ง');
   }
   if (!d.ok) throw new Error(d.error || 'ทำรายการไม่สำเร็จ');
-  await ldDone();
-  return d;
-}
-/** 🚪 ข้อมูลมาแล้วแต่แมวในหน้ารอโหลดกำลังโชว์ของ/เต้น → ปุ่ม "แตะเพื่อเข้า ›" หรือรอให้จบ (ไม่เกิน 4 วิ) */
-function ldDone() {
-  const w = document.querySelector('#app .mkc-wrap');
-  if (!w || !window.MKCat || !MKCat.finish) return Promise.resolve();
-  return new Promise(r => MKCat.finish(w, r));
+  return d;   // ⚡ ข้อมูลมา = เข้าหน้าเลย ไม่รอแมวโชว์จบ (v255)
 }
 function toast(t, o) {
   if (o && o.low && document.querySelector('.toast')) return;   // ข้อความไม่สำคัญ (เช่นเช็กอิน) ไม่ทับข้อความที่ขึ้นอยู่
@@ -234,6 +227,7 @@ async function postToChat(msgs) {
 }
 
 async function boot() {
+  let early = null;
   try {
     if (Q.get('dev')) IDT = 'dev:' + Q.get('dev');
     else {
@@ -261,7 +255,14 @@ async function boot() {
       refreshing(true);
       loadHome().then(() => { refreshing(false); if (view && view.name === 'home' && !$('#dlg').open && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) drawHome(); })
         .catch(e => { refreshing(false); toast('อัปเดตไม่สำเร็จ: ' + e.message); });
-    } else await loadHome();
+    } else {
+      // ⚡ เปิดจากการ์ดบิล/กองกลางครั้งแรก: ขอหน้าแรกกับบิลพร้อมกัน (เดิมรอหน้าแรกเสร็จก่อนแล้วค่อยขอบิล = รอสองรอบ)
+      const only = !['sq', 'f', 'fr', 'rc', 'pd', 'eat'].some(k => Q.get(k));
+      if (only && Q.get('b')) early = call('hk_bill', { b: Q.get('b') });
+      else if (only && Q.get('p')) early = call('hk_pool', { p: Q.get('p') });
+      if (early) early.catch(() => {});   // พลาด = openBill/openPool เป็นคนบอก
+      await loadHome();
+    }
     gachaBoot();
     if (Q.get('sq')) await openSlipQ(Q.get('sq'), Q.get('to'));
     else if (Q.get('f')) await openFriends(true, Q.get('f'));
@@ -269,8 +270,8 @@ async function boot() {
     else if (Q.get('rc') && home.group) await openRcq(Q.get('rc'));
     else if (Q.get('pd')) show({ name: 'pd', id: Q.get('pd') }, true);
     else if (Q.get('eat')) show({ name: 'eat', id: Q.get('eat'), k: Q.get('k') || 'shop', t: Q.get('t') || '' }, true);
-    else if (Q.get('b')) { await openBill(Q.get('b'), true); if (Q.get('ok')) okFromCard(Q.get('ok')); }
-    else if (Q.get('p')) await openPool(Q.get('p'), true);
+    else if (Q.get('b')) { await openBill(Q.get('b'), true, early); if (Q.get('ok')) okFromCard(Q.get('ok')); }
+    else if (Q.get('p')) await openPool(Q.get('p'), true, early);
     else if (Q.get('act')) show({ name: 'act' }, true);
     else if (Q.get('v') === 'new' && home.group) openCreate(null, true);
     else show('home', true);
@@ -739,10 +740,10 @@ function drawNet() {
     catch (e) { toast(e.message); busy(b, false); }
   };
 }
-async function openBill(id, root) {
+async function openBill(id, root, early) {
   $('#app').innerHTML = loader('c', true);
   try {
-    const d = await call('hk_bill', { b: id });
+    const d = await (early || call('hk_bill', { b: id }));
     show({ name: d.bill.isPayer ? 'track' : 'pay', bill: d.bill }, root);
   } catch (e) { if (root) errPage(e); else { toast(e.message); draw(); } }   // เปิดบิลไม่ได้ = บอกแล้วอยู่หน้าเดิม (เดิมขึ้นข้อความแล้วหายเองไม่มีปุ่ม)
 }
@@ -1721,9 +1722,9 @@ function poolPig(P) {
   LS(sk, JSON.stringify({ ids, left: cash }));
   return `<div class="sec pl-pig">${h}</div>`;
 }
-async function openPool(id, root) {
+async function openPool(id, root, early) {
   $('#app').innerHTML = loader('b', true);
-  try { const d = await call('hk_pool', { p: id }); show({ name: 'pool', pool: d.pool }, root); }
+  try { const d = await (early || call('hk_pool', { p: id })); show({ name: 'pool', pool: d.pool }, root); }
   catch (e) { toast(e.message); if (root) show('home', true); else draw(); }
 }
 function drawPool() {
