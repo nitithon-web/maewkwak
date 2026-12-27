@@ -786,6 +786,7 @@ function grpMine_(b, uid, name) {   // แถวที่คนนี้ต้�
   return b.members.filter(m => (uid && grpResp_(m) === uid) || (!m.uid && !m.by && name && m.name === name));
 }
 function grpSetSt_(b, list, st) {
+  const moved = list.filter(m => m.st !== st);   // 🔔 แถวที่สถานะเปลี่ยนจริง
   list.forEach(m => {
     const was = m.st, prevAt = m.at;
     m.st = st; m.at = stamp_();
@@ -806,6 +807,7 @@ function grpSetSt_(b, list, st) {
   const tk = b._tk; delete b._tk;
   grpSave_(b);
   b._tk = tk;
+  try { wpPaid_(b, moved, st); } catch (e) { console.warn('wpPaid: ' + e); }
   if (podium) { try { grpPodiumPush_(b); } catch (e) { console.warn('podium: ' + e); } try { gachaPodium_(b); } catch (e) { console.warn('gacha: ' + e); } }
 }
 
@@ -1889,6 +1891,7 @@ function hkCreate_(me, grp, p, old) {
   b.status = members.every(m => m.st === 'ok') ? 'done' : 'open';
   if (!old) { try { grpHistAdd_(b); } catch (e) { console.warn('ghist: ' + e); } }
   if (!old && !pool && p.repeatDay) grpRecSave_(b, p.repeatDay);
+  if (!old && !pool) { try { wpBill_(b); } catch (e) { console.warn('wpBill: ' + e); } }   // 🔔
   if (pool) {
     Object.assign(b, { status: 'pool', pool: pool.id, poolRole: 'spend', poolName: pool.name });
     b.members.forEach(m => { m.st = 'ok'; });

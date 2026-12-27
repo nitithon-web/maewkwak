@@ -1,7 +1,7 @@
 /* ✏️ กินไหนดี: แก้ชื่อ ลบ จำกัด 12 (BACKEND 91) */
 const fs = require('fs'), vm = require('vm'), path = require('path'), crypto = require('crypto');
 const dir = path.join(__dirname, '..', 'apps-script');
-const src = 'Code Slip Money Chat Owe Ai Group Line Friend Admin Account Gacha'.split(' ').map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n');
+const src = 'Code Slip Money Chat Owe Ai Group Line Friend Admin Account Gacha Push'.split(' ').map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n');
 let pass = 0, fail = 0; const ok = (n, c, x) => { c ? pass++ : fail++; if (!c) console.log('❌ ' + n, x === undefined ? '' : JSON.stringify(x)); };
 const P = {}; let Q = {}; const svc = { console, PropertiesService: { getScriptProperties: () => ({ getProperty: k => P[k] || null, setProperty: (k, v) => { P[k] = v; }, getProperties: () => P, deleteProperty: k => { delete P[k]; } }) },
   Utilities: { getUuid: () => crypto.randomUUID() }, CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) }, LockService: {}, DriveApp: {}, SpreadsheetApp: {}, UrlFetchApp: {}, ContentService: {}, HtmlService: {}, Session: {}, ScriptApp: {}, Logger: { log() {} } };

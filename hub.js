@@ -265,6 +265,55 @@ document.addEventListener('DOMContentLoaded', () => {
   function seg(name, opts, cur) {
     return `<div class="ui-seg" role="radiogroup" data-k="${name}">${opts.map(([v, l]) => `<button type="button" role="radio" aria-checked="${String(v) === String(cur)}" data-v="${v}">${l}</button>`).join('')}</div>`;
   }
+  /* 🔔 แจ้งเตือนบนเครื่องนี้ (เจ้าของลองก่อน · หลังบ้าน Push.gs) · LS m:wp = ปลายทางของเครื่องนี้ที่หลังบ้านรู้จัก */
+  let wpMsg = '', wpBusy = false;
+  const wpCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const wpGet = () => { try { return localStorage.getItem('m:wp') || ''; } catch (e) { return ''; } }, wpSet = v => { try { v ? localStorage.setItem('m:wp', v) : localStorage.removeItem('m:wp'); } catch (e) {} };
+  const wpBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const wpCall = p => { if (typeof window.api !== 'function') throw new Error('เปิดจากหน้าเงินแล้วลองใหม่'); return window.api('money_push', p); };
+  function wpHtml() {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), home = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const note = t => `<p class="st-mute">${t}</p>`;
+    if (!wpCan()) return note(ios && !home ? 'เปิดแมวกวักจากไอคอนบนหน้าจอโฮมก่อน ถึงจะเปิดแจ้งเตือนได้' : ios ? 'ต้องใช้ iOS 16.4 ขึ้นไป' : 'เบราว์เซอร์นี้ไม่รองรับแจ้งเตือน');
+    if (Notification.permission === 'denied') return note('เครื่องนี้ปิดแจ้งเตือนของแมวกวักไว้ เปิดได้ที่การตั้งค่าของเครื่อง → การแจ้งเตือน → แมวกวัก');
+    const on = Notification.permission === 'granted' && !!wpGet(), dis = wpBusy ? ' disabled' : '';
+    return note(on ? 'เครื่องนี้เปิดอยู่ · เด้งเมื่อเพื่อนแจ้งจ่าย มีบิลใหม่ที่คุณต้องจ่าย และสรุปเช้า' : 'เด้งเมื่อเพื่อนแจ้งจ่าย มีบิลใหม่ที่คุณต้องจ่าย และสรุปเช้า พร้อมตัวเลขบนไอคอน · ไม่ใช้โควตา LINE') +
+      `<div class="ui-photo">${on ? `<button type="button" class="ui-mini" data-wp="test"${dis}>ส่งทดสอบ</button><button type="button" class="ui-mini" data-wp="off"${dis}>ปิดบนเครื่องนี้</button>` : `<button type="button" class="ui-mini" data-wp="on"${dis}>เปิดแจ้งเตือนบนเครื่องนี้</button>`}</div><p class="st-mute" role="status">${String(wpMsg).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";")}</p>`;
+  }
+  async function wpJoin() {   // สมัครกับเครื่อง แล้วบอกหลังบ้าน (กุญแจเปลี่ยน = สมัครใหม่)
+    const pub = (await wpCall({ op: 'key' })).pub, reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+    const cur = sub && sub.options && sub.options.applicationServerKey ? btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : '';
+    if (sub && cur && cur !== pub) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wpBytes(pub) });
+    const ua = navigator.userAgent;
+    await wpCall({ op: 'on', sub: sub.toJSON(), old: wpGet() !== sub.endpoint ? wpGet() : '', name: /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : 'คอมพิวเตอร์' });
+    wpSet(sub.endpoint);
+  }
+  async function wpAct(op, paint) {
+    if (wpBusy) return;
+    const ask = op === 'on' ? Notification.requestPermission() : null;   // ต้องถามทันทีที่แตะ (iPhone ไม่ยอมถ้ารอเน็ตก่อน)
+    wpBusy = true; wpMsg = 'กำลังทำ…'; paint();
+    try {
+      if (op === 'on') { if ((await ask) !== 'granted') throw new Error('ยังไม่ได้อนุญาตแจ้งเตือน'); await wpJoin(); wpMsg = 'เปิดแล้ว ลองกด ส่งทดสอบ'; }
+      if (op === 'off') { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(), e = sub ? sub.endpoint : wpGet(); await wpCall({ op: 'off', endpoint: e }); if (sub) await sub.unsubscribe(); wpSet(''); wpMsg = 'ปิดแล้ว'; }
+      if (op === 'test') { const L = (await wpCall({ op: 'test' })).sent || [], good = L.filter(x => x.code >= 200 && x.code < 300); wpMsg = !L.length ? 'ยังไม่มีเครื่องที่เปิดไว้ ปิดแล้วเปิดใหม่อีกครั้ง' : good.length ? 'ส่งแล้ว ' + good.length + ' เครื่อง' + (good.some(x => x.plain) ? ' (แบบข้อความย่อ)' : '') + ' ถ้าไม่เด้งใน 1 นาที เช็กโหมดห้ามรบกวน' : 'ส่งไม่สำเร็จ รหัส ' + L.map(x => x.code).join(', '); }
+    } catch (e) { wpMsg = /ไม่มีคำสั่งนี้/.test(e.message) ? 'หลังบ้านยังเป็นรุ่นเก่า อัปหลังบ้านก่อนแล้วลองใหม่' : 'ไม่สำเร็จ: ' + e.message; }
+    finally { wpBusy = false; paint(); }
+  }
+  window.hubPushOff = async () => { if (!wpGet() || !wpCan()) return; const e = wpGet(); try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (x) {} try { await wpCall({ op: 'off', endpoint: e }); } catch (x) {} wpSet(''); };
+  // เปิดแอป = ล้างตัวเลขบนไอคอน · ปลายทางของเครื่องเปลี่ยนเอง = สมัครใหม่เงียบ ๆ (ไม่เกินวันละครั้ง)
+  if (window.JK_APP === 'money') {
+    const seen = () => { if (document.visibilityState !== 'visible') return; try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); if (window.caches) caches.delete('mk-badge').catch(() => {}); } catch (e) {} };
+    seen(); document.addEventListener('visibilitychange', seen);
+    setTimeout(async () => {
+      try {
+        if (!wpCan() || window.JK_ROLE !== 'owner' || !wpGet() || Notification.permission !== 'granted' || typeof window.api !== 'function') return;
+        const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(), d = new Date().toDateString();
+        if ((sub && sub.endpoint === wpGet()) || localStorage.getItem('m:wpAt') === d) return;
+        localStorage.setItem('m:wpAt', d); await wpJoin();
+      } catch (e) {}
+    }, 6000);
+  }
   function uiPaint(dlg) {
     dlg.querySelector('#uiBody').innerHTML = `${window.acctHtml ? window.acctHtml() : ''}
       <div class="ui-grp">👀 หน้าตา</div>
@@ -280,6 +329,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <h3>สีพื้นหลัง</h3>
       <div class="ui-sw tint" data-k="tint">${TINTS.map(([v, l]) => `<button type="button" aria-pressed="${v === hubBg.tint()}" data-v="${v}"><i class="pv" data-bg="${hubBg.get()}" data-tint="${v}"></i><span>${l}</span></button>`).join('')}</div>
       </details>
+      ${window.JK_APP === 'money' && window.JK_ROLE === 'owner' ? `<div class="ui-grp">🔔 แจ้งเตือน</div>${wpHtml()}` : ''}
       <div class="ui-grp">🛠 ระบบ</div>
       <div class="ui-links">
         ${document.getElementById('btnSettings') ? `<button type="button" data-go="conn">${ICO.link}<span>เชื่อมเครื่อง / ดึงข้อมูลใหม่</span></button>` : ''}
@@ -316,6 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
           return;
         }
         const ac = e.target.closest('[data-acct]'); if (ac && window.acctAct) { window.acctAct(ac.dataset.acct, dlg); return; }
+        const wp = e.target.closest('[data-wp]'); if (wp) { wpAct(wp.dataset.wp, () => { const y = dlg.querySelector('#uiBody').scrollTop; uiPaint(dlg); dlg.querySelector('#uiBody').scrollTop = y; }); return; }
         if (e.target.closest('[data-go="photo"]')) { pickPhoto().then(() => uiPaint(dlg)); return; }
         if (e.target.closest('[data-go="conn"]')) { dlg.close(); document.getElementById('btnSettings').click(); }
         if (e.target.closest('[data-go="stat"]')) { dlg.close(); hubStatus(); }

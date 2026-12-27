@@ -5,7 +5,7 @@
 #   ./check.sh --live   + เทียบ SHA-1 ทุกไฟล์ใน sw.js กับเว็บจริง (รันหลัง push ทุกครั้ง)
 set -u
 cd "$(dirname "$0")"
-GS_ORDER="Code Slip Money Chat Owe Ai Group Line Friend Admin Account Gacha"
+GS_ORDER="Code Slip Money Chat Owe Ai Group Line Friend Admin Account Gacha Push"
 SITE="https://nitithon-web.github.io/maewkwak/"
 fail=0
 ok()  { printf '  ✅ %s\n' "$1"; }
@@ -29,11 +29,12 @@ if [ -f tests/eat_go.test.js ]; then if node tests/eat_go.test.js > /tmp/chk.eg 
 if [ -f tests/eat_edit.test.js ]; then if node tests/eat_edit.test.js > /tmp/chk.ee 2>&1; then ok "กินไหนดี แก้/ลบรายการ $(tail -1 /tmp/chk.ee)"; else bad "กินไหนดี แก้/ลบรายการ ไม่ผ่าน: $(grep "❌" /tmp/chk.ee | head -2)"; fi; fi
 if [ -f tests/chat_cmd.test.js ]; then if node tests/chat_cmd.test.js > /tmp/chk.cc 2>&1; then ok "คีย์ลัดในแชท $(tail -1 /tmp/chk.cc)"; else bad "คีย์ลัดในแชท ไม่ผ่าน: $(grep "❌" /tmp/chk.cc | head -2)"; fi; fi
 if [ -f tests/chat_guard.test.js ]; then if node tests/chat_guard.test.js > /tmp/chk.cg 2>&1; then ok "กันพลาดในแชท (BACKEND 93) $(tail -1 /tmp/chk.cg)"; else bad "กันพลาดในแชท (BACKEND 93) ไม่ผ่าน: $(grep "❌" /tmp/chk.cg | head -2)"; fi; fi
-if [ -f tests/slip_e2e.test.js ]; then cat apps-script/{Code,Slip,Money,Chat,Owe,Ai,Group,Line,Friend,Admin,Account,Gacha}.gs > /tmp/chk.all.gs; node tests/slip_e2e.test.js /tmp/chk.all.gs > /tmp/chk.se 2>&1; if grep -q " / 0 ไม่ผ่าน" /tmp/chk.se; then ok "สลิปครบวงจร $(tail -1 /tmp/chk.se)"; else bad "สลิปครบวงจร ไม่ผ่าน: $(grep "❌" /tmp/chk.se | head -2)"; fi; fi
+if [ -f tests/slip_e2e.test.js ]; then cat apps-script/{Code,Slip,Money,Chat,Owe,Ai,Group,Line,Friend,Admin,Account,Gacha,Push}.gs > /tmp/chk.all.gs; node tests/slip_e2e.test.js /tmp/chk.all.gs > /tmp/chk.se 2>&1; if grep -q " / 0 ไม่ผ่าน" /tmp/chk.se; then ok "สลิปครบวงจร $(tail -1 /tmp/chk.se)"; else bad "สลิปครบวงจร ไม่ผ่าน: $(grep "❌" /tmp/chk.se | head -2)"; fi; fi
 if [ -f tools_game_sync.py ]; then if python3 tools_game_sync.py --check >/tmp/chk.gs2 2>&1; then ok "ตู้เกม: สินค้า/ตัวสร้างโจทย์ หน้าเว็บ = หลังบ้าน"; else bad "ตู้เกมไม่ตรง: $(cat /tmp/chk.gs2 | tail -1)"; fi; fi
 if [ -f tests/backend.test.js ]; then
   if node tests/backend.test.js "$tmp" > /tmp/chk.test 2>&1; then ok "ทดสอบหลังบ้าน ผ่าน $(grep -c '✅' /tmp/chk.test) ข้อ (tests/backend.test.js)"; else bad "ทดสอบหลังบ้านไม่ผ่าน: $(grep '❌' /tmp/chk.test | head -3 | tr '\n' ' ')$(tail -2 /tmp/chk.test | tr '\n' ' ')"; fi
 fi
+if [ -f tests/push.test.js ]; then if node tests/push.test.js > /tmp/chk.pu 2>&1; then ok "แจ้งเตือนบนเครื่อง $(tail -1 /tmp/chk.pu)"; else bad "แจ้งเตือนบนเครื่อง: $(grep "❌\|Error" /tmp/chk.pu | head -2)"; fi; fi
 if [ -f tests/speed.test.js ]; then if node tests/speed.test.js > /tmp/chk.sp 2>&1; then ok "อ่านชีตไม่ซ้ำต่อคำขอ $(tail -1 /tmp/chk.sp)"; else bad "อ่านชีตซ้ำ/ช้า: $(grep "❌" /tmp/chk.sp | head -2)"; fi; fi
 if [ -f tests/chars.test.js ]; then if node tests/chars.test.js "$tmp" > /tmp/chk.ch 2>&1; then ok "คลังตัวละคร เจ้าของเท่านั้น $(tail -1 /tmp/chk.ch)"; else bad "คลังตัวละคร ไม่ผ่าน: $(grep '❌' /tmp/chk.ch | head -2)$(tail -1 /tmp/chk.ch)"; fi; fi
 if [ -f tests/backend2.test.js ]; then   # ชุดทดสอบแยก harness สด (ประหยัดโควตา LINE · error เว็บ · จดรับคืนในแอป · คนนอกบิล)

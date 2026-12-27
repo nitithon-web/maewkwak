@@ -5,7 +5,7 @@
  * - สรุปเงินตอนเช้า + เตือนหารในกลุ่ม + สำรองชีตทุกสัปดาห์
  */
 
-const BACKEND_VER = 112;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
+const BACKEND_VER = 113;   // เพิ่มทุกครั้งที่ deploy (โชว์ในหน้าสถานะระบบ)
              // ดึงประชุมล่วงหน้ากี่วัน
 const TZ = 'Asia/Bangkok';
           // ส่งสรุปงานวันนี้ตอน 7 โมงเช้า
@@ -121,7 +121,9 @@ function clientErr_(b, who) {
   return {};
 }
 
-function doPost(e) {
+/** 🔔 แจ้งเตือนบนเครื่องส่งท้ายสุด หลังปล่อยล็อกแล้ว (Push.gs) */
+function doPost(e) { try { return doPost0_(e); } finally { wpFlush_(); } }
+function doPost0_(e) {
   let body;
   try {
     body = JSON.parse(e.postData.contents);
@@ -166,6 +168,7 @@ function doPost(e) {
   // งานช้าที่ไม่แก้ชีต (AI/OCR) ทำนอกล็อก ไม่ให้คำขออื่น (และ LINE) ต้องรอจนหมดเวลา
   try {
     switch (body.action) {
+      case 'money_push': return json_({ ok: true, ...wpApi_(body) });   // 🔔 แจ้งเตือนบนเครื่อง (เจ้าของ)
       case 'ai_debug':   return json_({ ok: true, ...aiDebug_() });
       case 'ai_bench':   return json_({ ok: true, ...aiBench_(body.id, body.model, body.think) });
       case 'ai_status':  return json_({ ok: true, ai: !!props.getProperty('GEMINI_API_KEY'), model: props.getProperty('GEMINI_MODEL') || AI_MODELS[0] });
@@ -332,7 +335,7 @@ function morningSummary() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(60000)) { console.warn('morning: ล็อกไม่ว่าง'); return; }
   memoReset_();
-  try { moneyMorning_(); } finally { lock.releaseLock(); }
+  try { moneyMorning_(); } finally { lock.releaseLock(); wpFlush_(); }
 }
 
 function daysBetween_(a, b) {
@@ -357,6 +360,7 @@ function checkReminders() {
     try { grpRecurring_(); } catch (e) { console.warn('grpRec: ' + e); }      // 🔁 บิลประจำเดือนในกลุ่ม LINE
   } finally {
     lock.releaseLock();
+    wpFlush_();
   }
 }
 
@@ -475,6 +479,7 @@ function vaultDelete_(id, space) {
 let REPLY_PREFIX = '';   // 🎙 เสียง: ต่อหน้าข้อความตอบแรก
 let LINE_SENDER = null;  // 🐱 ในกลุ่ม: ตอบในชื่อ/รูป "แมวกวัก" แทนชื่อบัญชี (Group.gs ตั้งค่า)
 function line_(path, payload) {
+  if (path === 'push' && payload && payload.to && payload.to === props.getProperty('LINE_USER_ID')) { try { wpFromLine_(payload.messages); } catch (e) { console.warn('wpFromLine: ' + e); } }   // 🔔 เด้งบนเครื่องด้วย (ถึงแม้โควตา LINE เต็ม)
   if (LINE_SENDER && payload && Array.isArray(payload.messages)) payload.messages.forEach(m => { if (!m.sender) m.sender = LINE_SENDER; });
   if (path === 'reply' && REPLY_PREFIX && payload && payload.messages && payload.messages[0] && payload.messages[0].type === 'text') {
     payload.messages[0].text = (REPLY_PREFIX + payload.messages[0].text).slice(0, 4900);
@@ -612,7 +617,7 @@ function weeklyBackup_(force) {
 
 /* 💾 สำรอง Script Properties (ค่าตั้งเงิน ตั้งค่ากลุ่ม เกลือตู้รหัส ฯลฯ) ลงแท็บ Props · ไม่รวมค่าลับ (เจ้าของใส่เองอยู่แล้ว)
  * กู้: รัน propsRestore() ใน editor (เขียนกลับเฉพาะคีย์ที่หายไป ไม่ทับของที่มีอยู่) */
-const PROPS_SECRET = /^(LINE_TOKEN|GEMINI_API_KEY|API_KEY|WEBHOOK_SECRET|LINE_CHANNEL_SECRET)$/;
+const PROPS_SECRET = /^(LINE_TOKEN|GEMINI_API_KEY|API_KEY|WEBHOOK_SECRET|LINE_CHANNEL_SECRET|WP_KEY|WP_SUBS)$/;
 function propsBackup_() {
   const ss = ss_();
   let sh = ss.getSheetByName('Props'); if (!sh) sh = ss.insertSheet('Props');

@@ -2,7 +2,7 @@
 //   node tests/speed.test.js [ไฟล์รวม .gs] [--dump]   · --dump = พิมพ์ผลตอบทุกคำขอ ไว้เทียบกับรุ่นก่อน (คำตอบต้องเหมือนเดิมทุกตัวอักษร)
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const DUMP = process.argv.includes('--dump'), srcF = process.argv.slice(2).find(a => a !== '--dump');
-const DIR = path.join(__dirname, '..', 'apps-script'), ORDER = 'Code Slip Money Chat Owe Ai Group Line Friend Admin Account Gacha'.split(' ');
+const DIR = path.join(__dirname, '..', 'apps-script'), ORDER = 'Code Slip Money Chat Owe Ai Group Line Friend Admin Account Gacha Push'.split(' ');
 const src = srcF ? fs.readFileSync(srcF, 'utf8') : ORDER.map(f => fs.readFileSync(path.join(DIR, f + '.gs'), 'utf8')).join('\n');
 const uid = n => 'U' + String(n).padStart(32, '0'), OWNER = uid(1), GID = 'C' + '9'.repeat(32), TOK = 'tok1234567890abcdef';
 let cnt = {}; const hit = k => { cnt[k] = (cnt[k] || 0) + 1; };

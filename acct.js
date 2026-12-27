@@ -92,6 +92,7 @@ window.acctAct = async (k, dlg) => {
   const dirty = L.get('dirty', []).length + ob;
   if (!(await askOk(dirty ? `ยังมี ${dirty} รายการที่ยังไม่ได้บันทึกขึ้นไดรฟ์ ออกตอนนี้รายการนั้นจะหาย\nออกจากระบบ?` : 'ออกจากระบบเครื่องนี้? ข้อมูลไม่หาย เข้าใหม่ด้วย LINE ได้ตลอด'))) return;
   if (ROLE === 'user') { try { await remote({ action: 'app_logout' }); } catch (e) {} }
+  if (window.hubPushOff) await window.hubPushOff();   // 🔔 ออกแล้วเครื่องนี้ต้องไม่ได้แจ้งเตือนต่อ
   ['cfg', 'user', 'drive', 'gtok', 'dcache', 'dirty', 'slipdir'].forEach(L.del);
   CLEAR.forEach(x => { try { localStorage.removeItem(x); } catch (e) {} });
   Object.keys(localStorage).filter(x => /^(vault|hub|hk:|m:)/.test(x)).forEach(x => localStorage.removeItem(x));   // 🧹 รวมกล่องรอส่ง/แคชเว็บหาร (เดิมค้าง คนถัดไปบนเครื่องเดียวกันเห็น)

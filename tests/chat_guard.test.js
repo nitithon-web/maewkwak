@@ -1,7 +1,7 @@
 /* 🛡 BACKEND 93: ปุ่มได้รับเงินแล้ว · จ่ายแล้วหลายบิล = ถาม · ทวงซ้ำ · เลขที่ไม่ใช่เงิน */
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const dir = path.join(__dirname, '..', 'apps-script');
-const src = 'Code Slip Money Chat Owe Ai Group Line Friend Admin Account Gacha'.split(' ').map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n');
+const src = 'Code Slip Money Chat Owe Ai Group Line Friend Admin Account Gacha Push'.split(' ').map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n');
 let pass = 0, fail = 0; const ok = (n, c, x) => { c ? pass++ : fail++; if (!c) console.log('❌ ' + n, x === undefined ? '' : JSON.stringify(x)); };
 const P = { LINE_USER_ID: 'Uown' }, K = {}; let NOW = Date.parse('2026-12-25T09:00:00Z');
 class D extends Date { constructor(...a) { a.length ? super(...a) : super(NOW); } static now() { return NOW; } }

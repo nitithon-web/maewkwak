@@ -1,7 +1,7 @@
 /* 🔍 สลิปแจ้งคืนเพื่อน (BACKEND 90) + ⭐ ร้านประจำ */
 const fs = require('fs'), vm = require('vm'), path = require('path'), crypto = require('crypto');
 const dir = path.join(__dirname, '..', 'apps-script');
-const src = 'Code Slip Money Chat Owe Ai Group Line Friend Admin Account Gacha'.split(' ').map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n');
+const src = 'Code Slip Money Chat Owe Ai Group Line Friend Admin Account Gacha Push'.split(' ').map(f => fs.readFileSync(path.join(dir, f + '.gs'), 'utf8')).join('\n');
 let pass = 0, fail = 0; const ok = (n, c, x) => { c ? pass++ : fail++; if (!c) console.log('❌ ' + n, x === undefined ? '' : JSON.stringify(x)); };
 const P = { LINE_USER_ID: 'UOWNER' }, today = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
 const ctx = { console: { log() {}, warn() {}, error() {} },

@@ -43,6 +43,25 @@ self.addEventListener('install', e => {
     if (!self.registration.active) self.skipWaiting();   // ติดตั้งครั้งแรก ใช้ได้เลย
   })());
 });
+/* 🔔 แจ้งเตือนบนเครื่อง (หลังบ้าน Push.gs) + ตัวเลขบนไอคอน · จำนวนที่ยังไม่ได้เปิดดูเก็บในแคช mk-badge · เปิดแอป = hub.js ล้าง */
+const BADGE = () => new URL('mk-badge', self.registration.scope).href;
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
+  e.waitUntil((async () => {
+    // iPhone บังคับ: ได้รับแล้วต้องขึ้นข้อความเสมอ (ไม่ขึ้น = ถูกตัดสิทธิ์) → ขึ้นข้อความก่อน แล้วค่อยนับตัวเลข
+    await self.registration.showNotification(String(d.t || 'แมวกวัก'), { body: String(d.b || 'มีเรื่องใหม่ แตะเพื่อเปิดดู'), icon: 'icon-192.png', badge: 'icon-192.png', tag: d.k || undefined, lang: 'th', data: { u: String(d.u || 'money.html') } });
+    try { const c = await caches.open('mk-badge'), r = await c.match(BADGE()), n = (Number(r && await r.text()) || 0) + 1; await c.put(BADGE(), new Response(String(n))); if (self.navigator.setAppBadge) await self.navigator.setAppBadge(n); } catch (x) {}
+  })());
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const root = self.registration.scope; let u = root + 'money.html'; try { const x = new URL((e.notification.data || {}).u || 'money.html', root); if (x.href.startsWith(root)) u = x.href; } catch (x) {}
+  e.waitUntil((async () => {
+    const w = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(c => c.url.startsWith(root) && !/\/hk\.html/.test(c.url))[0];
+    if (w) { try { await w.focus(); if (w.navigate && w.url !== u) await w.navigate(u); return; } catch (x) {} }
+    await self.clients.openWindow(u);
+  })());
+});
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('ngoen-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

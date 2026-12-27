@@ -1,15 +1,15 @@
-/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v255)
+/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v256)
  * เปิดจากเครื่องทันที (ไม่รอเน็ต) · ติดตั้งเวอร์ชันใหม่เบื้องหลัง: ดึงทุกไฟล์สด แล้วเช็กลายนิ้วมือ (SHA-1) ต้องตรงชุดทุกไฟล์ ไม่ตรง = ไม่ติดตั้ง (กันไฟล์เก่า/ใหม่ปนกัน)
  * ติดตั้งเสร็จแล้วรอ (หน้าแอปขึ้นแถบ "มีเวอร์ชันใหม่" → แตะ = ข้อความ skip) · hk.html/hk.js (แอปเล็กใน LINE) ใช้เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง
  * ไฟล์นี้สร้างด้วย build_sw.py (อย่าแก้ HASH เอง) */
-const VER = '255';
+const VER = '256';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
  "bgpat.css": "07587d6af1c5",
- "money.html": "ebb257d017f0",
- "split.html": "f3da7ceb0e15",
- "vault.html": "5c3381202415",
- "hk.html": "42b367c30ccf",
+ "money.html": "bc098c6dd06a",
+ "split.html": "bb3d39ba9193",
+ "vault.html": "0f304aa74e1c",
+ "hk.html": "b77572523618",
  "hk.js": "71df59398129",
  "hkhead.js": "6ca89cd3309a",
  "hkld.js": "0fe207cc1780",
@@ -28,27 +28,27 @@ const HASH = {
  "jod-sloth.png": "b3ee213a8729",
  "manifest.json": "9972460c302f",
  "style.css": "13fd6f5874e0",
- "hub.js": "0ede16f47664",
+ "hub.js": "495044299641",
  "mcore.js": "aa73c9da74d3",
  "money.js": "65dbd51895d0",
  "owe.js": "d5ab51a55ec1",
  "scat.js": "e948cb655edc",
  "qrcode.js": "e84be42f244b",
  "vault.js": "252c48c22962",
- "admin.html": "fdede7c1d833",
+ "admin.html": "c3203298a55a",
  "admin.js": "9ba684b2882a",
- "chars.html": "700e6446504d",
+ "chars.html": "09713c92c39c",
  "chars.js": "bb7e700f6c7d",
- "acct.js": "09c14cfbde1d",
+ "acct.js": "7bd7cfd44205",
  "mkcat.js": "d91ca66a9610",
  "mkcard.js": "540ec3d88a9b",
  "mkcast.js": "05e7c6cb2d1b",
  "mkgame.js": "90a9e6481bdb",
  "mkpair.js": "b8b051eed608",
  "eventbg.js": "173a56d4ccc8",
- "activity.html": "de2ffe45eb90",
+ "activity.html": "7858c74758c8",
  "activity.js": "5fa0072e1bcf",
- "me.html": "858e7f6e649a",
+ "me.html": "896c6b1fa115",
  "me.js": "17f5bcce8846",
  "mkscene.js": "5bd0bc909d5c",
  "mextra.js": "3e571e7a8276",
@@ -95,6 +95,25 @@ self.addEventListener('install', e => {
     }
     try { await caches.delete(LOG); } catch (e) {}   // ติดตั้งผ่าน = ล้างบันทึกปัญหาเก่า
     if (!self.registration.active) self.skipWaiting();   // ติดตั้งครั้งแรก ใช้ได้เลย
+  })());
+});
+/* 🔔 แจ้งเตือนบนเครื่อง (หลังบ้าน Push.gs) + ตัวเลขบนไอคอน · จำนวนที่ยังไม่ได้เปิดดูเก็บในแคช mk-badge · เปิดแอป = hub.js ล้าง */
+const BADGE = () => new URL('mk-badge', self.registration.scope).href;
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
+  e.waitUntil((async () => {
+    // iPhone บังคับ: ได้รับแล้วต้องขึ้นข้อความเสมอ (ไม่ขึ้น = ถูกตัดสิทธิ์) → ขึ้นข้อความก่อน แล้วค่อยนับตัวเลข
+    await self.registration.showNotification(String(d.t || 'แมวกวัก'), { body: String(d.b || 'มีเรื่องใหม่ แตะเพื่อเปิดดู'), icon: 'icon-192.png', badge: 'icon-192.png', tag: d.k || undefined, lang: 'th', data: { u: String(d.u || 'money.html') } });
+    try { const c = await caches.open('mk-badge'), r = await c.match(BADGE()), n = (Number(r && await r.text()) || 0) + 1; await c.put(BADGE(), new Response(String(n))); if (self.navigator.setAppBadge) await self.navigator.setAppBadge(n); } catch (x) {}
+  })());
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const root = self.registration.scope; let u = root + 'money.html'; try { const x = new URL((e.notification.data || {}).u || 'money.html', root); if (x.href.startsWith(root)) u = x.href; } catch (x) {}
+  e.waitUntil((async () => {
+    const w = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(c => c.url.startsWith(root) && !/\/hk\.html/.test(c.url))[0];
+    if (w) { try { await w.focus(); if (w.navigate && w.url !== u) await w.navigate(u); return; } catch (x) {} }
+    await self.clients.openWindow(u);
   })());
 });
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
