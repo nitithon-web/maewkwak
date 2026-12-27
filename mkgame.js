@@ -179,6 +179,16 @@
 .mkg-x button{min-height:60px;border-radius:14px;border:2px solid #1c1f1c;background:#fff;font:800 calc(19px * var(--fs,1)) Anuphan,sans-serif;color:#1c1f1c;display:grid;place-items:center;line-height:1.1;cursor:pointer}
 .mkg-x button small{font:600 calc(12px * var(--fs,1)) Anuphan,sans-serif;color:#5b625c}
 .mkg-x button[aria-pressed=true]{background:#1c1f1c;color:#ffd54a}.mkg-x button[aria-pressed=true] small{color:#e8e2c8}.mkg-x button:disabled{opacity:.35}
+.mkx .mkg-box,.mkx .mkg-pc,.mkx .mkg-sp{border:1px solid var(--x-line);box-shadow:none;border-radius:20px}
+.mkx .mkg-hero,.mkx .mkg-pc,.mkx .mkg-pc.sp{background:var(--x-card)}
+.mkx .mkg-hero .ic{border:0;background:#ffd66b;box-shadow:none}.mkx .mkg-hero b{color:var(--x-ink);line-height:1.4}.mkx .mkg-hero p{color:var(--x-mute)}
+.mkx .mkg-pc span,.mkx .mkg-pc small,.mkx .mkg-pc b em{color:var(--x-mute)}.mkx .mkg-pc b{color:var(--x-ink)}
+.mkx .mkg-pick{background:var(--x-soft)}.mkx .mkg-pick button{font-weight:700;color:var(--x-mute)}.mkx .mkg-pick button[aria-selected="true"]{background:var(--x-card);color:var(--x-ink);box-shadow:0 1px 3px rgba(0,0,0,.16)}
+.mkx .mkg-x button{border:1px solid var(--x-line);background:transparent;color:var(--x-ink)}.mkx .mkg-x button small{color:var(--x-mute)}
+.mkx .mkg-x button[aria-pressed=true]{background:#ffe08a;border-color:#ffe08a;color:#2a2004}.mkx .mkg-x button[aria-pressed=true] small{color:#5b4a10}
+.mkx .mkg-shops div{border:0;background:var(--x-soft);color:var(--x-ink)}.mkx .mkg-shops div small{color:var(--x-mute)}.mkx .mkg-shops div.sp{background:#33246b;color:#ffe08a}.mkx .mkg-shops div.sp small{color:#ece4ff}
+.mkx .mks-book{background:var(--x-card);border:1px solid var(--x-line);box-shadow:none;border-radius:20px;color:var(--x-ink)}.mkx .mks-book .mks-h span,.mkx .mks-book .mks-sh span{color:var(--x-mute)}.mkx .mks-book .mks-pg{background:var(--x-soft);border:0;box-shadow:none;border-radius:14px;color:var(--x-ink)}
+.mkx .mkg-go{border:0;box-shadow:none;border-radius:14px}.mkx .mkg-prac{border:1px solid var(--x-line);border-radius:14px;color:var(--x-ink)}
 .mkg-go{width:100%;min-height:56px;border-radius:999px;border:2px solid #1c1f1c;background:#ffd54a;font:800 calc(17px * var(--fs,1)) Anuphan,sans-serif;color:#1c1f1c;box-shadow:0 4px 0 #1c1f1c;cursor:pointer}
 .mkg-go:active{transform:translateY(3px);box-shadow:0 1px 0 #1c1f1c}.mkg-go:disabled{opacity:.45;box-shadow:none}
 .mkg-prac{width:100%;min-height:48px;border-radius:999px;border:2px dashed #8a7a50;background:transparent;font:700 calc(15px * var(--fs,1)) Anuphan,sans-serif;color:var(--text,#1c1f1c);cursor:pointer}.mkg-res .mkg-prac,.mkg-cf .mkg-prac{color:#3a2a08;border-color:#8a7a50}
@@ -366,7 +376,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
         return;
       }
       el.innerHTML = `<div class="mkg-lob">${top}
-        <div class="mkg-box mkg-hero"><span class="ic" aria-hidden="true">${money(1000)}</span><div><b>แมวทอนเงิน</b><p>เป็นแคชเชียร์ ดูราคา รับเงิน แล้วหยิบเงินทอนจากลิ้นชักให้ลูกค้าให้ถูก</p><span class="mkg-time">⏱ เล่นรอบละประมาณ 1–2 นาทีครึ่ง</span></div></div>
+        <div class="mkg-box mkg-hero"><span class="ic" aria-hidden="true">${money(1000)}</span><div><b>แมวทอนเงิน</b><p>เป็นแคชเชียร์ ทอนเงินให้ลูกค้าให้ถูก รอบละ 1–2 นาที</p></div></div>
         ${purse}
         <div class="mkg-box" style="display:grid;gap:10px">
           ${xBtns}

@@ -980,36 +980,31 @@ function activity(el, o) {
   const ptOf = k => +((A.ptOf || {})[k]) || TIERS[TI[k]].pt;
 
   /* ───── 🏠 โฮมกิจกรรม ───── */
-  function stripHtml() {
-    const have = ALL.filter(id => cnt(id) > 0).length;
-    return `<div class="mkh-strip"><div class="mkh-s"><span aria-hidden="true">🎟</span><b class="num">${+A.t || 0}</b><small>ตั๋ว</small></div><div class="mkh-s"><span aria-hidden="true">⭐</span><b class="num">${+A.pt || 0}</b><small>แต้ม</small></div><div class="mkh-s"><span aria-hidden="true">📖</span><b class="num">${have}<em>/${+A.total || 50}</em></b><small>การ์ด</small></div><button type="button" class="mkh-s" data-go="game" aria-label="เหรียญตู้เกม ${(+(A.gc || {}).c || 0) + (+(A.gc || {}).sc || 0)} เหรียญ"><span aria-hidden="true">🪙</span><b class="num">${(+(A.gc || {}).c || 0) + (+(A.gc || {}).sc || 0)}</b><small>เหรียญตู้</small></button>
-      <button type="button" class="mkh-tt" data-go="title"><span aria-hidden="true">🏷</span>${A.title ? `<b>${esc(A.title)}</b>` : '<i>ยังไม่ได้ใช้ฉายา</i>'}<span class="mkh-chev" aria-hidden="true">›</span></button></div>`;
-  }
   function calLine() {
     const streak = Math.max(0, +A.dStreak || 0), C = A.cal || {};
     const inM = Math.max(0, +C.inMonth || 0), mon = Array.isArray(C.monthly) ? C.monthly : [], nx = mon.find(x => !x.got && inM < x.n);
-    const a = A.daily ? (streak ? `ติดต่อกัน ${streak} วัน` : 'วันนี้ประทับแล้ว') : 'ยังไม่ได้เช็กอินวันนี้';
-    return a + (nx ? ` · อีก ${nx.n - inM} วันได้ ${nx.rw && nx.rw.g ? 'การันตี' : calRw(nx.rw)}` : '');
+    return nx ? `อีก ${nx.n - inM} วันได้ ${nx.rw && nx.rw.g ? 'การันตี' : calRw(nx.rw)}` : streak ? `ติดต่อกัน ${streak} วัน` : 'ประทับตราทุกวัน';
   }
   function homeHtml() {
     const t = +A.t || 0, pt = +A.pt || 0, have = ALL.filter(id => cnt(id) > 0).length, tot = +A.total || 50;
     const ach = Array.isArray(A.ach) ? A.ach : [], can = ach.filter(a => a.can).length, done = ach.filter(a => (+a.done || 0) >= (a.n || []).length && (a.n || []).length).length;
-    const shop = Array.isArray(A.shop) ? A.shop : [], tk = shop.find(x => x.id === 'ticket'), tkc = tk ? +tk.cost || 0 : 0;
     const nT = Array.isArray(A.titles) ? A.titles.length : 0;
     const up = window.MKEventBg && evb ? window.MKEventBg.upcoming() : null;
-    const card = (k, sub, badge, cls, extra) => `<button type="button" class="mkh-c c-${k}${cls ? ' ' + cls : ''}" data-go="${k}"><span class="mkh-ic">${HI[k]}</span><span class="mkh-tx"><b>${SUB[k]}</b><small>${sub}</small>${extra || ''}</span>${badge || ''}</button>`;
-    return `${up ? `<button type="button" class="mkh-next" data-pv="${up.key}" aria-label="ดูตัวอย่างธีม${esc(up.label)} อีก ${up.days} วัน"><span class="mkh-nd"><b class="num">${up.days}</b><small>วัน</small></span><span class="mkh-nt"><small>ธีมถัดไป</small><b>${esc(up.label)}</b></span><span class="mkh-np">${pvT ? 'กำลังดู…' : 'ดูตัวอย่าง'}</span></button>` : ''}
-      ${stripHtml()}
-      <nav class="mkh-grid" aria-label="เมนูกิจกรรม">
-        ${card('gacha', t ? `มีตั๋ว <b>${t}</b> ใบ · หมุนได้เลย` : 'ยังไม่มีตั๋ว · จ่ายบิล/เช็กอินเพื่อรับ', '', 'big')}
-        ${card('album', `สะสมแล้ว ${have}/${tot} ใบ`, '', '', `<span class="mkh-bar" aria-hidden="true"><i style="width:${Math.min(100, have / tot * 100).toFixed(0)}%"></i></span>`)}
-        ${card('ach', can ? `รับรางวัลได้ <b>${can}</b> ภารกิจ` : (ach.length ? `ครบแล้ว ${done}/${ach.length}` : 'ยังไม่มีภารกิจ'), can ? `<em class="mkh-dot" aria-label="มีรางวัลรอรับ ${can}">${can}</em>` : '', can ? 'hot' : '')}
-        ${card('cal', calLine(), A.daily ? '' : '<em class="mkh-dot" aria-hidden="true"></em>')}
-        ${card('shop', `มี ${pt} แต้ม${tkc ? ` · แลกได้ ${Math.floor(pt / tkc)} ตั๋ว` : ''}`)}
-        ${card('title', A.title ? `ใช้อยู่: ${esc(A.title)}` : nT ? `มี ${nT} ฉายา · ยังไม่ได้ใช้` : 'ทำภารกิจเพื่อปลดล็อก')}
-        ${(() => { const G = A.gc || {}, n = (+G.c || 0) + (+G.sc || 0); return card('game', n ? `มีเหรียญ <b>${n}</b> · แมวทอนเงิน` : 'แมวทอนเงิน · เหรียญหมด พรุ่งนี้มาใหม่', n ? `<em class="mkh-dot" aria-label="มีเหรียญตู้ ${n}">${n}</em>` : ''); })()}
-        ${card('friends', 'ดูการ์ด ฉายา และคะแนนของเพื่อน')}
-      </nav>`;
+    // v260: เล่นก่อน (กาชา → สมุดสะสม → เกม/เช็กอิน) · ที่เหลือเป็นแถวแบบหน้าตั้งค่า · ตัวเลขอยู่ที่เดียวไม่ซ้ำ
+    const G = A.gc || {}, coin = (+G.c || 0) + (+G.sc || 0), cv = IC('next'), rk = 'melrn';
+    const own = ALL.filter(id => cnt(id) > 0).sort((a, b) => rk.indexOf(a.slice(-1)) - rk.indexOf(b.slice(-1)) || (a < b ? 1 : -1)), show = own.slice(0, 5).concat(ALL.filter(id => !cnt(id)).slice(0, Math.max(0, 5 - own.length)));
+    const C = A.cal || {}, td = C.today ? pd(C.today) : new Date(), days = new Set((C.days || []).map(String));
+    const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(td.getFullYear(), td.getMonth(), td.getDate() - td.getDay() + i), t0 = ymd(d) === ymd(td), ok = days.has(ymd(d)) || (t0 && A.daily); return `<i class="${ok ? 'ok' : ''}${t0 ? ' td' : ''}"></i>`; }).join('');
+    const row = (k, val, hot) => `<button type="button" class="mkh-r c-${k}" data-go="${k}"><span class="mkh-ic">${HI[k]}</span><b>${SUB[k]}</b><span class="mkh-v${hot ? ' hot' : ''}">${val}</span><span class="mkh-cv" aria-hidden="true">${cv}</span></button>`;
+    return `<nav class="mkh-grid" aria-label="เมนูกิจกรรม">
+        <button type="button" class="mkh-g" data-go="gacha"><span class="mkh-gi" aria-hidden="true">${HI.gacha}</span><span class="mkh-gt"><b>กาชาปอง</b><small>${t ? `มีตั๋ว ${t} ใบ` : 'ยังไม่มีตั๋ว · จ่ายบิลหรือเช็กอินเพื่อรับ'}</small></span><span class="mkh-gb">${t ? 'หมุนเลย' : 'ดูตู้'}</span></button>
+        <button type="button" class="mkh-p wide" data-go="album"><span class="mkh-ph"><b>สมุดสะสม</b><span>${have}/${tot} ใบ</span><span class="mkh-cv" aria-hidden="true">${cv}</span></span>
+          <span class="mkh-cds" aria-hidden="true">${show.map(id => card(id, { size: 's', owned: cnt(id) > 0 })).join('')}</span><span class="mkh-bar" aria-hidden="true"><i style="width:${Math.min(100, have / tot * 100).toFixed(0)}%"></i></span></button>
+        <button type="button" class="mkh-p" data-go="game"><span class="mkh-ph"><b>ตู้เกม</b><span class="mkh-cv" aria-hidden="true">${cv}</span></span><span class="mkh-pi" aria-hidden="true">${HI.game}</span><small>${coin ? `มี ${coin} เหรียญ เล่นได้เลย` : 'เหรียญหมด พรุ่งนี้ได้ใหม่'}</small></button>
+        <button type="button" class="mkh-p" data-go="cal"><span class="mkh-ph"><b>เช็กอิน</b><span class="mkh-cv" aria-hidden="true">${cv}</span></span><span class="mkh-wk" aria-hidden="true"><b>${+A.dStreak || 0}</b><em>วันติดกัน</em><span>${week}</span></span><small>${calLine()}</small></button>
+      </nav>
+      <div class="mkh-ls">${row('ach', can ? `รับได้ ${can}` : ach.length ? `${done}/${ach.length}` : '', can)}${row('shop', `${pt} แต้ม`)}${row('title', A.title ? esc(A.title) : nT ? `มี ${nT}` : 'ยังไม่มี')}${row('friends', 'การ์ดและคะแนน')}</div>
+      ${up ? `<button type="button" class="mkh-next" data-pv="${up.key}" aria-label="ดูตัวอย่างธีม${esc(up.label)} อีก ${up.days} วัน"><span class="mkh-nt">ธีมถัดไป <b>${esc(up.label)}</b> อีก ${up.days} วัน</span><span class="mkh-np">${pvT ? 'กำลังดู…' : 'ดูตัวอย่าง'}</span></button>` : ''}`;
   }
   function subHead() {
     if (o.solo) return '';
@@ -1088,7 +1083,7 @@ function activity(el, o) {
     const y = window.scrollY, home = tab === 'home';
     if (evb) evb.mini(!home);
     root.classList.toggle('home', home);
-    root.innerHTML = (home ? homeHtml() : subHead() + (/^(gacha|shop|album)$/.test(tab) ? head() : '') + `<div class="mkx-p" id="mkxP" role="region" aria-label="${SUB[tab]}"></div>`) + `<div class="mkx-toast" role="status" aria-live="polite"></div>`;
+    root.innerHTML = (home ? homeHtml() : subHead() + (tab === 'gacha' ? head() : '') + `<div class="mkx-p" id="mkxP" role="region" aria-label="${SUB[tab]}"></div>`) + `<div class="mkx-toast" role="status" aria-live="polite"></div>`;
     if (!home) drawTab();
     if (!top) window.scrollTo(0, y);
   }
@@ -1194,17 +1189,17 @@ function activity(el, o) {
     const hi = ALL.filter(id => /[elm]$/.test(id) && cnt(id) > 1);
     const selPt = Object.keys(sel).reduce((s, id) => s + (sel[id] || 0) * ptOf(id.slice(-1)), 0);
     const shop = Array.isArray(A.shop) ? A.shop : [];
-    return sec('แลกใบซ้ำเป็นแต้ม', `<p class="mkx-note">การ์ดในสมุดเหลือไว้อย่างน้อย 1 ใบเสมอ · ${TIERS.map(T => `${T.en} ${ptOf(T.k)}`).join(' · ')} แต้ม</p>
-      <div class="mka-sw1"><div><b>Normal / Rare ซ้ำ ${nrN} ใบ</b><span>${nrN ? `ได้ ${nrPt} แต้ม` : 'ยังไม่มีใบซ้ำ'}</span></div><button type="button" class="mk-btn ink mkx-auto"${nrN ? '' : ' disabled'}>แลกใบซ้ำ Normal/Rare ทั้งหมด</button></div>
+    const swap = !nrN && !hi.length ? sec('แลกใบซ้ำเป็นแต้ม', '<p class="mkx-note">ยังไม่มีใบซ้ำ · หมุนกาชาได้การ์ดซ้ำเมื่อไร เอามาแลกแต้มตรงนี้ได้</p>') : sec('แลกใบซ้ำเป็นแต้ม', `<p class="mkx-note">การ์ดในสมุดเหลือไว้อย่างน้อย 1 ใบเสมอ · ${TIERS.map(T => `${T.en} ${ptOf(T.k)}`).join(' · ')} แต้ม</p>
+      <div class="mka-sw1"><div><b>Normal / Rare ซ้ำ ${nrN} ใบ</b><span>${nrN ? `ได้ ${nrPt} แต้ม` : 'ยังไม่มีใบซ้ำ'}</span></div>${nrN ? '<button type="button" class="mk-btn ink mkx-auto">แลกใบซ้ำ Normal/Rare ทั้งหมด</button>' : ''}</div>
       <h4>Epic / Legend / Mythic ซ้ำ <small>เลือกทีละใบ</small></h4>
       ${hi.length ? `<div class="mka-sel">${hi.map(id => { const I = info(id), s = sel[id] || 0, sp = cnt(id) - 1; return `<div class="mka-si" data-id="${id}"><button type="button" class="mka-sc2" data-zoom="${id}" aria-label="ดู ${esc(I.name)}">${card(id, { size: 's', count: cnt(id) })}</button><div class="mka-sd"><b>${esc(I.short)}</b><span class="c-${I.tier}">${I.tierEn} · ${ptOf(I.tier)} แต้ม/ใบ</span><small>มี ${cnt(id)} ใบ · แลกได้ ${sp}</small>
         <div class="mka-step"><button type="button" data-d="-1" aria-label="ลด ${esc(I.short)} ${I.tierEn}"${s ? '' : ' disabled'}>−</button><output aria-live="polite">${s}</output><button type="button" data-d="1" aria-label="เพิ่ม ${esc(I.short)} ${I.tierEn}"${s < sp ? '' : ' disabled'}>＋</button></div></div></div>`; }).join('')}</div>
-        <div class="mka-sw2${selPt ? ' stk' : ''}"><span>${selPt ? `เลือกแล้ว <b>${selPt}</b> แต้ม` : 'ยังไม่ได้เลือก'}</span><button type="button" class="mk-btn ink mkx-pick"${selPt ? '' : ' disabled'}>แลกใบที่เลือก</button></div>` : `<p class="mka-empty">ยังไม่มีใบซ้ำระดับ Epic ขึ้นไป</p>`}`)
-      + sec(`ร้านแลกแต้ม <span class="mkx-ptb">⭐ ${pt} แต้ม</span>`, shop.length ? `<div class="mkx-shop">${shop.map(it => {
+        <div class="mka-sw2${selPt ? ' stk' : ''}"><span>${selPt ? `เลือกแล้ว <b>${selPt}</b> แต้ม` : 'ยังไม่ได้เลือก'}</span><button type="button" class="mk-btn ink mkx-pick"${selPt ? '' : ' disabled'}>แลกใบที่เลือก</button></div>` : `<p class="mka-empty">ยังไม่มีใบซ้ำระดับ Epic ขึ้นไป</p>`}`);
+    return sec(`แลกของ <span class="mkx-ptb">⭐ ${pt} แต้ม</span>`, shop.length ? `<div class="mkx-shop">${shop.map(it => {
         // 🛒 แลกทีละหลายชิ้น: − จำนวน + · ปุ่ม "สูงสุด" · ปุ่มแลกบอกแต้มที่ใช้จริง (หลังบ้านรับครั้งละไม่เกิน 20)
         const cost = +it.cost || 0, max = cost > 0 ? Math.min(20, Math.floor(pt / cost)) : 0, can = max > 0;
         const q = Math.max(1, Math.min(max || 1, bq[it.id] || 1));
-        return `<div class="mkx-item" data-bid="${esc(it.id)}"><span class="mkx-ic" aria-hidden="true">${SHOP_IC[it.id] || '🎁'}</span><div class="mkx-it"><b>${esc(it.name)}</b><small>${cost} แต้ม/ชิ้น${can ? ` · แลกได้สูงสุด ${max}` : ` · ขาดอีก ${Math.max(0, cost - pt)} แต้ม`}</small>${can ? `<div class="mkx-qty" role="group" aria-label="จำนวน ${esc(it.name)}"><button type="button" data-bq="-1" aria-label="ลด"${q > 1 ? '' : ' disabled'}>−</button><output aria-live="polite">${q}</output><button type="button" data-bq="1" aria-label="เพิ่ม"${q < max ? '' : ' disabled'}>+</button>${max > 2 ? `<button type="button" class="mkx-max" data-bq="max"${q < max ? '' : ' disabled'}>สูงสุด</button>` : ''}</div>` : ''}</div><button type="button" class="mk-btn ink sm" data-buy="${esc(it.id)}"${can ? '' : ' disabled'}>แลก${can && q > 1 ? ` ${q}` : ''}${can ? `<small>${cost * q} แต้ม</small>` : ''}</button></div>`; }).join('')}</div>` : `<p class="mka-empty">ร้านยังไม่เปิด</p>`);
+        return `<div class="mkx-item" data-bid="${esc(it.id)}"><span class="mkx-ic" aria-hidden="true">${SHOP_IC[it.id] || '🎁'}</span><div class="mkx-it"><b>${esc(it.name)}</b><small>${cost} แต้ม/ชิ้น${can ? ` · แลกได้สูงสุด ${max}` : ` · ขาดอีก ${Math.max(0, cost - pt)} แต้ม`}</small>${can ? `<div class="mkx-qty" role="group" aria-label="จำนวน ${esc(it.name)}"><button type="button" data-bq="-1" aria-label="ลด"${q > 1 ? '' : ' disabled'}>−</button><output aria-live="polite">${q}</output><button type="button" data-bq="1" aria-label="เพิ่ม"${q < max ? '' : ' disabled'}>+</button>${max > 2 ? `<button type="button" class="mkx-max" data-bq="max"${q < max ? '' : ' disabled'}>สูงสุด</button>` : ''}</div>` : ''}</div><button type="button" class="mk-btn ink sm" data-buy="${esc(it.id)}"${can ? '' : ' disabled'}>แลก${can && q > 1 ? ` ${q}` : ''}${can ? `<small>${cost * q} แต้ม</small>` : ''}</button></div>`; }).join('')}</div>` : `<p class="mka-empty">ร้านยังไม่เปิด</p>`) + swap;
   }
   function achHtml() {
     const ach = Array.isArray(A.ach) ? A.ach : [], can = ach.filter(a => a.can).length;
@@ -1216,21 +1211,20 @@ function activity(el, o) {
       const rw = (a.rw || [])[a.can ? cl : Math.min(dn, steps - 1)], tt = (a.tt || [])[a.can ? cl : Math.min(dn, steps - 1)];
       return `<div class="mkx-ach${a.fun ? ' fun' : ''}${a.can ? ' can' : ''}${max && !a.can ? ' max' : ''}"><div class="mkx-at"><b>${esc(a.name)}</b><span class="num">${max ? 'ครบแล้ว' : `${v}/${nxt}`}</span></div>
         <div class="mkx-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${max ? v : nxt}" aria-valuenow="${v}" aria-label="${esc(a.name)}"><i style="width:${pct.toFixed(0)}%"></i></div>
-        <div class="mkx-ab"><span class="mkx-sd" aria-label="ขั้น ${dn}/${steps}">${n.map((x, i) => `<i class="${i < cl ? 'cl' : i < dn ? 'dn' : ''}" title="${x}"></i>`).join('')}</span><span class="mkx-rw">${rw ? (a.can ? 'รับได้: ' : 'ขั้นต่อไป: ') + rwText(rw) : ''}${tt ? ` · 🏷 ${esc(tt)}` : ''}</span>
+        <div class="mkx-ab"><span class="mkx-sd" aria-label="ขั้น ${dn}/${steps}">${n.map((x, i) => `<i class="${i < cl ? 'cl' : i < dn ? 'dn' : ''}" title="${x}"></i>`).join('')}</span><span class="mkx-rw">${rw ? (a.can ? 'รับได้ ' : 'รางวัล ') + rwText(rw) : ''}${tt ? ` · 🏷 ${esc(tt)}` : ''}</span>
           ${a.can ? `<button type="button" class="mk-btn ink sm" data-claim="${esc(a.id)}">รับรางวัล</button>` : ''}</div></div>`;
     };
     return `${can ? `<div class="mkx-claimall"><span>มีรางวัลรอรับ <b>${can}</b> ภารกิจ</span><button type="button" class="mk-btn ink" data-claim="">🎁 รับทั้งหมด</button></div>` : ''}
       <div class="mkx-lucky"><span aria-hidden="true">🔮</span><div><b>หมอดูแมวกวัก</b><small>ทายดวงวันนี้ บางทีก็มีของแถม</small></div><button type="button" class="mk-btn ghost sm mkx-luck">ดูดวง</button></div>`
-      + cats.map(c => { const L = ach.filter(a => a.cat === c); return L.length ? sec(`<span aria-hidden="true">${CAT_IC[c] || '🏅'}</span> ${esc(c)} <small>${L.filter(a => (+a.done || 0) >= (a.n || []).length).length}/${L.length}</small>`, L.map(one).join(''), c === 'ล้อเลียน' ? 'fun' : '') : ''; }).join('')
+      + cats.map(c => { const L = ach.filter(a => a.cat === c); return L.length ? sec(`${esc(c)} <small>${L.filter(a => (+a.done || 0) >= (a.n || []).length).length}/${L.length}</small>`, L.slice().sort((x, y) => !!y.can - !!x.can).map(one).join(''), c === 'ล้อเลียน' ? 'fun' : 'achs') : ''; }).join('')
       + (ach.length ? '' : `<p class="mka-empty">ยังไม่มีภารกิจ</p>`);
   }
   function titleHtml() {
     const T = Array.isArray(A.titles) ? A.titles : [], cur = A.title || '';
     return sec('ฉายาของฉัน', `<p class="mkx-note">ฉายาจะขึ้นข้างชื่อในเว็บหารกันของกลุ่ม · ได้ฉายาใหม่จากภารกิจ</p>
       <div class="mkx-prev">ตัวอย่าง: <b>${esc(o.name || 'ชื่อของฉัน')}</b>${cur ? ` <span class="mkx-ttl">🏷 ${esc(cur)}</span>` : ' <small>(ไม่ใช้ฉายา)</small>'}</div>
-      <div class="mkx-titles" role="radiogroup" aria-label="เลือกฉายา"><button type="button" role="radio" aria-checked="${!cur}" class="mkx-tt${!cur ? ' on' : ''}" data-title="">ไม่ใช้ฉายา</button>
-      ${T.map(x => `<button type="button" role="radio" aria-checked="${cur === x.t}" class="mkx-tt${cur === x.t ? ' on' : ''}${x.fun ? ' fun' : ''}" data-title="${esc(x.t)}"><b>${esc(x.t)}</b>${x.ach ? `<small>${esc(x.ach)}</small>` : ''}</button>`).join('')}</div>
-      ${T.length ? '' : `<p class="mka-empty">ยังไม่มีฉายา · ทำภารกิจให้ครบขั้นเพื่อปลดล็อก</p>`}`);
+      ${T.length ? `<div class="mkx-titles" role="radiogroup" aria-label="เลือกฉายา"><button type="button" role="radio" aria-checked="${!cur}" class="mkx-tt${!cur ? ' on' : ''}" data-title="">ไม่ใช้ฉายา</button>
+      ${T.map(x => `<button type="button" role="radio" aria-checked="${cur === x.t}" class="mkx-tt${cur === x.t ? ' on' : ''}${x.fun ? ' fun' : ''}" data-title="${esc(x.t)}"><b>${esc(x.t)}</b>${x.ach ? `<small>${esc(x.ach)}</small>` : ''}</button>`).join('')}</div>` : `<p class="mka-empty">ยังไม่มีฉายา ทำภารกิจให้ครบขั้นเพื่อปลดล็อก</p><button type="button" class="mk-btn ink" data-go="ach" style="width:100%">ไปทำภารกิจ</button>`}`);
   }
   function zoomCard(id) {
     const n = cnt(id), I = info(id);
@@ -1410,7 +1404,7 @@ const CSS = `
 /* ปุ่มรวม */
 .mk-btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border-radius:999px;font:700 16px/1.2 Anuphan,sans-serif;cursor:pointer;text-align:center;transition:transform .12s,filter .12s;-webkit-tap-highlight-color:transparent}
 .mk-btn:active{transform:scale(.97)}.mk-btn:focus-visible{outline:3px solid #4fb4ff;outline-offset:3px}
-.mk-btn[disabled]{opacity:.5;cursor:default;transform:none}
+.mkx .mk-btn.mk-btn[disabled]{opacity:1;background:var(--x-soft);color:var(--x-mute);box-shadow:none}.mk-btn[disabled]{opacity:.5;cursor:default;transform:none}
 .mk-btn.gold{background:linear-gradient(180deg,#ffe58a,#f6c443 55%,#e0a52a);color:#3a2200;box-shadow:inset 0 0 0 2px #8a5a00,0 3px 0 #8a5a00,0 8px 18px -6px rgba(200,130,0,.6)}
 .mk-btn.gold:active{box-shadow:inset 0 0 0 2px #8a5a00,0 1px 0 #8a5a00}
 .mk-btn.ink{background:var(--ink,var(--text,#1c1f1c));color:var(--on-ink,var(--bg,#fff))}
@@ -1779,13 +1773,13 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkx-claimall .mk-btn.ink{background:var(--x-on);color:var(--x-ink)}
 .mkx-lucky{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--x-card);border:1px dashed var(--x-line)}
 .mkx-lucky>span{font-size:28px}.mkx-lucky>div{flex:1;display:flex;flex-direction:column}.mkx-lucky b{font:700 15px Anuphan,sans-serif}.mkx-lucky small{font-size:12.5px;color:var(--x-mute)}
-.mkx-ach{padding:12px 0;border-top:1px solid var(--x-line);display:flex;flex-direction:column;gap:6px}
+.mkx-sec.achs h3{color:var(--x-mute);font-size:calc(13.5px * var(--fs,1));font-weight:600;margin-bottom:12px}.mkx-ach{padding:14px 0;border-top:1px solid var(--x-line);display:flex;flex-direction:column;gap:6px}
 .mkx-sec h3+.mkx-ach{border-top:0;padding-top:0}.mkx-ach:last-child{padding-bottom:0}
 .mkx-at{display:flex;align-items:baseline;gap:8px}.mkx-at b{flex:1;font:700 14.5px/1.35 Anuphan,sans-serif}.mkx-at span{font:700 13px Anuphan,sans-serif;color:var(--x-mute);white-space:nowrap}
-.mkx-bar{height:8px;border-radius:8px;background:var(--x-soft);overflow:hidden}.mkx-bar i{display:block;height:100%;border-radius:8px;background:var(--x-ink);transition:width .4s}
+.mkx-bar{height:6px;border-radius:6px;background:var(--x-soft);overflow:hidden}.mkx-bar i{display:block;height:100%;border-radius:6px;background:#d6412f;transition:width .4s}
 .mkx-ach.can .mkx-bar i{background:#2f9447}.mkx-ach.max .mkx-at span{color:#2f9447}
 .mkx-ab{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:24px}
-.mkx-sd{display:flex;gap:4px}.mkx-sd i{width:10px;height:10px;border-radius:50%;background:var(--x-soft);box-shadow:inset 0 0 0 1.5px var(--x-line)}.mkx-sd i.dn{background:#2f9447;box-shadow:none}.mkx-sd i.cl{background:var(--x-ink);box-shadow:none}
+.mkx-sd{display:flex;gap:4px}.mkx-sd i{width:7px;height:7px;border-radius:50%;background:var(--x-soft);box-shadow:inset 0 0 0 1.5px var(--x-line)}.mkx-sd i.dn{background:#2f9447;box-shadow:none}.mkx-sd i.cl{background:#d6412f;box-shadow:none}
 .mkx-rw{flex:1;min-width:0;font-size:12.5px;color:var(--x-mute)}
 .mkx-ach .mk-btn.sm{margin-left:auto}
 .mkx-sec.fun{background:repeating-linear-gradient(-45deg,var(--x-card) 0 14px,rgba(255,214,0,.08) 14px 28px);border:2px dashed #e0a52a}
@@ -1814,43 +1808,38 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 @media (prefers-reduced-motion: reduce){.mkcard *,.mkcard .mkc-fr,.mkt *,.mkg *,.mka *,.mkx *,.mkx-dlg *{animation:none!important;transition:none!important}.mkcard .mkc-foil,.mkcard .mkc-pt{display:none}}
 /* 🏠 โฮมกิจกรรม */
 .mkx.home{gap:12px}
-.mkh-next{all:unset;box-sizing:border-box;position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;min-height:52px;border-radius:16px;cursor:pointer;color:#fff;background:linear-gradient(120deg,#2a1b5e,#5b2a86 60%,#a3367f);box-shadow:0 8px 20px -12px rgba(40,10,80,.8);border:1px solid rgba(255,255,255,.18)}
-.mkh-nd{flex:none;width:44px;height:40px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center;align-content:center;line-height:1}
-.mkh-nd b{font:700 19px/1 Anuphan,sans-serif;color:#ffe27a}.mkh-nd small{font-size:10.5px;opacity:.9}
-.mkh-nt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.mkh-nt small{font-size:11.5px;opacity:.85}.mkh-nt b{font:700 16px/1.2 Anuphan,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mkh-np{flex:none;font:600 12.5px/1 Anuphan,sans-serif;padding:8px 11px;border-radius:999px;background:#fff;color:#3a1b66}
-.mkh-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--x-card);border:1px solid var(--x-line);border-radius:16px;padding:8px}
-.mkh-s{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;column-gap:4px;row-gap:0;min-width:0;padding:4px 2px;text-align:center}.mkh-s small{flex-basis:100%;line-height:1.2}button.mkh-s{background:none;border:0;border-left:1px solid var(--x-line);color:inherit;font:inherit;cursor:pointer;border-radius:0}.mkh-s span{font-size:15px;align-self:center}.mkh-s b{font:700 19px/1.1 Anuphan,sans-serif}.mkh-s b em{font-style:normal;font-size:12px;color:var(--x-mute)}.mkh-s small{font-size:12px;color:var(--x-mute)}
-.mkh-s+.mkh-s{border-left:1px solid var(--x-line)}
-.mkh-tt{all:unset;box-sizing:border-box;grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border-radius:11px;background:var(--x-soft);cursor:pointer;font-size:13.5px;min-width:0}
-.mkh-tt b{font:700 14px/1.2 Anuphan,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.mkh-tt i{font-style:normal;color:var(--x-mute)}.mkh-chev{margin-left:auto;color:var(--x-mute);font-size:18px}
-.mkh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.mkh-c{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:132px;padding:12px;border-radius:18px;cursor:pointer;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--hc) 20%,var(--x-card)) 0%,var(--x-card) 62%);border:1px solid color-mix(in srgb,var(--hc) 34%,var(--x-line));box-shadow:0 8px 18px -14px color-mix(in srgb,var(--hc) 80%,transparent);transition:transform .15s;-webkit-tap-highlight-color:transparent;color:var(--x-ink)}
-.mkh-c:active{transform:scale(.97)}.mkh-c:focus-visible{outline:3px solid var(--hc);outline-offset:2px}
-.mkh-c::after{content:"";position:absolute;right:-18px;top:-18px;width:70px;height:70px;border-radius:50%;background:color-mix(in srgb,var(--hc) 16%,transparent)}
-.mkh-ic{width:50px;height:50px;flex:none;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--hc) 22%,var(--x-card));position:relative;z-index:1}.mkh-ic svg{width:40px;height:40px}
-.mkh-tx{display:flex;flex-direction:column;gap:3px;min-width:0;width:100%;position:relative;z-index:1}.mkh-tx>b{font:700 16.5px/1.2 Anuphan,sans-serif}.mkh-tx small{font-size:12.5px;line-height:1.35;color:var(--x-mute)}.mkh-tx small b{color:var(--x-ink)}
-.mkh-bar{display:block;height:6px;border-radius:3px;background:var(--x-soft);overflow:hidden;margin-top:3px}.mkh-bar i{display:block;height:100%;border-radius:3px;background:var(--hc)}
-.c-gacha{--hc:#e0458f}.c-album{--hc:#8a4dff}.c-ach{--hc:#f0a800}.c-cal{--hc:#2fa86a}.c-shop{--hc:#ff7a2e}.c-title{--hc:#a35bd6}.c-game{--hc:#ff9a3c}
-.mkh-c.big{grid-column:1/-1;flex-direction:row;align-items:center;min-height:104px;gap:14px;color:#fff;border:0;background:radial-gradient(120% 140% at 100% 0%,#ffb02e 0%,transparent 45%),linear-gradient(120deg,#5a2bd6,#c2338a 70%,#e8503a);box-shadow:0 12px 24px -14px rgba(120,20,90,.9)}
-.mkh-c.big::after{background:rgba(255,255,255,.12);width:120px;height:120px;right:-30px;top:-40px}
-.mkh-c.big .mkh-ic{width:72px;height:72px;border-radius:20px;background:rgba(255,255,255,.18)}.mkh-c.big .mkh-ic svg{width:60px;height:60px}
-.mkh-c.big .mkh-tx>b{font-size:21px}.mkh-c.big .mkh-tx small{color:rgba(255,255,255,.92);font-size:13.5px}.mkh-c.big .mkh-tx small b{color:#ffe27a}
-.mkh-live{position:absolute;right:10px;top:10px;z-index:2;display:inline-flex;align-items:center;gap:5px;font:700 10.5px/1 Anuphan,sans-serif;letter-spacing:.06em;padding:5px 8px;border-radius:999px;background:rgba(0,0,0,.28);color:#fff;font-style:normal}
-.mkh-live i{width:7px;height:7px;border-radius:50%;background:#5dff9b;box-shadow:0 0 0 0 rgba(93,255,155,.7);animation:mkhPulse 1.8s ease-out infinite}
-@keyframes mkhPulse{to{box-shadow:0 0 0 7px rgba(93,255,155,0)}}
-.mkh-dot{position:absolute;right:10px;top:10px;z-index:2;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#e5243b;color:#fff;font:700 12.5px/22px Anuphan,sans-serif;text-align:center;font-style:normal;box-shadow:0 0 0 2px var(--x-card)}
-.mkh-dot:empty{min-width:12px;width:12px;height:12px;padding:0}
-.mkh-soon{position:absolute;right:10px;top:12px;z-index:2;font:600 11px/1 Anuphan,sans-serif;font-style:normal;padding:5px 8px;border-radius:999px;background:var(--x-soft);color:var(--x-mute)}
-.mkh-c.off{cursor:default;opacity:.72;box-shadow:none;background:repeating-linear-gradient(135deg,var(--x-card) 0 10px,color-mix(in srgb,var(--x-soft) 60%,var(--x-card)) 10px 20px)}.mkh-c.off:active{transform:none}
-.mkh-c.hot{border-color:#e5243b}
+.mkh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mkh-g{all:unset;box-sizing:border-box;grid-column:1/-1;display:flex;align-items:center;gap:14px;min-height:108px;padding:14px 16px;border-radius:20px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#d6412f,#a3264b);transition:transform .15s;-webkit-tap-highlight-color:transparent}
+.mkh-gi{flex:none;width:80px;height:80px;border-radius:22px;background:rgba(255,255,255,.18);display:grid;place-items:center}.mkh-gi svg{width:66px;height:66px}
+.mkh-gt{flex:1;min-width:0;display:grid;gap:2px}.mkh-gt b{font:700 calc(22px * var(--fs,1))/1.35 Anuphan,sans-serif}.mkh-gt small{font-size:calc(14px * var(--fs,1));line-height:1.45}
+.mkh-gb{flex:none;padding:12px 16px;border-radius:999px;background:#fff;color:#8c1d3c;font:700 calc(15px * var(--fs,1))/1.2 Anuphan,sans-serif}
+.mkh-p{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px;border-radius:20px;background:var(--x-card);border:1px solid var(--x-line);color:var(--x-ink);cursor:pointer;transition:transform .15s;-webkit-tap-highlight-color:transparent}
+.mkh-p.wide{grid-column:1/-1}.mkh-p small{font-size:calc(13px * var(--fs,1));line-height:1.45;color:var(--x-mute)}
+.mkh-g:active,.mkh-p:active{transform:scale(.98)}.mkh-g:focus-visible,.mkh-p:focus-visible,.mkh-r:focus-visible,.mkh-next:focus-visible{outline:3px solid var(--x-ink);outline-offset:2px}
+.mkh-ph{display:flex;align-items:center;gap:8px}.mkh-ph b{flex:1;font:700 calc(17px * var(--fs,1))/1.4 Anuphan,sans-serif}.mkh-ph>span{font-size:calc(14px * var(--fs,1));color:var(--x-mute)}
+.mkh-cv{display:grid;place-items:center;color:var(--x-mute)}.mkh-cv svg{width:18px;height:18px}
+.mkh-cds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;pointer-events:none}.mkh-cds>*{width:100%!important;min-width:0}
+.mkh-bar{display:block;height:6px;border-radius:3px;background:var(--x-soft);overflow:hidden}.mkh-bar i{display:block;height:100%;border-radius:3px;background:#d6412f}
+.mkh-pi{height:58px;display:grid;place-items:center}.mkh-pi svg{width:62px;height:62px}
+.mkh-wk{height:58px;display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-content:center;align-items:baseline}.mkh-wk b{font:700 calc(28px * var(--fs,1))/1.1 Anuphan,sans-serif}.mkh-wk em{font-style:normal;font-size:calc(13px * var(--fs,1));color:var(--x-mute)}.mkh-wk>span{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}.mkh-wk i{height:8px;border-radius:4px;background:var(--x-soft)}.mkh-wk i.ok{background:#2f9e55}.mkh-wk i.td:not(.ok){box-shadow:inset 0 0 0 1.5px var(--x-mute)}
+.mkh-ls{background:var(--x-card);border:1px solid var(--x-line);border-radius:20px;overflow:hidden}
+.mkh-r{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;cursor:pointer;position:relative;color:var(--x-ink);-webkit-tap-highlight-color:transparent}.mkh-r:active{background:var(--x-soft)}
+.mkh-r+.mkh-r::before{content:"";position:absolute;top:0;left:66px;right:0;border-top:1px solid var(--x-line)}
+.mkh-ic{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--hc) 20%,var(--x-card))}.mkh-ic svg{width:30px;height:30px}
+.mkh-r b{flex:none;font:600 calc(16px * var(--fs,1))/1.5 Anuphan,sans-serif}.mkh-v{flex:1;min-width:0;text-align:right;font-size:calc(14px * var(--fs,1));line-height:1.5;color:var(--x-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkh-v.hot{flex:none;margin-left:auto;padding:3px 10px;border-radius:999px;background:#d6283b;color:#fff;font-weight:700}
+.c-ach{--hc:#f0a800}.c-shop{--hc:#ff7a2e}.c-title{--hc:#a35bd6}
+.mkh-next{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 8px 6px 16px;border-radius:16px;background:var(--x-card);border:1px solid var(--x-line);color:var(--x-mute);cursor:pointer}
+.mkh-nt{flex:1;min-width:0;font-size:calc(14px * var(--fs,1));line-height:1.5}.mkh-nt b{color:var(--x-ink)}
+.mkh-np{flex:none;padding:10px 14px;border-radius:999px;background:var(--x-soft);color:var(--x-ink);font:600 calc(13px * var(--fs,1))/1.2 Anuphan,sans-serif}
+@media (max-width:350px){.mkh-gi{width:60px;height:60px}.mkh-gi svg{width:50px;height:50px}.mkh-g{gap:10px;padding:12px}}
+@media (prefers-reduced-motion: reduce){.mkh-g,.mkh-p{transition:none}}
 .mkx-subh{display:flex;align-items:center;gap:8px}
 .mkx-back{all:unset;box-sizing:border-box;flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--x-card);border:1px solid var(--x-line);cursor:pointer;color:var(--x-ink)}.mkx-back svg{width:22px;height:22px}
 .mkx-back span{font-size:20px;line-height:.8}.mkx-back:focus-visible{outline:2px solid var(--x-ink);outline-offset:2px}
 .mkx-subt{display:flex;align-items:center;gap:8px;margin:0;font:700 22px/1.2 Anuphan,sans-serif}.mkx-subi svg{width:34px;height:34px;display:block}
 .mkx-p .mkx-cal .mkc-tg{display:none}
-@media (max-width:360px){.mkh-c{min-height:124px;padding:10px}.mkh-tx>b{font-size:15.5px}.mkh-ic{width:44px;height:44px}.mkh-ic svg{width:36px;height:36px}.mkh-c.big .mkh-ic{width:60px;height:60px}.mkh-c.big .mkh-ic svg{width:50px;height:50px}.mkh-c.big .mkh-tx>b{font-size:19px}.mkh-s b{font-size:17px}.mkh-np{padding:7px 9px}}
-@media (prefers-reduced-motion: reduce){.mkh-live i{animation:none}.mkh-c{transition:none}}
+
 `;
 const st = document.createElement('style'); st.id = 'mkcardCss'; st.textContent = CSS;
 (document.head || document.documentElement).appendChild(st);

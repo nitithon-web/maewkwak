@@ -342,9 +342,9 @@ function drift(th, dark) {
     return `<svg viewBox="-10 -10 20 20" width="${s}" height="${s}">${star4(0, 0, 9, c)}</svg>`;
   };
   const up = /khom|bubble|heart/.test(th.drift);
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 6; i++) {
     const s = Math.round(10 + rnd() * 12), c = th.drift === 'confetti' ? th.flags[i % th.flags.length] : col[i % 2];
-    out.push(`<i class="${up ? 'up' : ''}" style="left:${n1(rnd() * 96)}%;--y:${n1(8 + rnd() * 84)}vh;--dx:${n1((rnd() * 2 - 1) * 40)}px;--r:${(rnd() * 2 - 1) * 200 | 0}deg;--o:${n1(dark ? .35 : .3 + rnd() * .15)};animation-duration:${n1(34 + rnd() * 22)}s;animation-delay:${n1(-rnd() * 50)}s">${shape(th.drift, c, s)}</i>`);
+    out.push(`<i class="${up ? 'up' : ''}" style="left:${n1(rnd() * 96)}%;--y:${n1(8 + rnd() * 84)}vh;--dx:${n1((rnd() * 2 - 1) * 40)}px;--r:${(rnd() * 2 - 1) * 200 | 0}deg;--o:${n1(dark ? .14 : .16)};animation-duration:${n1(34 + rnd() * 22)}s;animation-delay:${n1(-rnd() * 50)}s">${shape(th.drift, c, s)}</i>`);
   }
   return out.join('');
 }
