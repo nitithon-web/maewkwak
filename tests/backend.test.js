@@ -179,6 +179,9 @@ const e17=ga('gend',{id:st17.run.id,ans:st17.run.qs.slice(0,10).map((q,i)=>({g:g
   run("var __U={}; hkUserSave_=(u,p)=>{__U[u]=Object.assign({uid:u,name:'',nick:''},__U[u]||{},p);}; hkUser_=u=>__U[u]||{uid:u,name:'',nick:''};");
   const pf=ga('profile',{nick:'แมว<ส้ม>  ซ่า',av:'🐯',avc:3}).profile; ok(pf.nick==='แมวส้ม ซ่า' && pf.av==='🐯' && pf.avc===3 && ga('profile').profile.nick==='แมวส้ม ซ่า','โปรไฟล์: ตั้งชื่อที่เพื่อนเห็น + รูปแทนตัว (กรองอักษรพิเศษ)');
   ok(ga('profile',{av:'💣'}).profile.av==='','รูปแทนตัวต้องอยู่ในชุดที่ให้เลือก');
+  { const B=b=>ga('profile',{bd:b}).profile, E=b=>{try{B(b);return ''}catch(e){return e.message}}; let q=B({d:15,m:2,y:1998,show:true}); ok(q.bd==='02-15'&&q.bdy===1998&&q.bds===1,'ตั้งวันเกิด');
+    ok(!!E({d:31,m:2})&&!!E({d:29,m:2,y:2023})&&!!E({d:1,m:1,y:2999})&&!!E({d:5,m:0}),'วันเกิดผิด = ไม่รับ'); const js=JSON.stringify(ga('friends',{})); ok(!/bdy|1998/.test(js),'ปีเกิดไม่หลุดไปในรายชื่อเพื่อน');
+    ok(B({d:0,m:0}).bd==='','ลบวันเกิดได้'); }
   let ea=''; try{ ga('alias',{uid:'Unobody',name:'x'}); }catch(e){ ea=e.message; } ok(/เฉพาะเพื่อน/.test(ea),'ชื่อเรียกตั้งได้เฉพาะเพื่อน');
   let ef=''; try{ ga('fr',{fop:'new'}); }catch(e){ ef=e.message; } ok(/ไม่มีคำสั่ง/.test(ef),'หน้ากิจกรรมจัดการเพื่อนได้ แต่จดเงินกับเพื่อนไม่ได้');
   const g0=ga('album').album, cost=(g0.shop.find(x=>x.id==='ticket')||{}).cost; const r0=run('gachaRow_')('Ugame'); r0.d.pt=cost*3; run('lnkSave_')(r0); const t0=ga('album').album.t;

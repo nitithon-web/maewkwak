@@ -273,7 +273,7 @@ function quickPick(box, stats, onPick, opts) {
   const chip = s => `<button type="button" data-add="${esc(s.key)}"${opts.on === s.key ? ' class="on"' : ''}>${plus}${esc(s.label)}</button>`;
   const row = (label, list) => list.length ? `<div class="pk-row"><span class="pk-l">${label}</span><div class="pk-c">${list.map(chip).join('')}</div></div>` : '';
   box.classList.add('s-pick');
-  box.innerHTML = !stats.length ? '' : row('⭐ ใช้บ่อย', freq) + row('🕘 ล่าสุด', recent) +
+  box.innerHTML = !stats.length ? '' : row('ใช้บ่อย', freq) + row('ล่าสุด', recent) +
     (rest.length ? `<button type="button" class="pk-more" data-more>${more ? '▴ ซ่อน' : `＋ ดูเพิ่มเติม (${rest.length})`}</button>` + (more ? `<div class="pk-all">${rest.map(chip).join('')}</div>` : '') : '');
   box.onclick = e => {
     const b = e.target.closest('button');

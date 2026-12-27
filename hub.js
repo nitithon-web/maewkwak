@@ -217,6 +217,36 @@ document.addEventListener('DOMContentLoaded', () => {
   const TAB = { 'money.html': 'money', 'vault.html': 'vault', 'split.html': 'split', 'money.html#owe': 'users', 'money.html#jod': 'plus', 'activity.html': 'gift', 'me.html': 'user' };
   document.querySelectorAll('.tabbar a').forEach(a => { const k = TAB[a.getAttribute('href')], sp = a.querySelector('span'); if (k && sp) { sp.innerHTML = ICO[k]; sp.classList.add('ico'); } });
   document.querySelectorAll('[data-ico]').forEach(el => { if (ICO[el.dataset.ico]) el.innerHTML = ICO[el.dataset.ico]; });
+  /* 🖊 v259 ไอคอนเส้นแทนอีโมจิในปุ่ม หัวข้อ และป้ายสถานะ ทุกหน้าต่าง (อีโมจิหน้าข้อความ → ICO) · ที่เดียว ไม่ต้องไล่แก้ทุกข้อความ
+     ไม่แตะ: หมวดเงิน รายการที่จด ชื่อที่คนพิมพ์ หน้ากิจกรรม/แมว · อีโมจิที่ไม่อยู่ในตาราง = คงเดิม */
+  Object.assign(ICO, {
+    clip: sv('<path d="M19 11.5l-7.4 7.4a4.6 4.6 0 0 1-6.5-6.5l8-8a3.1 3.1 0 0 1 4.4 4.4l-8 8a1.5 1.5 0 0 1-2.2-2.2l7-7"/>'),
+    pen: sv('<path d="M4.5 19.5l1-4L16 5a2.1 2.1 0 0 1 3 3L8.500 18.500z"/><path d="M14 7l3 3"/>'),
+    trash: sv('<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7M10.500 10.500v5.500M13.500 10.500v5.500"/>'),
+    share: sv('<path d="M12 15V4M7.500 8.500 12 4l4.500 4.500"/><path d="M5 13v6.500h14V13"/>'),
+    undo: sv('<path d="M8.500 5 4.500 9l4 4"/><path d="M4.500 9H14a5 5 0 0 1 0 10h-3.500"/>'),
+    bank: sv('<path d="M4 9.500 12 4.500l8 5zM6 10v7M10 10v7M14 10v7M18 10v7M4 19.500h16"/>'),
+    cash: sv('<rect x="3.500" y="6.500" width="17" height="11" rx="1.800"/><circle cx="12" cy="12" r="2.500"/><path d="M6.500 9.500v5M17.500 9.500v5"/>'),
+    image: sv('<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.500"/><path d="M4.500 17l4.500-4 3 2.500 3.500-3.500 4 4"/>'),
+    clock: sv('<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>'),
+    warn: sv('<path d="M12 4.500 20.500 19h-17z"/><path d="M12 10v4M12 16.600v.1"/>'),
+    target: sv('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/>'),
+    find: sv('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>')
+  });
+  const EMI = { '✅': 'check', '⚠': 'warn', '💸': 'lend', '💰': 'money', '🙏': 'borrow', '📷': 'cam', '🧾': 'doc', '🤝': 'users', '👥': 'users', '📋': 'paste', '🏦': 'bank', '🔗': 'link', '💵': 'cash', '✏': 'pen', '📝': 'pen', '📤': 'share', '📨': 'share', '📎': 'clip',
+    '↩': 'undo', '💾': 'save', '📥': 'save', '⬇': 'save', '💳': 'card', '💬': 'chat', '🖼': 'image', '🎙': 'mic', '🎯': 'target', '🐷': 'target', '🔁': 'refresh', '🔄': 'refresh', '⚙': 'gear', '⏳': 'clock', '🕰': 'clock', '⏱': 'clock', '🗑': 'trash', '🔒': 'vault', '🔐': 'vault',
+    '🗂': 'grid', '📂': 'grid', '🔔': 'bell', '🔕': 'bell', '🔎': 'find', '🗓': 'cal', '📅': 'cal', '📜': 'list', '📒': 'book', '📊': 'chart', '📈': 'chart', '🍜': 'split', '👆': 'shield', '🔑': 'key', '👤': 'user', '👛': 'money', '💡': 'info', '⬆': 'share', '🕘': 'clock' };
+  const EMR = new RegExp('^\\s*(' + Object.keys(EMI).join('|') + ')\\ufe0f?\\s*', 'u');
+  const EMT = 'button,h1,h2,h3,h4,summary,small,b,p,label,.chip,.lbl,.hint,.meta,.link-btn', EMX = '#qCats,#sCat,#fCats,.mo-cats,.s-cat,.when-chips,.recat-list,.items,.cal,.donut,.mkx,.mkg-d,.evb,.tabbar,.trend-k,.bud-r,.bud-in,.todo-r>span>b,[contenteditable],[data-noico]';
+  const emOne = el => {
+    let n = el.firstChild; while (n && n.nodeType === 3 && !n.data.trim()) n = n.nextSibling;
+    if (!n || n.nodeType !== 3) return; const m = EMR.exec(n.data); if (!m || !ICO[EMI[m[1]]] || el.closest(EMX)) return;
+    const rest = n.data.slice(m[0].length), i = document.createElement('i'); i.className = 'e-ico' + (rest.trim() || n.nextSibling ? '' : ' solo'); i.setAttribute('aria-hidden', 'true'); i.innerHTML = ICO[EMI[m[1]]];
+    n.data = rest; el.insertBefore(i, n);
+  };
+  const emAll = r => { if (r.nodeType !== 1) return; if (r.matches(EMT)) emOne(r); r.querySelectorAll(EMT).forEach(emOne); };
+  emAll(document.body);
+  new MutationObserver(L => { const s = new Set(); L.forEach(m => { m.addedNodes.forEach(n => { if (n.nodeType === 1) s.add(n); else if (n.nodeType === 3 && m.target.nodeType === 1 && m.target.matches(EMT)) s.add(m.target); }); }); s.forEach(n => { if (n.isConnected) emAll(n); }); }).observe(document.body, { childList: true, subtree: true });
 
   /* ---------- 🗒 ลายพื้นหลัง (LS bgStyle) + สีพื้น (LS bgTint) ---------- */
   const BGS = [['plain', 'เรียบ'], ['dots', 'ลายจุด'], ['stagger', 'จุดสลับ'], ['lines', 'เส้นบรรทัด'], ['grid', 'ตาราง'], ['diag', 'เส้นเฉียง'], ['waves', 'คลื่น'], ['noise', 'กระดาษสา'],
@@ -352,6 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const avIn = (av, nm) => /^f\d/.test(av) && window.MKCat && MKCat.av ? MKCat.av(av) : e2(av || (nm || '?').trim().charAt(0));
   const avt = (p, cls) => `<span class="sx-av${cls ? ' ' + cls : ''}" style="background:${AVC[+p.avc || 0] || AVC[0]}" aria-hidden="true">${avIn(p.av, p.nick || p.name)}</span>`;
   const bday = () => { try { return (localStorage.getItem('m:bday') || '').split('-').map(Number); } catch (e) { return []; } };
+  const bdOf = () => { const l = bday(), p = PF || {}; return p.bd ? { m: +p.bd.slice(0, 2), d: +p.bd.slice(3), y: +p.bdy || 0, show: !!p.bds } : { m: l[0] || 0, d: l[1] || 0, y: 0, show: true, old: !!l[1] }; };   // old = ตั้งไว้ในเครื่องก่อน v259 ยังไม่เคยส่ง
   const msgHtml = () => `<p class="sx-msg${sxErr ? ' bad' : ''}" role="status">${e2(sxMsg)}</p>`;
   const wait = t => `<p class="sx-wait" role="status">${t}</p>`;
   const payVal = () => { const c = window.hubSnap && window.hubSnap.get('pay'); return c && c.v ? e2(c.v.l || 'ยังไม่ได้ตั้ง') : ''; };
@@ -370,14 +401,15 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     profile: () => {
       const p = PF || snapMe(); if (!p) return ['โปรไฟล์', wait(sxMsg || 'กำลังโหลดโปรไฟล์…')];
-      const b = bday();
+      const b = bdOf(), bs = b.d ? b.d + ' ' + MON[b.m - 1] + (b.y ? ' ' + (b.y + 543) : '') : '';
       return ['โปรไฟล์', `<div class="sx-hero"><button type="button" data-pg="avatar" aria-label="เปลี่ยนรูป">${avt(p, 'xl')}<span>เปลี่ยนรูป</span></button></div>` +
-        grp('', plain('data-pg="name"', 'ชื่อ', e2(p.nick || p.name || 'ยังไม่ได้ตั้ง')) + plain('data-pg="bday"', 'วันเกิด', b[1] ? b[1] + ' ' + MON[b[0] - 1] : 'ยังไม่ได้ตั้ง'), 'เพื่อนเห็นชื่อและรูปนี้ทั้งในแอปและเว็บกลุ่ม')];
+        grp('', plain('data-pg="name"', 'ชื่อ', e2(p.nick || p.name || 'ยังไม่ได้ตั้ง')) + plain('data-pg="bday"', 'วันเกิด', bs || 'ยังไม่ได้ตั้ง'), 'เพื่อนเห็นชื่อและรูปนี้ทั้งในแอปและเว็บกลุ่ม')];
     },
     name: () => { const p = PF || snapMe() || {}; return ['ชื่อ', grp('', field('sxNick', '', p.nick || '', p.name || 'ชื่อ LINE', 'maxlength="20" autocomplete="nickname" enterkeyhint="done" aria-label="ชื่อที่เพื่อนเห็น"'), 'ไม่เกิน 20 ตัวอักษร · เว้นว่าง = ใช้ชื่อ LINE') + msgHtml(), 'name']; },
     bday: () => {
-      const b = bday(), opt = (n, cur, f) => Array.from({ length: n }, (_, i) => `<option value="${i + 1}"${cur === i + 1 ? ' selected' : ''}>${f(i)}</option>`).join('');
-      return ['วันเกิด', grp('', `<label class="sx-r sx-in" for="sxBd"><span>วันที่</span><select id="sxBd"><option value="0">ไม่ระบุ</option>${opt(31, b[1], i => i + 1)}</select></label><label class="sx-r sx-in" for="sxBm"><span>เดือน</span><select id="sxBm"><option value="0">ไม่ระบุ</option>${opt(12, b[0], i => MON[i])}</select></label>`, 'แมวจะใส่หมวกฉลองให้ในวันนั้น · เก็บเฉพาะในเครื่องนี้ เพื่อนไม่เห็น') + msgHtml(), 'bday'];
+      if (!PF) return ['วันเกิด', sxErr ? msgHtml() : wait('กำลังโหลด…')];
+      const b = bdOf(), Y = new Date().getFullYear(), opt = (n, cur, f) => Array.from({ length: n }, (_, i) => `<option value="${i + 1}"${cur === i + 1 ? ' selected' : ''}>${f(i)}</option>`).join('');
+      return ['วันเกิด', grp('', `<label class="sx-r sx-in" for="sxBd"><span>วันที่</span><select id="sxBd"><option value="0">ไม่ระบุ</option>${opt(31, b.d, i => i + 1)}</select></label><label class="sx-r sx-in" for="sxBm"><span>เดือน</span><select id="sxBm"><option value="0">ไม่ระบุ</option>${opt(12, b.m, i => MON[i])}</select></label><label class="sx-r sx-in" for="sxBy"><span>ปี (พ.ศ.)</span><select id="sxBy"><option value="0">ไม่ระบุ</option>${Array.from({ length: 100 }, (_, i) => `<option value="${Y - i}"${b.y === Y - i ? ' selected' : ''}>${Y - i + 543}</option>`).join('')}</select></label>`, 'แมวจะใส่หมวกฉลองให้ในวันนั้น') + grp('', tgRow('data-sw="bds"', 'users', '#4a7dff', 'ให้เพื่อนเห็นวันเกิด', b.show), 'เพื่อนเห็นแค่วันกับเดือน ไม่เห็นปี' + (b.old ? ' · กดบันทึกเพื่อเริ่มให้เพื่อนเห็น' : '')) + msgHtml(), 'bday'];
     },
     avatar: () => {
       const p = PF || snapMe(); if (!p || !p.avs) return ['เลือกรูป', wait(sxMsg || 'กำลังโหลด…')];
@@ -421,7 +453,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!PAGES[pg]) pg = 'home';
     const b = dlg.querySelector('#uiBody'), y = b.scrollTop, [t, h, save] = PAGES[pg](), home = pg === 'home', sv = dlg.querySelector('.sx-sv');
     dlg.querySelector('h2').textContent = t; dlg.classList.toggle('sx-l2', !home);
-    dlg.querySelector('.sx-back').hidden = home; dlg.querySelector('.ui-x').hidden = !home; sv.hidden = !save; sv.dataset.save = save || ''; sv.textContent = 'บันทึก'; sv.disabled = !(save === 'avatar' && D && D.chg);
+    dlg.querySelector('.sx-back').hidden = home; dlg.querySelector('.ui-x').hidden = !home; sv.hidden = !save; sv.dataset.save = save || ''; sv.textContent = 'บันทึก'; sv.disabled = !((save === 'avatar' && D && D.chg) || (save === 'bday' && bdOf().old));
     b.innerHTML = h; b.scrollTop = keep ? y : 0;
   }
   function uiGo(dlg, to, back) {
@@ -435,7 +467,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (top === 'profile' ? PF : PAY) return;
     try {
       const r = await gc(need);
-      if (need === 'profile') PF = r.profile; else { if (!r.pay) throw new Error('หลังบ้านยังเป็นรุ่นเก่า'); PAY = r.pay; BKN = r.banks; paySnap(); ppSync(r); }
+      if (need === 'profile') { PF = r.profile; if (PF.bd) try { localStorage.setItem('m:bday', PF.bd); } catch (x) {} } else { if (!r.pay) throw new Error('หลังบ้านยังเป็นรุ่นเก่า'); PAY = r.pay; BKN = r.banks; paySnap(); ppSync(r); }
       if (pg === at && dlg.open && !D && dlg.querySelector('.sx-sv').disabled) uiPaint(dlg, true);
     } catch (e) { if (pg === at) { sxErr = true; sxMsg = 'โหลดไม่สำเร็จ: ' + e.message; uiPaint(dlg, true); } }
   }
@@ -454,9 +486,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const done = () => { if (dlg.open && pg === from) uiGo(dlg, PAR[from] || 'home', true); };
     try {
       if (k === 'bday') {
-        const d = +val('sxBd'), m = +val('sxBm');
+        const d = +val('sxBd'), m = +val('sxBm'), y = +val('sxBy'), show = (dlg.querySelector('[data-sw="bds"]') || { getAttribute: () => '' }).getAttribute('aria-checked') === 'true';
         if (!!d !== !!m) return say('เลือกให้ครบทั้งวันที่และเดือน', true);
+        if (y && !d) return say('เลือกวันที่และเดือนด้วย', true);
+        if (d === 29 && m === 2 && y && new Date(y, 1, 29).getMonth() !== 1) return say('ปีนี้ไม่มีวันที่ 29 ก.พ.', true);
         if (d > [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]) return say('เดือนนี้ไม่มีวันที่ ' + d, true);
+        btn.disabled = true; btn.textContent = 'กำลังบันทึก';
+        const np = (await gc('profile', { bd: { d, m, y, show } })).profile; if (np.bd === undefined) throw new Error('หลังบ้านยังเป็นรุ่นเก่า'); PF = np;
         try { if (d) localStorage.setItem('m:bday', String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0')); else localStorage.removeItem('m:bday'); } catch (x) {}
         return done();
       }
@@ -528,6 +564,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if ((b = q('[data-sw]'))) {
           const on = b.getAttribute('aria-checked') !== 'true';
           if (b.dataset.sw === 'sound') { try { localStorage.setItem('m:sound', on ? '1' : '0'); } catch (x) {} if (on && window.MKCat) MKCat.ding(); b.setAttribute('aria-checked', on); return; }
+          if (b.dataset.sw === 'bds') { b.setAttribute('aria-checked', on); dlg.querySelector('.sx-sv').disabled = false; return; }
           if (b.dataset.sw === 'man') { if (b.disabled) return; b.disabled = true; b.setAttribute('aria-checked', on); try { const r = await gc('payme', { set: { man: !on } }); PAY = r.pay; const f = b.closest('.sx-g').nextElementSibling; if (f) f.textContent = on ? 'สลิปผ่านการตรวจ = ติ๊กจ่ายแล้วให้เลย กดยกเลิกได้' : 'ปิดอยู่ · คุณต้องกดยืนยันเองทุกใบ'; } catch (x) { b.setAttribute('aria-checked', !on); const m = dlg.querySelector('.sx-msg'); if (m) { m.textContent = 'เปลี่ยนไม่สำเร็จ: ' + x.message; m.classList.add('bad'); } } b.disabled = false; return; }   // ไม่วาดใหม่ทั้งหน้า (กันช่องที่พิมพ์ค้างหาย)
         }
         if ((b = q('[data-av],[data-avc]')) && D) {

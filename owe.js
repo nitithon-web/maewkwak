@@ -790,7 +790,7 @@ function chipsHtml(sel, cls) {
   return sp.people.map(p => `<button type="button" class="${cls || ''}${sel.includes(p) ? ' on' : ''}" data-p="${esc(p)}">${esc(who(p))}</button>`).join('');
 }
 function paintSplit() {
-  $('#sPeople').innerHTML = sp.people.map(p => `<button type="button" class="on${p === ME ? ' me' : ''}" data-p="${esc(p)}">${esc(who(p))}${p === ME ? ' ✏️' : ' ✕'}</button>`).join('');
+  $('#sPeople').innerHTML = sp.people.map(p => `<button type="button" class="on${p === ME ? ' me' : ''}" data-p="${esc(p)}">${esc(who(p))}${p === ME ? ' (แก้ชื่อ)' : ' ✕'}</button>`).join('');
   paintPick();
   if (typeof paintPool === 'function') paintPool();
   $('#sPeople').onclick = e => {

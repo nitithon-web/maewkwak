@@ -107,8 +107,18 @@ function gachaApi_(uid, op, body) {
       hkUserSave_(uid, { nick: nk });
     }
     if (body.av !== undefined) { r.d.av = GACHA_AV.indexOf(String(body.av)) > -1 || GACHA_AVF.indexOf(String(body.av)) > -1 ? String(body.av) : ''; r.d.avc = Math.max(0, Math.min(GACHA_AVC.length - 1, Math.floor(Number(body.avc) || 0))); lnkSave_(r); }
+    if (body.bd !== undefined) {   // 🎂 วันเกิด {d, m, y?, show} · เพื่อนเห็นแค่วัน/เดือน และเฉพาะตอน show · ปีเห็นเฉพาะเจ้าของ
+      const b = body.bd || {}, n = k => Math.floor(Number(b[k]) || 0), d = n('d'), m = n('m'), y = n('y');
+      if (!d && !m) { delete r.d.bd; delete r.d.bdy; delete r.d.bds; }
+      else {
+        if (m < 1 || m > 12 || d < 1 || d > new Date(y || 2000, m, 0).getDate()) throw new Error('วันเกิดไม่ถูกต้อง');
+        if (y && (y < 1900 || y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2) > todayStr_())) throw new Error('ปีเกิดไม่ถูกต้อง');
+        r.d.bd = ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2); r.d.bds = b.show ? 1 : 0; if (y) r.d.bdy = y; else delete r.d.bdy;
+      }
+      lnkSave_(r);
+    }
     const u2 = body.nick !== undefined ? hkUser_(uid) : u;
-    return { profile: { nick: u2.nick || '', name: u2.name || '', shown: frName_(uid), av: r.d.av || '', avc: +r.d.avc || 0, avs: GACHA_AV, avcs: GACHA_AVC }, friends: body.full ? gachaFriends_(uid) : undefined };
+    return { profile: { nick: u2.nick || '', name: u2.name || '', shown: frName_(uid), av: r.d.av || '', avc: +r.d.avc || 0, bd: r.d.bd || '', bdy: +r.d.bdy || 0, bds: r.d.bds ? 1 : 0, avs: GACHA_AV, avcs: GACHA_AVC }, friends: body.full ? gachaFriends_(uid) : undefined };
   }
   if (op === 'payme') {   // 💳 การรับ-จ่ายเงินของฉัน (แอป → ตั้งค่า) · ข้อมูลชุดเดียวกับ "ชื่อและช่องทางรับเงิน" ในเว็บกลุ่ม · ไม่ส่ง set = แค่อ่าน
     const u = hkUser_(uid), me = { uid: uid, name: u.name || '', disp: u.nick || u.name || 'เพื่อน' };
@@ -723,7 +733,7 @@ function gachaFriends_(uid) {
     ids.forEach(k => { const t = k.slice(-1); tiers[t] = (tiers[t] || 0) + 1; });
     const top = ids.slice().sort((a, b) => (rank[b.slice(-1)] || 0) - (rank[a.slice(-1)] || 0) || a.localeCompare(b)).slice(0, 6);
     const wb = gc.wb && gc.wb.w === wk ? gc.wb : null;
-    return { name: me ? 'ฉัน' : String(f.name || 'เพื่อน').slice(0, 24), real: f.real || '', me: !!me, since: f.since || '', title: String(d.ttl || '').slice(0, 30), av: d.av || '', avc: +d.avc || 0,
+    return { name: me ? 'ฉัน' : String(f.name || 'เพื่อน').slice(0, 24), real: f.real || '', me: !!me, since: f.since || '', title: String(d.ttl || '').slice(0, 30), av: d.av || '', avc: +d.avc || 0, bd: d.bd && (me || d.bds) ? d.bd : '',
       have: ids.length, total: GACHA_POSES * GACHA_TIERS.length, tiers: tiers, top: top, gsc: wb ? +wb.sc || 0 : 0, gok: wb ? +wb.ok || 0 : 0, gbest: (gc.best && +gc.best.chg) || 0, dStreak: ((d.s || {}).dCur) || 0 };
   };
   // 🤝 ส่วนเพิ่ม/รับเพื่อน: ลิงก์ชวนของฉัน · คำขอที่เข้ามา · คนที่เคยอยู่กลุ่มเดียวกัน (ส่งคำขอได้)
