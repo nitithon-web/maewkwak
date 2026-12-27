@@ -77,7 +77,7 @@ window.acctAct = async (k, dlg) => {
   }
   if (k !== 'logout') return;
   let ob = 0; try { ob = JSON.parse(localStorage.getItem('hubOutbox') || '[]').length; } catch (e) {}
-  const dirty = L.get('dirty', []).length + ob;
+  const dirty = L.get('dirty', []).length + ob + (((L.get('vaultAlt', null) || {}).items || []).length);   // รวมรหัสที่พักรอรวมตู้
   if (!(await askOk(dirty ? `ยังมี ${dirty} รายการที่ยังไม่ได้บันทึกขึ้นไดรฟ์ ออกตอนนี้รายการนั้นจะหาย\nออกจากระบบ?` : 'ออกจากระบบเครื่องนี้? ข้อมูลไม่หาย เข้าใหม่ด้วย LINE ได้ตลอด'))) return;
   if (ROLE === 'user') { try { await remote({ action: 'app_logout' }); } catch (e) {} }
   if (window.hubPushOff) await window.hubPushOff();   // 🔔 ออกแล้วเครื่องนี้ต้องไม่ได้แจ้งเตือนต่อ
@@ -173,12 +173,31 @@ let ROWS = null;
 /* 🗃 หลายหน้า/หลายแท็บใช้ข้อมูลก้อนเดียวกัน (m:dcache): ก่อนอ่าน/เขียนทุกครั้งเช็กเลขรุ่น m:drev ถ้าหน้าอื่นเขียนไปแล้ว = หยิบของล่าสุดก่อน (เดิมหน้าที่เปิดค้างเขียนทับทั้งก้อน ของหาย) */
 let REV = L.get('drev', 0), PULLED = 0;
 function fresh() { const r = L.get('drev', 0); if (r === REV) return; REV = r; DB = Object.assign({ Money: {}, Owe: {}, Vault: {}, Cfg: {} }, L.get('dcache', null) || {}); }
-const saveDB = () => { REV = Date.now() + Math.random(); return L.set('dcache', DB) && L.set('drev', REV); };
+const saveDB = () => { const r = Date.now() + Math.random(); if (!L.set('dcache', DB) || !L.set('drev', r)) return false; REV = r; return true; };   // เขียนไม่เข้า (เต็ม) = ห้ามขยับเลขรุ่น ไม่งั้นรอบหน้าโหลดของเก่าทับ
 const FULL = 'ที่เก็บข้อมูลในเครื่องเต็ม รายการนี้ยังไม่ได้บันทึก · ลบรูปพื้นหลังในตั้งค่า หรือล้างข้อมูลเว็บอื่น แล้วลองใหม่';
 /* BASE = ค่าก่อนแก้ในเครื่องนี้ (เฉพาะที่ยังไม่ได้ส่งขึ้นไดรฟ์) ไว้รวมกับที่อีกเครื่องแก้ทีละช่อง */
 const baseGet = () => L.get('base', {}), bk = (t, id) => t + '|' + id;
 function baseKeep(t, id, old) { if (t === 'Vault' || old === undefined || L.get('dirty', []).some(x => x[0] === t && x[1] === id)) return; const b = baseGet(); b[bk(t, id)] = old; L.set('base', b); }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/* SEEN = ค่าที่หน้านี้เห็นอยู่บนจอ · บันทึกจากหน้าที่เปิดค้าง = รวมกับของล่าสุดโดยเทียบกับที่เห็น (เดิมส่งของเก่าทั้งใบทับที่อีกเครื่องเพิ่งรับคืน) */
+const SEEN = { Money: {}, Owe: {}, cfg: null };
+const seeAll = t => { SEEN[t] = Object.assign({}, DB[t]); };
+function onSeen(t, id, v) { const o = SEEN[t][id], c = DB[t][id], out = o && c && !same(o, c) ? merge3(o, c, v) : v; SEEN[t][id] = out; return out; }
+/** รวมค่าตั้ง (งบ/ประจำ/เป้า/กระเป๋า) ทีละรายการ · เป้าออมที่ฝากคนละเครื่อง = บวกส่วนต่างของทั้งสองฝั่ง */
+function cfgMerge(b, cloud, mine, keys) {
+  const out = Object.assign({}, cloud);
+  keys.forEach(k => {
+    const o = b[k], c = cloud[k], m = mine[k]; if (m === undefined || same(m, o)) return;
+    if (c === undefined || same(c, o)) { out[k] = m; return; }
+    if (k === 'budgets') out[k] = merge3(o || {}, c || {}, m || {});
+    else if (Array.isArray(m) && Array.isArray(c)) {
+      out[k] = merge3({ x: o || [] }, { x: c }, { x: m }).x || m;
+      if (k === 'goals') out[k] = out[k].map(g => { const f = l => (l || []).find(x => x.id === g.id), go = f(o), gc = f(c), gm = f(m); if (!go || !gc || !gm || same(gc, gm) || same(gc, go) || same(gm, go)) return g;
+        return Object.assign({}, g, { saved: Math.max(0, Math.round(((+gc.saved || 0) + (+gm.saved || 0) - (+go.saved || 0)) * 100) / 100), log: (gc.log || []).concat((gm.log || []).slice((go.log || []).length)).slice(-60) }); });
+    } else out[k] = m;
+  });
+  return out;
+}
 /** รวมสามทาง: ช่องที่เครื่องนี้แก้ = ของเครื่องนี้ · ช่องอื่น = ของในไดรฟ์ · รายการย่อยที่มี id (การคืนเงิน) รวมทั้งสองฝั่ง */
 function merge3(b, cloud, mine) {
   const out = Object.assign({}, cloud);
@@ -216,12 +235,18 @@ async function pull() {
     }
   }
   const cf = F.Cfg.cfg, lone = !!cf && !!DB.Cfg.cfg && dirty.some(x => x[0] === 'Cfg' && x[1] === 'cfg');
+  // สร้างไฟล์ใหม่แล้วเจอไฟล์ที่อีกเครื่องสร้างไว้ก่อน: รายการที่ไฟล์นั้นมี = เชื่อไฟล์ ไม่เอาของเก่าในเครื่องนี้ทับ
+  { const n0 = dirty.length; dirty = dirty.filter(x => !(x[4] && F[x[0]][x[1]] !== undefined)); if (dirty.length !== n0) L.set('dirty', dirty); }
   dirty.forEach(([t, id, , gone]) => {   // ของในเครื่องที่ยังไม่ส่ง ชนะ · อีกเครื่องแก้รายการเดียวกันด้วย = รวมทีละช่อง
     if (id in DB[t]) { const mine = DB[t][id], c = F[t][id], b = BASE[bk(t, id)]; if ((t === 'Money' || t === 'Owe') && c && b && !same(c, b)) { F[t][id] = merge3(b, c, mine); BASE[bk(t, id)] = c; } else F[t][id] = mine; }
     else if (gone !== 0) delete F[t][id];
   });
+  if (lone) {
+    const cb = BASE['Cfg|cfg'], ks = L.get('cfgd', null);
+    if (cb && L.get('pulled', 0)) { F.Cfg.cfg = cfgMerge(cb, cf, DB.Cfg.cfg, ks || Object.keys(DB.Cfg.cfg)); BASE['Cfg|cfg'] = cf; }
+    else F.Cfg.cfg = cfgJoin(cf, DB.Cfg.cfg, ks, !L.get('pulled', 0));
+  }
   L.set('base', BASE);
-  if (lone) F.Cfg.cfg = cfgJoin(cf, DB.Cfg.cfg, L.get('cfgd', null), !L.get('pulled', 0));
   L.set('pulled', 1); PULLED = Date.now();
   DB = F; if (!saveDB()) showFull();
 }
@@ -231,9 +256,11 @@ function showFull() { if (fullTold) return; fullTold = true; setTimeout(() => { 
 let rebuilt = false;
 async function rebuild() {
   if (rebuilt) return false; rebuilt = true;
-  L.del('drive'); L.del('slipdir'); ROWS = null; fresh();
+  fresh();
+  // เข้าคิวส่งใหม่ทั้งหมดก่อน แล้วค่อยลืมไฟล์เดิม (สลับลำดับ = ปิดแอปกลางทางแล้วของหายหมด) · ช่องที่ 5 = มาจากการสร้างใหม่ ไม่ใช่การแก้จริง
+  { const d = L.get('dirty', []), has = new Set(d.map(x => bk(x[0], x[1]))); let q = Math.max(SEQ, Date.now()); TABS.forEach(t => Object.keys(DB[t]).forEach(id => { if (!has.has(bk(t, id))) d.push([t, id, ++q, 0, 1]); })); SEQ = q; if (!L.set('dirty', d)) throw new Error(FULL); }
+  L.del('drive'); L.del('slipdir'); ROWS = null;
   await ensureSheet();
-  TABS.forEach(t => Object.keys(DB[t]).forEach(id => markDirty(t, id)));
   await pull(); toastA('ไฟล์เดิมในไดรฟ์หายไป สร้างใหม่และเก็บข้อมูลให้แล้ว'); return true;
 }
 const pullSafe = async () => { try { await pull(); } catch (e) { if (e.status !== 404 || !(await rebuild())) throw e; } };
@@ -253,45 +280,54 @@ function cfgJoin(cloud, mine, keys, first) {
   });
   return out;
 }
-let syncing = null;
+let syncing = null, RT = 0;
 function sync() {
   if (syncing) return syncing.then(() => L.get('dirty', []).length ? sync() : null);
   syncing = (async () => {
     if (!tok || !L.get('drive', null)) return;
     // ก่อนเขียน: ดึงของล่าสุดมารวมก่อน (เกิน 30 วิ หรือแก้ค่าตั้งที่อยู่แถวเดียวกัน) กันทับของที่อีกเครื่องเพิ่งแก้
     if (!L.get('dirty', []).length && ROWS) return;
+    const p0 = PULLED;
     if (!ROWS || Date.now() - PULLED > 30e3 || L.get('dirty', []).some(x => x[0] === 'Cfg' || x[3] || bk(x[0], x[1]) in baseGet())) await pullSafe();
     fresh();
     const dv = L.get('drive', null);
     const list = L.get('dirty', []);
     // 🛡 แถวที่จำไว้ต้องยังเป็นไอดีเดิม (อีกเครื่อง/คนแก้ชีตเองทำแถวเลื่อน) → ไม่ตรง = ดึงใหม่ก่อนเขียน กันเขียนทับรายการอื่น
     const chk = list.filter(([t, id]) => ROWS[t][id]).map(([t, id]) => [t, id, ROWS[t][id]]);
-    if (chk.length) {
+    if (chk.length > 60 && PULLED === p0) await pullSafe();   // ถามทีละแถวเยอะเกิน ลิงก์จะยาวเกิน
+    else if (chk.length && PULLED === p0) {
       const r = await g(SH(dv.id) + '/values:batchGet?' + chk.map(([t, , row]) => 'ranges=' + encodeURIComponent(`${t}!A${row}`)).join('&'));
       if ((r.valueRanges || []).some((vr, i) => String(((vr.values || [])[0] || [])[0] || '') !== chk[i][1])) await pullSafe();
     }
-    const data = DUPS.map(range => ({ range, values: [['', '', '']] })), adds = [];
+    const sent = {}; list.forEach(([t, id]) => { if (DB[t][id] !== undefined) sent[bk(t, id)] = JSON.parse(JSON.stringify(DB[t][id])); });
+    const data = DUPS.map(range => ({ range, values: [['', '', 'x']] })), adds = [];
     DUPS = [];
     list.forEach(([t, id, , gone]) => {
       const v = DB[t][id], row = ROWS[t][id];
       if (v === undefined) { if (gone === 0) return;   // ไม่ได้สั่งลบ แค่ไม่มีในเครื่อง = ไม่แตะของในไดรฟ์
-        if (row) { data.push({ range: `${t}!A${row}:C${row}`, values: [['', '', '']] }); delete ROWS[t][id]; } }
+        if (row) { data.push({ range: `${t}!A${row}:C${row}`, values: [['', '', 'x']] }); delete ROWS[t][id]; } }
       else if (row) data.push({ range: `${t}!A${row}:C${row}`, values: [[id, JSON.stringify(v), stamp()]] });
       else adds.push([t, id, v]);
     });
     if (data.length) await g(SH(dv.id) + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data }) });
     // ➕ แถวใหม่: ให้ Sheets หาแถวว่างเอง (append) · เดิมจองเลขแถวจากตอน pull ล่าสุด → เปิด 2 เครื่องจดพร้อมกัน = เขียนทับแถวเดียวกัน รายการหาย
-    for (const [t, id, v] of adds) {
-      const r = await g(SH(dv.id) + '/values/' + encodeURIComponent(t + '!A:C') + ':append?valueInputOption=RAW&insertDataOption=OVERWRITE', { method: 'POST', body: JSON.stringify({ values: [[id, JSON.stringify(v), stamp()]] }) });
-      const m = String((r.updates && r.updates.updatedRange) || '').match(/![A-Z]+(\d+)/);
-      if (m) { ROWS[t][id] = +m[1]; ROWS.next[t] = Math.max(ROWS.next[t] || 0, +m[1] + 1); }
+    // ส่งเป็นชุดละ 200 แถวต่อแท็บ (เดิมทีละคำขอ จดเยอะแล้วค่อยเชื่อม = ชนโควตา)
+    for (const t of TABS) {
+      const a = adds.filter(x => x[0] === t);
+      for (let i = 0; i < a.length; i += 200) {
+        const part = a.slice(i, i + 200);
+        const r = await g(SH(dv.id) + '/values/' + encodeURIComponent(t + '!A:C') + ':append?valueInputOption=RAW&insertDataOption=OVERWRITE', { method: 'POST', body: JSON.stringify({ values: part.map(([, id, v]) => [id, JSON.stringify(v), stamp()]) }) });
+        const m = String((r.updates && r.updates.updatedRange) || '').match(/![A-Z]+(\d+)/);
+        if (m) { part.forEach(([, id], n) => { ROWS[t][id] = +m[1] + n; }); ROWS.next[t] = Math.max(ROWS.next[t] || 0, +m[1] + part.length); }
+      }
     }
     const left = L.get('dirty', []).filter(x => !list.some(y => y[0] === x[0] && y[1] === x[1] && y[2] === x[2]));   // แก้ใหม่ระหว่างส่ง (seq ไม่ตรง) = เก็บไว้ส่งรอบหน้า
-    L.set('dirty', left); { const b = baseGet(); list.forEach(x => { if (!left.some(y => y[0] === x[0] && y[1] === x[1])) delete b[bk(x[0], x[1])]; }); L.set('base', b); } if (!left.some(x => x[0] === 'Cfg' && x[1] === 'cfg')) L.del('cfgd');
+    L.set('dirty', left); { const b = baseGet(); list.forEach(x => { const k = bk(x[0], x[1]); if (left.some(y => y[0] === x[0] && y[1] === x[1]) && sent[k] !== undefined && x[0] !== 'Vault') b[k] = sent[k]; else delete b[k]; }); L.set('base', b); }   // แก้ซ้ำระหว่างส่ง = ฐานใหม่คือค่าที่เพิ่งส่ง (เดิมกดยกเลิกแล้วไม่ถูกยกเลิก)
+    RT = 0; if (!left.some(x => x[0] === 'Cfg' && x[1] === 'cfg')) L.del('cfgd');
     window.hubRepaint && window.hubRepaint();
     banner();
     weeklyBackup();
-  })().catch(e => { if (e.auth) banner(); else console.warn(e); }).finally(() => { syncing = null; });
+  })().catch(e => { if (e.auth) banner(); else { console.warn(e); if (RT < 5 && navigator.onLine) setTimeout(sync, 15e3 * Math.pow(2, RT++)); } }).finally(() => { syncing = null; });   // หลุด/โควตาเต็ม = ลองใหม่เอง 15 วิ 30 วิ 1 นาที …
   return syncing;
 }
 /* 💾 สำรองไฟล์ข้อมูลในไดรฟ์ของผู้ใช้ สัปดาห์ละครั้ง เก็บ 4 ฉบับล่าสุด (สำเนาอยู่ในไดรฟ์ของเขาเอง) */
@@ -316,7 +352,9 @@ function boot() {
   return ready;
 }
 /** กดรีเฟรช/กลับเข้าแอป: ดึงของจากอีกเครื่อง (ไม่ถี่กว่า 3 วิ) */
-async function again() { if (!tok || !L.get('drive', null) || !ROWS || Date.now() - PULLED < 3e3) return; try { await pullSafe(); } catch (e) { if (!e.auth) console.warn(e); banner(); } }
+let agn = null;
+function again() { if (!agn) agn = again_().finally(() => { agn = null; }); return agn; }   // หลายคำขอพร้อมกันใช้การดึงรอบเดียว
+async function again_() { if (!tok || !L.get('drive', null) || !ROWS || Date.now() - PULLED < 3e3) return; try { await pullSafe(); } catch (e) { if (!e.auth) console.warn(e); banner(); } }
 async function driveConnect() {
   if (/\bLine\//i.test(navigator.userAgent)) { uiAlert('Google ไม่ให้เชื่อมไดรฟ์ในเบราว์เซอร์ของ LINE\nกด ⋯ มุมขวาบน → "เปิดในเบราว์เซอร์อื่น" (Safari/Chrome) แล้วเชื่อมไดรฟ์อีกครั้ง'); return; }
   try {
@@ -460,6 +498,11 @@ function cfgSet(p) {
   }
   if (p.wdef !== undefined) c.wdef = String(p.wdef || '').slice(0, 30);
   if (p.recur) cfgKeep(old.recur, c.recur);
+  {   // หน้าเปิดค้าง: รวมกับที่อีกเครื่องแก้ไปแล้ว (เทียบกับค่าที่หน้านี้เห็น)
+    const s = SEEN.cfg, now = cfgGet(), mine = Object.assign({}, c), ks = ['budgets', 'recur', 'goals', 'wallets'].filter(k => p[k]);
+    if (s) ks.forEach(k => { if (same(s[k], now[k])) return; const g = {}; if (k === 'goals') c.goals.forEach(x => { g[x.id] = x; }); c[k] = cfgMerge(s, now, mine, [k])[k]; if (k === 'goals') c.goals = c.goals.map(x => (g[x.id] && (now.goals || []).some(y => y.id === x.id) ? Object.assign({}, x, { saved: g[x.id].saved, log: g[x.id].log }) : x)); });
+    SEEN.cfg = Object.assign({}, s || now, ...ks.map(k => ({ [k]: k === 'budgets' ? mine[k] : c[k] })));
+  }
   if (p.pp !== undefined) { const d = String(p.pp || '').replace(/\D/g, ''); if (d && !/^(0\d{9}|\d{13}|\d{15})$/.test(d)) throw new Error('พร้อมเพย์ต้องเป็นเบอร์ 10 หลัก หรือเลข 13/15 หลัก'); c.pp = d; }
   L.set('cfgd', [...new Set((L.get('cfgd', null) || []).concat(['budgets', 'recur', 'goals', 'wallets', 'wdef', 'pp'].filter(k => p[k] !== undefined)))]);
   put('Cfg', 'cfg', c);
@@ -497,10 +540,10 @@ async function handle(b) {
   const a = String(b.action || '');
   if (/^(money_list|money_cfg|owe_list|vault_list)$/.test(a)) { await boot(); await again(); fresh(); setTimeout(() => window.hubLoaded && window.hubLoaded(a), 0); }
   switch (a) {
-    case 'money_list': return { items: list('Money') };
+    case 'money_list': seeAll('Money'); return { items: list('Money') };
     case 'app_bills': return remote(b);
     case 'feedback': case 'feedback_mine': return remote(b);   // 💬 แจ้งปัญหา / เสนอแนะ (หลังบ้าน Admin.gs)
-    case 'money_save': { canWrite(); const id = b.item && b.item.id; const m = moneyNorm(b.item || {}, id && DB.Money[id]); put('Money', m.id, m); return { item: m }; }
+    case 'money_save': { canWrite(); const id = b.item && b.item.id; const m = onSeen('Money', id || '', moneyNorm(b.item || {}, id && DB.Money[id])); put('Money', m.id, m); SEEN.Money[m.id] = m; return { item: m }; }
     case 'money_delete': canWrite(); del('Money', String(b.id)); return {};
     case 'money_recat': {   // 🗂 ย้ายหมวดหลายรายการ (ชุดเดียวกับ moneyRecat_ หลังบ้านเจ้าของ)
       canWrite(); let n = 0;
@@ -509,14 +552,14 @@ async function handle(b) {
       const cfg = (b.budgets || b.recur) ? cfgSet({ budgets: b.budgets, recur: b.recur }) : null;
       return Object.assign({ n: n }, cfg || {});
     }
-    case 'money_cfg': return cfgGet();
+    case 'money_cfg': return SEEN.cfg = cfgGet();
     case 'money_cfg_set': canWrite(); return cfgSet(b);
-    case 'owe_list': return { docs: list('Owe') };
+    case 'owe_list': seeAll('Owe'); return { docs: list('Owe') };
     case 'owe_save': {
       canWrite();
       const out = [].concat(b.docs || []).map(d => {
         if (!d || !/^(debt|split|tpl|person)$/.test(d.kind)) throw new Error('ข้อมูลไม่ถูกต้อง');   // person = ชื่อที่ผูกกับเพื่อน
-        const doc = Object.assign({}, d, { id: VID(d.id) ? String(d.id) : rid() });
+        const id = VID(d.id) ? String(d.id) : rid(), doc = onSeen('Owe', id, Object.assign({}, d, { id }));
         doc.updated = stamp();
         if (JSON.stringify(doc).length > 45000) throw new Error('ข้อมูลยาวเกินไป');
         put('Owe', doc.id, doc); return doc;

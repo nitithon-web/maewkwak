@@ -1012,7 +1012,6 @@ if (window.JK_APP === 'money') {
  * เปิดหน้าต่าง = วาง "หมุด" {ov:1} ไว้บนประวัติ 1 อัน · กลับ = ถอนหมุด แล้วปิดชั้นบนสุด (ยังมีชั้นเหลือ = วางหมุดใหม่)
  * ปิดด้วยปุ่มเอง = หมุดค้างไว้ก่อน (ไม่เรียก history.back ทันที กันชนกับการเปลี่ยนหน้า) → กลับครั้งต่อไปข้ามหมุดค้างให้เอง */
 (() => {
-  if (window.JK_APP !== undefined && !document.querySelector('.tabbar')) return;
   let on = !!(history.state && history.state.ov);   // ตอนนี้ยืนอยู่บนหมุดไหม
   const pS = history.pushState.bind(history), rS = history.replaceState.bind(history), D = [];
   history.pushState = (st, t, u) => { pS(st, t, u); on = !!(st && st.ov); };

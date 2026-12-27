@@ -2698,7 +2698,7 @@ async function appLogin() {
     const r = await call('app_login');
     const back = /^(money|split|vault|admin|me|friends|activity)\.html(#[a-z]+)?$/.test(Q.get('back') || '') ? Q.get('back') : 'money.html';
     // 🔐 เครื่องนี้มีข้อมูลของอีกคนค้างอยู่ (หมดอายุแล้วไม่ได้กดออก) = ล้างก่อน (เดิมคนใหม่เห็นและเขียนลงไดรฟ์ของคนเก่า)
-    let was = null, wait = 0; try { was = JSON.parse(localStorage.getItem('m:user') || 'null'); wait = JSON.parse(localStorage.getItem('m:dirty') || '[]').length; } catch (e) {}
+    let was = null, wait = 0; try { was = JSON.parse(localStorage.getItem('m:user') || 'null'); wait = JSON.parse(localStorage.getItem('m:dirty') || '[]').length + ((JSON.parse(localStorage.getItem('m:vaultAlt') || 'null') || {}).items || []).length; } catch (e) {}
     const me0 = String(r.uid || '');
     if ((was && (String(was.uid || '') !== me0 || was.role !== r.role)) || (!was && localStorage.getItem('m:dcache'))) {
       if (wait && !(await askOk('เครื่องนี้ยังมี ' + wait + ' รายการของ' + ((was && was.name) ? ' ' + was.name : 'คนก่อนหน้า') + ' ที่ยังไม่ได้ขึ้นไดรฟ์\nเข้าเป็น ' + (r.name || 'บัญชีนี้') + ' แล้วรายการนั้นจะหาย', { ok: 'เข้าเลย', cancel: 'ยังก่อน', danger: true }))) { location.replace('money.html'); return; }

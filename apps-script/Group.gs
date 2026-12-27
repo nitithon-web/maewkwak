@@ -2311,7 +2311,7 @@ function hkSettle_(me, grp, p) {
 function grpNetUndo_(b, list) {
   const ids = [...new Set(list.map(m => m.netId).filter(Boolean))];
   if (!ids.length) return [];
-  const sets = [b].concat(grpRows_().filter(x => x.gid === b.gid && x.id !== b.id && !x.kind && x.status !== 'void')).map(x => ({ b: x, rows: (x.members || []).filter(m => m.netId && ids.indexOf(m.netId) > -1) })).filter(x => x.rows.length);
+  const sets = [b].concat(grpAllRows_().filter(x => x.gid === b.gid && x.id !== b.id && !x.kind && x.status !== 'void')).map(x => ({ b: x, rows: (x.members || []).filter(m => m.netId && ids.indexOf(m.netId) > -1) })).filter(x => x.rows.length);
   sets.forEach(x => grpAppPaidGuard_(x.rows));
   const back = [];
   sets.forEach(x => { x.rows.forEach(m => { delete m.via; delete m.netAmt; delete m.netId; back.push(m); }); grpSetSt_(x.b, x.rows, 'wait'); });
