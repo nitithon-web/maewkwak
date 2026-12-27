@@ -116,9 +116,14 @@ function openWallets() {
     d.querySelector('#mxWOk').onclick = async () => {
       const names = draft.map(w => String(w.name || '').trim()).filter(Boolean);
       if (new Set(names).size !== names.length) { showStatus('ชื่อกระเป๋าซ้ำกัน'); return; }
-      const ws = draft.filter(w => String(w.name || '').trim()).map(w => ({ ...w, name: w.name.trim(), open: Number(normNum(String(w.open || '0')).replace(/,/g, '')) || 0, cut: parseInt(w.cut) || 0, due: parseInt(w.due) || 0 }));
+      const badW = draft.find(w => String(w.name || '').trim() && String(w.open || '').trim() && isNaN(parseBaht(w.open)));
+      if (badW) { showStatus('ยอดยกมาของ ' + badW.name + ' ต้องเป็นตัวเลข'); return; }
+      const ws = draft.filter(w => String(w.name || '').trim()).map(w => ({ ...w, name: w.name.trim(), open: parseBaht(w.open || '0') || 0, cut: parseInt(w.cut) || 0, due: parseInt(w.due) || 0 }));
+      const ren = {}; W().forEach(o => { const n = ws.find(w => w.id && w.id === o.id); if (n && n.name !== o.name) ren[o.name] = n.name; });   // ✏️ เปลี่ยนชื่อ = รายการที่จดไว้ย้ายตาม (หลังบ้านทำพร้อมบันทึก)
+      if (ren[def]) def = ren[def];
       if (!ws.some(w => w.name === def)) def = ws[0] ? ws[0].name : '';
-      try { const r = await api('money_cfg_set', { wallets: ws, wdef: def }); mcfg.wallets = r.wallets || ws; mcfg.wdef = r.wdef != null ? r.wdef : def; LS.set('moneyCfg', mcfg); d.close(); render(); toast('👛 บันทึกกระเป๋าแล้ว'); }
+      try { const r = await api('money_cfg_set', { wallets: ws, wdef: def }); mcfg.wallets = r.wallets || ws; mcfg.wdef = r.wdef != null ? r.wdef : def; LS.set('moneyCfg', mcfg);
+        if (Object.keys(ren).length) { items.forEach(x => { if (ren[x.pay]) x.pay = ren[x.pay]; if (x.type === 'tr' && ren[x.cat]) x.cat = ren[x.cat]; }); LS.set('money', items); LS.set('moneyVer', ''); } d.close(); render(); toast('👛 บันทึกกระเป๋าแล้ว'); }
       catch (err) { showStatus('บันทึกไม่สำเร็จ: ' + err.message); }
     };
   });
@@ -143,7 +148,7 @@ window.mxTransfer = function (x) {
     d.querySelector('#mxTX').onclick = () => d.close();
     const dl = d.querySelector('#mxTDel'); if (dl) dl.onclick = () => { d.close(); del(ed.id); toast('ลบการโอนแล้ว', () => { upsert(ed); render(); api('money_save', { item: ed }).catch(() => {}); }); };
     d.querySelector('#mxTOk').onclick = async () => {
-      const f = d.querySelector('#mxTF').value, t = d.querySelector('#mxTT').value, a = Number(normNum(d.querySelector('#mxTA').value).replace(/,/g, ''));
+      const f = d.querySelector('#mxTF').value, t = d.querySelector('#mxTT').value, a = parseBaht(d.querySelector('#mxTA').value);
       if (f === t) { showStatus('เลือกกระเป๋าต้นทางกับปลายทางคนละอัน'); return; }
       if (!(a > 0)) { showStatus('ใส่ยอดที่โอน'); d.querySelector('#mxTA').focus(); return; }
       const it = { id: ed ? ed.id : uid(), type: 'tr', pay: f, cat: t, amount: String(a), date: d.querySelector('#mxTD').value || today(), note: d.querySelector('#mxTN').value.trim(), file: ed ? ed.file || null : null };

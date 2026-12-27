@@ -1020,14 +1020,20 @@ if (window.JK_APP === 'money') {
   const sm = HTMLDialogElement.prototype.showModal;
   HTMLDialogElement.prototype.showModal = function () { sm.call(this); if (skip(this)) return; const i = D.indexOf(this); if (i > -1) D.splice(i, 1); D.push(this); pin(); };
   document.addEventListener('close', e => { const i = D.indexOf(e.target); if (i > -1) D.splice(i, 1); }, true);
-  const loose = () => { const L = [...document.querySelectorAll('.mka-zoom .mkz-x')].filter(b => !b.closest('[hidden]')); return L[L.length - 1]; };
-  new MutationObserver(L => { if (L.some(m => m.type === 'attributes' ? document.body.classList.contains('jod') && !/\bjod\b/.test(m.oldValue || '') : [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches('.mka-zoom') || n.querySelector('.mka-zoom'))))) pin(); })
-    .observe(document.body, { attributes: true, attributeFilter: ['class'], attributeOldValue: true, childList: true, subtree: true });
-  new MutationObserver(() => { if (loose()) pin(); }).observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+  /* ชั้นที่ไม่ใช่ <dialog>: ซูมการ์ดในสมุด · จอเปิดกาชา · เกมจับคู่ · กล่องถามในกิจกรรม → [ตัวกล่อง, วิธีปิด] */
+  const LAY = '.mka-zoom,.mkcard-ov,.mkp,.mkx-dlg';
+  const esc1 = el => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  const HOW = [['.mka-zoom', z => { const x = z.querySelector('.mkz-x'); if (x) x.click(); }], ['.mkcard-ov', z => { const m = z.querySelector('.mkg'); if (m) esc1(m); }],
+    ['.mkp', z => { const x = z.querySelector('[data-close]') || z.querySelector('[data-quit]'); if (x) x.click(); }], ['.mkx-dlg', z => esc1(z)]];
+  const loose = () => { const L = [...document.querySelectorAll(LAY)].filter(z => !z.closest('[hidden]') && z.childElementCount); return L[L.length - 1]; };
+  const shut = z => { const h = HOW.find(x => z.matches(x[0])); if (h) h[1](z); };
+  new MutationObserver(L => { if (L.some(m => m.type === 'attributes' ? (m.attributeName === 'hidden' ? m.target.matches('.mka-zoom') && !m.target.hidden : document.body.classList.contains('jod') && m.target === document.body && !/\bjod\b/.test(m.oldValue || '')) : [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches(LAY) || n.querySelector(LAY)) && loose()))) pin(); })
+    .observe(document.body, { attributes: true, attributeFilter: ['class', 'hidden'], attributeOldValue: true, childList: true, subtree: true });
   const closeTop = () => {
-    const z = loose(); if (z) { z.click(); return true; }
+    const z = loose();
     for (let i = D.length - 1; i >= 0; i--) if (!D[i].open || !D[i].isConnected) D.splice(i, 1);
     const d = D[D.length - 1];
+    if (z && (!d || d.contains(z))) { shut(z); return true; }
     if (d) {
       const b = d.id === 'uiDlg' && d.querySelector('.sx-back:not([hidden])');
       if (b) { b.click(); return true; }
@@ -1078,7 +1084,7 @@ function hubStatus() {
       ${q ? bar('ข้อความที่ส่งเอง เดือนนี้', q.used, q.limit, q.limit ? n(q.used) + ' / ' + n(q.limit) : n(q.used) + ' (ไม่จำกัด)', 'นับการ์ดเตือน สรุปเช้า บิลประจำเดือน · ข้อความตอบกลับในแชทไม่นับ') : `<div class="st-row"><div class="st-top"><span>โควตาข้อความ</span><b class="bad">ดูไม่ได้</b></div><div class="st-mute">เช็ก LINE_TOKEN ใน Script Properties</div></div>`}
       ${g.all != null ? `<div class="st-row"><div class="st-top"><span>กลุ่มที่เปิดหาร</span><b>${n(g.on)} กลุ่ม</b></div><div class="st-mute">บิลเปิดอยู่ ${n(g.open)} · กองกลางเปิด ${n(g.pools)} · บิลประจำเดือน ${n(g.recs)}</div></div>` : ''}
       <h3>AI อ่านใบเสร็จ (Gemini)</h3>
-      <div class="st-row"><div class="st-top"><span>วันนี้</span><b class="${h.fail >= 3 ? 'bad' : ''}">สำเร็จ ${n(h.ok)} · ไม่ตอบ ${n(h.fail)}</b></div><div class="st-mute">${ai.key ? 'ตั้ง key แล้ว' : '<b class="bad">ยังไม่ได้ตั้ง GEMINI_API_KEY</b>'} · ใช้รุ่น ${esc2(h.use || ai.model || '-')}${h.switched ? ' (สลับไปรุ่นสำรอง)' : ''} · เว็บในกลุ่มจำกัดคนละ 30 รูป/วัน</div></div>
+      <div class="st-row"><div class="st-top"><span>วันนี้</span><b class="${h.fail >= 3 ? 'bad' : ''}">สำเร็จ ${n(h.ok)} · ไม่ตอบ ${n(h.fail)}</b></div><div class="st-mute">${ai.key ? 'ตั้ง key แล้ว' : '<b class="bad">ยังไม่ได้ตั้ง GEMINI_API_KEY</b>'} · ใช้รุ่น ${esc2(h.use || ai.model || '-')}${h.switched ? ' (สลับไปรุ่นสำรอง)' : ''} · เว็บในกลุ่มจำกัดคนละ ${n(ai.day != null ? ai.day : 30)} รูป/วัน</div></div>
       <h3>Google</h3>
       ${dr ? bar('พื้นที่ Drive (รูปสลิป/ใบเสร็จ)', dr.used, dr.limit, gb(dr.used) + (dr.limit ? ' / ' + gb(dr.limit) : '')) : ''}
       ${s.cells ? bar('ขนาดชีตข้อมูล', s.cells, 10000000, n(s.cells) + ' / 10 ล้านช่อง', esc2(rows)) : ''}

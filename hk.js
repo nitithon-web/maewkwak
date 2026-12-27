@@ -545,7 +545,7 @@ function drawHome() {
     ${netBlock()}
     ${quickTiles()}
     ${home.badge && home.badge.n ? `<div class="sec" style="padding:12px 14px;display:flex;gap:12px;align-items:center">${tierPic(home.badge.tier, 64) || `<img src="${home.badge.tier && home.badge.tier.img ? home.badge.tier.img : home.badge.first ? 'jod-gold.png?v=3' : 'jod.png?v=3'}" alt="" width="56" height="56">`}<div class="mid"><div class="nm" style="font-weight:600">🏅 เหรียญของฉันในกลุ่มนี้ ${home.badge.s ? esc(home.badge.s) : ''}</div>${home.badge.tier ? `<div class="nm" style="font-size:14px">${esc(home.badge.tier.e + ' ' + home.badge.tier.name)}</div>` : ''}<div class="lbl">ที่ 1 × ${home.badge.first} · จ่ายเฉลี่ย ${fmtDur(home.badge.avg)} · จ่ายไวติดกัน ${home.badge.streak} บิล</div><div class="lbl" style="font-size:11.5px">${esc(home.badgeHelp || '')}</div></div></div>` : ''}
-    ${(home.recs || []).length ? `<div class="sec list"><div class="sec-h">🔁 บิลประจำเดือนในกลุ่มนี้</div>${home.recs.map(x => { const c = catOf(x.cat); return `<div class="item"><span class="pl-ic" aria-hidden="true">${c ? c[1] : '🔁'}</span><div class="mid"><div class="nm">${esc(x.title)}${x.on ? '' : ' <span class="pill soft">หยุดไว้</span>'}</div><div class="lbl">ทุกวันที่ ${x.day} · ${baht(x.totalS)} · ${x.n} คน · ${esc(x.payer)}จ่ายก่อน</div></div>${x.mine ? `<button type="button" class="btn sm" data-rec="${esc(x.id)}">จัดการ</button>` : ''}</div>`; }).join('')}</div>` : ''}
+    ${(home.recs || []).length ? `<div class="sec list"><div class="sec-h">🔁 บิลประจำเดือนในกลุ่มนี้</div>${home.recs.map(x => { const c = catOf(x.cat); return `<div class="item"><span class="pl-ic" aria-hidden="true">${c ? c[1] : '🔁'}</span><div class="mid"><div class="nm">${esc(x.title)}${x.on ? '' : ' <span class="pill soft">หยุดไว้</span>'}</div><div class="lbl">ทุกวันที่ ${x.day} · ${x.totalS == null ? 'ซ่อนยอดรวม' : baht(x.totalS)} · ${x.n} คน · ${esc(x.payer)}จ่ายก่อน</div></div>${x.mine ? `<button type="button" class="btn sm" data-rec="${esc(x.id)}">จัดการ</button>` : ''}</div>`; }).join('')}</div>` : ''}
     ${home.group ? `<div class="sec list"><div class="sec-h">🏦 กองกลางในกลุ่มนี้</div>${(home.pools || []).map(x => `<button class="row-btn item" type="button" data-pool="${esc(x.id)}"><div class="mid"><div class="nm">${esc(x.name)}${x.status === 'closed' ? ' <span class="pill soft">ปิดแล้ว</span>' : ''}</div><div class="lbl">${esc(x.holder)}ถือกอง${x.myBalS ? ' · ของฉัน' + (x.myBalS > 0 ? 'เหลือ ' : 'ใช้เกิน ') + baht(Math.abs(x.myBalS)) : ''}</div></div><div class="amt">${baht(x.leftS)}</div></button>`).join('') || '<div class="empty">ยังไม่มีกองกลาง</div>'}<button class="row-btn item" type="button" id="newPool"><span class="lnk" style="padding:0">+ สร้างกองกลาง (ทุกคนลงเงินก่อน แล้วจ่ายจากกอง)</span></button></div>` : ''}
     ${home.me.ppSet || home.me.qr || home.me.qrImg || home.me.bank ? '' : `<button class="row-btn sec item" type="button" id="setPay"><div class="mid"><div class="nm">ตั้งช่องทางรับเงิน</div><div class="lbl">อัปรูป QR ใส่พร้อมเพย์ หรือเลขบัญชีธนาคาร เพื่อนจะได้จ่ายง่าย</div></div><span class="lnk">ตั้งเลย</span></button>`}`;
   $('#app').querySelectorAll('[data-bill]').forEach(b => b.onclick = () => openBill(b.dataset.bill));
@@ -1509,7 +1509,8 @@ function paintEat() {
       if (view.name !== 'eat' || view.eat !== e || eatTimer !== tid) { clearInterval(tid); if (eatTimer === tid) eatTimer = null; return; }   // ตัวจับเวลาของหน้าเก่า = หยุดเฉพาะตัวเอง
       const c = $('.eat-clock'); const l = e.end ? e.end - e.now - (Date.now() - view.eatAt) : 1;
       if (c) c.textContent = '⏳ ' + mmss(Math.max(0, l));
-      if ((e.end && l <= 0) || (Date.now() - view.eatAt) > 8000) { eatStop(); act('view'); }   // ดึงผลโหวตใหม่ทุก 8 วิ · หมดเวลา = ปิดเอง
+      const typing = $('#eAdd') && ($('#eAdd').value.trim() || document.activeElement === $('#eAdd'));   // ⌨️ กำลังพิมพ์ชื่อร้าน = ยังไม่วาดใหม่ (เดิมข้อความหายทุก 8 วิ)
+      if ((e.end && l <= 0) || (!typing && (Date.now() - view.eatAt) > 8000)) { eatStop(); act('view'); }   // ดึงผลโหวตใหม่ทุก 8 วิ · หมดเวลา = ปิดเอง
     }, 1000);
   }
 }
@@ -1519,6 +1520,7 @@ function applyReceipt(r) {
     if (r.rcpt) cs.rcpt = r.rcpt;
     if (!r.ok2) { if (r.rcpt) toast('เก็บรูปใบเสร็จแล้ว แต่ AI อ่านไม่ได้ ใส่ยอดเองได้เลย'); drawCreate(); return; }
     let discTotal = 0, billDisc = 0;
+    if (!(r.items && r.items.length)) cs.items = [];   // รูปใหม่ไม่มีรายการ = ล้างของรูปเก่า
     if (r.items && r.items.length) {
       const dishes = r.items.filter(it => !DISC_RE.test(it.name)), discs = r.items.filter(it => DISC_RE.test(it.name));
       // ส่วนลดที่บอกชื่อเมนู → หักจากเมนูนั้น · ไม่บอก (เช่น Meal Deal) → ส่วนลดท้ายบิล หารตามสัดส่วน
@@ -1545,9 +1547,10 @@ function applyReceipt(r) {
     if (r.amount || itemsS) cs.calc = false;   // ยอดจากใบเสร็จชนะการคิดราคาต่อหน่วย
     if (!cs.title && r.vendor) cs.title = r.vendor;
     if (r.check && !r.check.ok && cs.items.length) toast('⚠️ เมนูที่อ่านได้รวมแล้วไม่ตรงยอดใบเสร็จ (ต่าง ' + baht(toS(Math.abs(r.check.diff))) + ') เช็กเมนูกับใบเสร็จอีกครั้ง');
-    else toast(cs.items.length ? 'อ่านได้ ' + cs.items.length + ' รายการ' + (discTotal ? ' หักส่วนลด ' + baht(toS(discTotal)) + ' แล้ว' : '') + ' แตะชื่อคนที่กินแต่ละเมนู' : 'อ่านได้แค่ยอดรวม');
+    else toast(cs.items.length ? 'อ่านได้ ' + cs.items.length + ' รายการ' + (discTotal ? ' หักส่วนลด ' + baht(toS(discTotal)) + ' แล้ว' : '') + (cs.mode === 'items' ? ' แตะชื่อคนที่กินแต่ละเมนู' : '') : 'อ่านได้แค่ยอดรวม');
   } catch (e) { toast(e.message); }
   drawCreate();
+  if (cs.items.length > 1 && cs.mode !== 'items' && r.ok2) askOk('อ่านได้ ' + cs.items.length + ' เมนู อยากหารแบบไหน?', { ok: 'ใครกินอันไหนจ่ายอันนั้น', no: 'หารเท่ากัน' }).then(y => { if (y) { cs.mode = 'items'; drawCreate(); toast('แตะชื่อคนที่กินแต่ละเมนู'); } });
 }
 
 async function submitCreate() {
@@ -1575,7 +1578,7 @@ async function submitCreate() {
   const payload = {
     fx: cs.fx ? { code: cs.fx.code, rate: cs.fx.rate, origS: toS(cs.total) } : null,
     rateS: cs.calc ? toS(cs.rate) : 0, qty: cs.calc ? calcQty() : 0, calcUnit: cs.unit, hideOthers: !!cs.hideOthers, repeatDay: cs.repeat ? cs.repeatDay || Math.min(28, new Date().getDate()) : 0,
-    b: cs.edit || '', pool: cs.pool || '', title: cs.title.trim(), totalS: r.T, mode: cs.mode, unit: cs.mode === 'share' ? 'ส่วน' : cs.unit, selfUnits: cs.mode === 'hours' && cs.selfUnits, cat: cs.cat, rcpt: cs.rcpt, keepRcpt: cs.hadRcpt && !cs.rcpt, payerIn: me.on, payerShareS: me.on ? r.amt.me || 0 : 0, payerUnits: cs.mode === 'share' ? me.share || 1 : me.units, payerItems: itemsFor('me'),
+    b: cs.edit || '', pool: cs.pool || '', title: cs.title.trim(), totalS: r.T, mode: cs.mode, unit: cs.mode === 'share' ? 'ส่วน' : cs.unit, selfUnits: cs.mode === 'hours' && cs.selfUnits, cat: cs.cat, rcpt: cs.rcpt, keepRcpt: cs.hadRcpt && !cs.rcpt, payerIn: me.on, payerShareS: me.on ? r.amt.me || 0 : 0, payerUnits: cs.mode === 'share' ? me.share || 1 : cs.mode === 'hours' ? me.units : 0, payerItems: itemsFor('me'),
     members: cs.people.filter(p => p.on && !p.me).map(p => ({ uid: p.uid, name: p.name, byUid: p.byUid || '', amtS: r.amt[p.key] || 0, units: cs.mode === 'hours' ? p.units : cs.mode === 'share' ? p.share || 1 : 0, items: itemsFor(p.key) })),
     items: cs.mode === 'items' ? cs.items.map(it => ({ name: it.name || 'เมนู', priceS: toS(it.price), who: it.who })) : [],
   };
@@ -1729,6 +1732,7 @@ async function openPool(id, root, early) {
 }
 function drawPool() {
   const P = view.pool, open = P.status === 'open', H = P.isHolder;
+  $('#foot').classList.add('hide');   // ล้างแถบล่างเดิมก่อน (เดิมปิดกองแล้วปุ่มค้าง "กำลังส่ง…")
   $('#ttl').textContent = '🏦 ' + P.name;
   const TOP = { wait: ['รอเติม', 'soft'], told: ['แจ้งเติมแล้ว', 'soft'], ok: ['เติมแล้ว ✓', 'ok'] }, REF = { wait: ['รอคืน', 'soft'], sent: ['โอนคืนแล้ว', 'soft'], got: ['ได้คืนแล้ว ✓', 'ok'] };
   const row = r => {
@@ -1947,7 +1951,7 @@ function trackDetail(k) {
   const x = groupsOf(view.bill).find(g => g.k === k); if (!x) return;
   const cash = x.rows.some(r => r.via === 'cash');
   dlg(`<div class="nm" style="font:600 17px Anuphan,sans-serif">${esc(x.name)} แจ้งจ่าย ${baht(x.sumS)}</div>
-    <div class="lbl" style="font-size:14px;line-height:1.55">${cash ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : slipHint(x)}</div>
+    <div class="lbl" style="font-size:14px;line-height:1.55">${x.rows.some(r => r.netAmt != null) ? '🔁 หักลบยอดกันแล้ว ต้องโอนจริง <b>' + baht(Math.max(...x.rows.map(r => r.netAmt || 0))) + '</b> (รวมทุกบิลที่หักกัน) · ได้รับครบแล้วกดยืนยัน · ถ้าตีกลับ ยอดที่หักกันไว้จะกลับมาค้างทั้งสองฝั่ง' : cash ? 'แจ้งว่าจ่ายเงินสดแล้ว · ได้รับแล้วกดยืนยัน' : slipHint(x)}</div>
     ${x.slip ? `<button type="button" class="btn" id="tdSlip">🧾 ดูสลิป</button>` : ''}
     <button type="button" class="btn ink" id="tdOk">ยืนยันได้เงิน</button>
     <button type="button" class="btn" id="tdRej" style="color:var(--red,#c94a3a)">ยังไม่ได้รับเงิน / สลิปไม่ผ่าน</button>
@@ -2045,7 +2049,8 @@ function drawTrack() {
   const A = $('#app');
   const oa = $('#okAll'); if (oa) oa.onclick = async () => {   // ✓ ยืนยันทุกคนที่แจ้งจ่ายทีเดียว (โชว์รายชื่อ+สถานะสลิปให้เช็กก่อน)
     const ks = oa.dataset.ks.split('|'), G2 = groupsOf(view.bill).filter(x => ks.indexOf(x.k) > -1);
-    const tag = x => x.rows.some(r => r.auto) && !x.rows.some(r => r.slipFrom || r.slipWhy) ? '✅ สลิปผ่าน' : x.rows.some(r => r.slip) ? '⚠️ สลิปยังไม่ผ่าน' : x.rows.some(r => r.via === 'cash') ? '💵 เงินสด' : '❔ ไม่มีสลิป';
+    const amtOf = x => x.rows.reduce((s, q) => Math.max(s, q.slipAmt || 0), 0);
+    const tag = x => amtOf(x) && amtOf(x) !== x.sumS ? '⚠️ สลิป ' + baht(amtOf(x)) + ' ไม่ตรงยอด' : x.rows.some(r => r.netAmt != null) ? '🔁 หักลบกัน ต้องโอนจริง ' + baht(Math.max(...x.rows.map(r => r.netAmt || 0))) : x.rows.some(r => r.auto) && !x.rows.some(r => r.slipFrom || r.slipWhy) ? '✅ สลิปผ่าน' : x.rows.some(r => r.slip) ? '⚠️ สลิปยังไม่ผ่าน' : x.rows.some(r => r.via === 'cash') ? '💵 เงินสด' : '❔ ไม่มีสลิป';
     if (!(await askOk('เช็กในแอปธนาคารว่าเงินเข้าครบแล้ว\n\n' + G2.map(x => '• ' + x.name + ' ' + baht(x.sumS) + ' · ' + tag(x)).join('\n') + '\n\nยืนยันทั้ง ' + ks.length + ' คน? (ถ้าไม่แน่ใจบางคน กดยืนยันทีละคนที่แถวของคนนั้นแทน)', { ok: 'ยืนยันทั้งหมด' }))) return;
     busy(oa, true);
     try { const bid = view.bill.id, d = await call('hk_ok', { b: bid, ks: ks, inChat: inChat() }); fxBurst(oa, 20); view.bill = d.bill; podiumOut(d, bid); loadHome().catch(() => {}); drawTrack(); }

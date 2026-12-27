@@ -648,7 +648,7 @@ dialog.mkg-d::backdrop{background:#000}dialog.mkg-d::before,dialog.mkg-d::after{
       const M = MEDAL[res.medal];
       let gain;
       if (!practice && res.void) gain = `<div class="mkg-gain">⏱ เวลารอบนี้ไม่ตรงกับนาฬิกาจริง เลยไม่นับแต้ม</div>`;
-      else if (!practice) gain = (res.pt ? `<div class="mkg-gain">⭐ ได้ ${res.pt} แต้ม${res.x > 1 || res.fairX > 1 ? ` (${[res.x > 1 ? `หยอด ×${res.x}` : '', res.fairX > 1 ? 'ซุ้มงานวัด ×2' : ''].filter(Boolean).join(' · ')})` : ''}</div>` : '') + `${res.record ? `<div class="mkg-gain rec">🏆 สถิติใหม่! (เดิม ${fmt(res.prev)})${res.ticket ? ' · ได้ตั๋ว 1 ใบ 🎟' : ''}</div>` : ''}`;
+      else if (!practice) gain = (res.week ? `<div class="mkg-gain rec">⭐ ดาวสัปดาห์ครบขั้น ได้${res.week.pt ? ' ' + res.week.pt + ' แต้ม' : ' ตั๋ว ' + res.week.t + ' ใบ'}</div>` : '') + (res.pt ? `<div class="mkg-gain">⭐ ได้ ${res.pt} แต้ม${res.x > 1 || res.fairX > 1 ? ` (${[res.x > 1 ? `หยอด ×${res.x}` : '', res.fairX > 1 ? 'ซุ้มงานวัด ×2' : ''].filter(Boolean).join(' · ')})` : ''}</div>` : '') + `${res.record ? `<div class="mkg-gain rec">🏆 สถิติใหม่! (เดิม ${fmt(res.prev)})${res.ticket ? ' · ได้ตั๋ว 1 ใบ 🎟' : ''}</div>` : ''}`;
       else gain = `<div class="mkg-gain">โหมดฝึก · ไม่ได้แต้ม${M ? ` (ถ้าเล่นจริงได้${M[1]})` : ''}</div>`;
       { const th = (GAME_RULE[res.kind || KIND] || GAME_RULE.add).medal, sc = +res.score || 0, nx = th.findIndex(v => sc < v);
         const b2 = res.br || {}, parts = [['ทอนถูก+คอมโบ', b2.base], ['ทิป 💡', b2.tip], ['ความไว ⚡', b2.speed]].filter(x => x[1] != null);

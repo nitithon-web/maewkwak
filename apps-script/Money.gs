@@ -322,11 +322,12 @@ function moneyAttachAll_(m, parts) {
 /** "จ่าย 120 ข้าว", "-120 ข้าว", "รับ 25000 เงินเดือน", "+500 ขายของ", "จ่าย ข้าว 80" */
 function moneyFromChat_(text) {
   let s = String(text).trim(), type = 'out', m;
-  if ((m = s.match(/^(รับ|รายรับ|\+)\s*/))) { type = 'in'; s = s.slice(m[0].length); }
+  if ((m = s.match(/^(รับ(?!ประทาน)|รายรับ|\+)\s*/))) { type = 'in'; s = s.slice(m[0].length); }
   else if ((m = s.match(/^(จ่าย|รายจ่าย|-)\s*/))) { s = s.slice(m[0].length); }
   let date = todayStr_();
   if ((m = s.match(/^(เมื่อวาน|เมื่อวานนี้)\s*/))) { date = addDays_(date, -1); s = s.slice(m[0].length); }
-  const AMT = /(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(บาท|บ\.?)?/, am = maskNum_(s).match(AMT) || s.match(AMT);   // ข้ามเลขที่ไม่ใช่เงินก่อน (25 ธ.ค. ข้าว 60 = 60 · ข้าว 2 จาน 120 = 120)
+  s = s.replace(/(?<![\d.,/-])\d+(?:\.\d{1,2})?(?:\s*\+\s*\d+(?:\.\d{1,2})?)+(?![\d,/])/g, x => String(Math.round(x.split('+').reduce((t, y) => t + Number(y), 0) * 100) / 100));   // 100+50 = 150
+  const AMT = /(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(บาท|บ\.|บ(?![ก-๙]))?/, am = maskNum_(s).match(AMT) || s.match(AMT);   // ข้ามเลขที่ไม่ใช่เงินก่อน (25 ธ.ค. ข้าว 60 = 60 · ข้าว 2 จาน 120 = 120)
   if (!am) return null;
   const amount = Number(am[1].replace(/,/g, ''));
   const note = (s.slice(0, am.index) + ' ' + s.slice(am.index + am[0].length)).replace(/\s+/g, ' ').trim();
@@ -446,7 +447,11 @@ function moneyCfgSet_(p) {
     moneyGoalsMerge_(old.goals, p.goals, c.goals);
   }
   // 👛 กระเป๋าเงิน [{id, name, kind cash|bank|card|ewallet, open ยอดยกมา, cut วันตัดรอบบัตร, due วันครบกำหนดจ่าย, off ซ่อน}] · wdef = กระเป๋าตั้งต้นตอนจด
-  if (p.wallets) c.wallets = moneyWalletsNorm_(p.wallets);
+  if (p.wallets) {
+    const was = c.wallets || []; c.wallets = moneyWalletsNorm_(p.wallets);
+    const ren = {}; was.forEach(o => { const n = c.wallets.find(w => w.id === o.id); if (n && n.name && n.name !== o.name) ren[o.name] = n.name; });
+    if (Object.keys(ren).length) moneyRenPay_(ren);   // ✏️ เปลี่ยนชื่อกระเป๋า = รายการเดิมย้ายตาม (เดิมยอดหาย)
+  }
   if (p.wdef !== undefined) c.wdef = String(p.wdef || '').slice(0, 30);
   // 💳 พร้อมเพย์ของเจ้าของ (เบอร์ 10 หลัก / เลข 13 หลัก / e-wallet 15 หลัก) ใช้ทำ QR ในข้อความทวง
   if (p.pp !== undefined) {
@@ -535,10 +540,21 @@ function moneyBudUsed_(list, keys) {
   return out;
 }
 /** รายการประจำนี้จดแล้วในเดือนนั้นไหม (ชื่อตรง หรือ หมวดตรง + ยอดตรง/ยอดเปลี่ยนได้) · ตรงกับ recPaid ใน money.js */
-function moneyRecPaid_(r, list) {
-  const nm = String(r.note || '').trim().slice(0, 6), t = r.type === 'in' ? 'in' : 'out', rg = r.cat ? moneyCatGroup_(t, r.cat) : '';
+function moneyRecPaid_(r, list, recur) {
+  const full = String(r.note || '').trim(), clash = (recur || moneyCfg_().recur || []).some(o => o !== r && o.id !== r.id && String(o.note || '').trim().slice(0, 6) === full.slice(0, 6));   // ผ่อนรถ เก๋ง / ผ่อนรถ กระบะ = ต้องตรงทั้งชื่อ
+  const nm = clash ? full : full.slice(0, 6), t = r.type === 'in' ? 'in' : 'out', rg = r.cat ? moneyCatGroup_(t, r.cat) : '';
   const tree = MONEY_TREE[t].find(g => g[0] === r.cat), leaf = r.cat && !MONEY_CAT_OLD[r.cat] && !(tree && tree[2].length);
   return (list || []).some(x => x.type === t && !x.goal && ((nm && String(x.note || '').indexOf(nm) > -1 && (!rg || !x.cat || moneyCatGroup_(t, x.cat) === rg)) || (leaf && x.cat === r.cat && (r.vary || Number(x.amount) === Number(r.amount)))));
+}
+/** ✏️ เปลี่ยนชื่อกระเป๋าในรายการที่จดไว้ {เดิม: ใหม่} · ช่อง pay ทุกรายการ + ปลายทางของการโอน (cat ของ tr) */
+function moneyRenPay_(ren) {
+  const sh = moneySheet_(), n = sh.getLastRow() - 1; if (n < 1) return;
+  const has = k => Object.prototype.hasOwnProperty.call(ren, k), at = h => MONEY_HEADERS.indexOf(h), rg = sh.getRange(2, 1, n, MONEY_HEADERS.length), v = rg.getDisplayValues(), now = stamp_();
+  let k = 0;
+  v.forEach(r => { let c = false; if (has(r[at('pay')])) { r[at('pay')] = ren[r[at('pay')]]; c = true; } if (r[at('type')] === 'tr' && has(r[at('cat')])) { r[at('cat')] = ren[r[at('cat')]]; c = true; } if (c) { r[at('updated')] = now; k++; } });
+  if (!k) return;
+  ['pay', 'cat', 'updated'].forEach(h => sh.getRange(2, at(h) + 1, n, 1).setNumberFormat('@').setValues(v.map(r => [r[at(h)]])));
+  moneyBump_();
 }
 /** 🗂 ย้ายหมวดหลายรายการทีเดียว [{id, cat}] (ย้ายหมวดเก่า → หมวดย่อย / ยกเลิกการย้าย) · เขียนเฉพาะคอลัมน์ cat + updated */
 function moneyRecat_(changes) {

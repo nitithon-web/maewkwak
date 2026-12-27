@@ -9,6 +9,7 @@ function sessHash_(tok) { return Utilities.base64EncodeWebSafe(Utilities.compute
 
 function appLogin_(body) {
   const me = hkAuth_(body.idt, body.iat);
+  if (adminOff_(me.uid)) throw new Error('บัญชีนี้ถูกระงับการใช้งาน ติดต่อผู้ดูแล');
   adminSeen_(me.uid);
   const owner = props.getProperty('LINE_USER_ID');
   if (owner && me.uid === owner) return { role: 'owner', key: props.getProperty('API_KEY'), name: me.name || '' };

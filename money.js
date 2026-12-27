@@ -238,7 +238,8 @@ function swipeRow(el, x) {
   act.querySelector('.d').onclick = () => {
     const keep = Object.assign({}, x);
     // 🐾 แถวปลิวออกขวาแล้วยุบ (รายการข้างล่างเลื่อนขึ้นนุ่มๆ · เดิมหายวับ) · ลดการเคลื่อนไหว = ลบทันที
-    const go = () => del(x.id);
+    let undone = false, gone = false;
+    const go = () => { if (undone) { render(); return; } gone = true; del(x.id); };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !el.animate) { el.classList.remove('sw'); go(); }
     else {
       const h = el.offsetHeight;
@@ -246,7 +247,7 @@ function swipeRow(el, x) {
       el.animate([{ transform: `translateX(-${W}px)`, opacity: 1 }, { transform: 'translateX(110%) rotate(4deg)', opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' })
         .onfinish = () => { const c = el.animate([{ height: h + 'px', marginBottom: getComputedStyle(el).marginBottom }, { height: '0px', marginBottom: '0px' }], { duration: 180, easing: 'ease-out', fill: 'forwards' }); c.onfinish = go; };
     }
-    toast('ลบ ' + (x.note || x.cat || 'รายการ') + ' ' + baht(x.amount) + ' แล้ว', async () => { upsert(keep); render(); try { upsert((await api('money_save', { item: keep })).item); render(); } catch (e) { showStatus('กู้คืนไม่สำเร็จ: ' + e.message); } });
+    toast('ลบ ' + (x.note || x.cat || 'รายการ') + ' ' + baht(x.amount) + ' แล้ว', async () => { undone = true; if (!gone) { render(); return; } upsert(keep); render(); try { upsert((await api('money_save', { item: keep })).item); render(); } catch (e) { showStatus('กู้คืนไม่สำเร็จ: ' + e.message); } });
   };
   let x0 = 0, y0 = 0, dx = 0, on = false;
   el.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; on = null; }, { passive: true });
@@ -446,7 +447,8 @@ function recCard() {
   if (!list.length) return null;
   const pm = addMonth(month, -1);
   const rows = list.map(r => { const cur = sum(recHits(r, month)), prev = sum(recHits(r, pm)); return { r, cur, prev, est: cur || (r.vary ? prev || r.amount : r.amount) }; }).sort((a, b) => recDueDay(a.r, today()).localeCompare(recDueDay(b.r, today())));
-  const est = rows.reduce((t, x) => t + Number(x.est || 0), 0), paid = rows.reduce((t, x) => t + x.cur, 0);
+  const est = rows.reduce((t, x) => t + (x.r.freq === 'y' ? Number(x.r.amount || x.est || 0) / 12 : x.r.freq === 'w' ? Number(x.r.amount || x.est || 0) * 52 / 12 : Number(x.est || 0)), 0),   // รายปี/รายสัปดาห์ เฉลี่ยเป็นต่อเดือน
+    paid = rows.reduce((t, x) => t + x.cur, 0);
   const c = document.createElement('section');
   c.className = 's-card rec-card';
   c.innerHTML = `<h3>จ่ายประจำ <small>เดือนละประมาณ ${baht(Math.round(est))}</small></h3>
@@ -525,8 +527,9 @@ function goalCard(mm) {
   c.querySelectorAll('[data-dep]').forEach(b => b.onclick = async () => {
     const g = mcfg.goals[+b.dataset.dep];
     const v = (await askText(`เก็บเข้า "${g.name}" เพิ่มเท่าไหร่ (ใส่ติดลบ = ถอนออก)`, ''));
-    const a = Number(String(v || '').replace(/[,\s฿]/g, ''));
-    if (!a) return;
+    if (v == null || !String(v).trim()) return;
+    const a = parseBaht(v);
+    if (!a) { showStatus('ใส่ยอดเป็นตัวเลข เช่น 500'); return; }
     const was = Number(g.saved) || 0;
     g.saved = Math.max(0, was + a); g.log = [...(g.log || []), { d: today(), a }];
     saveGoals(); toast(`🐷 ${g.name} ${a > 0 ? '+' : ''}${baht(a)} → ${baht(g.saved)}`);
@@ -540,7 +543,7 @@ async function buyGoal(i) {
   if (!g) return;
   const v = (await askText(`ซื้อ "${g.name}" แล้ว จ่ายจริงเท่าไหร่ (จะจดเป็นรายจ่ายและปิดเป้านี้)`, String(g.target || '')));
   if (v === null) return;
-  const a = Number(String(v).replace(/[,\s฿]/g, ''));
+  const a = parseBaht(v);
   if (!(a > 0)) { showStatus('ใส่ราคาที่จ่ายจริงด้วย'); return; }
   const x = { id: uid(), type: 'out', date: today(), amount: String(a), note: g.name, cat: guessCat('out', g.name) || 'อื่นๆ', pay: '', file: null, created: new Date().toISOString() };
   upsert(x);
@@ -646,7 +649,8 @@ function recHits(r, ym) {
 }
 function recHitsIn(r, from, to) {
   // ชื่อตรงต้องอยู่กลุ่มเดียวกัน (ค่าน้ำ ≠ ค่าน้ำมัน) · หมวดตรงนับเฉพาะหมวดย่อย (ชื่อกลุ่ม/ชื่อเดิมกว้างเกิน)
-  const nm = String(r.note || '').trim().slice(0, 6), t = r.type === 'in' ? 'in' : 'out', rg = r.cat ? catGroup(t, r.cat) : '';
+  const full = String(r.note || '').trim(), clash = (mcfg.recur || []).some(o => o !== r && o.id !== r.id && String(o.note || '').trim().slice(0, 6) === full.slice(0, 6));
+  const nm = clash ? full : full.slice(0, 6), t = r.type === 'in' ? 'in' : 'out', rg = r.cat ? catGroup(t, r.cat) : '';
   const leaf = r.cat && !CAT_OLD[r.cat] && !(CAT_GRP[t][r.cat] === r.cat && catSubs(t, r.cat).length);
   return items.filter(x => x.date >= from && x.date <= to && x.type === t && !x.goal && ((nm && String(x.note || '').includes(nm) && (!rg || !x.cat || catGroup(t, x.cat) === rg)) || (leaf && x.cat === r.cat && (r.vary || Number(x.amount) === Number(r.amount)))));
 }
@@ -805,7 +809,7 @@ async function jodEarn() {
     if (n < 3) return;
     LS.set('gearnJod', d);
     const r = await api('money_gacha', { op: 'gearn', k: 'jod' });
-    if (r && r.earned && typeof toast === 'function') toast('🪙 จดครบ 3 รายการวันนี้ ได้เหรียญตู้เกม +' + r.earned);
+    if (r && r.earned && typeof toast === 'function') setTimeout(() => toast('🪙 จดครบ 3 รายการวันนี้ ได้เหรียญตู้เกม +' + r.earned), $('#toast').hidden ? 0 : 5000);   // รอให้ปุ่มยกเลิกของรายการที่เพิ่งจดหมดเวลาก่อน
   } catch (e) {}
 }
 /* 🕰 เพื่อนค้างเราเกิน 30 วันโดยไม่มีวันนัด รวมรายคน (ป้ายเดียวในต้องจัดการ · ซ่อนได้ถึงสิ้นเดือน LS oldHide) */
@@ -841,11 +845,11 @@ function openGoal(i) {
 }
 $('#goalCancel').onclick = () => $('#goalDlg').close();
 $('#goalDel').onclick = async () => { if (goalI > -1 && (await askOk('ลบเป้านี้?'))) { mcfg.goals.splice(goalI, 1); $('#goalDlg').close(); saveGoals(); } };
-$('#goalForm').addEventListener('submit', () => {
+$('#goalForm').addEventListener('submit', e => {
   const f = $('#goalForm').elements;
-  const num = v => Number(String(v || '').replace(/[,\s฿]/g, '')) || 0;
+  const num = v => Math.max(0, parseBaht(v) || 0);
   const g = { ...(goalI > -1 ? mcfg.goals[goalI] : { id: uid(), log: [] }), name: f.gname.value.trim(), target: num(f.gtarget.value), saved: num(f.gsaved.value), by: f.gby.value };
-  if (!g.name || !g.target) return;
+  if (!g.name || !g.target) { e.preventDefault(); showStatus(g.name ? 'ใส่ยอดเป้าหมายเป็นตัวเลข' : 'ใส่ชื่อเป้าก่อน'); return; }
   mcfg.goals = mcfg.goals || [];
   if (goalI > -1) mcfg.goals[goalI] = g; else mcfg.goals.push(g);
   saveGoals();
@@ -870,7 +874,8 @@ function budCard(mm) {
   if (!list.length) return null;
   const c = document.createElement('section');
   c.className = 's-card bud-card';
-  const lim = list.reduce((s, b) => s + b.lim, 0), used = list.reduce((s, b) => s + Math.min(b.used, b.lim * 10), 0);
+  const has = new Set(list.map(b => b.k)), top = list.filter(b => { const g = catGroup('out', b.k); return g === b.k || !has.has(g); });   // หมวดย่อยที่กลุ่มมีงบอยู่แล้ว = ไม่บวกซ้ำ
+  const lim = top.reduce((s, b) => s + b.lim, 0), used = top.reduce((s, b) => s + Math.min(b.used, b.lim * 10), 0);
   c.innerHTML = `<h3>งบเดือนนี้ <small>${baht(used)} / ${baht(lim)}</small></h3>${list.map(budBar).join('')}`;
   return c;
 }
@@ -891,9 +896,10 @@ function openBud() {
   $('#budDlg').showModal();
 }
 $('#budCancel').onclick = () => $('#budDlg').close();
-$('#budForm').addEventListener('submit', async () => {
-  const b = {};
-  $('#budRows').querySelectorAll('input').forEach(i => { const v = Number(i.value.replace(/[,\s]/g, '')); if (v > 0) b[i.dataset.k] = v; });
+$('#budForm').addEventListener('submit', async e => {
+  const b = {}; let bad = null;
+  $('#budRows').querySelectorAll('input').forEach(i => { if (!i.value.trim()) return; const v = parseBaht(i.value); if (v > 0) b[i.dataset.k] = v; else if (v !== 0) bad = bad || i; });
+  if (bad) { e.preventDefault(); showStatus('งบของ ' + bad.dataset.k + ' ต้องเป็นตัวเลข'); bad.focus(); return; }
   mcfg.budgets = b; LS.set('moneyCfg', mcfg); render();
   try { await api('money_cfg_set', { budgets: b }); toast('🎯 บันทึกงบแล้ว'); } catch (e) { showStatus('บันทึกงบไม่สำเร็จ: ' + e.message); }
 });
@@ -933,7 +939,10 @@ $('#recRows').addEventListener('click', async e => {
   if (k) { const r = recDraft[+k.closest('.rec-r').dataset.i]; r.vary = k.dataset.k === 'vary'; if (r.vary) r.auto = false; paintRec(); return; }
   const b = e.target.closest('[data-x]'); if (b) { const r = recDraft[+b.dataset.x]; if ((r.note || r.amount) && !(await askOk('ลบ ' + (r.note || 'รายการนี้') + '?'))) return; recDraft.splice(+b.dataset.x, 1); paintRec(); } });
 $('#recCancel').onclick = () => $('#recDlg').close();
-$('#recForm').addEventListener('submit', async () => {
+$('#recForm').addEventListener('submit', async e => {
+  recDraft.forEach(r => { if (String(r.amount ?? '').trim()) { const v = parseBaht(r.amount); r.amount = v > 0 ? v : r.amount; } });   // 1,599 / ๑๕๙๙ → 1599 (เดิมรายการหายเงียบ)
+  const bad = recDraft.findIndex(r => (r.note && !r.vary && !(Number(r.amount) > 0)) || (!r.note && Number(r.amount) > 0));
+  if (bad > -1) { e.preventDefault(); recDraft[bad]._open = true; paintRec(); showStatus(recDraft[bad].note ? 'ใส่ยอดของ ' + recDraft[bad].note + ' เป็นตัวเลข' : 'ใส่ชื่อรายการประจำก่อน'); const el = $('#recRows').querySelector(`.rec-r[data-i="${bad}"] [data-f=${recDraft[bad].note ? 'amount' : 'note'}]`); if (el) el.focus(); return; }
   const list = recDraft.filter(r => r.note && (Number(normNum(String(r.amount || ''))) > 0 || r.vary)).map(({ catSet, _open, ...r }) => ({ ...r, amount: Number(normNum(String(r.amount || '')).replace(/,/g, '')) || 0, vary: !!r.vary, auto: !!r.auto && !r.vary, day: Math.min(31, Math.max(1, parseInt(r.day) || 1)), freq: ['w', 'y'].includes(r.freq) ? r.freq : 'm', wd: Math.min(6, Math.max(0, parseInt(r.wd) || 0)), mon: Math.min(12, Math.max(1, parseInt(r.mon) || 1)), until: /^\d{4}-\d{2}-\d{2}$/.test(r.until || '') ? r.until : '' }));
   try { const r = await api('money_cfg_set', { recur: list }); mcfg.recur = r.recur; LS.set('moneyCfg', mcfg); render(); toast('🔁 บันทึกรายการประจำแล้ว'); }
   catch (e) { showStatus('บันทึกไม่สำเร็จ: ' + e.message); }
@@ -943,16 +952,20 @@ syncCfg();   // ⚡ v259 ยิงพร้อม money_list (เดิมรอ
 /* ---------- จดเร็ว ---------- */
 function parseQuick(text) {
   let s = normNum(text).trim(), type = qType, date = '', m;
-  if ((m = s.match(/^(\+|รับ\s*)/))) { type = 'in'; s = s.slice(m[0].length); }
+  if ((m = s.match(/^(\+|รับ(?!ประทาน)\s*)/))) { type = 'in'; s = s.slice(m[0].length); }
   else if ((m = s.match(/^(-|จ่าย\s*)/))) { type = 'out'; s = s.slice(m[0].length); }
   if ((m = s.match(/^(เมื่อวาน(นี้)?)\s*/))) { date = ymd(new Date(Date.now() - 864e5)); s = s.slice(m[0].length); }
-  else if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\s+/))) { const d = new Date(); date = `${d.getFullYear()}-${pad(m[2])}-${pad(m[1])}`; s = s.slice(m[0].length); }
-  const am = s.match(/(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(บาท|บ\.?)?/);
+  else if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\s+/))) {   // วันที่ต้องมีจริง · ยังมาไม่ถึง = ของปีก่อน (2 ม.ค. พิมพ์ 31/12)
+    const now = new Date(); let d = new Date(now.getFullYear(), +m[2] - 1, +m[1]);
+    if (d.getMonth() === +m[2] - 1 && d.getDate() === +m[1]) { if (ymd(d) > today()) d = new Date(now.getFullYear() - 1, +m[2] - 1, +m[1]); if (d.getDate() === +m[1]) { date = ymd(d); s = s.slice(m[0].length); } }
+  }
+  s = sumNum_(s);
+  const AMT = /(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(บาท|บ\.|บ(?![ก-๙]))?/, am = maskNum_(s).match(AMT) || s.match(AMT);
   const amount = am ? Number(am[1].replace(/,/g, '')) : null;
   const note = am ? (s.slice(0, am.index) + ' ' + s.slice(am.index + am[0].length)).replace(/\s+/g, ' ').trim() : s.trim();
   return { type, date, amount, note };
 }
-$('#qType').querySelectorAll('button').forEach(b => b.onclick = () => { qType = b.dataset.v; qCat = ''; render(); });
+$('#qType').querySelectorAll('button').forEach(b => b.onclick = () => { qType = b.dataset.v; qCat = ''; qGrp = ''; render(); });
 $('#mQuick').addEventListener('submit', async e => {
   e.preventDefault();
   const p = parseQuick($('#mInput').value);
@@ -962,7 +975,7 @@ $('#mQuick').addEventListener('submit', async e => {
   const x = { id: uid(), type: p.type, date: p.date || qDate || today(), amount: String(p.amount),
     note: p.note || qCat || (p.type === 'in' ? 'รายรับ' : 'รายจ่าย'), cat: qCat || guessCat(p.type, p.note), pay: (window.walletPick && walletPick()) || '', file: null, created: now };
   $('#mInput').value = '';
-  qCat = '';
+  qCat = ''; qGrp = '';   // ล้างไฮไลต์กลุ่มด้วย (เดิมค้างเหมือนเลือกอยู่)
   closeJod();
   upsert(x);
   if (!inMonth(x, month)) month = x.date.slice(0, 7);
@@ -1038,11 +1051,12 @@ function paintNotePick() {
 }
 form.elements.note.addEventListener('input', () => paintNotePick());
 $('#fType').querySelectorAll('button').forEach(b => b.onclick = () => { form.elements.type.value = b.dataset.v; form.elements.cat.value = ''; paintType(); renderFCats(); paintNotePick(); });
-form.addEventListener('submit', async () => {
+form.addEventListener('submit', async e => {
   if (!editing) return;
-  const f = form.elements;
+  const f = form.elements, amt = parseBaht(f.amount.value);
+  if (!(amt > 0)) { e.preventDefault(); showStatus('ใส่ยอดเงินเป็นตัวเลขมากกว่า 0 เช่น 250 หรือ 1,250.50'); f.amount.focus(); return; }   // เดิม "250 บาท" / เลขไทย กลายเป็น 0 เงียบๆ
   const x = { ...editing, type: f.type.value || 'out', date: f.date.value, note: f.note.value.trim(), cat: f.cat.value.trim(), pay: f.pay.value,
-    amount: String(Number(String(f.amount.value).replace(/,/g, '')) || 0) };
+    amount: String(amt) };
   editing = null;
   upsert(x); render();
   try { upsert((await api('money_save', { item: x })).item); render(); jodEarn(); }
@@ -1109,7 +1123,7 @@ async function snapFiles(all) {
   const got = [o.date && 'วันที่', o.amount && 'ยอดเงิน', o.vendor && 'ชื่อร้าน/ผู้รับ'].filter(Boolean);
   const parts = res.parts || [];
   const sumLine = parts.length > 1 ? `<p>🧾 รวม ${parts.length} รูป: ${parts.map(x => x.amount ? baht(Number(x.amount)) : '?').join(' + ')} = <b>${baht(Number(x.amount || 0))}</b></p>` : '';
-  box.innerHTML = `${sumLine}<p>${got.length ? '🔎 อ่านได้: ' + got.join(' · ') : '📷 เก็บรูปแล้ว แต่อ่านข้อมูลไม่ได้ กรอกเองได้เลย'}</p><p class="hint">${got.length ? 'บันทึกแล้ว · ตรวจอีกครั้ง ถ้าแก้อะไรกด บันทึก' : 'รูปชัด ไม่เอียง จะอ่านได้ดีขึ้น'}${parts.some(x => !x.amount) ? ' · มีบางรูปอ่านยอดไม่ได้ ตรวจยอดรวมอีกครั้ง' : ''}</p>`;
+  box.innerHTML = `${sumLine}<p>${got.length ? '🔎 อ่านได้: ' + got.join(' · ') : (x.file ? '📷 เก็บรูปแล้ว แต่อ่านข้อมูลไม่ได้' : '📷 อ่านข้อมูลจากรูปไม่ได้ (ไม่ได้เก็บรูปไว้)') + ' กรอกเองได้เลย'}</p><p class="hint">${got.length ? 'บันทึกแล้ว · ตรวจอีกครั้ง ถ้าแก้อะไรกด บันทึก' : 'รูปชัด ไม่เอียง จะอ่านได้ดีขึ้น'}${parts.some(x => !x.amount) ? ' · มีบางรูปอ่านยอดไม่ได้ ตรวจยอดรวมอีกครั้ง' : ''}</p>`;
   box.hidden = false;
 }
 
@@ -1256,7 +1270,7 @@ function csvDownload(name, rows) {
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
-const TYPE_TH = { in: 'รายรับ', out: 'รายจ่าย' };
+const TYPE_TH = { in: 'รายรับ', out: 'รายจ่าย', tr: 'โอน' }, r2 = v => Math.round(v * 100) / 100;
 function exportMoney(scope) {
   const y = month.slice(0, 4);
   const list = items.filter(x => scope === 'all' ? true : scope === 'year' ? (x.date || '').slice(0, 4) === y : inMonth(x, month))
@@ -1264,8 +1278,8 @@ function exportMoney(scope) {
   if (!list.length) { toast('ช่วงนี้ยังไม่มีรายการ'); return; }
   const rows = [['วันที่', 'ประเภท', 'หมวด', 'รายการ', 'ยอด (บาท)', 'ช่องทาง', 'มีสลิป']];
   list.forEach(x => rows.push([x.date || '', TYPE_TH[x.type] || x.type || '', x.cat || '', x.note || '', Number(x.amount || 0), x.pay || '', x.file ? 'มี' : '']));
-  const inS = sum(list.filter(x => x.type === 'in')), outS = sum(list.filter(x => x.type === 'out'));
-  rows.push([], ['รวมรายรับ', '', '', '', inS], ['รวมรายจ่าย', '', '', '', outS], ['คงเหลือ', '', '', '', inS - outS]);
+  const inS = r2(sum(list.filter(x => x.type === 'in'))), outS = r2(sum(list.filter(x => x.type === 'out')));
+  rows.push([], ['รวมรายรับ', '', '', '', inS], ['รวมรายจ่าย', '', '', '', outS], ['คงเหลือ', '', '', '', r2(inS - outS)]);
   csvDownload('แมวกวัก-เงิน-' + (scope === 'all' ? 'ทั้งหมด' : scope === 'year' ? y : month) + '.csv', rows);
   toast('📤 ส่งออก ' + list.length + ' รายการแล้ว');
 }

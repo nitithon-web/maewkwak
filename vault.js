@@ -492,8 +492,11 @@ function paintMeter() {
 }
 form.elements.pass.addEventListener('input', paintMeter);
 
-form.addEventListener('submit', async () => {
-  if (!key) return;
+let vBusy = false;
+form.addEventListener('submit', async ev => {
+  ev.preventDefault();   // 🔐 ปิดแผ่นเมื่อบันทึกผ่านแล้วเท่านั้น (เดิมปิดก่อน พลาดแล้วรหัสหาย)
+  if (!key || vBusy) return;
+  const sb = form.querySelector('[type=submit]');
   const f = form.elements;
   const data = {
     name: f.name.value.trim(), cat: $('#vCatIn').value.trim() || guessVaultCat({ name: f.name.value, url: f.url.value, user: f.user.value }) || '🔖 อื่นๆ', user: f.user.value.trim(),
@@ -503,28 +506,27 @@ form.addEventListener('submit', async () => {
   if (!data.sub) delete data.sub;
   const id = editing ? editing.id : (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replace(/-/g, '');
   const sealed = await encryptJSON(key, data);
-  // อัปเดตบนจอทันที
-  const i = items.findIndex(x => x.id === id);
-  if (i > -1) items[i] = { id, ...data }; else items.push({ id, ...data });
-  editing = null;
-  render();
+  vBusy = true; if (sb) { sb.disabled = true; }
   try {
     await api('vault_save', { item: { id, ...sealed } });
     const vi = vault.items.findIndex(x => x.id === id);
     if (vi > -1) vault.items[vi] = { id, ...sealed }; else vault.items.push({ id, ...sealed });
-    showStatus('');
-  } catch (e) { showStatus('บันทึกไม่สำเร็จ: ' + e.message); }
+    const i = items.findIndex(x => x.id === id);
+    if (i > -1) items[i] = { id, ...data }; else items.push({ id, ...data });
+    editing = null; dlg.close(); render(); showStatus('');
+  } catch (e) { showStatus('ยังไม่ได้บันทึก: ' + e.message + ' · ข้อมูลยังอยู่ในแผ่นนี้ กดบันทึกอีกครั้ง'); }
+  finally { vBusy = false; if (sb) sb.disabled = false; }
 });
 
 $('#btnVDelete').onclick = async () => {
   if (!editing || !(await askOk('ลบรหัสนี้?'))) return;
   const id = editing.id;
+  try { await api('vault_delete', { id }); } catch (e) { showStatus('ยังไม่ได้ลบ: ' + e.message); return; }
   items = items.filter(x => x.id !== id);
   vault.items = vault.items.filter(x => x.id !== id);
   editing = null;
   dlg.close();
   render();
-  try { await api('vault_delete', { id }); } catch (e) { showStatus('ลบไม่สำเร็จ: ' + e.message); }
 };
 
 

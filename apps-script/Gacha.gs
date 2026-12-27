@@ -58,6 +58,7 @@ function gachaChance_(uid, key, rnd) {
 /** สุ่ม 1 ใบ (แก้ st ในที่) · rnd = ฟังก์ชันสุ่ม 0..1 (ทดสอบ) */
 function gachaRoll_(st, rnd, floor) {
   rnd = rnd || Math.random;
+  if (floor === 'e' && st.pl + 1 >= GACHA_PITY_L) floor = 'l';   // ใช้ใบการันตี Epic ตรงครั้งที่ครบ 80 = ได้ Legend ตามที่จอบอก
   let pool = GACHA_TIERS, pity = '';   // pity = ลูกนี้มาจากการันตี (ใบการันตี หรือครบรอบการันตี) → หน้าเว็บติดป้าย "การันตี" และไม่ทำเป็นลูกหลอก
   if (floor) pity = floor; else if (st.pl + 1 >= GACHA_PITY_L) pity = 'l'; else if (st.pe + 1 >= GACHA_PITY_E) pity = 'e';
   if (floor === 'm') pool = GACHA_TIERS.filter(x => x.k === 'm');
@@ -152,6 +153,7 @@ function gachaApi_(uid, op, body) {
   }
   const r = gachaRow_(uid);
   if (op === 'claim') { const got = gachaClaim_(uid, r, String(body.id || ''), gachaExtra_(uid)); return { album: gachaView_(r), claimed: got }; }
+  if (op === 'fortune') { const x = gachaFortune_(uid, r); return { album: gachaView_(r), lucky: x }; }
   if (op === 'lucky') { const x = gachaLucky_(uid, r); return { album: gachaView_(r), lucky: x }; }
   if (op === 'title') {   // ติดฉายา (ว่าง = ไม่ติด) · ขึ้นข้างชื่อในเว็บกลุ่ม
     const t = String(body.title || '');
@@ -301,6 +303,16 @@ function gachaClaim_(uid, r, id, extra) {
 
 /** 🍀 หน้าเว็บ/แอปแจ้งว่าเจอของ 1% ตอนรอโหลด (สุ่มในเครื่อง ปลอมได้) → รางวัลวันละครั้ง + ตรวจถี่ผิดปกติ */
 const GACHA_LUCKY_T = 3;
+/** 🔮 หมอดูแมวกวัก (กดเองวันละกี่ครั้งก็ได้ · ลุ้นตั๋ว 1 ใบ วันละครั้ง 10%) · แยกจากของ 1% ในหน้ารอโหลด (เดิมใช้คำสั่งเดียวกัน = กดแล้วได้ 3 ใบแน่นอน + โดนนับว่าโกง) */
+const FORTUNE = ['วันนี้เหมาะกับการทวงเงินแบบนุ่มๆ', 'มีเกณฑ์ได้เงินคืนจากคนที่ลืมไปแล้ว', 'ระวังของลดราคาเรียกชื่อ', 'จดเงินก่อนนอน พรุ่งนี้สบายใจ', 'ดวงการกินดี แต่ดูยอดก่อนกดสั่ง', 'วันนี้จ่ายไว มีคนรัก', 'เงินไหลเข้า ถ้าไม่เผลอให้ไหลออก', 'เลี่ยงคำว่า เดี๋ยวโอน'];
+function gachaFortune_(uid, r) {
+  const today = todayStr_(), day = r.d.day || {}, h = (uid + today).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), msg = FORTUNE[h % FORTUNE.length];
+  if (day.fort === today) return { msg: msg + ' · ลุ้นของแถมได้อีกครั้งพรุ่งนี้', reward: 0 };
+  r.d.day = Object.assign({}, day, { fort: today });
+  if (Math.random() >= 0.1) { lnkSave_(r); return { msg: msg, reward: 0 }; }
+  gachaGrant_(uid, 1, 'lucky', r);
+  return { msg: msg + ' · แถมให้ด้วย!', reward: { t: 1 } };
+}
 function gachaLucky_(uid, r) {
   const today = todayStr_(), s = r.d.s = r.d.s || {};
   const log = (r.d.lk || []).filter(x => daysBetween_(x, today) < 30);
@@ -474,6 +486,7 @@ function gameWeekStar_(r, uid, medal) {
     if (g.ws.n < x.n || g.ws.got.indexOf(i) > -1) return;
     g.ws.got.push(i); won = x;
     if (x.pt) r.d.pt = (r.d.pt || 0) + x.pt;
+    if (x.t) { r.d.t = Math.min(999, (r.d.t || 0) + x.t); r.d.g = [{ w: 'game', n: x.t, at: stamp_() }].concat(r.d.g || []).slice(0, 30); }   // 🎟 ครบ 20 ดาว = ได้ตั๋วจริง (เดิมบอกว่าได้แต่ไม่เข้า) · คนเรียกบันทึกเอง
   });
   return won;
 }
@@ -802,7 +815,7 @@ function pairEnd_(uid, r, g, run, body) {
   const log = Array.isArray(body.log) ? body.log.slice(0, 400) : [], real = Date.now() - run.at;
   const res = pairReplay(run.seed, log), lastT = log.reduce((m, e) => Math.max(m, Math.floor(Number((e || {}).t) || 0)), 0);
   const x = Math.max(1, Math.min(3, +run.x || 1)), mul = run.x2 ? 2 : 1;
-  if (!res.ok || lastT > real + 3000 || real > PAIR.SEC * 1000 + 60000) {
+  if (!res.ok || lastT > real + 1000 || lastT < (res.pairs || 0) * 200 || real > PAIR.SEC * 1000 + 60000) {
     lnkSave_(r);
     return { result: { game: 'pair', void: true, why: res.why || 'time', score: 0, pt: 0, medal: '', x: x, x2: !!run.x2, theme: run.th }, album: gachaView_(r) };
   }
@@ -845,7 +858,7 @@ function gameApi_(uid, op, body) {
   const kind = gameKind(run.s, GAME_CAT.POS[run.s]), res = gameScore_(gameQs_(run.seed, GAME_QS, run.s || 'mart', run.ymd), ans, kind, gameBonus_(run.s)), real = Date.now() - run.at;
   // เวลาจริงต้องไม่น้อยกว่าที่อ้าง (ส่งคำตอบล่วงหน้าไม่ได้) และไม่นานเกินเวลาเกม + ช่วงอนิเมชันต่อคน + 25 วิ (หยุดคิดนานๆ แล้วอ้างว่าเร็วไม่ได้)
   const lastT = ans.reduce((x, a) => Math.max(x, Math.floor(Number((a || {}).t) || 0)), 0);
-  if (lastT > real + 3000 || real > res.end + ans.length * GAME_ANIM + 25000) { lnkSave_(r); return { result: Object.assign(res, { pt: 0, medal: '', x: +run.x || 1, void: true }), album: gachaView_(r) }; }
+  if (lastT > real + 1000 || lastT < (res.ok || 0) * 500 || real > res.end + ans.length * GAME_ANIM + 60000) { lnkSave_(r); return { result: Object.assign(res, { pt: 0, medal: '', x: +run.x || 1, void: true }), album: gachaView_(r) }; }
   const m = gameMedalOf(res.score, kind), fairX = run.s === 'fair' ? 2 : 1;   // 🎪 เทศกาลคูณแต้ม ไม่คูณคะแนน
   const x = Math.max(1, Math.min(3, +run.x || 1));
   const out = Object.assign(res, { medal: m, kind: kind, fairX: fairX, x: x, pt: m ? GAME_MEDAL_PT[m] * x * fairX : 0, record: false, ticket: 0 });

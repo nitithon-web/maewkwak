@@ -27,7 +27,7 @@
     .upd { font-size: 12px; color: var(--mute); background: var(--bg); border-radius: 10px; padding: 2px 8px; white-space: nowrap; }
     .ib { all: unset; box-sizing: border-box; min-width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; border-radius: 10px; }
     .ib:focus-visible, .btn:focus-visible, .chk:focus-visible, .tab:focus-visible, .row-btn:focus-visible, .chip:focus-visible, .lnk:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-    main { max-width: 480px; margin: 0 auto; padding: 14px 14px 120px; display: flex; flex-direction: column; gap: 12px; }
+    main { max-width: 480px; margin: 0 auto; padding: 14px 14px calc(176px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
     h1 { font: 700 21px/1.25 Anuphan, sans-serif; margin: 0; }
     .sub, .lbl { font-size: 12.5px; color: var(--mute); }
     .sec { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
@@ -555,7 +555,7 @@
     .mad b{font-size:calc(14px * var(--fs,1))}
     .mad div>span{font-size:calc(12px * var(--fs,1))}
     /* 🍜 กินไหนดี (v218) · หัวสีหมึก + ทองเหรียญ · ตัวเลือกเป็นการ์ด 2 คอลัมน์ */
-    .eat-hero{background:var(--ink,#1c1a17);color:#fff;border-radius:20px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+    .eat-hero{background:#1c1a17;color:#fff;border-radius:20px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
     .eat-hero::after{content:'';position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--gold,#e0a526) 55%,transparent),transparent 70%);opacity:.55}
     .eat-k{font-size:calc(12px * var(--fs,1));opacity:.75}
     .eat-t{margin:0;font-size:calc(22px * var(--fs,1));line-height:1.25;color:#fff}

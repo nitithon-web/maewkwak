@@ -46,6 +46,7 @@ function aiChart(days, rpd) {
   return `<div class="ad-chart" role="img" aria-label="จำนวนครั้งที่ใช้ AI รายวัน">${days.map(x => `<div class="ad-col" title="${thd(x.d)}: ${n(x.n)} ครั้ง"><b>${x.n ? n(x.n) : ''}</b><i style="height:${Math.max(2, Math.round(x.n / mx * 90))}px"${x.n >= rpd * 0.8 ? ' class="warn"' : ''}></i><small>${Number(String(x.d).slice(8))}</small></div>`).join('')}</div>
     <p class="st-mute">ใช้ AI ย้อนหลัง ${days.length} วัน (ครั้ง/วัน) · ความสูงเทียบกับโควตา ${n(rpd)}</p>`;
 }
+const numOf = (s, nm) => { const v = String($(s).value).trim(); if (!v || !(Number(v) >= 0)) { $(s).focus(); throw new Error('ใส่ตัวเลข: ' + nm); } return Number(v); };   // ช่องว่าง ≠ 0 (เดิมปิด AI ทุกคนเงียบๆ)
 const set0 = () => (D && D.settings) || { aiDay: 30 };
 async function userSet(uid, patch, el) {
   if (patch.off && !(await askOk('ระงับคนนี้? เขาจะใช้แอปและ AI ไม่ได้ และถูกออกจากระบบทุกเครื่อง (หารในกลุ่ม LINE ยังใช้ได้)'))) return;
@@ -188,7 +189,7 @@ function draw() {
     try {
       const r = await api(a);
       msg.textContent = a === 'backup_check' ? (r.check && r.check.file ? (r.check.ok ? '✅ ไฟล์สำรองอ่านได้ครบ ' : '⚠️ บางแท็บไม่ตรง ') + r.check.file : (r.check && r.check.why) || 'ทดสอบไม่ได้') : a === 'backup_now' ? '💾 สำรองแล้ว' : '📱 ตั้งเมนูใหม่แล้ว';
-      setTimeout(load, 800);
+      const keep = msg.textContent; setTimeout(async () => { await load(); const m2 = $('#adMsg'); if (m2) m2.textContent = keep; }, 800);
     } catch (e) { msg.textContent = 'ไม่สำเร็จ: ' + e.message; }
     finally { b.disabled = false; }
   });
@@ -235,7 +236,7 @@ function draw() {
   });
   if ($('#sGrp')) $('#sGrp').onclick = async e => {
     e.target.disabled = true;
-    try { D = await api('money_admin_set', { grpBig: Number($('#sBig').value), grpPushDay: Number($('#sPd').value) }); draw(); uiAlert('บันทึกแล้ว'); }
+    try { D = await api('money_admin_set', { grpBig: numOf('#sBig', 'จำนวนคนในกลุ่ม'), grpPushDay: numOf('#sPd', 'ครั้งต่อวัน') }); draw(); uiAlert('บันทึกแล้ว'); }
     catch (x) { uiAlert(x.message); e.target.disabled = false; }
   };
   if ($('#sLunar')) $('#sLunar').onclick = async e => {
@@ -246,7 +247,7 @@ function draw() {
   };
   $('#sSave').onclick = async e => {
     e.target.disabled = true;
-    try { D = await api('money_admin_set', { aiDay: Number($('#sDay').value), aiRpd: Number($('#sRpd').value), aiReserve: Number($('#sRes').value), frNotify: $('#sNot').checked }); draw(); $('#adMsg') && ($('#adMsg').textContent = 'บันทึกตั้งค่าแล้ว'); }
+    try { D = await api('money_admin_set', { aiDay: numOf('#sDay', 'รูปต่อคนต่อวัน'), aiRpd: numOf('#sRpd', 'โควตา AI ต่อวัน'), aiReserve: numOf('#sRes', 'กันไว้ให้เจ้าของ'), frNotify: $('#sNot').checked }); draw(); $('#adMsg') && ($('#adMsg').textContent = 'บันทึกตั้งค่าแล้ว'); }
     catch (x) { uiAlert(x.message); e.target.disabled = false; }
   };
 }

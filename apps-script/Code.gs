@@ -226,6 +226,7 @@ function doPost0_(e) {
       case 'money_cfg':    { const c = moneyCfg_(); return json_({ ok: true, budgets: c.budgets, recur: c.recur, pp: c.pp || '', goals: c.goals || [], wallets: c.wallets || [], wdef: c.wdef || '' }); }
       case 'status':       return json_({ ok: true, ...statusInfo_() });
       case 'hk_setup': {   // 👥 ตั้งค่าแอปหารกันในไลน์: ไอดีแอปเล็ก + Channel ID ของ LINE Login (ไม่ใช่ความลับ)
+        if (body.channel && !/^\d{6,14}$/.test(String(body.channel))) throw new Error('Channel ID ไม่ถูกต้อง');   // ตรวจให้ครบก่อนบันทึก
         if (body.liffId != null) { if (body.liffId && !/^\d{6,14}-[A-Za-z0-9]{4,16}$/.test(String(body.liffId))) throw new Error('LIFF ID ไม่ถูกต้อง'); props.setProperty('LIFF_ID', String(body.liffId)); }
         if (body.channel != null) { if (body.channel && !/^\d{6,14}$/.test(String(body.channel))) throw new Error('Channel ID ไม่ถูกต้อง'); props.setProperty('LIFF_CHANNEL', String(body.channel)); }
         return json_({ ok: true, liffId: props.getProperty('LIFF_ID') || '', channel: !!props.getProperty('LIFF_CHANNEL'), groups: Object.keys(grpCfg_()).length });
@@ -606,6 +607,7 @@ function weeklyBackup_(force) {
     props.setProperty('BACKUP_FOLDER_ID', folder.getId());
   }
   try { propsBackup_(); } catch (e) { console.warn('propsBackup: ' + e); }   // ค่าตั้งใน Script Properties ไปอยู่ในไฟล์สำรองด้วย
+  { const c = {}; ss_().getSheets().forEach(sh => { c[sh.getName()] = Math.max(0, sh.getLastRow() - 1); }); props.setProperty('BACKUP_ROWS', JSON.stringify(c)); }   // จำนวนแถวตอนสำรอง ไว้เทียบว่าสำเนาครบจริง
   const copy = src.makeCopy(src.getName() + ' (สำรอง ' + ymd + ')', folder);
   // เก็บ 8 ฉบับล่าสุด (เฉพาะสำเนาที่ระบบสร้าง ชื่อขึ้นต้นตามไฟล์ต้นฉบับ + "(สำรอง ")
   const old = [], files = folder.getFiles(), pre = src.getName() + ' (สำรอง ';
@@ -621,7 +623,10 @@ const PROPS_SECRET = /^(LINE_TOKEN|GEMINI_API_KEY|API_KEY|WEBHOOK_SECRET|LINE_CH
 function propsBackup_() {
   const ss = ss_();
   let sh = ss.getSheetByName('Props'); if (!sh) sh = ss.insertSheet('Props');
-  const all = props.getProperties(), rows = Object.keys(all).filter(k => !PROPS_SECRET.test(k)).sort().map(k => [k, all[k], stamp_()]);
+  const all = props.getProperties();
+  // 🛡 ค่าสำคัญที่เคยสำรองไว้แต่ตอนนี้หายไป = เก็บฉบับเดิมไว้ในแท็บ (เดิมถูกเขียนทับ กู้ไม่ได้)
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues().forEach(([k, v]) => { if (/^(VAULT\w*_(SALT|CHECK)|MONEY_CFG|LINE_USER_ID|LIFF_ID|LIFF_CHANNEL|SHEET_ID)$/.test(k) && !(k in all)) { all[k] = v; console.warn('propsBackup: ค่า ' + k + ' หายไป เก็บฉบับสำรองเดิมไว้'); } });
+  const rows = Object.keys(all).filter(k => !PROPS_SECRET.test(k)).sort().map(k => [k, all[k], stamp_()]);
   sh.clearContents(); sh.getRange(1, 1, 1, 3).setValues([['key', 'value', 'at']]);
   if (rows.length) sh.getRange(2, 1, rows.length, 3).setNumberFormat('@').setValues(rows);
   return rows.length;
@@ -646,13 +651,13 @@ function backupCheck_() {
   if (!list.length) return { ok: false, why: 'ไม่พบไฟล์สำรองในโฟลเดอร์' };
   list.sort((a, b) => b.getDateCreated() - a.getDateCreated());
   const bk = SpreadsheetApp.openById(list[0].getId()), tabs = [];
-  let ok = true;
+  let ok = true, want = {}; try { want = JSON.parse(props.getProperty('BACKUP_ROWS') || '{}'); } catch (e) {}
   live.getSheets().forEach(sh => {
     const name = sh.getName(), b = bk.getSheetByName(name), liveRows = Math.max(0, sh.getLastRow() - 1);
     if (!b) { tabs.push({ name: name, live: liveRows, backup: null, ok: false }); ok = false; return; }
     const vals = b.getLastRow() > 1 ? b.getRange(1, 1, b.getLastRow(), Math.max(1, b.getLastColumn())).getValues() : [[]];   // อ่านจริงทั้งแท็บ
     const head = (vals[0] || []).join('|') === sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].join('|');
-    const bkRows = Math.max(0, vals.length - 1), good = liveRows === 0 && bkRows === 0 ? true : head && bkRows > 0;
+    const bkRows = Math.max(0, vals.length - 1), good = liveRows === 0 && bkRows === 0 ? true : head && (want[name] != null ? bkRows >= want[name] : bkRows > 0);
     if (!good) ok = false;
     tabs.push({ name: name, live: liveRows, backup: bkRows, head: head, ok: good });
   });
@@ -738,7 +743,7 @@ function statusInfo_() {
   return {
     ver: BACKEND_VER, now: stamp_(), account: mail,
     line: { token: has('LINE_TOKEN'), owner: has('LINE_USER_ID'), quota: quota },
-    ai: (() => { const o = { key: has('GEMINI_API_KEY'), model: P.GEMINI_MODEL || AI_MODELS[0] }; try { o.health = aiHealthInfo_(); } catch (e) {} try { o.samples = aiSamples_().length; } catch (e) {} return o; })(),
+    ai: (() => { const o = { key: has('GEMINI_API_KEY'), model: P.GEMINI_MODEL || AI_MODELS[0], day: adminAiDay_() }; try { o.health = aiHealthInfo_(); } catch (e) {} try { o.samples = aiSamples_().length; } catch (e) {} return o; })(),
     lastTick: P.LAST_TICK || '', weeklySent: P.WEEKLY_SENT || '', backup: P.BACKUP_SENT || '', backupCheck: (() => { try { return JSON.parse(P.BACKUP_CHECK || 'null'); } catch (e) { return null; } })(),
     vault: { personal: has('VAULT2_SALT') },
     security: { webhook: has('WEBHOOK_SECRET'), dev: P.HK_DEV === '1', devSince: P.HK_DEV_SINCE || '' },   // 🔐 หน้าสถานะเตือนถ้ายังไม่ล็อก webhook หรือเปิดโหมดทดสอบค้าง

@@ -921,7 +921,7 @@ function activity(el, o) {
   /* 🎪 ป้ายงาน + พื้นหลังล็อกตามเทศกาล (eventbg.js) · event:false = ไม่ใช้ */
   let evb = null, pvT = 0;
   if (!ov && o.event !== false && window.MKEventBg) { const slot = document.createElement('div'); host.insertBefore(slot, root); evb = window.MKEventBg.mount(slot, o.event || {}); if (evb) evb.mini(SUB[o.tab]); }
-  let A = null, tab = SUB[o.tab] ? o.tab : 'home', busy = false, sel = {}, bq = {}, FR = null, albumView = null, toastT = 0, calYM = '', pressed = false;
+  let A = null, tab = SUB[o.tab] ? o.tab : 'home', busy = false, sel = {}, bq = {}, FR = null, albumView = null, toastT = 0, calYM = '', calCur = '', pressed = false;
   let calOpen = true; try { calOpen = localStorage.getItem('mk:calOpen') !== '0'; } catch (e) {}   // เปิดเต็มเดือน เห็นรางวัลทุกวันพิเศษ (ย่อเองได้)
   root.innerHTML = `<div class="mkx-load" role="status"><i class="mk-spin"></i> กำลังเปิดกิจกรรม…</div>`;
 
@@ -978,17 +978,19 @@ function activity(el, o) {
   const ymd0 = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const notYet = () => { try { return !!o.snap && localStorage.getItem('mk:checkin') !== ymd0(); } catch (e) { return false; } };
   async function daily(paint) {
-    { const d = await api('daily', {}, true); if (d && d.album) { try { if (o.snap) localStorage.setItem('mk:checkin', ymd0()); } catch (e) {} setA(d); A.daily = true; pressed = true; paint(); pressed = false; const D2 = d.daily || {}, x = []; if (+D2.t) x.push(`+${D2.t} ตั๋ว`); if (D2.special) x.push(`${D2.special.name} ${calRw(D2.special)}`); if (D2.monthly) x.push(`ครบ ${D2.monthly.n} วัน ${calRw(D2.monthly.rw)}`); setTimeout(() => { ding(!!(D2.special || D2.monthly)); toast(`🐾 ประทับตราวันนี้แล้ว${x.length ? ' · ' + x.join(' · ') : ''}`); }, 650); return true; } }
+    { const d = await api('daily', {}, true); if (d && d.album) { try { if (o.snap) localStorage.setItem('mk:checkin', ymd0()); } catch (e) {} setA(d); A.daily = true; pressed = true; paint(); pressed = false; const D2 = d.daily || {}, x = []; if (+D2.got) x.push(`ลุ้นได้ตั๋ว ${+D2.got} ใบ`); if (D2.special) x.push(`${D2.special.name} ${calRw(D2.special)}`); if (D2.monthly) x.push(`ครบ ${D2.monthly.n} วัน ${calRw(D2.monthly.rw)}`); setTimeout(() => { ding(!!(D2.special || D2.monthly)); toast(`🐾 ประทับตราวันนี้แล้ว${x.length ? ' · ' + x.join(' · ') : ''}`); }, 650); return true; } }
     return false;
   }
   const cnt = id => getC(A.c, id);
   const ptOf = k => +((A.ptOf || {})[k]) || TIERS[TI[k]].pt;
 
   /* ───── 🏠 โฮมกิจกรรม ───── */
+  /** วันที่ยังประทับได้อีกในเดือนนี้ (ไม่นับวันนี้ถ้าประทับแล้ว) · นับใหม่ทุกต้นเดือน */
+  const monLeft = C => { const d = C.today ? pd(C.today) : new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + (A.daily ? 0 : 1); };
   function calLine() {
     const streak = Math.max(0, +A.dStreak || 0), C = A.cal || {};
     const inM = Math.max(0, +C.inMonth || 0), mon = Array.isArray(C.monthly) ? C.monthly : [], nx = mon.find(x => !x.got && inM < x.n);
-    return nx ? `อีก ${nx.n - inM} วันได้ ${nx.rw && nx.rw.g ? 'การันตี' : calRw(nx.rw)}` : streak ? `ติดต่อกัน ${streak} วัน` : 'ประทับตราทุกวัน';
+    return nx && nx.n - inM <= monLeft(C) ? `อีก ${nx.n - inM} วันได้ ${nx.rw && nx.rw.g ? 'การันตี' : calRw(nx.rw)}` : streak ? `ติดต่อกัน ${streak} วัน` : 'ประทับตราทุกวัน';
   }
   function homeHtml() {
     const t = +A.t || 0, pt = +A.pt || 0, have = ALL.filter(id => cnt(id) > 0).length, tot = +A.total || 50;
@@ -1032,6 +1034,9 @@ function activity(el, o) {
     if (p !== tab) go(p);
   };
   addEventListener('popstate', onPop);
+  // 🌙 เปิดค้างข้ามเที่ยงคืน แล้วกลับเข้าแอป = เช็กอินวันใหม่ให้ (เดิมต้องโหลดหน้าใหม่ เสี่ยงเสียวันติดกัน)
+  const onVis = async () => { if (!root.isConnected) { document.removeEventListener('visibilitychange', onVis); return; } if (document.hidden || !A || tab === 'game' || !notYet()) return; await idle(); if (notYet()) { A.daily = false; await daily(soft); } };
+  document.addEventListener('visibilitychange', onVis);
   const cameFrom = (() => { try { const r = document.referrer && new URL(document.referrer); return !!r && r.origin === location.origin && r.pathname !== location.pathname && o.hash && tab !== 'home'; } catch (e) { return false; } })(); let direct = cameFrom;   // เปิดหน้าย่อยตรงๆ จากหน้าอื่น (ฉัน → สมุดการ์ด) = ‹ กลับหน้าที่มา
   function backHome() { if (history.state && history.state.mkx || direct && history.length > 1) history.back(); else go('home', 'replace'); }
   function preview(k) {
@@ -1057,7 +1062,7 @@ function activity(el, o) {
     const st = `<b>${A.daily ? `เช็กอินวันนี้แล้ว ✓${streak ? ` · ติดต่อกัน ${streak} วัน` : ''}` : 'เช็กอินอัตโนมัติทุกวันที่เปิดแอป'}</b>`;
     if (!C || !C.today) return `<div class="mkx-daily done"><div class="mkx-dl">${st}<div class="mkx-dots" aria-label="เช็กอินติดต่อกัน ${streak} วัน">${Array.from({ length: 7 }, (_, i) => `<i class="${i < (streak % 7 || (streak ? 7 : 0)) ? 'on' : ''}">${i + 1}</i>`).join('')}</div></div></div>`;
     const td = pd(C.today), days = new Set((C.days || []).map(String)), sp = C.special || {};
-    const curYM = C.today.slice(0, 7); if (!calYM) calYM = curYM;
+    const curYM = C.today.slice(0, 7); if (!calYM || (calYM === calCur && calCur !== curYM)) calYM = curYM; calCur = curYM;
     const minD = (C.days || []).map(String).sort()[0] || C.today, minYM = minD.slice(0, 7);
     const vm = pd(calYM + '-01'), y = vm.getFullYear(), m = vm.getMonth();
     const cell = d => {
@@ -1079,7 +1084,7 @@ function activity(el, o) {
     const spList = spShow.map(md => { const dd = new Date(sy, sm, +md.slice(3)), k = ymd(dd), isT = k === C.today, got = days.has(k) || (isT && A.daily), past = dd < td && !isT; return `<li class="${got ? 'got' : past ? 'miss' : 'up'}">${GIFT}<span>${dd.getDate()} ${TH_MS[sm]} · ${esc(sp[md].name)}</span><b>${got ? '✓ ' : ''}${calRw(sp[md])}</b></li>`; }).join('');
     const inM = Math.max(0, +C.inMonth || 0), mon = Array.isArray(C.monthly) ? C.monthly : [], top = Math.max(28, ...mon.map(x => +x.n || 0));
     const nextM = mon.find(x => !x.got && inM < x.n);
-    return `<section class="mkx-cal${calOpen ? ' open' : ''}" aria-label="ปฏิทินเช็กอิน"><div class="mkc-h"><div class="mkc-st">${st}<span>${nextM ? `อีก ${nextM.n - inM} วัน ได้ ${calRw(nextM.rw)}` : 'เปิดแอปทุกวัน ประทับตราสะสมรางวัล'}</span></div><button type="button" class="mkc-tg" data-cal="tg" aria-expanded="${calOpen}">${calOpen ? 'ย่อ ▴' : 'ดูปฏิทิน ▾'}</button></div>
+    return `<section class="mkx-cal${calOpen ? ' open' : ''}" aria-label="ปฏิทินเช็กอิน"><div class="mkc-h"><div class="mkc-st">${st}<span>${nextM && nextM.n - inM <= monLeft(C) ? `อีก ${nextM.n - inM} วัน ได้ ${calRw(nextM.rw)}` : nextM ? 'เดือนนี้ครบขั้นถัดไปไม่ทันแล้ว เริ่มนับใหม่วันที่ 1' : 'เปิดแอปทุกวัน ประทับตราสะสมรางวัล'}</span></div><button type="button" class="mkc-tg" data-cal="tg" aria-expanded="${calOpen}">${calOpen ? 'ย่อ ▴' : 'ดูปฏิทิน ▾'}</button></div>
       ${calOpen ? `<div class="mkc-mh"><button type="button" class="mkc-nv" data-cal="prev" aria-label="เดือนก่อน"${calYM > minYM ? '' : ' disabled'}>‹</button><b>${TH_M[m]} ${y + 543}</b><button type="button" class="mkc-nv" data-cal="next" aria-label="เดือนถัดไป"${calYM < curYM ? '' : ' disabled'}>›</button></div>` : ''}
       <div class="mkc-g" role="grid"><div class="mkc-w" role="row">${TH_W.map(w => `<span role="columnheader">${w}</span>`).join('')}</div><div class="mkc-ds" role="row">${grid}</div></div>
       ${spList ? `<ul class="mkc-sp" aria-label="วันพิเศษ">${spList}</ul>` : ''}
@@ -1121,7 +1126,7 @@ function activity(el, o) {
       ${guar.length ? `<div class="mkx-guar">${guar.map(k => `<button type="button" class="mkx-gbtn g-${k}" data-use="${k}"><span>${INV[k][1]}</span><b>ใช้ตั๋ว${INV[k][0]}</b><small>มี ${inv[k]} ใบ · หมุน 1 ครั้ง</small></button>`).join('')}</div>` : ''}
       ${pity.e != null || pity.l != null ? `<div class="mkx-pity"><h4>การันตี</h4>${[['e', 10, 'Epic'], ['l', 80, 'Legend']].filter(x => pity[x[0]] != null).map(([k, n, T]) => { const L = Math.max(1, Math.min(n, +pity[k] || n)); return `<div><span><b>${T} ขึ้นไป</b> แน่นอนภายใน ${n} ครั้ง</span><em>${L === 1 ? 'ครั้งหน้าได้แน่' : `อีก ${L} ครั้ง`}</em><i aria-hidden="true"><u style="width:${((n - L) / n * 100).toFixed(0)}%;background:${TIERS.find(t => t.k === k).color}"></u></i></div>`; }).join('')}</div>` : ''}`, 'mkx-gacha')
       + (hist.length ? sec('ได้ล่าสุด', `<div class="mkx-hist">${hist.map(id => `<button type="button" class="mkx-hc" data-zoom="${id}" aria-label="${esc(info(id).name)} ${info(id).tierEn}">${card(id, { size: 's' })}</button>`).join('')}</div>`) : '')
-      + sec('อัตราการออก', `<table class="mkx-rate">${rates.map(r => { const T = TIERS[TI[r.k]] || TIERS[0]; return `<tr><td><span class="mka-dot c-${T.k}"></span>${esc(r.name || T.en)} <small>${esc(r.th || T.th)}</small></td><td class="num">${r.p}%</td></tr>`; }).join('')}</table><p class="mkx-note">การ์ดละท่ามี 5 ระดับ · ระดับสุ่มจากระบบหลังบ้านทุกครั้ง</p>`);
+      + sec('อัตราการออก', `<table class="mkx-rate">${rates.map(r => { const T = TIERS[TI[r.k]] || TIERS[0]; return `<tr><td><span class="mka-dot c-${T.k}"></span>${esc(r.name || T.en)} <small>${esc(r.th || T.th)}</small></td><td class="num">${r.p}%</td></tr>`; }).join('')}</table><p class="mkx-note">อัตราต่อการหมุนหนึ่งครั้ง ยังไม่รวมการันตี · การ์ดละท่ามี 5 ระดับ · ระดับสุ่มจากระบบหลังบ้านทุกครั้ง</p>`);
   }
   /* 👥 เพื่อน: ดูฉายา การ์ดที่สะสม ตู้เกมสัปดาห์นี้ · เทียบกับเรา · แตะชื่อ = เปิดดูการ์ดเด่น */
   let sh = null;   // แผ่นที่เปิดอยู่: {k:'add'} ชวนเพื่อน · {k:'fr', uid} การ์ดเพื่อน
@@ -1230,7 +1235,7 @@ function activity(el, o) {
     return sec('ฉายาของฉัน', `<p class="mkx-note">ฉายาจะขึ้นข้างชื่อในเว็บหารกันของกลุ่ม · ได้ฉายาใหม่จากภารกิจ</p>
       <div class="mkx-prev">ตัวอย่าง: <b>${esc(o.name || 'ชื่อของฉัน')}</b>${cur ? ` <span class="mkx-ttl">🏷 ${esc(cur)}</span>` : ' <small>(ไม่ใช้ฉายา)</small>'}</div>
       ${T.length ? `<div class="mkx-titles" role="radiogroup" aria-label="เลือกฉายา"><button type="button" role="radio" aria-checked="${!cur}" class="mkx-tt${!cur ? ' on' : ''}" data-title="">ไม่ใช้ฉายา</button>
-      ${T.map(x => `<button type="button" role="radio" aria-checked="${cur === x.t}" class="mkx-tt${cur === x.t ? ' on' : ''}${x.fun ? ' fun' : ''}" data-title="${esc(x.t)}"><b>${esc(x.t)}</b>${x.ach ? `<small>${esc(x.ach)}</small>` : ''}</button>`).join('')}</div>` : `<p class="mka-empty">ยังไม่มีฉายา ทำภารกิจให้ครบขั้นเพื่อปลดล็อก</p><button type="button" class="mk-btn ink" data-go="ach" style="width:100%">ไปทำภารกิจ</button>`}`);
+      ${T.map(x => `<button type="button" role="radio" aria-checked="${cur === x.t}" class="mkx-tt${cur === x.t ? ' on' : ''}${x.fun ? ' fun' : ''}" data-title="${esc(x.t)}"><b>${esc(x.t)}</b>${x.ach ? `<small>${esc(((A.ach || []).find(a => a.id === x.ach) || {}).name || '')}</small>` : ''}</button>`).join('')}</div>` : `<p class="mka-empty">ยังไม่มีฉายา ทำภารกิจให้ครบขั้นเพื่อปลดล็อก</p><button type="button" class="mk-btn ink" data-go="ach" style="width:100%">ไปทำภารกิจ</button>`}`);
   }
   function zoomCard(id) {
     const n = cnt(id), I = info(id);
@@ -1321,10 +1326,10 @@ function activity(el, o) {
       return;
     }
     if (b.classList.contains('mkx-luck')) {
-      const r = await api('lucky'); if (!r) return; setA(r);
+      const r = await api('fortune'); if (!r) return; setA(r);
       const L = r.lucky || {};
       const d = document.createElement('div'); d.className = 'mkx-dlg';
-      d.innerHTML = `<div class="mkx-dbd"></div><div class="mkx-dbox" role="dialog" aria-modal="true" aria-labelledby="mkxLk"><div class="mkx-dic" aria-hidden="true">🔮</div><h3 id="mkxLk">หมอดูแมวกวักทำนายว่า…</h3><p class="mkx-lmsg">${esc(L.msg || 'ดวงวันนี้ดีพอใช้')}</p>${L.suspect ? `<p class="mkx-note">ผู้ต้องสงสัยวันนี้: <b>${esc(L.suspect)}</b></p>` : ''}${L.reward && rwText(L.reward) ? `<p class="mkx-lrw">🎁 ${rwText(L.reward)}</p>` : ''}<div class="mkx-drow"><button type="button" class="mk-btn ink" data-a="1">โอเค</button></div></div>`;
+      d.innerHTML = `<div class="mkx-dbd"></div><div class="mkx-dbox" role="dialog" aria-modal="true" aria-labelledby="mkxLk"><div class="mkx-dic" aria-hidden="true">🔮</div><h3 id="mkxLk">หมอดูแมวกวักทำนายว่า…</h3><p class="mkx-lmsg">${esc(L.msg || 'ดวงวันนี้ดีพอใช้')}</p>${L.reward && rwText(L.reward) ? `<p class="mkx-lrw">🎁 ${rwText(L.reward)}</p>` : ''}<div class="mkx-drow"><button type="button" class="mk-btn ink" data-a="1">โอเค</button></div></div>`;
       draw(); root.appendChild(d);
       const x = () => d.remove(); d.addEventListener('click', ev => { if (ev.target.closest('[data-a]') || ev.target.classList.contains('mkx-dbd')) x(); }); d.addEventListener('keydown', ev => { if (ev.key === 'Escape') x(); });
       setTimeout(() => d.querySelector('[data-a]').focus(), 30);

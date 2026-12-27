@@ -133,8 +133,8 @@ function aiMulti_(model, body, key, cats, ctx) {
   });
   // 💾 ใบเดิม (รูป+คำสั่งเดียวกัน) อ่านไปแล้วใน 6 ชม. = ใช้ผลเดิม ไม่เสียโควตา
   const cache = CacheService.getScriptCache();
-  const ck = 'aim:' + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(body)).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('').slice(0, 40);
-  try { const hit = cache.get(ck); if (hit) { const o = JSON.parse(hit); o.cached = true; return o; } } catch (e) {}
+  const ck = 'aim:' + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, model + JSON.stringify(body)).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('').slice(0, 40);
+  try { const hit = ctx.fresh ? null : cache.get(ck); if (hit) { const o = JSON.parse(hit); o.cached = true; return o; } } catch (e) {}
   const outs = [];
   const eat = rs => rs.forEach(r => {
     const code = r.getResponseCode();
@@ -400,7 +400,7 @@ function aiReadUpload_(p) {
 function aiReread_(p) {
   const id = String(p.fileId || '');
   if (!/^[\w-]{20,}$/.test(id)) throw new Error('ไม่มีรูปใบเสร็จ');
-  return { ocr: readDoc_(DriveApp.getFileById(id), { cats: [], multi: 3 }) };
+  return { ocr: readDoc_(DriveApp.getFileById(id), { cats: [], multi: 3, fresh: true }) };
 }
 
 /* ===================== 🧪 ชุดใบเสร็จตัวอย่าง (ใบที่ AI เคยอ่านผิด) ไว้ทดสอบซ้ำ ===================== */
@@ -444,7 +444,7 @@ function aiRegress_(p) {
     try {
       AI_ERRS = [];
       const t1 = Date.now();
-      const o = aiRead_(DriveApp.getFileById(x.id), { cats: [], noHealth: true, multi: 3 });
+      const o = aiRead_(DriveApp.getFileById(x.id), { cats: [], noHealth: true, multi: 3, fresh: true });
       out.ms = Date.now() - t1;
       if (!o) { out.ok = false; out.err = (AI_ERRS[0] || 'AI ไม่ตอบ').slice(0, 120); }
       else {

@@ -235,6 +235,7 @@ function info() {
     + `<section class="ad-sec"><div class="ad-btns"><button type="button" class="btn sm" id="chEdit">แก้ข้อมูล</button><button type="button" class="btn sm" id="chPng">บันทึกภาพนี้</button><button type="button" class="mini danger" id="chDel">ลบตัวละคร</button></div></section>`;
 }
 function editForm() {
+  const c = cur;
   return `<form class="ad-sec ch-form" id="chForm"><h2>แก้ข้อมูล</h2>
     <label>ชื่อ<input name="name" value="${esc(c.name)}" maxlength="40" required></label><label>ชื่ออังกฤษ<input name="en" value="${esc(c.en)}" maxlength="40"></label>
     ${F.map(([k, l]) => `<label>${l}<input name="${k}" value="${esc(c[k])}" ${k === 'cm' ? 'type="number" inputmode="numeric" min="50" max="300"' : 'maxlength="120"'}></label>`).join('')}
@@ -288,7 +289,9 @@ async function load() {
   try { const r = await (await caches.open(CK)).match('/' + CK); if (r) { const d = await r.json(); list = d.list || []; meta = d.meta; had = list.length > 0; if (had) route(); } } catch (e) {}
   const old = had ? JSON.stringify([list.map(c => c.updated), !!meta]) : '';
   try { await fetchAll(); if (!had || (!cur && old !== JSON.stringify([list.map(c => c.updated), !!meta]))) route(); }
-  catch (e) { if (had) return; $('#chSub').textContent = 'เห็นเฉพาะคุณ'; $('#ch').innerHTML = `<section class="ad-sec"><p class="st-mute">โหลดไม่ได้: ${esc(e.message)}</p></section>`; }
+  catch (e) {
+    if (/API key|ไม่ถูกต้อง|เข้าสู่ระบบ|เฉพาะ|ไม่ใช่/.test(e.message)) { had = false; list = []; cur = null; try { await caches.delete(CK); } catch (x) {} }   // 🔐 ไม่ใช่เจ้าของแล้ว = ล้างของที่ค้างในเครื่อง
+    if (had) return; $('#chSub').textContent = 'เห็นเฉพาะคุณ'; $('#ch').innerHTML = `<section class="ad-sec"><p class="st-mute">โหลดไม่ได้: ${esc(e.message)}</p></section>`; }
 }
 function dl(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000); }
 async function png() {

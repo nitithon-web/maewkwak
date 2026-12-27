@@ -80,6 +80,7 @@ window.acctAct = async (k, dlg) => {
   CLEAR.forEach(x => { try { localStorage.removeItem(x); } catch (e) {} });
   Object.keys(localStorage).filter(x => /^(vault|hub|hk:|m:)/.test(x)).forEach(x => localStorage.removeItem(x));   // 🧹 รวมกล่องรอส่ง/แคชเว็บหาร (เดิมค้าง คนถัดไปบนเครื่องเดียวกันเห็น)
   try { sessionStorage.clear(); } catch (e) {}
+  try { await caches.delete('mk-chars'); } catch (e) {}   // 🎭 คลังตัวละครของเจ้าของต้องไม่ค้างให้คนถัดไปเห็น
   location.href = 'money.html';
 };
 
@@ -384,7 +385,11 @@ function cfgSet(p) {
   if (p.goals) c.goals = p.goals.slice(0, 20).map(x => ({ id: String(x.id || rid().slice(0, 12)), name: String(x.name || '').trim().slice(0, 60), target: Math.max(0, Number(x.target) || 0), saved: Math.max(0, Number(x.saved) || 0),
     by: /^\d{4}-\d{2}$/.test(String(x.by || '')) ? String(x.by) : '', log: (Array.isArray(x.log) ? x.log : []).slice(-60).map(y => ({ d: String(y.d || '').slice(0, 10), a: Number(y.a) || 0 })) })).filter(x => x.name && x.target);
   if (p.goals) goalsMerge(old.goals, p.goals, c.goals);
-  if (p.wallets) c.wallets = walletsNorm(p.wallets);
+  if (p.wallets) {
+    const was = c.wallets || [], ren = {}; c.wallets = walletsNorm(p.wallets);
+    was.forEach(o => { const n = c.wallets.find(w => w.id === o.id); if (n && n.name && n.name !== o.name) ren[o.name] = n.name; });
+    if (Object.keys(ren).length) list('Money').forEach(m => { const tr = m.type === 'tr' && ren[m.cat]; if (ren[m.pay] || tr) put('Money', m.id, Object.assign({}, m, { pay: ren[m.pay] || m.pay, cat: tr ? ren[m.cat] : m.cat, updated: stamp() })); });   // ✏️ เปลี่ยนชื่อกระเป๋า = รายการเดิมย้ายตาม
+  }
   if (p.wdef !== undefined) c.wdef = String(p.wdef || '').slice(0, 30);
   if (p.recur) cfgKeep(old.recur, c.recur);
   if (p.pp !== undefined) { const d = String(p.pp || '').replace(/\D/g, ''); if (d && !/^(0\d{9}|\d{13}|\d{15})$/.test(d)) throw new Error('พร้อมเพย์ต้องเป็นเบอร์ 10 หลัก หรือเลข 13/15 หลัก'); c.pp = d; }

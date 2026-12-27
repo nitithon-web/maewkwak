@@ -701,6 +701,11 @@
       const sh = document.createElement('div'); sh.className = 'mkp-sheet'; sh.innerHTML = `<div class="mkp-card"><div class="mkp-medal">⏳</div><h2>กำลังส่งคะแนน…</h2></div>`; root.appendChild(sh);
       let r = null, err = '';
       try { r = await o.api('gend', { id: run.id, log: st.log }); } catch (e) { err = e.message || 'ส่งคะแนนไม่สำเร็จ'; }
+      if (!r || !r.result) {   // 📶 ส่งไม่ผ่าน = เก็บคะแนนไว้ กดส่งซ้ำได้ (เดิมคะแนนหาย)
+        sh.innerHTML = `<div class="mkp-card"><div class="mkp-medal">📶</div><h2>ส่งคะแนนไม่สำเร็จ</h2><p>${esc(err || 'เช็กอินเทอร์เน็ตแล้วกดส่งอีกครั้งภายใน 1 นาที')}</p><div class="mkp-btns"><button type="button" class="mkp-btn" data-retry>ส่งอีกครั้ง</button><button type="button" class="mkp-btn ghost" data-close>ปิด</button></div></div>`;
+        $(sh, '[data-close]').onclick = close; $(sh, '[data-retry]').onclick = () => { sh.remove(); st.run = true; finish(clear); };
+        return;
+      }
       const res = r && r.result;
       if (res && P.after) P.after(r);
       const m = res && MEDAL_UI[res.medal], coins = P.coins ? P.coins() : 0;
