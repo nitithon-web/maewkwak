@@ -130,7 +130,7 @@ async function load() {
 }
 function draw() {
   const S = D.status || {}, U = D.users || {}, A = D.ai || {}, F = D.friends, B = D.bills, G = S.groups || {}, q = (S.line || {}).quota, h = (S.ai || {}).health || {}, set = D.settings || {};
-  $('#adSub').textContent = 'เห็นเฉพาะคุณ · หลังบ้านเวอร์ชัน ' + (S.ver || '-') + ' · ข้อมูล ' + String(S.now || '').replace('T', ' ').slice(11, 16);
+  $('#adSub').textContent = 'เห็นเฉพาะคุณ · หลังบ้านเวอร์ชัน ' + window.hubVer(S.ver) + ' · ข้อมูล ' + String(S.now || '').replace('T', ' ').slice(11, 16);
   const tickBad = !S.lastTick || Date.now() - new Date(String(S.lastTick).replace(' ', 'T')) > 3600e3;
   const aiP = A.rpd ? Math.round(A.callsToday / A.rpd * 100) : 0;
   $('#ad').innerHTML = `${fbSec()}${grpSec()}${lunarSec()}

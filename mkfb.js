@@ -121,7 +121,7 @@
         <textarea id="mkfbTx" maxlength="${MAX + 50}" placeholder="${E(ph())}">${E(st.text)}</textarea>
         <div class="mkfb-cnt${n > MAX ? ' over' : ''}" aria-live="polite">${n.toLocaleString('th-TH')} / ${MAX.toLocaleString('th-TH')}</div>
         <div class="mkfb-img">${st.img ? `<img src="${st.img}" alt="ภาพที่แนบ"><button type="button" class="rm" data-rm>เอารูปออก</button>` : `<button type="button" data-pick>📷 แนบภาพหน้าจอ (ไม่บังคับ)</button>`}<input type="file" accept="image/*" hidden></div>
-        <p class="mkfb-note">แนบไปให้อัตโนมัติ: เวอร์ชัน ${E(o.cv || '-')} · หน้า ${E(o.page || '-')} · ${E(dev())}${errs().length ? ' · ข้อผิดพลาดล่าสุด ' + errs().length + ' รายการ' : ''}${o.bill ? ' · รหัสบิล' : ''} — ไม่ส่งรายการเงินของคุณ</p>
+        <p class="mkfb-note">แนบไปให้อัตโนมัติ: เวอร์ชัน ${E(String(o.cv || '-').replace(/^v(\d+)(\d)(\d)$/, '$1.$2.$3'))} · หน้า ${E(o.page || '-')} · ${E(dev())}${errs().length ? ' · ข้อผิดพลาดล่าสุด ' + errs().length + ' รายการ' : ''}${o.bill ? ' · รหัสบิล' : ''} — ไม่ส่งรายการเงินของคุณ</p>
         <p class="mkfb-err" role="alert" hidden></p>
         <button type="button" class="mkfb-go" data-go${n < 3 || n > MAX ? ' disabled' : ''}>ส่งให้แมวกวัก</button>
       </div>`;

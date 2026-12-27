@@ -46,28 +46,11 @@ window.hubLogin = () => {
 if (ROLE === 'none') window.hubConnect = () => window.hubLogin();
 
 /* ===================== ⚙ ตั้งค่า → บัญชี ===================== */
-/* 🙋 ชื่อที่เพื่อนเห็น (ใช้ทั้งแอป หน้าเพื่อน และเว็บกลุ่ม) · โหลดค่าล่าสุดหลังเปิดตั้งค่า */
-const nickBox = () => {
-  setTimeout(async () => { try { const r = await api('money_gacha', { op: 'profile' }); const i = document.getElementById('acNick'); if (r && r.profile && i && document.activeElement !== i) { i.value = r.profile.nick || ''; i.placeholder = r.profile.name || 'ชื่อ LINE'; localStorage.setItem('m:nick', r.profile.nick || ''); } } catch (e) {} }, 50);
-  return `<div class="ac-nick"><label for="acNick">ชื่อที่เพื่อนเห็น</label><div><input id="acNick" maxlength="20" autocomplete="nickname" value="${esc(localStorage.getItem('m:nick') || '')}" placeholder="ชื่อ LINE"><button type="button" class="ui-mini" data-acct="nick">บันทึก</button></div><small>เว้นว่าง = ใช้ชื่อ LINE · รูปแทนตัวเปลี่ยนได้ที่ กิจกรรม → เพื่อน</small></div>`;
-};
-window.acctHtml = () => {
-  const u = L.get('user', {}), dv = L.get('drive', null), dirty = L.get('dirty', []).length;
-  if (ROLE === 'owner') return `<h3>บัญชี</h3>${nickBox()}<div class="ac-box"><b>เจ้าของระบบ</b><small>ข้อมูลอยู่ในชีตหลักของคุณ เข้าเครื่องใหม่ด้วย LINE ได้เลย</small><div class="ac-btns"><button type="button" class="ui-mini" data-acct="logout">ออกจากระบบเครื่องนี้</button></div></div>`;
-  if (ROLE === 'none') return `<h3>บัญชี</h3><div class="ac-box"><b>ยังไม่ได้เข้าสู่ระบบ</b><div class="ac-btns"><a class="ui-mini" href="${loginUrl()}">เข้าสู่ระบบด้วย LINE</a></div></div>`;
-  return `<h3>บัญชี</h3>${nickBox()}<div class="ac-box"><b>${esc(u.name || 'ผู้ใช้แมวกวัก')}</b><small>เข้าสู่ระบบด้วย LINE</small>
-    <div class="ac-drv ${dv ? 'on' : ''}">${dv ? `📁 เชื่อมไดรฟ์แล้ว${dv.email ? ' · ' + esc(dv.email) : ''}${dirty ? ` · รอบันทึก ${dirty} รายการ` : ''}` : '📁 ยังไม่ได้เชื่อมไดรฟ์ · ต้องเชื่อมก่อนถึงจะจดได้'}</div>
-    <div class="ac-btns"><button type="button" class="ui-mini" data-acct="drive">${dv ? 'เชื่อมไดรฟ์อีกครั้ง' : 'เชื่อมไดรฟ์'}</button>${dv ? `<a class="ui-mini" href="https://docs.google.com/spreadsheets/d/${esc(dv.id)}" target="_blank" rel="noopener">เปิดชีตข้อมูล</a>` : ''}<button type="button" class="ui-mini" data-acct="logout">ออกจากระบบ</button><button type="button" class="ui-mini ac-del" data-acct="delete">ลบบัญชี</button></div></div>`;
-};
+/* ข้อมูลบัญชีให้หน้าตั้งค่า (hub.js) วาดเอง */
+window.acctInfo = () => { const u = L.get('user', {}), dv = L.get('drive', null); return { role: ROLE, name: u.name || '', drive: dv ? { id: dv.id, email: dv.email || '' } : null, dirty: L.get('dirty', []).length, login: ROLE === 'none' ? loginUrl() : '' }; };
 const CLEAR = ['money', 'owe', 'moneyCfg', 'ppId', 'ppChecked', 'frData', 'gpools', 'moneyView', 'moneyVer', 'moneyVerAt'];
 window.acctAct = async (k, dlg) => {
   if (k === 'drive') { dlg && dlg.close(); return driveConnect(); }
-  if (k === 'nick') {
-    const i = document.getElementById('acNick');
-    try { const r = await api('money_gacha', { op: 'profile', nick: i ? i.value : '' }); localStorage.setItem('m:nick', (r.profile && r.profile.nick) || ''); if (i) i.value = (r.profile && r.profile.nick) || ''; showStatus('บันทึกชื่อแล้ว · เพื่อนจะเห็นเป็น ' + ((r.profile && r.profile.shown) || ''), true); setTimeout(() => showStatus(''), 2500); }
-    catch (e) { showStatus('บันทึกชื่อไม่สำเร็จ: ' + e.message); }
-    return;
-  }
   if (k === 'delete') {   // 🗑 ลบบัญชีและข้อมูลของฉัน (PDPA)
     if (ROLE !== 'user') { uiAlert('บัญชีเจ้าของลบจากแอปไม่ได้'); return; }
     if (!(await askOk('ลบบัญชีแมวกวักของคุณ?\n\nจะลบ: ชื่อเล่น พร้อมเพย์/บัญชีรับเงิน การ์ดสะสม เพื่อน และข้อมูลในเครื่องนี้\nไม่ลบ: บิลในกลุ่มและรายการยืม-คืนที่มีคนอื่นอยู่ด้วย (เป็นบันทึกของเพื่อน)\n\nข้อมูลเงินในไดรฟ์ของคุณเลือกลบได้ในขั้นถัดไป', { ok: 'ต่อไป', danger: true }))) return;

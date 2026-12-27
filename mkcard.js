@@ -859,7 +859,7 @@ function askSwap(rootEl, summary, o) {
     const d = document.createElement('div'); d.className = 'mkx-dlg'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'mkxDlgT');
     d.innerHTML = `<div class="mkx-dbd"></div><div class="mkx-dbox"><div class="mkx-dic" aria-hidden="true">${o.ic || '🙀'}</div><h3 id="mkxDlgT">${o.title || 'แน่ใจไหม? การ์ด Epic ขึ้นไปหายากนะ'}</h3><p>${summary}</p>
       <label class="mkx-chk"><input type="checkbox"> ไม่ต้องถามอีกวันนี้</label>
-      <div class="mkx-drow"><button type="button" class="mk-btn ghost" data-a="0">ยกเลิก</button><button type="button" class="mk-btn ink" data-a="1">แลกเลย</button></div></div>`;
+      <div class="mkx-drow"><button type="button" class="mk-btn ghost" data-a="0">ยกเลิก</button><button type="button" class="mk-btn ink" data-a="1">${o.yes || 'แลกเลย'}</button></div></div>`;
     (rootEl || document.body).appendChild(d);
     const prev = document.activeElement;
     const done = ok => { if (ok && d.querySelector('input').checked) { try { localStorage.setItem(KEY, today()); } catch (e) {} } d.remove(); try { prev && prev.focus && prev.focus({ preventScroll: true }); } catch (e) {} res(ok); };
@@ -921,12 +921,12 @@ function activity(el, o) {
   /* 🎪 ป้ายงาน + พื้นหลังล็อกตามเทศกาล (eventbg.js) · event:false = ไม่ใช้ */
   let evb = null, pvT = 0;
   if (!ov && o.event !== false && window.MKEventBg) { const slot = document.createElement('div'); host.insertBefore(slot, root); evb = window.MKEventBg.mount(slot, o.event || {}); if (evb) evb.mini(SUB[o.tab]); }
-  let A = null, tab = SUB[o.tab] ? o.tab : 'home', busy = false, sel = {}, bq = {}, FR = null, frOpen = -1, albumView = null, toastT = 0, calYM = '', pressed = false;
+  let A = null, tab = SUB[o.tab] ? o.tab : 'home', busy = false, sel = {}, bq = {}, FR = null, albumView = null, toastT = 0, calYM = '', pressed = false;
   let calOpen = false; try { calOpen = localStorage.getItem('mk:calOpen') === '1'; } catch (e) {}
   root.innerHTML = `<div class="mkx-load" role="status"><i class="mk-spin"></i> กำลังเปิดกิจกรรม…</div>`;
 
   const toast = (msg, kind) => {
-    let t = root.querySelector('.mkx-toast'); if (!t) return;
+    let t = root.querySelector('dialog[open] .mkx-toast') || root.querySelector('.mkx-toast'); if (!t) return;
     t.className = 'mkx-toast show' + (kind ? ' ' + kind : ''); t.textContent = msg;
     clearTimeout(toastT); toastT = setTimeout(() => { t.className = 'mkx-toast'; }, 3200);
   };
@@ -945,14 +945,7 @@ function activity(el, o) {
   const idle = async () => { while (busy) await new Promise(x => setTimeout(x, 150)); };
 
   root.addEventListener('submit', async e => {
-    const pf = e.target.closest('[data-pff]'), al = e.target.closest('[data-alf]');
-    if (pf) {
-      e.preventDefault();
-      const d = pfDraft || { av: PF.av || '', avc: +PF.avc || 0 };
-      const r = await api('profile', { nick: pf.nick.value, av: d.av, avc: d.avc, full: true });
-      if (r) { PF = r.profile; if (r.friends) FR = r.friends; pfEdit = false; pfDraft = null; try { localStorage.setItem('m:nick', PF.nick || ''); } catch (x) {} const y = window.scrollY; drawTab(); window.scrollTo(0, y); toast('บันทึกโปรไฟล์แล้ว'); }
-      return;
-    }
+    const al = e.target.closest('[data-alf]');
     if (al) { e.preventDefault(); await frDoOp('alias', { uid: al.dataset.alf, name: al.al.value }); return; }
     const f = e.target.closest('[data-frp]'); if (!f) return;
     e.preventDefault();
@@ -1106,7 +1099,7 @@ function activity(el, o) {
     else if (tab === 'shop') P.innerHTML = shopHtml();
     else if (tab === 'ach') P.innerHTML = achHtml();
     else if (tab === 'cal') P.innerHTML = calHtml();
-    else if (tab === 'friends') { P.innerHTML = friendsHtml(); frQr(); if (!FR) loadFriends(); }
+    else if (tab === 'friends') { P.innerHTML = friendsHtml(); if (sh && FR) shOpen(true); if (!FR) loadFriends(); }
     else if (tab === 'game') {   // 🕹 ตู้เกม (mkgame.js โหลดตอนเข้าหน้านี้)
       P.innerHTML = `<div class="mkx-load" role="status"><i class="mk-spin"></i> กำลังเปิดตู้เกม…</div>`;
       loadGame().then(() => { if (tab !== 'game' || !P.isConnected) return; window.MKGame.lobby(P, { gc: A.gc || {}, api: (op, b) => api(op, b), done: r => setA(r) }); })
@@ -1130,45 +1123,47 @@ function activity(el, o) {
       + sec('อัตราการออก', `<table class="mkx-rate">${rates.map(r => { const T = TIERS[TI[r.k]] || TIERS[0]; return `<tr><td><span class="mka-dot c-${T.k}"></span>${esc(r.name || T.en)} <small>${esc(r.th || T.th)}</small></td><td class="num">${r.p}%</td></tr>`; }).join('')}</table><p class="mkx-note">การ์ดละท่ามี 5 ระดับ · ระดับสุ่มจากระบบหลังบ้านทุกครั้ง</p>`);
   }
   /* 👥 เพื่อน: ดูฉายา การ์ดที่สะสม ตู้เกมสัปดาห์นี้ · เทียบกับเรา · แตะชื่อ = เปิดดูการ์ดเด่น */
-  let PF = null, pfEdit = false, pfDraft = null;
-  async function loadFriends() { await idle(); const [r, p] = await Promise.all([api('friends', {}), call('profile', {}).catch(() => null)]); FR = (r && r.friends) || { me: null, list: [] }; PF = (p && p.profile) || null; if (tab === 'friends') { const y = window.scrollY; drawTab(); window.scrollTo(0, y); } }
+  let sh = null;   // แผ่นที่เปิดอยู่: {k:'add'} ชวนเพื่อน · {k:'fr', uid} การ์ดเพื่อน
+  async function loadFriends() { await idle(); const r = await api('friends', {}); FR = (r && r.friends) || { me: null, list: [], fail: !r }; if (tab === 'friends') { const y = window.scrollY; drawTab(); window.scrollTo(0, y); } }
+  document.addEventListener('mk:profile', e => { if (!root.isConnected || !FR || !FR.me) return; FR.me.av = e.detail.av; FR.me.avc = e.detail.avc; if (tab === 'friends') { const y = window.scrollY; drawTab(); window.scrollTo(0, y); } });
   const AVC = ['#ffe7c2', '#d8f2e2', '#dbeafe', '#fde2e4', '#ede4ff', '#fff4b8', '#e2e8f0', '#ffd8c2'];
-  const avHtml = (f, cls) => `<span class="mkf-av${cls ? ' ' + cls : ''}" aria-hidden="true"${f.av ? ` style="background:${AVC[+f.avc || 0] || AVC[0]}"` : ''}>${f.av ? f.av : esc((f.name || '?').trim().charAt(0))}</span>`;
-  /* 🙋 โปรไฟล์: ชื่อที่เพื่อนเห็น + รูปแทนตัว (แก้ได้ที่นี่และในตั้งค่า) */
-  function profileHtml() {
-    if (!PF) return '';
-    const me = FR && FR.me || {}, shown = PF.nick || PF.name || 'ฉัน', d = pfDraft || { nick: PF.nick || '', av: PF.av || '', avc: +PF.avc || 0 };
-    if (!pfEdit) return sec('โปรไฟล์ของฉัน', `<div class="mkf-pf">${avHtml({ av: PF.av, avc: PF.avc, name: shown }, 'big')}<div><b>${esc(shown)}</b><small>ชื่อที่เพื่อนเห็นในแมวกวักและเว็บกลุ่ม${me.title ? ` · ฉายา ${esc(me.title)}` : ''}</small></div><button type="button" class="mk-btn ghost sm" data-pf="edit">แก้ไข</button></div>`);
-    return sec('แก้โปรไฟล์', `<form class="mkf-pfe" data-pff="1">
-      <div class="mkf-pf">${avHtml({ av: d.av, avc: d.avc, name: d.nick || PF.name || 'ฉัน' }, 'big')}<label>ชื่อที่เพื่อนเห็น <input name="nick" maxlength="20" value="${esc(d.nick)}" placeholder="${esc(PF.name || 'ชื่อ LINE')}"><small>เว้นว่าง = ใช้ชื่อ LINE · ไม่เกิน 20 ตัว</small></label></div>
-      <p class="mkf-lbl">รูปแทนตัว</p><div class="mkf-avs" role="radiogroup" aria-label="รูปแทนตัว"><button type="button" role="radio" aria-checked="${!d.av}" data-pfa="" class="mkf-av">${esc((d.nick || PF.name || '?').trim().charAt(0))}</button>${(PF.avs || []).map(a => `<button type="button" role="radio" aria-checked="${d.av === a}" data-pfa="${a}" class="mkf-av" style="background:${AVC[d.avc] || AVC[0]}">${a}</button>`).join('')}</div>
-      <p class="mkf-lbl">สีพื้น</p><div class="mkf-avc" role="radiogroup" aria-label="สีพื้นรูป">${AVC.map((c, i) => `<button type="button" role="radio" aria-checked="${d.avc === i}" data-pfc="${i}" style="background:${c}" aria-label="สี ${i + 1}"></button>`).join('')}</div>
-      <div class="mkf-btns" style="justify-content:flex-end"><button type="button" class="mk-btn ghost sm" data-pf="cancel">ยกเลิก</button><button type="submit" class="mk-btn ink sm">บันทึก</button></div></form>`);
-  }
+  const hue = n => AVC[[...String(n || '?')].reduce((a, c) => a + c.codePointAt(0), 0) % AVC.length];
+  const avHtml = (f, cls) => `<span class="mkf-av${cls ? ' ' + cls : ''}" aria-hidden="true" style="background:${f.av ? AVC[+f.avc || 0] || AVC[0] : hue(f.name)}">${/^m\d/.test(f.av) && window.MKCat && MKCat.av ? MKCat.av(f.av) : f.av ? esc(f.av) : esc((f.name || '?').trim().charAt(0))}</span>`;
+  const IC = k => (window.ICO && window.ICO[k]) || '';
+  /* 👥 เพื่อน v258: คำขอ → ชวนเพื่อน → รายชื่อ (แตะ = การ์ดเพื่อน) → คนที่อาจรู้จัก · โปรไฟล์ของเราแก้ที่ ตั้งค่า → โปรไฟล์ ที่เดียว */
   function friendsHtml() {
     if (!FR) return `<p class="mka-empty">กำลังโหลดเพื่อน…</p>`;
-    const L = FR.list || [], me = FR.me;
-    const tierRow = t => TIERS.slice().reverse().filter(T => (t || {})[T.k]).map(T => `<span class="mkf-t" style="--tc:${T.color}">${T.en} ${t[T.k]}</span>`).join('') || '<span class="mkf-t">ยังไม่มีการ์ด</span>';
-    const row = (f, i) => {
-      const open = frOpen === i, pct = f.total ? Math.round(f.have / f.total * 100) : 0;
-      return `<div class="mkf-r${f.me ? ' me' : ''}${open ? ' open' : ''}"><button type="button" class="mkf-h" data-fr="${i}" aria-expanded="${open}">${avHtml(f)}<span class="mkf-n"><b>${esc(f.name)}</b>${f.real ? `<small class="mkf-real">ชื่อที่เขาตั้ง: ${esc(f.real)}</small>` : ''}${f.title ? `<em>${esc(f.title)}</em>` : ''}<small>สะสม ${f.have}/${f.total} ใบ${f.gsc ? ` · 🕹 ${f.gsc}` : ''}</small></span><span class="mkf-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="mkf-cv" aria-hidden="true">${open ? '▴' : '▾'}</span></button>
-        ${open ? `<div class="mkf-d"><div class="mkf-tiers">${tierRow(f.tiers)}</div>${(f.top || []).length ? `<div class="mkf-top">${f.top.map(id => card(id, { size: 's', owned: true })).join('')}</div>` : ''}
-          ${!f.me && f.uid ? `<form class="mkf-al" data-alf="${esc(f.uid)}"><label>ชื่อเรียก (เห็นคนเดียว) <input name="al" maxlength="20" value="${f.real ? esc(f.name) : ''}" placeholder="${esc(f.real || f.name)}"></label><button type="submit" class="mk-btn ghost sm">บันทึก</button></form>` : ''}
-          ${!f.me && f.uid ? `<p class="mkf-del"><button type="button" class="mk-btn ghost sm" data-fra="del:${esc(f.uid)}" data-nm="${esc(f.name)}">ลบเพื่อน</button></p>` : ''}
-          <dl class="mkf-st"><div><dt>ตู้เกมสัปดาห์นี้</dt><dd>${f.gsc ? `${f.gsc} คะแนน · ทอนถูก ${f.gok}` : 'ยังไม่เล่น'}</dd></div><div><dt>สถิติตู้เกม</dt><dd>${f.gbest ? f.gbest + ' คะแนน' : '—'}</dd></div><div><dt>เช็กอินติดกัน</dt><dd>${f.dStreak || 0} วัน</dd></div>${me && !f.me ? `<div><dt>เทียบกับฉัน</dt><dd>${f.have === me.have ? 'สะสมเท่ากัน' : f.have > me.have ? `นำฉัน ${f.have - me.have} ใบ` : `ฉันนำ ${me.have - f.have} ใบ`}</dd></div>` : ''}</dl></div>` : ''}</div>`;
-    };
-    const all = (me ? [me] : []).concat(L.slice().sort((a, b) => b.have - a.have || a.name.localeCompare(b.name, 'th')));
-    const req = FR.reqIn || [], sug = FR.suggest || [];
-    // 🤝 คำขอที่เข้ามา (บนสุด ให้เห็นก่อน)
-    const reqHtml = req.length ? sec(`🤝 ขอเป็นเพื่อนกับคุณ <span class="mkx-ptb">${req.length}</span>`, `<div class="mkf-reqs">${req.map(x => `<div class="mkf-q"><span class="mkf-av" aria-hidden="true">${esc((x.name || '?').trim().charAt(0))}</span><b>${esc(x.name)}</b><button type="button" class="mk-btn ghost sm" data-fra="decline:${esc(x.uid)}">ไม่รับ</button><button type="button" class="mk-btn ink sm" data-fra="accept:${esc(x.uid)}">รับเป็นเพื่อน</button></div>`).join('')}</div>`) : '';
-    // ➕ เพิ่มเพื่อน: QR/ลิงก์ของฉัน · วางลิงก์ของเพื่อน · คนที่เคยอยู่กลุ่มเดียวกัน
-    const addHtml = sec('➕ เพิ่มเพื่อน', `<div class="mkf-add">
-        <div class="mkf-qr"><canvas id="mkfQr" width="1" height="1" aria-label="QR ชวนเป็นเพื่อน"></canvas><div><b>ให้เพื่อนสแกน หรือส่งลิงก์นี้</b><p class="mkx-note">เพื่อนกดลิงก์แล้วเป็นเพื่อนกันทันที</p><div class="mkf-btns"><button type="button" class="mk-btn ink sm" data-frs="share">📤 ส่งลิงก์</button><button type="button" class="mk-btn ghost sm" data-frs="copy">คัดลอก</button></div></div></div>
-        <form class="mkf-paste" data-frp="1"><label for="mkfCode">มีลิงก์ชวนของเพื่อน? วางตรงนี้</label><div><input id="mkfCode" name="c" inputmode="url" autocomplete="off" placeholder="https://… หรือรหัสชวน"><button type="submit" class="mk-btn ink sm">เพิ่ม</button></div></form>
-        ${sug.length ? `<h4>คนที่เคยอยู่กลุ่มเดียวกัน</h4><div class="mkf-reqs">${sug.map(x => `<div class="mkf-q"><span class="mkf-av" aria-hidden="true">${esc((x.name || '?').trim().charAt(0))}</span><b>${esc(x.name)}</b>${x.sent ? '<small>ส่งคำขอแล้ว · รอเขากดรับ</small>' : `<button type="button" class="mk-btn ghost sm" data-fra="add:${esc(x.uid)}">ขอเป็นเพื่อน</button>`}</div>`).join('')}</div>` : ''}
-        <p class="mkx-note"><button type="button" class="mkf-link" data-frs="renew">ขอลิงก์ชวนใหม่</button> (ลิงก์และ QR เดิมจะใช้ไม่ได้)</p></div>`);
-    return profileHtml() + reqHtml + sec(`เพื่อนในแมวกวัก <span class="mkx-ptb">${L.length} คน</span>`, (L.length ? `<p class="mkx-note">เรียงตามการ์ดที่สะสม · แตะชื่อเพื่อดูการ์ดเด่นและสถิติ</p>` : (window.MKScene ? MKScene.empty('friends', 'ยังไม่มีเพื่อน', 'ส่งลิงก์หรือ QR ด้านล่างให้เพื่อน แล้วมาสะสมการ์ดแข่งกัน') : `<p class="mkx-note">ยังไม่มีเพื่อน · ส่งลิงก์ด้านล่างให้เพื่อน แล้วมาสะสมการ์ดแข่งกัน</p>`))
-      + `<div class="mkf-list">${all.map((f, i) => row(f, i)).join('')}</div>`) + addHtml + `<p class="mkx-note" style="text-align:center"><button type="button" class="mk-btn sm" data-frr="1">↻ โหลดใหม่</button></p>`;
+    if (FR.fail) return `<p class="mka-empty">โหลดรายชื่อเพื่อนไม่สำเร็จ<br><button type="button" class="mk-btn ink sm" data-frr="1">ลองใหม่</button></p>`;
+    const L = FR.list || [], me = FR.me, req = FR.reqIn || [], sug = FR.suggest || [];
+    const all = (me ? [me] : []).concat(L).sort((a, b) => b.have - a.have || (a.me ? -1 : b.me ? 1 : a.name.localeCompare(b.name, 'th')));
+    const row = (f, i) => `<button type="button" class="mkf-h${f.me ? ' me' : ''}" data-sh="fr:${f.me ? 'me' : esc(f.uid || '')}"><i class="mkf-no${i < 3 ? ' t' + (i + 1) : ''}">${i + 1}</i>${avHtml(f)}<span class="mkf-n"><b>${esc(f.name)}</b><small>${f.title ? esc(f.title) : `เช็กอินติดกัน ${f.dStreak || 0} วัน`}</small></span><span class="mkf-sc"><b>${f.have}</b><small>/${f.total} ใบ</small></span><span class="mkf-cv" aria-hidden="true">${IC('next')}</span></button>`;
+    return (req.length ? sec(`คำขอเป็นเพื่อน <span class="mkx-ptb">${req.length}</span>`, `<div class="mkf-list">${req.map(x => `<div class="mkf-q">${avHtml(x)}<span class="mkf-n"><b>${esc(x.name)}</b><small>อยากเป็นเพื่อนกับคุณ</small></span><button type="button" class="mk-btn ghost sm" data-fra="decline:${esc(x.uid)}">ไม่รับ</button><button type="button" class="mk-btn ink sm" data-fra="accept:${esc(x.uid)}">รับ</button></div>`).join('')}</div>`) : '')
+      + `<section class="mkx-sec mkf-inv"><div><h3>ชวนเพื่อนมาแมวกวัก</h3><p>เพื่อนกดลิงก์แล้วเป็นเพื่อนกันทันที หารบิลและจดยืม-คืนด้วยกันได้เลย</p></div><div class="mkf-2"><button type="button" class="mk-btn ink" data-frs="share">${IC('link')} ส่งลิงก์ชวน</button><button type="button" class="mk-btn ghost" data-sh="add">${IC('grid')} QR ของฉัน</button></div><button type="button" class="mkf-link" data-sh="add">มีลิงก์ชวนจากเพื่อนแล้ว? ใส่ที่นี่</button></section>`
+      + sec(`เพื่อน <span class="mkx-ptb">${L.length}</span>`, `<div class="mkf-list">${all.map(row).join('')}</div>${L.length ? '' : '<p class="mkx-note c">ยังไม่มีเพื่อน · ส่งลิงก์ชวนด้านบน แล้วมาสะสมการ์ดแข่งกัน</p>'}`)
+      + (sug.length ? sec('คนที่อาจรู้จัก', `<p class="mkx-note">เคยอยู่กลุ่ม LINE เดียวกัน</p><div class="mkf-list">${sug.map(x => `<div class="mkf-q">${avHtml(x)}<span class="mkf-n"><b>${esc(x.name)}</b></span>${x.sent ? '<span class="mkf-sent">รอตอบรับ</span>' : `<button type="button" class="mk-btn ghost sm" data-fra="add:${esc(x.uid)}">เพิ่มเพื่อน</button>`}</div>`).join('')}</div>`) : '')
+      + `<p class="mkx-note c"><button type="button" class="mkf-link" data-frr="1">โหลดใหม่</button></p>`;
+  }
+  function shHtml() {
+    const wrap = (t, b) => `<div class="ui-head"><h2 tabindex="-1" autofocus>${t}</h2><button type="button" class="icon-btn ui-x" data-sh="x" aria-label="ปิด">✕</button></div><div class="mkf-shb">${b}</div><div class="mkx-toast" role="status" aria-live="polite"></div>`;
+    const me = FR.me || {};
+    if (sh.k === 'add') return wrap('เพิ่มเพื่อน', `<div class="mkf-qr"><canvas id="mkfQr" width="1" height="1" role="img" aria-label="QR ชวนเป็นเพื่อนของคุณ"></canvas><b>ให้เพื่อนสแกนด้วยกล้องหรือ LINE</b><small>เป็นเพื่อนกันทันที ไม่ต้องรอกดรับ</small></div>
+      <div class="mkf-2"><button type="button" class="mk-btn ink" data-frs="share">ส่งลิงก์</button><button type="button" class="mk-btn ghost" data-frs="copy">คัดลอกลิงก์</button></div>
+      <form class="mkf-paste" data-frp="1"><label for="mkfCode">ใส่ลิงก์ชวนที่เพื่อนส่งมา</label><div><input id="mkfCode" name="c" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="วางลิงก์หรือรหัส"><button type="submit" class="mk-btn ink sm">เพิ่ม</button></div></form>
+      <p class="mkx-note c">ลิงก์หลุดไปถึงคนที่ไม่รู้จัก? <button type="button" class="mkf-link" data-frs="renew">เปลี่ยนลิงก์ใหม่</button></p>`);
+    const f = sh.uid === 'me' ? me : (FR.list || []).find(x => x.uid === sh.uid); if (!f) return '';
+    const st = (t, v) => `<div><dd>${v}</dd><dt>${t}</dt></div>`, d = f.have - (me.have || 0);
+    return wrap(f.me ? 'ฉัน' : 'เพื่อน', `<div class="mkf-hero">${avHtml(f, 'xl')}<b>${esc(f.name)}</b>${f.real ? `<small>ชื่อที่เขาตั้ง: ${esc(f.real)}</small>` : ''}${f.title ? `<em>${esc(f.title)}</em>` : ''}</div>
+      <dl class="mkf-st">${st('การ์ด', `${f.have}<i>/${f.total}</i>`)}${st('ตู้เกมสัปดาห์นี้', f.gsc || '-')}${st('เช็กอินติดกัน', `${f.dStreak || 0}<i> วัน</i>`)}</dl>
+      ${f.me ? '' : `<p class="mkx-note c">${d === 0 ? 'สะสมการ์ดเท่ากันพอดี' : d > 0 ? `เขานำคุณอยู่ ${d} ใบ` : `คุณนำเขาอยู่ ${-d} ใบ`}</p>`}
+      ${(f.top || []).length ? `<h4>การ์ดเด่น</h4><div class="mkf-top">${f.top.map(id => card(id, { size: 's', owned: true })).join('')}</div><div class="mkf-tiers">${TIERS.slice().reverse().filter(T => (f.tiers || {})[T.k]).map(T => `<span class="mkf-t" style="--tc:${T.color}">${T.en} ${f.tiers[T.k]}</span>`).join('')}</div>` : '<p class="mkx-note c">ยังไม่มีการ์ด</p>'}
+      ${f.me ? '<button type="button" class="mk-btn ink" data-pf="edit">แก้โปรไฟล์</button>' : f.uid ? `<form class="mkf-paste" data-alf="${esc(f.uid)}"><label for="mkfAl">ชื่อเรียก (คุณเห็นคนเดียว)</label><div><input id="mkfAl" name="al" maxlength="20" value="${f.real ? esc(f.name) : ''}" placeholder="${esc(f.real || f.name)}"><button type="submit" class="mk-btn ghost sm">บันทึก</button></div></form><button type="button" class="mkf-rm" data-fra="del:${esc(f.uid)}" data-nm="${esc(f.name)}">ลบเพื่อน</button>` : ''}`);
+  }
+  function shOpen(still) {
+    const P = root.querySelector('.mkx-p'), old = root.querySelector('.mkf-sh'), y = old ? (old.querySelector('.mkf-shb') || {}).scrollTop || 0 : 0; if (old) old.remove();
+    const h = P && shHtml(); if (!h) { sh = null; return; }
+    const d = document.createElement('dialog'); d.className = 'ui-dlg mkf-sh' + (still ? ' still' : ''); d.innerHTML = h;
+    d.addEventListener('click', e => { if (e.target === d) d.close(); }); d.addEventListener('close', () => { sh = null; d.remove(); });
+    P.appendChild(d); d.showModal(); if (still) d.querySelector('.mkf-shb').scrollTop = y; if (sh.k === 'add') frQr();
   }
   function frQr() {
     const c = root.querySelector('#mkfQr');
@@ -1298,29 +1293,22 @@ function activity(el, o) {
       const bf = A; const r = await api('buy', { item: id, n }); if (r) { bq[id] = 1; setA(r); draw(); ding(false); toast('🛍 ' + (gainText(bf, A) || `แลกแล้ว ${n} ชิ้น`)); }
       return;
     }
-    if (b.dataset.pf) { pfEdit = b.dataset.pf === 'edit'; pfDraft = null; const y = window.scrollY; drawTab(); window.scrollTo(0, y); return; }
-    if (b.dataset.pfa != null || b.dataset.pfc != null) {
-      const f = root.querySelector('[data-pff]'); pfDraft = pfDraft || { nick: PF.nick || '', av: PF.av || '', avc: +PF.avc || 0 };
-      if (f) pfDraft.nick = f.nick.value;
-      if (b.dataset.pfa != null) pfDraft.av = b.dataset.pfa; else pfDraft.avc = +b.dataset.pfc;
-      const y = window.scrollY; drawTab(); window.scrollTo(0, y); return;
-    }
+    if (b.dataset.sh) { const [k, u] = b.dataset.sh.split(':'); if (k === 'x') { const d = root.querySelector('.mkf-sh'); if (d) d.close(); return; } sh = { k, uid: u || '' }; shOpen(); return; }
+    if (b.dataset.pf) { const d = root.querySelector('.mkf-sh'); if (d) d.close(); if (window.hubSettings) window.hubSettings('profile'); return; }
     if (b.dataset.frr) { FR = null; drawTab(); loadFriends(); return; }
     if (b.dataset.fra) {
       const [fop, id] = b.dataset.fra.split(':');
-      if (fop === 'del' && !(await askSwap(root, `${esc(b.dataset.nm || 'เพื่อนคนนี้')} จะหายจากรายชื่อเพื่อน · รายการยืม-คืนที่มีอยู่ยังอยู่ครบ`, { ic: '👋', title: 'ลบเพื่อน?', key: 'mk:frDelAsk' }))) return;
+      if (fop === 'del' && !(await askSwap(root.querySelector('dialog[open]') || root, `${esc(b.dataset.nm || 'เพื่อนคนนี้')} จะหายจากรายชื่อเพื่อน · รายการยืม-คืนที่มีอยู่ยังอยู่ครบ`, { ic: '👋', title: 'ลบเพื่อน?', yes: 'ลบเพื่อน', key: 'mk:frDelAsk' }))) return;
       await frDo(fop, { uid: id }, { accept: '🤝 เป็นเพื่อนกันแล้ว', decline: 'ไม่รับคำขอแล้ว', add: 'ส่งคำขอแล้ว รอเขากดรับ', del: 'ลบเพื่อนแล้ว' }[fop]);
-      if (fop === 'del') frOpen = -1;
       return;
     }
     if (b.dataset.frs) {
       const url = FR && FR.url, text = 'มาเป็นเพื่อนกันในแมวกวัก สะสมการ์ดแมว แข่งตู้เกม และจดยืม-คืนกันได้ 🐱\n' + url;
-      if (b.dataset.frs === 'renew') { if (await askSwap(root, 'ลิงก์และ QR เดิมจะใช้ไม่ได้ เพื่อนที่ได้ลิงก์เก่าไปต้องขอใหม่', { ic: '🔄', title: 'ขอลิงก์ชวนใหม่?', key: 'mk:frRenewAsk' })) await frDo('code', {}); return; }
+      if (b.dataset.frs === 'renew') { if (await askSwap(root.querySelector('dialog[open]') || root, 'ลิงก์และ QR เดิมจะใช้ไม่ได้ เพื่อนที่ได้ลิงก์เก่าไปต้องขอใหม่', { ic: '🔄', title: 'ขอลิงก์ชวนใหม่?', yes: 'ขอลิงก์ใหม่', key: 'mk:frRenewAsk' })) await frDo('code', {}); return; }
       if (b.dataset.frs === 'share' && navigator.share) { try { await navigator.share({ text }); } catch (e) {} return; }
       try { await navigator.clipboard.writeText(b.dataset.frs === 'share' ? text : url); toast('คัดลอกลิงก์ชวนแล้ว · ส่งให้เพื่อนได้เลย'); } catch (e) { toast('คัดลอกไม่ได้ · กดค้างที่ลิงก์เพื่อคัดลอก', 'bad'); }
       return;
     }
-    if (b.dataset.fr != null) { frOpen = frOpen === +b.dataset.fr ? -1 : +b.dataset.fr; const y = window.scrollY; drawTab(); window.scrollTo(0, y); return; }
     if (b.dataset.claim != null) {
       const r = await api('claim', b.dataset.claim ? { id: b.dataset.claim } : {}); if (!r) return;
       setA(r); draw(); ding(true);
@@ -1762,22 +1750,23 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkx-shop{display:flex;flex-direction:column}
 .mkx-qty{display:flex;align-items:center;gap:6px;margin-top:6px}.mkx-qty button{min-width:40px;min-height:40px;border-radius:10px;border:1px solid var(--x-line);background:var(--x-card,#fff);color:inherit;font:inherit;font-size:18px;font-weight:700}.mkx-qty button:disabled{opacity:.35}.mkx-qty output{min-width:28px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}.mkx-qty .mkx-max{font-size:calc(12.5px * var(--fs,1));font-weight:600;padding:0 10px}
 .mkx-item [data-buy]{display:grid;justify-items:center;line-height:1.15;min-width:76px;min-height:48px}.mkx-item [data-buy] small{font-size:calc(11px * var(--fs,1));opacity:.8;font-weight:500}
-.mkf-list{display:grid;gap:8px}.mkf-r{border:1px solid var(--x-line);border-radius:14px;background:var(--x-card,#fff);overflow:hidden}.mkf-r.me{border-color:color-mix(in srgb,#2fa86a 45%,var(--x-line))}
-.mkf-h{display:grid;grid-template-columns:40px minmax(0,1fr) 56px 16px;gap:10px;align-items:center;width:100%;min-height:60px;padding:10px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left}
-.mkf-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#ffe7c2;color:#8a4b00;font-weight:700}.mkf-r.me .mkf-av{background:#d8f2e2;color:#1d6b43}
-.mkf-n{display:grid;min-width:0}.mkf-n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkf-n em{font-style:normal;font-size:calc(11.5px * var(--fs,1));color:#a35bd6;font-weight:600}.mkf-n small{font-size:calc(12px * var(--fs,1));opacity:.7}
-.mkf-bar{height:6px;border-radius:9px;background:var(--x-line);overflow:hidden}.mkf-bar i{display:block;height:100%;background:#8a4dff;border-radius:9px}.mkf-cv{opacity:.6}
-.mkf-d{padding:0 12px 12px;display:grid;gap:10px}.mkf-tiers{display:flex;flex-wrap:wrap;gap:6px}.mkf-t{font-size:calc(11.5px * var(--fs,1));font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--tc,#999) 45%,transparent);color:var(--tc,inherit);background:color-mix(in srgb,var(--tc,#999) 10%,transparent)}
-.mkf-top{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}.mkf-st{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:0}.mkf-st div{display:grid}.mkf-st dt{font-size:calc(11.5px * var(--fs,1));opacity:.65}.mkf-st dd{margin:0;font-weight:600;font-size:calc(13px * var(--fs,1))}
+.mkf-list{display:grid}.mkf-list>*+*{border-top:1px solid var(--x-line)}
+.mkf-h{display:grid;grid-template-columns:20px 44px minmax(0,1fr) auto 18px;gap:12px;align-items:center;width:100%;min-height:64px;padding:9px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.mkf-h.me{background:color-mix(in srgb,#2fa86a 11%,transparent);margin:0 -14px;padding:9px 14px;width:calc(100% + 28px)}
+.mkf-no{font-style:normal;font-weight:700;text-align:center;color:var(--x-mute);font-size:calc(14px * var(--fs,1))}.mkf-no.t1{color:#c98a00}.mkf-no.t2{color:#7d8794}.mkf-no.t3{color:#b0673a}
+.mkf-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#6b3d00;font-weight:700;font-size:21px}.mkf-av.xl{width:88px;height:88px;font-size:44px}
+.mkf-n{display:grid;min-width:0;line-height:1.4}.mkf-n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(15.5px * var(--fs,1))}.mkf-n small{font-size:calc(12.5px * var(--fs,1));color:var(--x-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mkf-sc b{font-size:calc(16px * var(--fs,1));font-variant-numeric:tabular-nums}.mkf-sc small{font-size:calc(12px * var(--fs,1));color:var(--x-mute)}.mkf-cv{color:var(--x-mute);display:grid}.mkf-cv svg{width:18px;height:18px}
 .c-friends{--hc:#2f8fe0}
-.mkf-reqs{display:grid;gap:8px}.mkf-q{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:8px;align-items:center;min-height:48px}.mkf-q .mkf-av{width:36px;height:36px}.mkf-q b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkf-q small{grid-column:3/5;font-size:calc(12px * var(--fs,1));opacity:.7}
-.mkf-add{display:grid;gap:14px}.mkf-add h4{margin:4px 0 0}.mkf-qr{display:grid;grid-template-columns:124px minmax(0,1fr);gap:12px;align-items:center}.mkf-qr canvas{width:124px;height:124px;border-radius:10px;background:#fff;image-rendering:pixelated;border:1px solid var(--x-line)}.mkf-qr p{margin:2px 0 8px}
-.mkf-btns{display:flex;gap:8px;flex-wrap:wrap}.mkf-paste{display:grid;gap:6px}.mkf-paste label{font-size:calc(13px * var(--fs,1));font-weight:600}.mkf-paste div{display:flex;gap:8px}.mkf-paste input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--x-line);padding:0 12px;font:inherit;background:var(--x-card);color:inherit}
-.mkf-pf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}.mkf-pf>div{display:grid;min-width:0}.mkf-pf small{font-size:calc(12px * var(--fs,1));opacity:.7}.mkf-av.big{width:56px;height:56px;font-size:28px}
-.mkf-pfe{display:grid;gap:10px}.mkf-pfe .mkf-pf{grid-template-columns:auto minmax(0,1fr)}.mkf-pfe label{display:grid;gap:4px;font-weight:600;font-size:calc(13px * var(--fs,1))}.mkf-pfe input,.mkf-al input{min-height:44px;border-radius:10px;border:1px solid var(--x-line);padding:0 12px;font:inherit;background:var(--x-card);color:inherit}
-.mkf-lbl{margin:2px 0 0;font-weight:600;font-size:calc(13px * var(--fs,1))}.mkf-avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.mkf-avs .mkf-av{width:44px;height:44px;border:2px solid transparent;font-size:22px;cursor:pointer}.mkf-avs [aria-checked=true]{border-color:#2f8fe0;box-shadow:0 0 0 2px #fff inset}
-.mkf-avc{display:flex;gap:8px;flex-wrap:wrap}.mkf-avc button{width:36px;height:36px;border-radius:50%;border:2px solid rgba(0,0,0,.12);cursor:pointer}.mkf-avc [aria-checked=true]{border-color:#2f8fe0;box-shadow:0 0 0 3px color-mix(in srgb,#2f8fe0 30%,transparent)}
-.mkf-av{font-size:20px}.mkf-real{font-size:calc(11px * var(--fs,1));opacity:.6}.mkf-al{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.mkf-al label{display:grid;gap:4px;font-size:calc(12.5px * var(--fs,1));font-weight:600}
+.mkf-q{display:flex;gap:10px;align-items:center;min-height:64px;padding:8px 0}.mkf-q .mkf-n{flex:1}.mkf-q .mk-btn{flex:none;padding-left:14px;padding-right:14px}.mkf-sent{color:var(--x-mute);font-size:calc(13px * var(--fs,1))}
+.mkf-inv{display:grid;gap:12px}.mkf-inv h3{margin:0 0 2px}.mkf-inv p{margin:0;color:var(--x-mute);font-size:calc(13.5px * var(--fs,1));line-height:1.55}.mkf-inv .mkf-link{justify-self:center;min-height:32px}
+.mkf-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mkf-2 .mk-btn{padding:11px 8px;font-size:calc(15px * var(--fs,1));border-radius:14px}.mkf-2 svg{width:19px;height:19px}
+.mkf-shb{display:grid;gap:16px;padding:18px 20px calc(24px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}.mkf-shb h4{margin:0 0 -6px;font-size:calc(14px * var(--fs,1))}.mkf-shb>.mk-btn{width:100%}.mkf-sh.still,.mkf-sh.still::backdrop{animation:none!important}
+.mkf-qr{display:grid;justify-items:center;gap:4px;text-align:center}.mkf-qr canvas{width:min(224px,62vw);height:auto;aspect-ratio:1;border-radius:18px;background:#fff;image-rendering:pixelated;border:1px solid var(--x-line);margin-bottom:8px}.mkf-qr small{color:var(--x-mute);font-size:calc(13px * var(--fs,1))}
+.mkf-hero{display:grid;justify-items:center;gap:4px;text-align:center}.mkf-hero>b{font-size:calc(21px * var(--fs,1));margin-top:6px}.mkf-hero small{color:var(--x-mute);font-size:calc(13px * var(--fs,1))}.mkf-hero em{font-style:normal;font-weight:600;font-size:calc(13px * var(--fs,1));padding:3px 12px;border-radius:99px;background:var(--x-soft)}
+.mkf-st{display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding:12px 0;border-radius:16px;background:var(--x-soft);text-align:center}.mkf-st div+div{border-left:1px solid var(--x-line)}.mkf-st dd{margin:0;font-weight:700;font-size:calc(19px * var(--fs,1));font-variant-numeric:tabular-nums}.mkf-st i{font-style:normal;font-weight:500;font-size:calc(12.5px * var(--fs,1));color:var(--x-mute)}.mkf-st dt{font-size:calc(12px * var(--fs,1));color:var(--x-mute)}
+.mkf-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mkf-tiers{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.mkf-t{font-size:calc(12px * var(--fs,1));font-weight:600;padding:3px 9px;border-radius:999px;color:var(--x-ink);background:color-mix(in srgb,var(--tc,#999) 20%,transparent)}
+.mkf-shb .mkf-paste{display:grid;gap:6px;padding:0}.mkf-paste label{font-size:calc(13.5px * var(--fs,1));font-weight:600;color:var(--x-ink)}.mkf-paste div{display:flex;gap:8px}.mkf-paste input{flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid var(--x-line);padding:0 14px;font:inherit;font-size:16px;background:var(--x-soft);color:inherit}
+.mkf-rm{border:0;background:none;color:var(--danger,#b42318);font:inherit;font-weight:600;min-height:44px;cursor:pointer}
 .mkf-link{border:0;background:none;color:#2f8fe0;font:inherit;text-decoration:underline;padding:0;cursor:pointer}.mkf-del{margin:0;text-align:right}
 .mkx-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--x-line)}.mkx-item:first-child{border-top:0;padding-top:2px}
 .mkx-ic{font-size:26px;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--x-bg);flex:none}

@@ -7,12 +7,11 @@
   function paint(p, f) {
     const P = (p && p.profile) || {}, F = (f && f.friends) || {}, me = F.me || {};
     set('#meName', P.nick || P.name || 'ฉัน');
-    set('#meSub', (me.title ? 'ฉายา ' + me.title + ' · ' : '') + 'ชื่อที่เพื่อนเห็นในแมวกวักและเว็บกลุ่ม');
+    set('#meSub', (me.title ? 'ฉายา ' + me.title + ' · ' : '') + 'แตะเพื่อแก้โปรไฟล์');
     if (!P.nick) {   // 🙋 v219 ยังไม่ตั้งชื่อเล่น = ชวนตั้ง (ปุ่มเด่น)
-      set('#meSub', 'ยังไม่ได้ตั้งชื่อและรูป · ตั้งแล้วเพื่อนจำคุณได้ง่ายขึ้น');
-      const a = document.querySelector('#mePf .ui-mini'); if (a) { a.textContent = 'ตั้งชื่อ/รูป'; a.style.cssText = 'background:var(--ink);color:var(--on-ink);border-color:var(--ink);font-weight:600;text-decoration:none'; }
+      set('#meSub', 'แตะเพื่อตั้งชื่อและรูป ให้เพื่อนจำคุณได้');
     }
-    const av = $('.me-av'); if (av) { av.textContent = P.av || (P.nick || P.name || '?').trim().charAt(0); av.style.background = AVC[+P.avc || 0]; }
+    const av = $('.me-av'); if (av) { if (/^m\d/.test(P.av) && window.MKCat && MKCat.av) av.innerHTML = MKCat.av(P.av); else av.textContent = P.av || (P.nick || P.name || '?').trim().charAt(0); av.style.background = AVC[+P.avc || 0]; }
     const n = (F.list || []).length, rq = (F.reqIn || []).length;
     set('#meFr', (rq ? `มีคำขอเป็นเพื่อน ${rq} คน · ` : '') + (n ? `เพื่อน ${n} คน` : 'ยังไม่มีเพื่อน · ส่งลิงก์ชวนได้'));
     { const o = document.querySelector('.me-list .me-dot'); if (o) o.remove(); }
@@ -20,6 +19,9 @@
     if (me.total) set('#meAlb', `สะสมแล้ว ${me.have}/${me.total} ใบ`);
     if (me.title) set('#meTtl', 'ใช้อยู่: ' + me.title);
   }
+  const pb = document.getElementById('mePf'); if (pb) pb.onclick = () => window.hubSettings && window.hubSettings('profile');
+  document.querySelectorAll('[data-set]').forEach(b => { b.onclick = () => window.hubSettings && window.hubSettings(b.dataset.set || 'home'); });
+  document.addEventListener('mk:profile', e => { const s = window.hubSnap && window.hubSnap.get('me'); paint({ profile: e.detail }, s && s.v && s.v.f); });
   (async () => {
     const S = window.hubSnap, s = S && S.get('me');
     if (s && s.v) { try { paint(s.v.p, s.v.f); } catch (e) {} }   // ⚡ v257 ขึ้นข้อมูลล่าสุดทันที แล้วอัปเดตตามหลัง

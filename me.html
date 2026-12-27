@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet" media="print" data-font="1"><noscript><link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="style.css?v=257">
+  <link rel="stylesheet" href="style.css?v=258">
 </head>
 <body class="me">
   <header class="top">
@@ -27,7 +27,7 @@
 
   <div id="status" class="status" hidden></div>
   <main id="meBox" class="me-main" aria-live="polite">
-    <section class="s-card me-pf" id="mePf"><span class="me-av" aria-hidden="true">🐱</span><div><b id="meName">…</b><small id="meSub">กำลังโหลด</small></div><a class="ui-mini" href="activity.html#friends">แก้โปรไฟล์</a></section>
+    <button type="button" class="s-card me-pf" id="mePf"><span class="me-av" aria-hidden="true">🐱</span><span><b id="meName">…</b><small id="meSub">กำลังโหลด</small></span><em aria-hidden="true">›</em></button>
     <nav class="me-list" aria-label="เมนูของฉัน">
       <a href="activity.html#friends"><span class="ic" data-ico="users" aria-hidden="true">👥</span><span><b>เพื่อน</b><small id="meFr">เพิ่ม/รับเพื่อน · ดูการ์ดและคะแนนของเพื่อน</small></span><em aria-hidden="true">›</em></a>
       <a href="vault.html"><span class="ic" data-ico="vault" aria-hidden="true">🔐</span><span><b>ตู้รหัส</b><small>รหัสส่วนตัว เข้ารหัสในเครื่องก่อนบันทึก</small></span><em aria-hidden="true">›</em></a>
@@ -35,7 +35,10 @@
       <a href="activity.html#title"><span class="ic" data-ico="tag" aria-hidden="true">🏷</span><span><b>ฉายา</b><small id="meTtl">ติดฉายาข้างชื่อ</small></span><em aria-hidden="true">›</em></a>
       <a href="split.html"><span class="ic" data-ico="split" aria-hidden="true">🍜</span><span><b>หารบิล</b><small>หารกับเพื่อน ติ๊กใครโอนแล้ว</small></span><em aria-hidden="true">›</em></a>
     </nav>
-    <p class="hint me-hint">ตั้งค่าแอป ธีม และบัญชี (ออกจากระบบ / ลบบัญชี) อยู่ที่ปุ่ม ⚙ มุมขวาบน<br><a href="terms.html">ข้อตกลงการใช้งาน</a> · <a href="privacy.html">นโยบายความเป็นส่วนตัว</a></p>
+    <nav class="me-list" aria-label="ตั้งค่า">
+      <button type="button" data-set="pay"><span class="ic" data-ico="card" aria-hidden="true">💳</span><span><b>การรับ-จ่ายเงิน</b><small>พร้อมเพย์ บัญชีธนาคาร ชื่อที่ใช้โอน</small></span><em aria-hidden="true">›</em></button>
+      <button type="button" data-set="home"><span class="ic" data-ico="cog" aria-hidden="true">⚙</span><span><b>ตั้งค่า</b><small>หน้าตาแอป แจ้งเตือน บัญชี</small></span><em aria-hidden="true">›</em></button>
+    </nav>
   </main>
 
   <nav class="tabbar" aria-label="ส่วนของแอป">
@@ -46,10 +49,10 @@
     <a href="me.html" aria-current="page"><span aria-hidden="true">🙋</span>ฉัน</a>
   </nav>
 
-  <script src="mkcat.js?v=257" defer></script>
-  <script src="hub.js?v=257" defer></script>
-  <script src="acct.js?v=257" defer></script>
-  <script src="mcore.js?v=257" defer></script>
-  <script src="me.js?v=257" defer></script>
+  <script src="mkcat.js?v=258" defer></script>
+  <script src="hub.js?v=258" defer></script>
+  <script src="acct.js?v=258" defer></script>
+  <script src="mcore.js?v=258" defer></script>
+  <script src="me.js?v=258" defer></script>
 </body>
 </html>

@@ -87,13 +87,19 @@ async function ppSet() {
   try { await api('money_cfg_set', { pp: d }); } catch (e) { showStatus('บันทึกพร้อมเพย์ไม่สำเร็จ: ' + e.message); }
   return true;
 }
+/* แก้เบอร์ = หน้า ตั้งค่า → การรับ-จ่ายเงิน ที่เดียว (ชุดเดียวกับเว็บกลุ่ม) */
+function ppEdit(box, amountS, label) {
+  if (!window.hubSettings) { ppSet().then(ok => { if (ok) ppBox(box, amountS, label); }); return; }
+  document.addEventListener('mk:pp', () => { if (box.isConnected) ppBox(box, amountS, label); }, { once: true });
+  window.hubSettings('pay');
+}
 /** กล่อง QR ใต้ข้อความทวง / สรุปบิล · amountS = 0 → QR ไม่ระบุยอด */
 function ppBox(box, amountS, label) {
   if (!box) return;
   const id = ppId();
   if (!id) {
     box.innerHTML = `<button type="button" class="link-btn pp-set">💳 ตั้งเบอร์พร้อมเพย์ เพื่อแนบ QR ให้เพื่อนสแกนโอน</button>`;
-    box.querySelector('.pp-set').onclick = async () => { if (await ppSet()) ppBox(box, amountS, label); };
+    box.querySelector('.pp-set').onclick = () => ppEdit(box, amountS, label);
     return;
   }
   let c;
@@ -101,7 +107,7 @@ function ppBox(box, amountS, label) {
   box.innerHTML = `<div class="pp-row"><img alt="QR พร้อมเพย์" class="pp-img"><div class="pp-side"><b>💳 QR พร้อมเพย์</b><small>${amountS ? 'ยอด ' + bahtS(amountS) + ' · ' : ''}${esc(ppMask(id))}</small>
     <button type="button" class="mini pp-share">📤 ส่งรูป QR</button><button type="button" class="link-btn pp-chg">เปลี่ยนเบอร์</button></div></div>`;
   box.querySelector('.pp-img').src = c.toDataURL('image/png');
-  box.querySelector('.pp-chg').onclick = async () => { if (await ppSet()) ppBox(box, amountS, label); };
+  box.querySelector('.pp-chg').onclick = () => ppEdit(box, amountS, label);
   box.querySelector('.pp-share').onclick = () => c.toBlob(async b => {
     const name = `promptpay-${label || 'qr'}${amountS ? '-' + fromS(amountS) : ''}.png`.replace(/[\\/:*?"<>|\s]+/g, '-');
     const file = new File([b], name, { type: 'image/png' });

@@ -35,6 +35,7 @@ if [ -f tests/backend.test.js ]; then
   if node tests/backend.test.js "$tmp" > /tmp/chk.test 2>&1; then ok "ทดสอบหลังบ้าน ผ่าน $(grep -c '✅' /tmp/chk.test) ข้อ (tests/backend.test.js)"; else bad "ทดสอบหลังบ้านไม่ผ่าน: $(grep '❌' /tmp/chk.test | head -3 | tr '\n' ' ')$(tail -2 /tmp/chk.test | tr '\n' ' ')"; fi
 fi
 if [ -f tests/push.test.js ]; then if node tests/push.test.js > /tmp/chk.pu 2>&1; then ok "แจ้งเตือนบนเครื่อง $(tail -1 /tmp/chk.pu)"; else bad "แจ้งเตือนบนเครื่อง: $(grep "❌\|Error" /tmp/chk.pu | head -2)"; fi; fi
+if [ -f tests/payme.test.js ]; then if node tests/payme.test.js > /tmp/chk.pm 2>&1; then ok "การรับ-จ่ายเงินในแอป $(tail -1 /tmp/chk.pm)"; else bad "การรับ-จ่ายเงินในแอป ไม่ผ่าน: $(tail -3 /tmp/chk.pm)"; fi; fi
 if [ -f tests/speed.test.js ]; then if node tests/speed.test.js > /tmp/chk.sp 2>&1; then ok "อ่านชีตไม่ซ้ำต่อคำขอ $(tail -1 /tmp/chk.sp)"; else bad "อ่านชีตซ้ำ/ช้า: $(grep "❌" /tmp/chk.sp | head -2)"; fi; fi
 if [ -f tests/chars.test.js ]; then if node tests/chars.test.js "$tmp" > /tmp/chk.ch 2>&1; then ok "คลังตัวละคร เจ้าของเท่านั้น $(tail -1 /tmp/chk.ch)"; else bad "คลังตัวละคร ไม่ผ่าน: $(grep '❌' /tmp/chk.ch | head -2)$(tail -1 /tmp/chk.ch)"; fi; fi
 if [ -f tests/backend2.test.js ]; then   # ชุดทดสอบแยก harness สด (ประหยัดโควตา LINE · error เว็บ · จดรับคืนในแอป · คนนอกบิล)
