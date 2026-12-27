@@ -957,6 +957,7 @@ function activity(el, o) {
     const s = o.snap && tab !== 'game' ? o.snap.get('act') : null;
     if (s && s.v && s.v.c) {
       A = s.v; if (!s.today) A.daily = false; draw();
+      if (notYet()) { await daily(soft); if (A.daily) return; }   // ⚡ v259 ยังไม่เช็กอินวันนี้ = เรียก daily ทีเดียว (ได้สมุดมาด้วย เดิมเรียก 2 รอบต่อกัน)
       const m0 = mut, was = JSON.stringify(A), r = await call('album', {}).catch(() => null);
       if (!root.isConnected) return;
       if (!r || !r.album) { toast('อัปเดตไม่สำเร็จ · กำลังแสดงข้อมูลล่าสุดที่มี', 'bad'); return; }
@@ -964,6 +965,7 @@ function activity(el, o) {
       if (!A.daily) { await idle(); await daily(soft); }
       return;
     }
+    if (notYet() && await daily(draw)) return;
     const r = await api('album', {}, true);
     if (!r || !r.album) { root.innerHTML = `<div class="mkx-load">โหลดกิจกรรมไม่สำเร็จ<button type="button" class="mk-btn ink mkx-retry">ลองใหม่</button></div>`; return; }
     setA(r);
@@ -972,8 +974,11 @@ function activity(el, o) {
   }
   // วาดใหม่เบื้องหลัง: ไม่แตะแท็บที่กำลังเล่น/พิมพ์/โหลดเองอยู่
   const soft = () => { if (tab === 'game' || tab === 'friends' || busy || Object.keys(sel).length || root.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return; draw(); };
+  // ในแอป: เครื่องนี้ยังไม่เช็กอินวันนี้ (ตัวจดเดียวกับ hub.js) · เว็บกลุ่มไม่มี snap = ถาม album ก่อนเหมือนเดิม
+  const ymd0 = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const notYet = () => { try { return !!o.snap && localStorage.getItem('mk:checkin') !== ymd0(); } catch (e) { return false; } };
   async function daily(paint) {
-    { const d = await api('daily', {}, true); if (d && d.album) { setA(d); A.daily = true; pressed = true; paint(); pressed = false; const D2 = d.daily || {}, x = []; if (+D2.t) x.push(`+${D2.t} ตั๋ว`); if (D2.special) x.push(`${D2.special.name} ${calRw(D2.special)}`); if (D2.monthly) x.push(`ครบ ${D2.monthly.n} วัน ${calRw(D2.monthly.rw)}`); setTimeout(() => { ding(!!(D2.special || D2.monthly)); toast(`🐾 ประทับตราวันนี้แล้ว${x.length ? ' · ' + x.join(' · ') : ''}`); }, 650); return true; } }
+    { const d = await api('daily', {}, true); if (d && d.album) { try { if (o.snap) localStorage.setItem('mk:checkin', ymd0()); } catch (e) {} setA(d); A.daily = true; pressed = true; paint(); pressed = false; const D2 = d.daily || {}, x = []; if (+D2.t) x.push(`+${D2.t} ตั๋ว`); if (D2.special) x.push(`${D2.special.name} ${calRw(D2.special)}`); if (D2.monthly) x.push(`ครบ ${D2.monthly.n} วัน ${calRw(D2.monthly.rw)}`); setTimeout(() => { ding(!!(D2.special || D2.monthly)); toast(`🐾 ประทับตราวันนี้แล้ว${x.length ? ' · ' + x.join(' · ') : ''}`); }, 650); return true; } }
     return false;
   }
   const cnt = id => getC(A.c, id);
@@ -1027,7 +1032,8 @@ function activity(el, o) {
     if (p !== tab) go(p);
   };
   addEventListener('popstate', onPop);
-  function backHome() { if (history.state && history.state.mkx) history.back(); else go('home', 'replace'); }
+  const cameFrom = (() => { try { const r = document.referrer && new URL(document.referrer); return !!r && r.origin === location.origin && r.pathname !== location.pathname && o.hash && tab !== 'home'; } catch (e) { return false; } })(); let direct = cameFrom;   // เปิดหน้าย่อยตรงๆ จากหน้าอื่น (ฉัน → สมุดการ์ด) = ‹ กลับหน้าที่มา
+  function backHome() { if (history.state && history.state.mkx || direct && history.length > 1) history.back(); else go('home', 'replace'); }
   function preview(k) {
     if (!evb) return;
     const up = window.MKEventBg.upcoming();

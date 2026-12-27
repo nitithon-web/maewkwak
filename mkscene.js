@@ -87,7 +87,7 @@ function empty(kind, title, sub, btn) {
 const css = `.mk-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 16px 22px;gap:4px}
 .mk-empty .mk-sc{width:min(220px,62vw);height:auto;margin-bottom:4px}
 .mk-empty .t{margin:0;font-weight:700;font-size:16px;color:var(--ink,#1c1f1c)}
-.mk-empty .s{margin:0;font-size:14px;line-height:1.5;color:var(--mut,#6b6f6a);max-width:30ch}
+.mk-empty .s{margin:0;font-size:14px;line-height:1.5;color:var(--muted,#6b6f6a);max-width:30ch}
 .mk-empty .btn,.mk-empty button{margin-top:10px}
 @media (prefers-reduced-motion:no-preference){.mk-empty .mk-sc{animation:mksc-in .45s cubic-bezier(.3,1.4,.5,1) both}}
 @keyframes mksc-in{from{opacity:0;transform:translateY(8px) scale(.96)}}`;

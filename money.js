@@ -938,7 +938,7 @@ $('#recForm').addEventListener('submit', async () => {
   try { const r = await api('money_cfg_set', { recur: list }); mcfg.recur = r.recur; LS.set('moneyCfg', mcfg); render(); toast('🔁 บันทึกรายการประจำแล้ว'); }
   catch (e) { showStatus('บันทึกไม่สำเร็จ: ' + e.message); }
 });
-setTimeout(syncCfg, 800);
+syncCfg();   // ⚡ v259 ยิงพร้อม money_list (เดิมรอ 0.8 วิ)
 
 /* ---------- จดเร็ว ---------- */
 function parseQuick(text) {

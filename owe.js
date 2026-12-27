@@ -26,7 +26,12 @@ const fmtD = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('th-TH', { da
 
 async function syncOwe() {
   if (!cfg.key) return;
-  try { owe = (await api('owe_list')).docs; LS.set('owe', owe); oweLoaded = true; rerender(); if ($('#owFr')) syncFr(); }
+  // ⚡ v259 ขอเพื่อนพร้อมกัน (เดิมรอ owe_list เสร็จก่อน = ช้าเป็นสองเท่า) แต่ใส่ผลหลัง owe_list เสมอ กันของเก่าทับของใหม่
+  const fr = $('#owFr') ? api('money_fr', { op: 'friends' }).then(r => ({ r }), e => ({ e })) : null;
+  try {
+    owe = (await api('owe_list')).docs; LS.set('owe', owe); oweLoaded = true; rerender();
+    if (fr) { const x = await fr; if (x.r) frSet(x.r); else if (!/LINE ของคุณ/.test(x.e.message)) console.warn(x.e); }
+  }
   catch (e) { showStatus('ดึงข้อมูลค้างกันไม่สำเร็จ: ' + e.message); }
 }
 function putLocal(docs) { docs.forEach(d => { const i = owe.findIndex(x => x.id === d.id); if (i > -1) owe[i] = d; else owe.push(d); }); LS.set('owe', owe); }

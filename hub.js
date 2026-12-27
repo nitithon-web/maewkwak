@@ -1005,6 +1005,53 @@ if (window.JK_APP === 'money') {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ask); else ask();
 }
 
+/* ===================== ↩️ ปุ่มกลับ/ปัดขอบจอ = ถอยทีละชั้น (v259) =====================
+ * เดิมหน้าต่างซ้อนไม่อยู่ในประวัติของเบราว์เซอร์ → ปัดกลับแล้วข้ามไปทั้งหน้า
+ * เปิดหน้าต่าง = วาง "หมุด" {ov:1} ไว้บนประวัติ 1 อัน · กลับ = ถอนหมุด แล้วปิดชั้นบนสุด (ยังมีชั้นเหลือ = วางหมุดใหม่)
+ * ปิดด้วยปุ่มเอง = หมุดค้างไว้ก่อน (ไม่เรียก history.back ทันที กันชนกับการเปลี่ยนหน้า) → กลับครั้งต่อไปข้ามหมุดค้างให้เอง */
+(() => {
+  if (window.JK_APP !== undefined && !document.querySelector('.tabbar')) return;
+  let on = !!(history.state && history.state.ov);   // ตอนนี้ยืนอยู่บนหมุดไหม
+  const pS = history.pushState.bind(history), rS = history.replaceState.bind(history), D = [];
+  history.pushState = (st, t, u) => { pS(st, t, u); on = !!(st && st.ov); };
+  history.replaceState = (st, t, u) => rS(on ? Object.assign({}, st || {}, { ov: 1 }) : st, t, u);
+  const pin = () => { if (!on) { try { history.pushState(Object.assign({}, history.state || {}, { ov: 1 }), ''); } catch (e) {} } };
+  const skip = d => d.classList.contains('mkg-d');   // ตู้เกมจัดการปุ่มกลับเอง (ถามก่อนออก)
+  const sm = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function () { sm.call(this); if (skip(this)) return; const i = D.indexOf(this); if (i > -1) D.splice(i, 1); D.push(this); pin(); };
+  document.addEventListener('close', e => { const i = D.indexOf(e.target); if (i > -1) D.splice(i, 1); }, true);
+  const loose = () => { const L = [...document.querySelectorAll('.mka-zoom .mkz-x')].filter(b => !b.closest('[hidden]')); return L[L.length - 1]; };
+  new MutationObserver(L => { if (L.some(m => m.type === 'attributes' ? document.body.classList.contains('jod') && !/\bjod\b/.test(m.oldValue || '') : [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches('.mka-zoom') || n.querySelector('.mka-zoom'))))) pin(); })
+    .observe(document.body, { attributes: true, attributeFilter: ['class'], attributeOldValue: true, childList: true, subtree: true });
+  new MutationObserver(() => { if (loose()) pin(); }).observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+  const closeTop = () => {
+    const z = loose(); if (z) { z.click(); return true; }
+    for (let i = D.length - 1; i >= 0; i--) if (!D[i].open || !D[i].isConnected) D.splice(i, 1);
+    const d = D[D.length - 1];
+    if (d) {
+      const b = d.id === 'uiDlg' && d.querySelector('.sx-back:not([hidden])');
+      if (b) { b.click(); return true; }
+      if (d.dispatchEvent(new Event('cancel', { cancelable: true })) && d.open) d.close();
+      return true;
+    }
+    if (document.body.classList.contains('jod') && typeof closeJod === 'function') { closeJod(); return true; }
+    return false;
+  };
+  addEventListener('popstate', e => {
+    const was = on; on = !!(e.state && e.state.ov);
+    if (on) return;                       // ถอยมาหยุดบนหมุด (จากหน้าย่อยข้างบน)
+    if (!was) return;
+    e.stopImmediatePropagation();
+    if (closeTop()) { if (loose() || D.some(d => d.open) || (document.body.classList.contains('jod') && !(typeof jodClosing !== 'undefined' && jodClosing))) pin(); }
+    else history.back();                  // หมุดค้าง = ข้าม
+  });
+  /* ลูกศร ‹ มุมบนของหน้าเพื่อน/ตู้รหัส: มาจากหน้าไหน กลับหน้านั้น (เดิมไปหน้า "ฉัน" เสมอ) */
+  document.querySelectorAll('a.v-back').forEach(a => a.addEventListener('click', e => {
+    let same = false; try { same = !!document.referrer && new URL(document.referrer).origin === location.origin && new URL(document.referrer).pathname !== location.pathname; } catch (x) {}
+    if (same && history.length > 1) { e.preventDefault(); history.back(); }
+  }));
+})();
+
 /* ===================== 📊 สถานะระบบและโควตา (แอปเงิน) =====================
  * หลังบ้าน status (statusInfo_ + statusQuota_) · บอกแค่ตัวเลข/ตั้งแล้วหรือยัง ไม่ส่งค่าลับ */
 function hubStatus() {
@@ -1142,7 +1189,7 @@ if (window.JK_APP === 'money') (() => {
   const ready = () => window.api && (window.JK_ROLE === 'owner' || window.JK_ROLE === 'user');
   const note = m => { if (typeof window.toast === 'function') window.toast(m); };
   setTimeout(async () => {
-    if (!ready() || localStorage.getItem('mk:checkin') === today()) return;
+    if (!ready() || document.getElementById('actBox') || localStorage.getItem('mk:checkin') === today()) return;   // หน้ากิจกรรมเช็กอินเองอยู่แล้ว
     try {
       const r = await window.api('money_gacha', { op: 'daily' });
       localStorage.setItem('mk:checkin', today());
