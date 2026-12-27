@@ -6,7 +6,7 @@ const VER = '259';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
  "bgpat.css": "07587d6af1c5",
- "privacy.html": "23540b9f9698",
+ "privacy.html": "a01610cc061d",
  "terms.html": "74246b585410",
  "money.html": "cb3a8735b953",
  "split.html": "62be76087313",
@@ -45,7 +45,7 @@ const HASH = {
  "mkcat.js": "07f641a512e6",
  "mkcard.js": "fbe9943144c4",
  "mkcast.js": "05e7c6cb2d1b",
- "mkgame.js": "11f9f2db0604",
+ "mkgame.js": "496abedd9204",
  "mkpair.js": "8274e01a9375",
  "eventbg.js": "289bdbc25d77",
  "activity.html": "b142a4446b69",

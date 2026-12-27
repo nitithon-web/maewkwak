@@ -22,6 +22,11 @@ for f in apps-script/*.gs; do b=$(basename "$f" .gs); case " $GS_ORDER " in *" $
 if node --check "$tmp" 2>/tmp/chk.err; then ok "รวมแล้ว $(wc -l < "$tmp") บรรทัด · BACKEND_VER $(grep -o 'BACKEND_VER = [0-9]*' apps-script/Code.gs | grep -o '[0-9]*$')"; else bad "รวมแล้วไวยากรณ์ผิด: $(head -3 /tmp/chk.err | tr '\n' ' ')"; fi
 if [ "${1:-}" = "--gs" ]; then mkdir -p out; cp "$tmp" "out/รหัส.gs"; ok "สร้าง out/รหัส.gs แล้ว (out/ ไม่ขึ้นรีโป)"; fi
 if [ -f tests/rounding.test.js ]; then if node tests/rounding.test.js > /tmp/chk.rt 2>&1; then ok "ทดสอบปัดเศษเว็บ=แอป ผ่าน $(grep -c '✅' /tmp/chk.rt) ข้อ"; else bad "ทดสอบปัดเศษไม่ผ่าน: $(grep '❌' /tmp/chk.rt | head -2 | tr '\n' ' ')"; fi; fi
+python3 - <<'PY' || bad "คลาส CSS ใน mkgame.js ซ้ำกับ mkcard.js (โหลดหน้าเดียวกัน ทับกัน)"
+import re, sys
+f = lambda n: set(re.findall(r'(?:^|[}\n])\s*\.(mkg-[a-z]+)\s*\{', open(n, encoding='utf8').read()))
+x = f('mkgame.js') & f('mkcard.js'); print('  ซ้ำ:', x) if x else None; sys.exit(1 if x else 0)
+PY
 if [ -f tests/parse.test.js ]; then if node tests/parse.test.js > /tmp/chk.ps 2>&1; then ok "อ่านยอดเงินจากข้อความ แอป = แชท $(tail -1 /tmp/chk.ps)"; else bad "อ่านยอดเงินจากข้อความ"; cat /tmp/chk.ps; fi; fi
 if [ -f tests/cats.test.js ]; then if node tests/cats.test.js > /tmp/chk.ct 2>&1; then ok "หมวดเดาจากคำ แอป = หลังบ้าน"; else bad "หมวดเดาจากคำไม่ตรง (mcore.js KW vs Money.gs MONEY_CATS)"; fi; fi
 if [ -f tests/friend_slip.test.js ]; then if node tests/friend_slip.test.js > /tmp/chk.fs 2>&1; then ok "สลิปแจ้งคืนเพื่อน + ร้านประจำ $(tail -1 /tmp/chk.fs)"; else bad "สลิปแจ้งคืนเพื่อนไม่ผ่าน: $(grep "❌" /tmp/chk.fs | head -2)"; fi; fi
