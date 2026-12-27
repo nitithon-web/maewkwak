@@ -218,7 +218,15 @@ async function decryptAll() {
   }
   items = out;
   if (bad) showStatus(`ถอดรหัสไม่ได้ ${bad} รายการ`);
-  render();
+  render(); setTimeout(altAsk, 400);
+}
+/* 🔐 เครื่องนี้เคยตั้งตู้แยกตอนยังไม่เชื่อมไดรฟ์ (acct.js พักไว้ใน m:vaultAlt) → ถามรหัสหลักเดิมของเครื่องนี้ แล้วย้ายเข้าตู้หลัก */
+let altShown = false;
+async function altAsk() {
+  let a = null; try { a = JSON.parse(localStorage.getItem('m:vaultAlt') || 'null'); } catch (e) {}
+  if (altShown || !key || !a || !a.items || !a.items.length || document.querySelector('dialog[open]')) return; altShown = true;
+  if (!(await askOk(`เครื่องนี้มีรหัส ${a.items.length} รายการที่เก็บไว้ก่อนเชื่อมไดรฟ์\nใส่รหัสหลักเดิมของเครื่องนี้เพื่อย้ายเข้าตู้`, { ok: 'ย้ายเลย', cancel: 'ไว้ทีหลัง' }))) return;
+  $('#btnBak').click(); bakPending = a; $('#bakPwRow').hidden = false; $('#bakPw').value = ''; $('#bakInfo').textContent = 'ใส่รหัสหลักเดิมของเครื่องนี้'; $('#bakPw').focus();
 }
 
 /* ตั้งรหัสหลักครั้งแรก */
@@ -227,6 +235,7 @@ $('#vSetup').addEventListener('submit', async e => {
   const f = e.target.elements;
   if (f.p1.value !== f.p2.value) { showStatus('รหัสหลักทั้งสองช่องไม่ตรงกัน'); return; }
   if (f.p1.value.length < (space === 'personal' ? 8 : 12)) { showStatus(`รหัสหลักของ${SPACE_NAME[space]}ต้องยาวอย่างน้อย ${space === 'personal' ? 8 : 12} ตัว`); return; }
+  if (window.JK_ROLE === 'user' && window.acctInfo && !window.acctInfo().drive && !(await askOk('ยังไม่ได้เชื่อมไดรฟ์ ตู้นี้จะอยู่ในเครื่องนี้เท่านั้น\nถ้าเคยตั้งตู้ในอีกเครื่องแล้ว ให้เชื่อมไดรฟ์ก่อน จะได้ใช้ตู้เดิม', { ok: 'ตั้งในเครื่องนี้', cancel: 'ยังก่อน' }))) return;
   showStatus('กำลังตั้งค่า…', true);
   const salt = b64(rand(16));
   const k = await deriveKey(f.p1.value, salt);
@@ -929,6 +938,7 @@ async function restoreFrom(bk, k) {
     try { await api('vault_save', { item: { id, ...sealed } }); vault.items.push({ id, ...sealed }); items.push(it); ok++; } catch (err) { showStatus('กู้คืนบางรายการไม่สำเร็จ: ' + err.message); }
   }
   render();
+  if (ok === add.length) { try { const a = JSON.parse(localStorage.getItem('m:vaultAlt') || 'null'); if (a && a.salt === bk.salt) localStorage.removeItem('m:vaultAlt'); } catch (e) {} }
   $('#bakInfo').textContent = `✅ กู้คืนแล้ว ${ok} รายการ`;
 }
 

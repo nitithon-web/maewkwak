@@ -54,6 +54,10 @@ function appDelete_(me, body) {
   const sh = lnkSheet_(), mine = ['sess', 'gacha', 'code', 'fr', 'freq'];
   const rows = lnkRows_().filter(r => mine.indexOf(r.kind) > -1 && (r.a === uid || r.b === uid)).map(r => r._row).sort((a, b) => b - a);
   rows.forEach(n => sh.deleteRow(n)); LNK_MEMO = null;
+  // 🧹 แจ้งปัญหา = เก็บเรื่องไว้แก้ แต่ตัดชื่อ/ไอดี/รูป · วันที่เข้าใช้ · รายชื่อสมาชิกที่บอทจำในกลุ่ม (ชื่อในบิลยังอยู่ เป็นบันทึกของเพื่อน)
+  try { const fs = ss_().getSheetByName(FB_SHEET); if (fs && fs.getLastRow() > 1) fs.getRange(2, FB_HEAD.indexOf('uid') + 1, fs.getLastRow() - 1, 1).getDisplayValues().forEach((r, i) => { if (r[0] !== uid) return; const im = String(fs.getRange(i + 2, FB_HEAD.indexOf('img') + 1).getDisplayValue() || ''); if (/^[\w-]{20,}$/.test(im)) { try { DriveApp.getFileById(im).setTrashed(true); } catch (e) {} } [['uid', ''], ['name', 'ลบบัญชีแล้ว'], ['ua', ''], ['ctx', ''], ['img', '']].forEach(([k, v]) => fs.getRange(i + 2, FB_HEAD.indexOf(k) + 1).setValue(v)); }); } catch (e) { console.warn('del fb: ' + e); }
+  try { const o = JSON.parse(props.getProperty('USERS_SEEN') || '{}'); if (o[uid]) { delete o[uid]; props.setProperty('USERS_SEEN', JSON.stringify(o)); } } catch (e) {}
+  try { const cf = grpCfg_(); let ch = false; Object.keys(cf).forEach(g => { if (cf[g].seen && cf[g].seen[uid]) { delete cf[g].seen[uid]; ch = true; } }); if (ch) grpCfgSave_(cf); } catch (e) { console.warn('del seen: ' + e); }
   const c = CacheService.getScriptCache(); c.put('sk:' + uid.slice(-16), '1', 21600); c.remove('gn:' + uid);
   try { clientErr_({ page: 'app_delete', msg: 'ลบบัญชีตามคำขอ', src: '' }, 'u:' + uid.slice(-6)); } catch (e) {}   // จดว่ามีการลบ (ไม่เก็บข้อมูลส่วนตัว)
   return { deleted: rows.length + (u ? 1 : 0) };

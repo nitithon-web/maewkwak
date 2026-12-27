@@ -5,7 +5,7 @@ const LS = {
   set(k, v) {
     try { localStorage.setItem(k, JSON.stringify(v)); return true; }
     catch (e) {   // 🩹 ที่เก็บเต็ม (เดิมเงียบ แคชค้างของเก่า) → เตือนครั้งเดียวต่อการเปิดหน้า
-      if (!LS.full) { LS.full = 1; setTimeout(() => { try { showStatus('ที่เก็บข้อมูลในเครื่องเต็ม ข้อมูลยังอยู่ในระบบ แต่เครื่องนี้จำไม่ได้ ลองลบรูปพื้นหลังในตั้งค่า'); } catch (x) {} }, 0); }
+      if (!LS.full) { LS.full = 1; setTimeout(() => { try { showStatus('ที่เก็บข้อมูลในเครื่องเต็ม เครื่องนี้จำข้อมูลใหม่ไม่ได้ ลองลบรูปพื้นหลังในตั้งค่า'); } catch (x) {} }, 0); }
       return false;
     }
   },
