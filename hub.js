@@ -435,16 +435,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (top === 'profile' ? PF : PAY) return;
     try {
       const r = await gc(need);
-      if (need === 'profile') PF = r.profile; else { if (!r.pay) throw new Error('หลังบ้านยังเป็นรุ่นเก่า'); PAY = r.pay; BKN = r.banks; paySnap(); }
+      if (need === 'profile') PF = r.profile; else { if (!r.pay) throw new Error('หลังบ้านยังเป็นรุ่นเก่า'); PAY = r.pay; BKN = r.banks; paySnap(); ppSync(r); }
       if (pg === at && dlg.open && !D && dlg.querySelector('.sx-sv').disabled) uiPaint(dlg, true);
     } catch (e) { if (pg === at) { sxErr = true; sxMsg = 'โหลดไม่สำเร็จ: ' + e.message; uiPaint(dlg, true); } }
   }
   const paySnap = () => { const a = (PAY.accts || []).find(x => x.on); if (window.hubSnap) window.hubSnap.set('pay', { l: a ? (a.t === 'bank' ? a.bn : a.t === 'pp' ? 'พร้อมเพย์' : 'QR ธนาคาร') : '' }); };   // เก็บแค่ชื่อธนาคาร ไม่เก็บเลขบัญชี
   const val = id => { const e = document.getElementById(id); return e ? e.value.trim().replace(/\s+/g, ' ') : ''; };
+  const ppSync = async r => { if (r.ppUse === undefined || String(get('ppId', '') || '') === r.ppUse) return; put('ppId', r.ppUse); try { await window.api('money_cfg_set', { pp: r.ppUse }); } catch (e) {} document.dispatchEvent(new Event('mk:pp')); };   // QR ทวงเงินในแอปใช้เบอร์เดียวกับที่ ✓
   async function acSend(a) {
     const r = await gc('payme', { acct: a }); if (!r.pay || !r.pay.accts) throw new Error('หลังบ้านยังเป็นรุ่นเก่า');
     PAY = r.pay; BKN = r.banks; paySnap();
-    if (r.ppUse !== undefined) { put('ppId', r.ppUse); try { await window.api('money_cfg_set', { pp: r.ppUse }); } catch (e) {} document.dispatchEvent(new Event('mk:pp')); }   // QR ทวงเงินในแอปใช้เบอร์เดียวกัน
+    await ppSync(r);
     return r;
   }
   async function uiSave(dlg, k, btn) {
@@ -507,7 +508,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if ((b = q('[data-use]'))) {   // เลือกบัญชีรับเงิน: ✓ ย้ายทันที ส่งหลังบ้านตามหลัง · ไม่สำเร็จ = ย้ายกลับ
           const L = PAY.accts, on = L.filter(x => x.on); if (dlg._ac || (on.length === 1 && on[0].id === b.dataset.use)) return;
           const old = L.map(x => x.on), id = b.dataset.use; dlg._ac = 1; L.forEach(x => { x.on = x.id === id; }); sxMsg = ''; uiPaint(dlg, true);
-          try { await acSend({ op: 'use', id }); } catch (x) { L.forEach((a, i) => { a.on = old[i]; }); sxErr = true; sxMsg = 'เปลี่ยนไม่สำเร็จ: ' + x.message; }
+          try { await acSend({ op: 'use', id }); } catch (x) { L.forEach((a, i) => { a.on = old[i]; }); sxErr = true; sxMsg = 'เปลี่ยนไม่สำเร็จ: ' + x.message; try { const r = await gc('payme'); if (r.pay && r.pay.accts) { PAY = r.pay; paySnap(); ppSync(r); if ((r.pay.accts.find(a => a.on) || {}).id === id) { sxErr = false; sxMsg = ''; } } } catch (y) {} }   // ตอบช้าแต่หลังบ้านเปลี่ยนแล้ว = ถามซ้ำก่อนบอกว่าไม่สำเร็จ
           dlg._ac = 0; if (dlg.open && pg === 'pay') uiPaint(dlg, true); return;
         }
         b = q('[data-v]'); const box = b && b.parentElement;

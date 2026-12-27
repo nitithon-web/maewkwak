@@ -2541,7 +2541,7 @@ body.money #vTabs.mo-tabs { position: sticky; top: calc(6px + env(safe-area-inse
 .ow-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 0 0 12px; border-radius: 14px; background: color-mix(in srgb, var(--text) 6%, transparent); }
 .ow-seg a { display: grid; place-items: center; min-height: 44px; border-radius: 10px; text-decoration: none; color: var(--muted); font-weight: 600; }
 .ow-seg a[aria-current="page"] { background: var(--card); color: var(--text); box-shadow: var(--shadow-card); }
-body.split .ow-seg { margin: 4px 16px 12px; }
+body.split .ow-seg { margin: 4px 0 12px; }
 .me-main { padding: 0 16px calc(110px + env(safe-area-inset-bottom)); display: grid; gap: 14px; max-width: 640px; margin: 0 auto; }
 .me-pf { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; }
 .me-pf > div { display: grid; min-width: 0; }
@@ -2780,7 +2780,7 @@ button.sx-r:active, a.sx-r:active { background: var(--sunken); }
 [aria-checked="true"] > .sx-tg { background: #2f9e5b; }
 [aria-checked="true"] > .sx-tg::after { transform: translateX(20px); }
 .sx-me { min-height: 80px; }
-.sx-me b { font-size: calc(18px * var(--fs, 1)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-me b { line-height: 1.6; font-size: calc(18px * var(--fs, 1)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sx-av { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; font-weight: 700; color: #6b3d00; }
 .sx-av.xl { width: 104px; height: 104px; font-size: 54px; }
 .sx-hero, .sx-pv { display: grid; justify-items: center; padding: 6px 0 20px; }
@@ -2859,3 +2859,4 @@ img.mk-avi { width: 100%; height: 100%; display: block; border-radius: 50%; obje
 .sx-bk svg { width: 19px; height: 19px; }
 .sx-add { width: 36px; height: 36px; border-radius: 50%; background: var(--sunken); color: var(--ink-money); }
 .sx-lk { color: var(--ink-money); font-weight: 600; }
+body.vault .top h1 { line-height: 1.4; }   /* สระอูไม่ชนคำอธิบาย */

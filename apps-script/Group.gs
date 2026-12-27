@@ -281,13 +281,13 @@ function grpSummary_(gid) {
 function grpPP_(uid) {
   const u = hkUsers_()[uid];
   if (u && u.pp) return u.pp;
-  if (uid && uid === props.getProperty('LINE_USER_ID')) { try { return moneyCfg_().pp || ''; } catch (e) {} }
+  if (uid && !(u && u.pays) && uid === props.getProperty('LINE_USER_ID')) { try { return moneyCfg_().pp || ''; } catch (e) {} }
   return '';
 }
 function hkPayInfo_(uid) {
   const u = hkUsers_()[uid] || {};
   let pp = u.pp || '';
-  if (!pp && !u.qr && !u.qrFile && !u.acct && uid === props.getProperty('LINE_USER_ID')) { try { pp = moneyCfg_().pp || ''; } catch (e) {} }
+  if (!pp && !u.qr && !u.qrFile && !u.acct && !u.pays && uid === props.getProperty('LINE_USER_ID')) { try { pp = moneyCfg_().pp || ''; } catch (e) {} }
   const out = { qr: u.qr || '', pp: pp, qrImg: !!u.qrFile, bank: u.acct ? { code: u.bank || 'other', name: HK_BANKS[u.bank] || 'ธนาคาร', acct: u.acct, holder: u.acctName || '' } : null };
   return hkPayHide_(out, u.hide);
 }
@@ -1794,7 +1794,7 @@ function hkPaysParse_(v) { let L; try { L = JSON.parse(v || '[]'); } catch (e) {
 function hkPayId_(x) { let h = 7; const s = x.t + '|' + x.b + '|' + x.v; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return x.t + h.toString(36); }
 function hkAccts_(uid) {
   const u = hkUser_(uid), L = hkPaysParse_(u.pays); let pp = u.pp;
-  if (!pp && !u.qr && !u.qrFile && !u.acct && !L.length && uid === props.getProperty('LINE_USER_ID')) { try { pp = moneyCfg_().pp || ''; } catch (e) {} }
+  if (!pp && !u.qr && !u.qrFile && !u.acct && !u.pays && uid === props.getProperty('LINE_USER_ID')) { try { pp = moneyCfg_().pp || ''; } catch (e) {} }
   const now = [];
   if (pp) now.push({ t: 'pp', v: pp, b: '' }); else if (u.qr) now.push({ t: 'qr', v: u.qr, b: '' }); else if (u.qrFile) now.push({ t: 'img', v: u.qrFile, b: '' });
   if (u.acct) now.push({ t: 'bank', v: u.acct, b: u.bank || 'other' });
@@ -1802,11 +1802,13 @@ function hkAccts_(uid) {
   L.forEach(x => { x.id = hkPayId_(x); });
   return L;
 }
+/** เบอร์ที่ QR ทวงเงินในแอปต้องใช้ = พร้อมเพย์ที่เลือกอยู่ · เลือกธนาคาร = พร้อมเพย์อันแรกที่ยังเก็บไว้ (ไม่ใช่เบอร์ที่แก้/ลบไปแล้ว) */
+function hkPpUse_(L) { const p = L.filter(x => x.t === 'pp'); return (p.find(x => x.on) || p[0] || {}).v || ''; }
 function hkAcctView_(L) { return L.map(x => ({ id: x.id, t: x.t, on: !!x.on, n: x.n, b: x.b, bn: x.t === 'bank' ? HK_BANKS[x.b] || 'ธนาคาร' : '', v: x.t === 'bank' ? x.v : x.t === 'pp' ? grpMask_(x.v) : '' })); }
 /** op: add {t, v, b, n} · edit {id, v, b, n} · use {id} · del {id} (เรียกในล็อก) */
 function hkAcctSet_(uid, op, a) {
   let L = hkAccts_(uid); a = a || {};
-  const clean = t => String(t || '').replace(/[<>"'`\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60), had = L.filter(x => x.on).some(x => x.t === 'pp');
+  const clean = t => String(t || '').replace(/[<>"'`\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60), had = L.some(x => x.t === 'pp');
   const make = (t, v, b, n) => {
     v = String(v || '').replace(/\D/g, ''); n = clean(n);
     if (t === 'pp') { if (!/^(0\d{9}|\d{13}|\d{15})$/.test(v)) throw new Error('พร้อมเพย์ต้องเป็นเบอร์ 10 หลัก หรือเลข 13 หลัก'); b = ''; }
@@ -1828,9 +1830,9 @@ function hkAcctSet_(uid, op, a) {
   else if (op === 'del') { const o = L[at]; L.splice(at, 1); if (o.t === 'img') { try { DriveApp.getFileById(o.v).setTrashed(true); } catch (e) {} } if (o.on && L.length && !L.some(x => x.on)) L[0].on = true; }
   else throw new Error('ไม่มีคำสั่งนี้');
   const q = L.find(x => x.on && x.t !== 'bank'), k = L.find(x => x.on && x.t === 'bank'), nm = (k || q || {}).n || '', was = hkUser_(uid).acctName || '';
-  hkUserSave_(uid, { pp: q && q.t === 'pp' ? q.v : '', qr: q && q.t === 'qr' ? q.v : '', qrFile: q && q.t === 'img' ? q.v : '', acct: k ? k.v : '', bank: k ? k.b : '', acctName: nm, hide: '', pays: JSON.stringify(L.map(x => ({ t: x.t, v: x.v, b: x.b, n: x.n }))) });
+  hkUserSave_(uid, Object.assign({ pp: q && q.t === 'pp' ? q.v : '', qr: q && q.t === 'qr' ? q.v : '', qrFile: q && q.t === 'img' ? q.v : '', acct: k ? k.v : '', bank: k ? k.b : '', acctName: nm, pays: JSON.stringify(L.map(x => ({ t: x.t, v: x.v, b: x.b, n: x.n }))) }, op === 'use' ? { hide: '' } : {}));   // เลือกใช้เอง = เลิกซ่อน · เพิ่ม/แก้/ลบ = คงที่ซ่อนไว้
   const out = { okN: nm && nm !== was ? hkSndRecheck_({ uid: uid }, {}).filter(x => x.ok).length : 0 };
-  if (q && q.t === 'pp') out.ppUse = q.v; else if (had && !L.some(x => x.t === 'pp')) out.ppUse = '';   // ให้ QR ทวงเงินในแอปใช้เบอร์เดียวกัน · ลบพร้อมเพย์อันสุดท้าย = ล้างด้วย
+  const pu = hkPpUse_(L); if (pu || had) out.ppUse = pu;   // ลบพร้อมเพย์อันสุดท้าย = ล้างในแอปด้วย
   return out;
 }
 function hkCrcOk_(s) {

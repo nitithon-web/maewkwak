@@ -178,7 +178,7 @@ function renderOwe() {
     const E = window.MKScene;
     box.innerHTML = debts().length
       ? (E ? E.empty('owe', 'ไม่มีใครค้างแล้ว', 'เคลียร์ครบทุกคน เก่งมาก 🎉') : '<p class="empty">ไม่มีใครค้างแล้ว 🎉</p>')
-      : (E ? E.empty('owe', 'ยังไม่มีใครค้างกัน', 'แตะ 💸 ให้ยืม หรือ 🙏 ยืมเขา ด้านบนเพื่อเริ่มจด<br>หารบิลกับเพื่อนอยู่ที่ปุ่ม หารบิล ด้านบน') : '<p class="empty">ยังไม่มีรายการ<br>แตะ 💸 ให้ยืม · 🙏 ยืมเขา ด้านบนเพื่อเริ่มจด</p>');
+      : (E ? E.empty('owe', 'ยังไม่มีใครค้างกัน', 'แตะ ให้ยืม หรือ ยืมเขา ด้านบนเพื่อเริ่มจด<br>หารบิลกับเพื่อนอยู่ที่ปุ่ม หารบิล ด้านบน') : '<p class="empty">ยังไม่มีรายการ<br>แตะ 💸 ให้ยืม · 🙏 ยืมเขา ด้านบนเพื่อเริ่มจด</p>');
   } else box.innerHTML = '';
   open.forEach(p => box.appendChild(personCard(p)));
   $('#owClosed').hidden = !closed.length;
@@ -1419,10 +1419,10 @@ function emvAmount(s, amountS) {
   return str + ppCrc(str);
 }
 async function frPayTo(d, id) {
-  const box = d.querySelector('#fpTo'), inp = d.querySelector('[name=a]'); let pay;
-  try { pay = (await api('money_fr', { op: 'payto', id })).pay || {}; } catch (e) { box.hidden = true; return; }
+  const box = d.querySelector('#fpTo'), inp = d.querySelector('[name=a]'); let pay, wait;
+  try { const r = await api('money_fr', { op: 'payto', id }); pay = r.pay || {}; wait = r.wait; } catch (e) { box.hidden = true; return; }
   if (!box.isConnected) return;
-  if (!pay.bank && !pay.pp && !pay.qr) { box.innerHTML = `<small>${pay.qrImg ? 'เพื่อนตั้งเป็นรูป QR ไว้ เปิดดูได้ในเว็บแมวกวักใน LINE' : 'เพื่อนยังไม่ได้ตั้งบัญชีรับเงิน ถามเลขจากเขาได้เลย'}</small>`; return; }
+  if (!pay.bank && !pay.pp && !pay.qr) { box.innerHTML = `<small>${wait ? 'รายการนี้คุณจดเอง แมวจึงไม่แสดงเลขบัญชีของเพื่อน ถามจากเขาได้เลย' : pay.qrImg ? 'เพื่อนตั้งเป็นรูป QR ไว้ เปิดดูได้ในเว็บแมวกวักใน LINE' : 'เพื่อนยังไม่ได้ตั้งบัญชีรับเงิน ถามเลขจากเขาได้เลย'}</small>`; return; }
   const line = (t, v, c) => `<div class="fp-ln"><span><b>${esc(v)}</b><small>${esc(t)}</small></span><button type="button" class="mini" data-cp="${esc(c)}">คัดลอก</button></div>`;
   box.innerHTML = (pay.bank ? line(pay.bank.name + (pay.bank.holder ? ' · ' + pay.bank.holder : ''), pay.bank.acct, pay.bank.acct) : '') + (pay.pp ? line('พร้อมเพย์', pay.pp, pay.pp) : '') + (pay.pp || pay.qr ? '<img class="fp-qr" alt="QR โอนคืนเพื่อน"><small class="fp-c"></small>' : '');
   box.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = '✓ แล้ว'; } catch (e) { b.textContent = 'กดค้างที่เลข'; } setTimeout(() => { b.textContent = 'คัดลอก'; }, 1800); });

@@ -62,7 +62,7 @@ window.acctAct = async (k, dlg) => {
     if (dv && tok && (await askOk('ลบไฟล์ "แมวกวัก - ข้อมูลของฉัน" ในไดรฟ์ของคุณด้วยไหม?\n(ย้ายไปถังขยะของไดรฟ์ กู้คืนได้ 30 วัน)', { ok: 'ลบไฟล์', cancel: 'เก็บไว้', danger: true }))) {
       try { await g('https://www.googleapis.com/drive/v3/files/' + dv.id, { method: 'PATCH', body: JSON.stringify({ trashed: true }) }); } catch (e) { showStatus('ลบไฟล์ในไดรฟ์ไม่สำเร็จ ลบเองได้ในไดรฟ์'); }
     }
-    ['cfg', 'user', 'drive', 'gtok', 'dcache', 'dirty', 'slipdir', 'nudged', 'intro'].forEach(L.del);
+    ['cfg', 'user', 'drive', 'gtok', 'dcache', 'dirty', 'cfgd', 'pulled', 'slipdir', 'nudged', 'intro'].forEach(L.del);
     CLEAR.forEach(x => { try { localStorage.removeItem(x); } catch (e) {} });
     Object.keys(localStorage).filter(x => /^(vault|hub|hk:|m:|trash|qWal|wkSeen)/.test(x)).forEach(x => localStorage.removeItem(x));
     try { sessionStorage.clear(); } catch (e) {}
@@ -76,7 +76,7 @@ window.acctAct = async (k, dlg) => {
   if (!(await askOk(dirty ? `ยังมี ${dirty} รายการที่ยังไม่ได้บันทึกขึ้นไดรฟ์ ออกตอนนี้รายการนั้นจะหาย\nออกจากระบบ?` : 'ออกจากระบบเครื่องนี้? ข้อมูลไม่หาย เข้าใหม่ด้วย LINE ได้ตลอด'))) return;
   if (ROLE === 'user') { try { await remote({ action: 'app_logout' }); } catch (e) {} }
   if (window.hubPushOff) await window.hubPushOff();   // 🔔 ออกแล้วเครื่องนี้ต้องไม่ได้แจ้งเตือนต่อ
-  ['cfg', 'user', 'drive', 'gtok', 'dcache', 'dirty', 'slipdir'].forEach(L.del);
+  ['cfg', 'user', 'drive', 'gtok', 'dcache', 'dirty', 'cfgd', 'pulled', 'slipdir'].forEach(L.del);
   CLEAR.forEach(x => { try { localStorage.removeItem(x); } catch (e) {} });
   Object.keys(localStorage).filter(x => /^(vault|hub|hk:|m:)/.test(x)).forEach(x => localStorage.removeItem(x));   // 🧹 รวมกล่องรอส่ง/แคชเว็บหาร (เดิมค้าง คนถัดไปบนเครื่องเดียวกันเห็น)
   try { sessionStorage.clear(); } catch (e) {}
@@ -172,8 +172,27 @@ async function pull() {
     vals.forEach((row, j) => { if (!row[0]) return; if (ROWS[t][row[0]]) DUPS.push(`${t}!A${ROWS[t][row[0]]}:C${ROWS[t][row[0]]}`); ROWS[t][row[0]] = j + 2; try { fresh[t][row[0]] = JSON.parse(row[1] || '{}'); } catch (e) {} });
     ROWS.next[t] = vals.length + 2;
   });
+  const cf = fresh.Cfg.cfg;
   dirty.forEach(([t, id]) => { if (id in DB[t]) fresh[t][id] = DB[t][id]; else delete fresh[t][id]; });   // ของในเครื่องที่ยังไม่ส่ง ชนะ
+  if (cf && DB.Cfg.cfg && dirty.some(x => x[0] === 'Cfg' && x[1] === 'cfg')) fresh.Cfg.cfg = cfgJoin(cf, DB.Cfg.cfg, L.get('cfgd', null), !L.get('pulled', 0));
+  L.set('pulled', 1);
   DB = fresh; saveDB();
+}
+/* 🛡 งบ/เป้าออม/กระเป๋า/พร้อมเพย์อยู่แถวเดียวกัน: ทับเฉพาะช่องที่แก้ในเครื่องนี้ (เดิมเครื่องใหม่ตั้งพร้อมเพย์ก่อนต่อไดรฟ์ = งบกับเป้าออมในไดรฟ์หาย)
+   เครื่องที่ยังไม่เคยดึงไดรฟ์ = รายการในไดรฟ์ที่เครื่องนี้ไม่มี เก็บไว้ด้วย */
+function cfgJoin(cloud, mine, keys, first) {
+  const out = Object.assign({}, cloud);
+  (keys || Object.keys(mine)).forEach(k => {
+    let v = mine[k]; if (v === undefined) return;
+    if (first) {
+      const o = cloud[k];
+      if (Array.isArray(v) && Array.isArray(o)) v = v.concat(o.filter(x => !v.some(y => y.id === x.id)));
+      else if (k === 'budgets' && o) v = Object.assign({}, o, v);
+      else if (!keys && !v && o) v = o;
+    }
+    out[k] = v;
+  });
+  return out;
 }
 let syncing = null;
 function sync() {
@@ -205,7 +224,7 @@ function sync() {
       if (m) { ROWS[t][id] = +m[1]; ROWS.next[t] = Math.max(ROWS.next[t] || 0, +m[1] + 1); }
     }
     const left = L.get('dirty', []).filter(x => !list.some(y => y[0] === x[0] && y[1] === x[1] && y[2] === x[2]));   // แก้ใหม่ระหว่างส่ง (seq ไม่ตรง) = เก็บไว้ส่งรอบหน้า
-    L.set('dirty', left);
+    L.set('dirty', left); if (!left.some(x => x[0] === 'Cfg' && x[1] === 'cfg')) L.del('cfgd');
     window.hubRepaint && window.hubRepaint();
     banner();
     weeklyBackup();
@@ -369,6 +388,7 @@ function cfgSet(p) {
   if (p.wdef !== undefined) c.wdef = String(p.wdef || '').slice(0, 30);
   if (p.recur) cfgKeep(old.recur, c.recur);
   if (p.pp !== undefined) { const d = String(p.pp || '').replace(/\D/g, ''); if (d && !/^(0\d{9}|\d{13}|\d{15})$/.test(d)) throw new Error('พร้อมเพย์ต้องเป็นเบอร์ 10 หลัก หรือเลข 13/15 หลัก'); c.pp = d; }
+  L.set('cfgd', [...new Set((L.get('cfgd', null) || []).concat(['budgets', 'recur', 'goals', 'wallets', 'wdef', 'pp'].filter(k => p[k] !== undefined)))]);
   put('Cfg', 'cfg', c);
   return c;
 }

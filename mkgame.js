@@ -161,7 +161,7 @@
 .mkg-purse{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mkg-pick{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:16px;background:rgba(0,0,0,.06)}
 .mkg-pick button{min-height:48px;border:0;border-radius:12px;background:transparent;font:inherit;font-weight:800;font-size:15px;color:inherit;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
-.mkg-pick button[aria-selected="true"]{background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.18),0 0 0 2px #1c1f1c}
+.mkg-pick button[aria-selected="true"]{background:#fff;color:#1c1f1c;box-shadow:0 2px 0 rgba(0,0,0,.18),0 0 0 2px #1c1f1c}
 .mkg-earn ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .mkg-earn li{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;font-size:14px}
 .mkg-earn li.got{opacity:.55}.mkg-earn li b{font-variant-numeric:tabular-nums}

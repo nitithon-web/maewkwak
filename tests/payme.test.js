@@ -12,7 +12,7 @@ const lib = new Function('hkUser_', 'hkUserSave_', 'props', 'moneyCfg_', 'grpMas
 const go = (u, a) => lib(u, 'payme', a ? { acct: a } : {}), L = u => go(u).pay.accts;
 ok('ว่าง', L('A').length === 0);
 go('A', { op: 'add', t: 'bank', v: '123-4-56789-0', b: 'kbank', n: 'สมชาย ใจดี' }); ok('อันแรก = ใช้เลย', L('A')[0].on && DB.A.acct === '1234567890' && DB.A.bank === 'kbank' && DB.A.acctName === 'สมชาย ใจดี');
-let r = go('A', { op: 'add', t: 'pp', v: N(812345678), n: 'สมชาย ใจดี' }); ok('อันที่สอง = เก็บไว้ ยังไม่ใช้', L('A').length === 2 && !L('A')[1].on && DB.A.pp === '' && r.ppUse === undefined);
+let r = go('A', { op: 'add', t: 'pp', v: N(812345678), n: 'สมชาย ใจดี' }); ok('อันที่สอง = เก็บไว้ ยังไม่ใช้', L('A').length === 2 && !L('A')[1].on && DB.A.pp === '' && r.ppUse === N(812345678));
 ok('พร้อมเพย์ปิดเลข', L('A')[1].v === '081-xxx-5678');
 r = go('A', { op: 'use', id: L('A')[1].id }); ok('เลือกใช้ = เหลืออันเดียว', DB.A.pp === N(812345678) && DB.A.acct === '' && L('A').filter(x => x.on).length === 1 && L('A').length === 2 && r.ppUse === N(812345678));
 const oldId = L('A')[1].id; go('A', { op: 'edit', id: oldId, v: '', n: 'ชื่อใหม่' }); ok('แก้ชื่อโดยไม่พิมพ์เลขใหม่', DB.A.pp === N(812345678) && DB.A.acctName === 'ชื่อใหม่' && L('A')[1].id === oldId);
@@ -30,4 +30,14 @@ ok('ชื่ออันตรายถูกตัด', (go('X', { op: 'add', 
 lib('A', 'payme', { set: { man: true, snd: {}, nick: 'ปลอม', pp: '1', uid: 'B', inChat: 1 } }); ok('set รับแค่ชื่อในสลิปกับวิธีตรวจ ของตัวเอง', set.last.me.uid === 'A' && Object.keys(set.last.p).sort().join() === 'man,snd');
 const num = (f, k) => R(f).match(new RegExp('const ' + k + ' = \\[([\\d, ]+)\\]'))[1], A = num('../mkcat.js', 'AVF'), av = A.split(',').map(x => x.trim().padStart(3, '0') + '.webp').sort().join();
 ok('ตัวละครหน้าเว็บ = หลังบ้าน', A === num('../apps-script/Gacha.gs', 'GACHA_AVF')); ok('มีไฟล์ภาพครบพอดี', av === fs.readdirSync(path.join(__dirname, '../av')).sort().join());
+// เบอร์ที่ QR ทวงเงินใช้ · ซ่อน · เบอร์เดิมของเจ้าของไม่โผล่กลับ
+r = go('P', { op: 'add', t: 'pp', v: N(820000001), n: 'ป' }); go('P', { op: 'add', t: 'bank', v: '1112223334', b: 'scb', n: 'ป' }); go('P', { op: 'use', id: L('P')[1].id });
+r = go('P', { op: 'edit', id: L('P')[0].id, v: N(820000002), n: 'ป' }); ok('แก้พร้อมเพย์ที่ไม่ได้เลือก = เบอร์ทวงเปลี่ยนตาม', r.ppUse === N(820000002) && go('P').ppUse === N(820000002) && DB.P.pp === '');
+r = go('P', { op: 'del', id: L('P')[0].id }); ok('ลบพร้อมเพย์ที่ไม่ได้เลือก = ล้างเบอร์ทวง', r.ppUse === '' && go('P').ppUse === undefined);
+DB.H = { pp: N(830000001), acct: '9999999999', bank: 'scb', acctName: 'ซ่อน', hide: 'qr' }; go('H', { op: 'add', t: 'bank', v: '1112223335', b: 'kbank', n: 'ซ่อน' }); ok('เพิ่มบัญชี = ที่ซ่อนไว้ยังซ่อน', DB.H.hide === 'qr'); go('H', { op: 'use', id: L('H')[0].id }); ok('เลือกใช้ = เลิกซ่อน', DB.H.hide === '');
+go('OWN', { op: 'del', id: L('OWN')[0].id }); ok('เจ้าของลบจนหมด = เบอร์เดิมไม่กลับมา', L('OWN').length === 0);
+{ const ac = R('../acct.js'), J = new Function(cut(ac, 'function cfgJoin(', 'let syncing') + ';return cfgJoin')(), cl = { budgets: { อาหาร: 5 }, goals: [{ id: 'g' }], pp: '' };
+  let j = J(cl, { pp: '1', budgets: {}, goals: [] }, ['pp'], true); ok('เครื่องใหม่ตั้งพร้อมเพย์ก่อนต่อไดรฟ์ = งบ/เป้าออมไม่หาย', j.pp === '1' && j.budgets.อาหาร === 5 && j.goals.length === 1);
+  j = J(cl, { goals: [{ id: 'n' }] }, ['goals'], true); ok('เครื่องใหม่จดเป้าก่อน = รวมกัน', j.goals.length === 2);
+  j = J(cl, { goals: [] }, ['goals'], false); ok('ลบเป้าในเครื่องที่เคยดึงแล้ว = ลบจริง', j.goals.length === 0); }
 console.log(bad ? `ไม่ผ่าน ${bad}/${n}` : `ผ่าน ${n} ข้อ`); process.exit(bad ? 1 : 0);

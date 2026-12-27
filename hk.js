@@ -2600,9 +2600,9 @@ async function frSlip(x, btn, pid) {
 }
 /* 💳 โอนคืนเพื่อน: บัญชี/QR ที่เพื่อนตั้งไว้ (v258) */
 async function frPayTo(id) {
-  let pay; try { pay = (await call('hk_fr', { op: 'payto', id })).pay || {}; } catch (e) { const x = $('#fpTo'); if (x) x.hidden = true; return; }
+  let pay, wait; try { const r = await call('hk_fr', { op: 'payto', id }); pay = r.pay || {}; wait = r.wait; } catch (e) { const x = $('#fpTo'); if (x) x.hidden = true; return; }
   const box = $('#fpTo'); if (!box) return;
-  if (!pay.bank && !pay.pp && !pay.qr) { box.innerHTML = '<div class="lbl">เพื่อนยังไม่ได้ตั้งบัญชีรับเงินที่ใช้ตรงนี้ได้ ถามเลขจากเขาได้เลย</div>'; return; }
+  if (!pay.bank && !pay.pp && !pay.qr) { box.innerHTML = `<div class="lbl">${wait ? 'รายการนี้คุณจดเอง แมวจึงไม่แสดงเลขบัญชีของเพื่อน ถามจากเขาได้เลย' : 'เพื่อนยังไม่ได้ตั้งบัญชีรับเงินที่ใช้ตรงนี้ได้ ถามเลขจากเขาได้เลย'}</div>`; return; }
   const line = (t, v, ic) => `<div style="display:flex;align-items:center;gap:10px;padding:6px 0">${ic}<div style="flex:1;min-width:0"><div class="h num" style="font-size:17px;font-weight:700">${esc(v)}</div><div class="lbl">${esc(t)}</div></div><button class="btn sm" type="button" data-cp="${esc(v.replace(/\D/g, ''))}">คัดลอก</button></div>`;
   box.innerHTML = (pay.bank ? line(pay.bank.name + (pay.bank.holder ? ' · ' + pay.bank.holder : ''), fmtAcct(pay.bank.acct), bankBadge(pay.bank.code, 34)) : '') + (pay.pp ? line('พร้อมเพย์', pay.pp, bankBadge('other', 34)) : '') + (pay.pp || pay.qr ? '<img id="fpQr" alt="QR โอนคืนเพื่อน" style="display:block;width:190px;margin:8px auto 0;border-radius:12px"><div class="lbl" style="text-align:center">QR ใส่ยอดให้แล้ว</div>' : '');
   box.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copyText(b.dataset.cp, 'คัดลอกแล้ว'));

@@ -77,6 +77,9 @@ ok(run('frRoute_')('friends',{uid:'Uaaa1'},{}).fr.log.some(x=>x.ev==='ack'&&!x.b
 // 8.1) โอนคืนเพื่อน: คนค้างเห็นบัญชีเจ้าหนี้ · เจ้าหนี้/คนนอกดูไม่ได้
 ok(!!run('frRoute_')('payto',{uid:'Ubbb2'},{id:pid}).pay,'คนค้างเห็นช่องทางรับเงินของเพื่อน');
 for (const u of ['Uaaa1','Uzzz9']) { let e=''; try { run('frRoute_')('payto',{uid:u},{id:pid}); } catch (x) { e=x.message; } ok(!!e,'payto: '+u+' ดูไม่ได้'); }
+// 8.2) จดเองว่าเราค้างเพื่อน = ไม่ได้เลขบัญชีเพื่อน
+run('frRoute_')('new',{uid:'Uaaa1'},{with:'Ubbb2',dir:'me',amtS:1,notify:false});
+{ const sf=run('frRoute_')('friends',{uid:'Uaaa1'},{}).fr.debts.find(x=>x.amtS===1), q=run('frRoute_')('payto',{uid:'Uaaa1'},{id:sf.id}); ok(q.wait===true&&!Object.keys(q.pay).length,'payto: ลูกหนี้จดเองฝ่ายเดียว = ไม่เห็นเลขบัญชี'); }
 // 9) ทวงแบบประหยัด: คิวรายกลุ่ม ใช้ได้ครั้งเดียวต่อวัน
 store.GRP_NAGQ=JSON.stringify({G1:'2026-12-03'});
 ok(run('grpNagTake_')('G1')===true && run('grpNagTake_')('G1')===false,'ทวงรอตอบกลับ: ใช้ได้ครั้งเดียว');

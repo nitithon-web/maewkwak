@@ -1708,7 +1708,7 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkx .mk-btn.ink{background:var(--x-ink);color:var(--x-on);box-shadow:none;border-radius:12px}
 .mkx .mk-btn.ghost{border-radius:12px;box-shadow:inset 0 0 0 1px var(--x-line);opacity:1}
 .mkx .mk-btn.sm{min-height:40px;padding:8px 14px;font-size:14px}
-.mkx .mk-btn.big{flex-direction:column;gap:0;min-height:60px;font-size:18px}.mkx .mk-btn.big small{font:600 12px Anuphan,sans-serif;opacity:.75}
+.mkx .mk-btn.big{flex-direction:column;gap:0;min-height:60px;font-size:18px}.mkx .mk-btn.big{line-height:1.5}.mkx .mk-btn.big small{font:600 12px/1.5 Anuphan,sans-serif;opacity:.75}
 .mkx h2{margin:0;font:700 20px/1.25 Anuphan,sans-serif;flex:1}
 .mkx-load{display:flex;flex-direction:column;align-items:center;gap:14px;padding:60px 0;color:var(--x-mute);font:600 15px Anuphan,sans-serif}
 .mkx-hd{display:flex;align-items:center;gap:8px;min-height:44px}
@@ -1756,7 +1756,7 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkf-h{display:grid;grid-template-columns:20px 44px minmax(0,1fr) auto 18px;gap:12px;align-items:center;width:100%;min-height:64px;padding:9px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.mkf-h.me{background:color-mix(in srgb,#2fa86a 11%,transparent);margin:0 -14px;padding:9px 14px;width:calc(100% + 28px)}
 .mkf-no{font-style:normal;font-weight:700;text-align:center;color:var(--x-mute);font-size:calc(14px * var(--fs,1))}.mkf-no.t1{color:#c98a00}.mkf-no.t2{color:#7d8794}.mkf-no.t3{color:#b0673a}
 .mkf-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#6b3d00;font-weight:700;font-size:21px}.mkf-av.xl{width:88px;height:88px;font-size:44px}
-.mkf-n{display:grid;min-width:0;line-height:1.4}.mkf-n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(15.5px * var(--fs,1))}.mkf-n small{font-size:calc(12.5px * var(--fs,1));color:var(--x-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mkf-n{display:grid;min-width:0;line-height:1.4}.mkf-n b{line-height:1.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(15.5px * var(--fs,1))}.mkf-n small{font-size:calc(12.5px * var(--fs,1));color:var(--x-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mkf-sc b{font-size:calc(16px * var(--fs,1));font-variant-numeric:tabular-nums}.mkf-sc small{font-size:calc(12px * var(--fs,1));color:var(--x-mute)}.mkf-cv{color:var(--x-mute);display:grid}.mkf-cv svg{width:18px;height:18px}
 .c-friends{--hc:#2f8fe0}
 .mkf-q{display:flex;gap:10px;align-items:center;min-height:64px;padding:8px 0}.mkf-q .mkf-n{flex:1}.mkf-q .mk-btn{flex:none;padding-left:14px;padding-right:14px}.mkf-sent{color:var(--x-mute);font-size:calc(13px * var(--fs,1))}
@@ -1796,7 +1796,7 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkx-tt b{font-weight:700}.mkx-tt small{font:500 11.5px 'IBM Plex Sans Thai Looped',sans-serif;color:var(--x-mute)}
 .mkx-tt.on{background:var(--x-ink);color:var(--x-on);border-color:var(--x-ink)}.mkx-tt.on small{color:inherit;opacity:.75}
 .mkx-tt.fun{border-style:dashed;border-color:#e0a52a}.mkx-tt.fun b::before{content:'🤪 '}
-.mkx-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,30px);z-index:118;max-width:min(92vw,440px);padding:12px 16px;border-radius:14px;background:var(--x-ink);color:var(--x-on);font:600 14px/1.45 Anuphan,sans-serif;box-shadow:0 10px 30px -8px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.mkx-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,30px);z-index:118;width:max-content;max-width:min(92vw,440px);padding:12px 16px;border-radius:14px;background:var(--x-ink);color:var(--x-on);font:600 14px/1.45 Anuphan,sans-serif;box-shadow:0 10px 30px -8px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 .mkx-toast.show{opacity:1;transform:translate(-50%,0)}.mkx-toast.bad{background:#b42318;color:#fff}
 .mkx-dlg{position:fixed;inset:0;z-index:125;display:grid;place-items:center;padding:16px}
 .mkx-dbd{position:absolute;inset:0;background:rgba(10,8,20,.55);animation:mkFade .2s}
