@@ -209,6 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
     shield: sv('<path d="M12 3.500 5 6v5.500c0 4.200 2.900 7.300 7 9 4.100-1.700 7-4.800 7-9V6z"/><path d="m9 12 2.200 2.200L15 10.400"/>'),
     tool: sv('<path d="M14.500 6.500a4 4 0 0 1 5-1l-2.700 2.700 1 2 2 .5 0-.1a4 4 0 0 1-5.300 3.700L8.700 20a2 2 0 0 1-2.900-2.800l5.900-5.700a4 4 0 0 1 2.800-5z"/>'),
     face: sv('<circle cx="12" cy="12" r="8"/><path d="M8.500 14.500c1.800 2 5.200 2 7 0M9 10h.01M15 10h.01" />'),
+    qr: sv('<rect x="4" y="4" width="6.500" height="6.500" rx="1.200"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.200"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.200"/><path d="M14 14h2.500v2.500M20 14v.01M14 20h.01M17 20h3v-3"/>'),
     back: sv('<path d="M14.500 5.500 8 12l6.500 6.500"/>'),
     next: sv('<path d="m9.500 6 6 6-6 6"/>'),
   };
@@ -334,13 +335,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const row = (at, ...r) => `<button type="button" class="sx-r" ${at}>${inRow(...r)}</button>`, aRow = (href, ...r) => `<a class="sx-r" href="${href}">${inRow(...r)}</a>`;
   const tgRow = (at, ic, c, t, on, sub) => `<button type="button" role="switch" aria-checked="${!!on}" class="sx-r" ${at}>${ic ? tile(ic, c) : ''}<span class="sx-t">${t}${sub ? `<small>${sub}</small>` : ''}</span><i class="sx-tg" aria-hidden="true"></i></button>`;
   const grp = (t, body, foot) => `${t ? `<h3 class="sx-h">${t}</h3>` : ''}<div class="sx-g">${body}</div>${foot ? `<p class="sx-f">${foot}</p>` : ''}`;
-  const field = (id, label, val, ph, at) => `<label class="sx-r sx-in" for="${id}"><span>${label}</span><input id="${id}" value="${e2(val)}" placeholder="${e2(ph)}" ${at || ''}></label>`;
+  const PAR = { name: 'profile', bday: 'profile', avatar: 'profile', pp: 'pay', bank: 'pay', snd: 'pay' };   // หน้าแม่ของหน้าย่อยชั้นสอง
+  const plain = (at, t, v) => `<button type="button" class="sx-r" ${at}><span class="sx-t">${t}</span><span class="sx-v">${v}</span>${NX}</button>`;
+  const field = (id, label, val, ph, at) => `<label class="sx-r sx-in" for="${id}">${label ? `<span>${label}</span>` : ''}<input id="${id}" value="${e2(val)}" placeholder="${e2(ph)}" ${at || ''}></label>`;
   const AVC = ['#ffe7c2', '#d8f2e2', '#dbeafe', '#fde2e4', '#ede4ff', '#fff4b8', '#e2e8f0', '#ffd8c2'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const BKC = { kbank: ['KB', '#1b8a3a'], scb: ['SCB', '#4e2a84'], bbl: ['BBL', '#1e4598'], ktb: ['KTB', '#0b7fb3'], bay: ['BAY', '#8a6500'], ttb: ['ttb', '#1450e0'], gsb: ['GSB', '#c4126d'], baac: ['ธกส', '#33752f'], ghb: ['GHB', '#b85f00'], uob: ['UOB', '#0b3979'], cimb: ['CIMB', '#7b1f2b'], kkp: ['KKP', '#5b4f96'], lhb: ['LH', '#5f6368'], tisco: ['TISCO', '#12549f'], icbc: ['ICBC', '#c40d1e'], other: ['฿', '#5f645e'] };
   const can = () => typeof window.api === 'function' && /^(owner|user)$/.test(window.JK_ROLE || '');
   const gc = (op, b) => window.api('money_gacha', Object.assign({ op }, b || {}));
   const snapMe = () => { const s = window.hubSnap && window.hubSnap.get('me'); return (s && s.v && s.v.p && s.v.p.profile) || null; };
-  let pg = 'home', PF = null, PAY = null, BKN = null, D = null, sxMsg = '', sxErr = false;
+  let pg = 'home', ent = 'home', PF = null, PAY = null, BKN = null, D = null, sxMsg = '', sxErr = false;
   const avIn = (av, nm) => /^f\d/.test(av) && window.MKCat && MKCat.av ? MKCat.av(av) : e2(av || (nm || '?').trim().charAt(0));
   const avt = (p, cls) => `<span class="sx-av${cls ? ' ' + cls : ''}" style="background:${AVC[+p.avc || 0] || AVC[0]}" aria-hidden="true">${avIn(p.av, p.nick || p.name)}</span>`;
   const bday = () => { try { return (localStorage.getItem('m:bday') || '').split('-').map(Number); } catch (e) { return []; } };
@@ -361,27 +364,38 @@ document.addEventListener('DOMContentLoaded', () => {
         (A && A.role !== 'none' ? `<div class="sx-g"><button type="button" class="sx-r act bad" data-acct="logout">ออกจากระบบ</button></div>` : '') + `<p class="sx-ver">แมวกวัก${v ? ' เวอร์ชัน ' + window.hubVer(v[1]) : ''}</p>`];
     },
     profile: () => {
-      const p = PF || snapMe(); if (!p || !p.avs) return ['โปรไฟล์', wait(sxMsg || 'กำลังโหลดโปรไฟล์…')];
-      if (!D) { const b = bday(); D = { nick: p.nick || '', av: p.av || '', avc: +p.avc || 0, m: b[0] || 0, d: b[1] || 0, tab: window.MKCat && MKCat.avs && (!p.av || /^f\d/.test(p.av)) ? 'cat' : 'emo' }; }
-      const opt = (n, cur, f) => Array.from({ length: n }, (_, i) => `<option value="${i + 1}"${cur === i + 1 ? ' selected' : ''}>${f(i)}</option>`).join('');
-      return ['โปรไฟล์', `<div class="sx-hero">${avt({ av: D.av, avc: D.avc, nick: D.nick, name: p.name }, 'xl')}</div>` +
-        grp('', field('sxNick', 'ชื่อ', D.nick, p.name || 'ชื่อ LINE', 'maxlength="20" autocomplete="nickname" enterkeyhint="done"'), 'ชื่อที่เพื่อนเห็นทั้งในแอปและเว็บกลุ่ม · เว้นว่าง = ใช้ชื่อ LINE') +
-        grp('รูปแทนตัว', (window.MKCat && MKCat.avs ? `<div class="sx-tab">${seg('avt', [['cat', 'ตัวละคร'], ['emo', 'อีโมจิ']], D.tab)}</div>` : '') + `<div class="sx-avs" style="--av:${AVC[D.avc] || AVC[0]}" role="radiogroup" aria-label="รูปแทนตัว">${(D.tab === 'cat' ? MKCat.avs : [''].concat(p.avs)).map((a, i) => `<button type="button" role="radio" aria-checked="${D.av === a}" data-av="${a}" aria-label="${D.tab === 'cat' ? 'ตัวละคร ' + (i + 1) : a || 'ตัวอักษรแรกของชื่อ'}">${avIn(a, D.nick || p.name)}</button>`).join('')}</div><div class="sx-cols" role="radiogroup" aria-label="สีพื้น">${AVC.map((c, i) => `<button type="button" role="radio" aria-checked="${D.avc === i}" data-avc="${i}" style="--c:${c}" aria-label="สีพื้น ${i + 1}"></button>`).join('')}</div>`) +
-        grp('วันเกิด', `<div class="sx-r sx-bd"><select id="sxBd" aria-label="วันที่"><option value="0">วันที่</option>${opt(31, D.d, i => i + 1)}</select><select id="sxBm" aria-label="เดือน"><option value="0">เดือน</option>${opt(12, D.m, i => MON[i])}</select></div>`, 'แมวจะใส่หมวกฉลองให้ในวันนั้น · เก็บเฉพาะในเครื่องนี้') + msgHtml() + `<div class="sx-save"><button type="button" class="sx-btn" data-save="profile">บันทึก</button></div>`];
+      const p = PF || snapMe(); if (!p) return ['โปรไฟล์', wait(sxMsg || 'กำลังโหลดโปรไฟล์…')];
+      const b = bday();
+      return ['โปรไฟล์', `<div class="sx-hero"><button type="button" data-pg="avatar" aria-label="เปลี่ยนรูป">${avt(p, 'xl')}<span>เปลี่ยนรูป</span></button></div>` +
+        grp('', plain('data-pg="name"', 'ชื่อ', e2(p.nick || p.name || 'ยังไม่ได้ตั้ง')) + plain('data-pg="bday"', 'วันเกิด', b[1] ? b[1] + ' ' + MON[b[0] - 1] : 'ยังไม่ได้ตั้ง'), 'เพื่อนเห็นชื่อและรูปนี้ทั้งในแอปและเว็บกลุ่ม')];
+    },
+    name: () => { const p = PF || snapMe() || {}; return ['ชื่อ', grp('', field('sxNick', '', p.nick || '', p.name || 'ชื่อ LINE', 'maxlength="20" autocomplete="nickname" enterkeyhint="done" aria-label="ชื่อที่เพื่อนเห็น"'), 'ไม่เกิน 20 ตัวอักษร · เว้นว่าง = ใช้ชื่อ LINE') + msgHtml(), 'name']; },
+    bday: () => {
+      const b = bday(), opt = (n, cur, f) => Array.from({ length: n }, (_, i) => `<option value="${i + 1}"${cur === i + 1 ? ' selected' : ''}>${f(i)}</option>`).join('');
+      return ['วันเกิด', grp('', `<label class="sx-r sx-in" for="sxBd"><span>วันที่</span><select id="sxBd"><option value="0">ไม่ระบุ</option>${opt(31, b[1], i => i + 1)}</select></label><label class="sx-r sx-in" for="sxBm"><span>เดือน</span><select id="sxBm"><option value="0">ไม่ระบุ</option>${opt(12, b[0], i => MON[i])}</select></label>`, 'แมวจะใส่หมวกฉลองให้ในวันนั้น · เก็บเฉพาะในเครื่องนี้ เพื่อนไม่เห็น') + msgHtml(), 'bday'];
+    },
+    avatar: () => {
+      const p = PF || snapMe(); if (!p || !p.avs) return ['เลือกรูป', wait(sxMsg || 'กำลังโหลด…')];
+      const cats = window.MKCat && MKCat.avs;
+      if (!D) D = { av: p.av || '', avc: +p.avc || 0, tab: cats && (!p.av || /^f\d/.test(p.av)) ? 'cat' : 'emo' };
+      const nm = p.nick || p.name;
+      return ['เลือกรูป', `<div class="sx-pv">${avt({ av: D.av, avc: D.avc, nick: nm }, 'xl')}</div>` + (cats ? seg('avt', [['cat', 'ตัวละคร'], ['emo', 'อีโมจิ']], D.tab) : '') +
+        `<div class="sx-avs${D.tab === 'cat' ? '' : ' emo'}" style="--av:${AVC[D.avc] || AVC[0]}" role="radiogroup" aria-label="รูปแทนตัว">${(D.tab === 'cat' ? cats : [''].concat(p.avs)).map((a, i) => `<button type="button" role="radio" aria-checked="${D.av === a}" data-av="${a}" aria-label="${D.tab === 'cat' ? 'ตัวละคร ' + (i + 1) : a || 'ตัวอักษรแรกของชื่อ'}">${avIn(a, nm)}</button>`).join('')}</div>` +
+        `<h3 class="sx-h">สีพื้น</h3><div class="sx-g sx-cols" role="radiogroup" aria-label="สีพื้น">${AVC.map((c, i) => `<button type="button" role="radio" aria-checked="${D.avc === i}" data-avc="${i}" style="--c:${c}" aria-label="สีพื้น ${i + 1}"></button>`).join('')}</div>` + msgHtml(), 'avatar'];
     },
     pay: () => {
       if (!PAY) return ['การรับ-จ่ายเงิน', wait(sxMsg || 'กำลังโหลด…')];
-      const m = PAY, b = m.bank, bk = b && (BKC[b.code] || BKC.other), sp = t => { const i = String(t || '').indexOf(' '); return i < 0 ? [t || '', ''] : [t.slice(0, i), t.slice(i + 1)]; }, th = sp((m.snd || [])[0]), en = sp((m.snd || [])[1]), ro = m.sndNext ? 'readonly' : '';
-      const pp = m.qr ? 'QR จากแอปธนาคาร' : m.qrImg ? 'รูป QR' : m.pp ? 'พร้อมเพย์ ' + m.pp : '';
-      return ['การรับ-จ่ายเงิน', `<div class="sx-card${pp || b ? '' : ' none'}"><small>เพื่อนโอนให้คุณที่</small>${b ? `<div><span class="sx-bk" style="--c:${bk[1]}">${bk[0]}</span><span><b>${e2(b.acct)}</b><i>${e2(b.name)}</i></span></div>` : ''}${pp ? `<div><span class="sx-bk" style="--c:#123f7c">QR</span><span><b>${e2(pp)}</b><i>${m.qrImg ? 'เพื่อนต้องพิมพ์ยอดเอง' : 'ใส่ยอดให้อัตโนมัติ'}</i></span></div>` : ''}${pp || b ? `<p>${e2(m.holder || 'ยังไม่ได้ใส่ชื่อบัญชี')}</p>` : '<p>ยังไม่ได้ตั้ง · ใส่ด้านล่างอย่างน้อย 1 ช่องทาง</p>'}</div>` +
-        grp('บัญชีที่ใช้รับเงิน', field('sxPp', 'พร้อมเพย์', '', m.pp || 'เบอร์ หรือเลข 13 หลัก', 'inputmode="numeric" autocomplete="off"') +
-          `<label class="sx-r sx-in" for="sxBank"><span>ธนาคาร</span><select id="sxBank"><option value="">เลือกธนาคาร</option>${Object.keys(BKN || {}).map(k => `<option value="${k}"${b && b.code === k ? ' selected' : ''}>${e2(BKN[k])}</option>`).join('')}</select></label>` +
-          field('sxAcct', 'เลขบัญชี', b ? b.acct : '', 'ไม่ต้องมีขีด', 'inputmode="numeric" autocomplete="off"') + field('sxHold', 'ชื่อบัญชี', m.holder || '', 'ตามสมุดบัญชี', 'maxlength="60" autocomplete="off"') +
-          (pp ? '<button type="button" class="sx-r act bad" data-save="clrpp">ลบพร้อมเพย์ / QR</button>' : ''), 'เพื่อนเห็นตอนจะโอนให้คุณ และแมวใช้ชื่อบัญชีตรวจสลิป') +
-        grp('บัญชีที่ใช้จ่าย', field('sxThF', 'ชื่อ (ไทย)', th[0], 'ตามสลิป', 'maxlength="30" autocomplete="off" ' + ro) + field('sxThL', 'นามสกุล (ไทย)', th[1], '', 'maxlength="30" autocomplete="off" ' + ro) + field('sxEnF', 'ชื่อ (อังกฤษ)', en[0], 'ถ้ามี', 'maxlength="30" autocomplete="off" autocapitalize="words" ' + ro) + field('sxEnL', 'นามสกุล (อังกฤษ)', en[1], '', 'maxlength="30" autocomplete="off" autocapitalize="words" ' + ro),
-          m.sndNext ? 'เปลี่ยนได้อีกครั้งวันที่ ' + e2(m.sndNext) : 'ชื่อจริงของบัญชีที่คุณโอนออก แมวใช้เทียบกับสลิปแล้วติ๊กจ่ายให้เอง · เปลี่ยนได้ 3 ครั้งใน 30 วัน') +
-        grp('เมื่อเพื่อนส่งสลิปมา', tgRow('data-sw="man"', '', '', 'ให้แมวตรวจสลิปให้', !m.man), m.man ? 'ปิดอยู่ · คุณต้องกดยืนยันเองทุกใบ' : 'สลิปผ่านการตรวจ = ติ๊กจ่ายแล้วให้เลย กดยกเลิกได้') +
-        `<p class="sx-f">ใช้ชุดเดียวกับเว็บหารในกลุ่ม LINE แก้ที่ไหนก็ตรงกัน · แมวกวักไม่ได้เชื่อมกับแอปธนาคาร จึงโอนเงินหรือดูยอดในบัญชีไม่ได้</p>` + msgHtml() + `<div class="sx-save"><button type="button" class="sx-btn" data-save="pay">บันทึก</button></div>`];
+      const m = PAY, b = m.bank, none = '<em>เพิ่ม</em>';
+      return ['การรับ-จ่ายเงิน', grp('บัญชีรับเงิน', row('data-pg="pp"', 'qr', '#1f5fa8', 'พร้อมเพย์', m.qr || m.qrImg ? 'QR ธนาคาร' : e2(m.pp) || none) + row('data-pg="bank"', 'card', '#1f9d63', 'บัญชีธนาคาร', b ? e2(b.name) + '<br>' + e2(String(b.acct).slice(-4).padStart(8, '•')) : none), 'เพื่อนเห็นตอนจะโอนเงินให้คุณ') +
+        grp('ชื่อผู้โอน', row('data-pg="snd"', 'user', '#8b5cf6', 'ชื่อบัญชีที่ใช้โอน', e2((m.snd || []).find(Boolean)) || none), 'แมวใช้เทียบกับสลิปของคุณ แล้วติ๊กจ่ายให้เอง') +
+        grp('สลิปจากเพื่อน', tgRow('data-sw="man"', 'check', '#0d9488', 'ให้แมวตรวจให้', !m.man), m.man ? 'ปิดอยู่ · คุณต้องกดยืนยันเองทุกใบ' : 'สลิปผ่านการตรวจ = ติ๊กจ่ายแล้วให้เลย กดยกเลิกได้') +
+        `<p class="sx-f sx-end">ใช้ร่วมกับเว็บแมวกวักใน LINE ตั้งที่เดียวพอ<br>แมวกวักโอนเงินหรือดูยอดในบัญชีไม่ได้</p>` + msgHtml()];
+    },
+    pp: () => { const m = PAY || {}, has = m.pp || m.qr || m.qrImg; return ['พร้อมเพย์', grp('', field('sxPp', 'หมายเลข', '', m.pp || '08xxxxxxxx', 'inputmode="numeric" autocomplete="off"') + field('sxHold', 'ชื่อบัญชี', m.holder || '', 'ตามบัญชีธนาคาร', 'maxlength="60" autocomplete="off"'), (m.qr || m.qrImg ? 'ตอนนี้ใช้ QR ธนาคารที่อัปในเว็บ · ใส่หมายเลขใหม่จะใช้แทน QR นั้น' : m.pp ? 'ใช้อยู่: ' + e2(m.pp) + ' · พิมพ์เฉพาะเมื่อต้องการเปลี่ยน' : 'เบอร์มือถือ 10 หลัก หรือเลขบัตร 13 หลักที่ผูกพร้อมเพย์')) + (has ? grp('', '<button type="button" class="sx-r act bad" data-save="clrpp">ลบพร้อมเพย์</button>') : '') + msgHtml(), 'pp']; },
+    bank: () => { const m = PAY || {}, b = m.bank; return ['บัญชีธนาคาร', grp('', `<label class="sx-r sx-in" for="sxBank"><span>ธนาคาร</span><select id="sxBank"><option value="">เลือก</option>${Object.keys(BKN || {}).map(k => `<option value="${k}"${b && b.code === k ? ' selected' : ''}>${e2(BKN[k])}</option>`).join('')}</select></label>` + field('sxAcct', 'เลขบัญชี', b ? b.acct : '', 'ไม่ต้องมีขีด', 'inputmode="numeric" autocomplete="off"') + field('sxHold', 'ชื่อบัญชี', m.holder || '', 'ตามสมุดบัญชี', 'maxlength="60" autocomplete="off"')) + (b ? grp('', '<button type="button" class="sx-r act bad" data-save="clrbank">ลบบัญชีนี้</button>') : '') + msgHtml(), 'bank']; },
+    snd: () => {
+      const m = PAY || {}, sp = t => { const i = String(t || '').indexOf(' '); return i < 0 ? [t || '', ''] : [t.slice(0, i), t.slice(i + 1)]; }, th = sp((m.snd || [])[0]), en = sp((m.snd || [])[1]), at = 'maxlength="30" autocomplete="off"' + (m.sndNext ? ' readonly' : '');
+      return ['ชื่อบัญชีที่ใช้โอน', grp('ภาษาไทย', field('sxThF', 'ชื่อ', th[0], 'ตามสลิป', at) + field('sxThL', 'นามสกุล', th[1], 'ตามสลิป', at)) + grp('ภาษาอังกฤษ (ถ้ามี)', field('sxEnF', 'First name', en[0], '', at + ' autocapitalize="words"') + field('sxEnL', 'Last name', en[1], '', at + ' autocapitalize="words"'), m.sndNext ? 'เปลี่ยนได้อีกครั้งวันที่ ' + e2(m.sndNext) : 'ใส่ให้ตรงกับชื่อในสลิป · เปลี่ยนได้ 3 ครั้งใน 30 วัน') + msgHtml(), m.sndNext ? '' : 'snd'];
     },
     noti: () => ['แจ้งเตือน', wpHtml()],
     look: () => ['หน้าตาแอป', `<h3 class="sx-h">โหมดสี</h3>${seg('theme', [['auto', 'ตามเครื่อง'], ['light', 'สว่าง'], ['dark', 'มืด']], window.hubTheme ? hubTheme.get() : 'auto')}
@@ -398,60 +412,67 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   function uiPaint(dlg, keep) {
     if (!PAGES[pg]) pg = 'home';
-    const b = dlg.querySelector('#uiBody'), y = b.scrollTop, [t, h] = PAGES[pg]();
-    dlg.querySelector('h2').textContent = t; dlg.querySelector('.sx-back').hidden = pg === 'home';
+    const b = dlg.querySelector('#uiBody'), y = b.scrollTop, [t, h, save] = PAGES[pg](), home = pg === 'home', sv = dlg.querySelector('.sx-sv');
+    dlg.querySelector('h2').textContent = t; dlg.classList.toggle('sx-l2', !home);
+    dlg.querySelector('.sx-back').hidden = home; dlg.querySelector('.ui-x').hidden = !home; sv.hidden = !save; sv.dataset.save = save || ''; sv.textContent = 'บันทึก'; sv.disabled = !(save === 'avatar' && D && D.chg);
     b.innerHTML = h; b.scrollTop = keep ? y : 0;
   }
-  function uiGo(dlg, to) {
-    const back = to === 'home'; pg = to; D = null; sxMsg = ''; sxErr = false; if (to !== 'noti') wpMsg = '';
+  function uiGo(dlg, to, back) {
+    pg = to; D = null; sxMsg = ''; sxErr = false; if (to !== 'noti') wpMsg = '';
     uiPaint(dlg); uiLoad(dlg);
     const b = dlg.querySelector('#uiBody'); b.classList.remove('sx-in-r', 'sx-in-l'); void b.offsetWidth; b.classList.add(back ? 'sx-in-l' : 'sx-in-r');
     dlg.querySelector('h2').focus({ preventScroll: true });
   }
   async function uiLoad(dlg) {   // ดึงเฉพาะหน้าที่ต้องใช้ · ออกจากหน้านั้นแล้ว = ไม่วาดทับ
-    const at = pg, need = at === 'profile' ? 'profile' : at === 'pay' ? 'payme' : ''; if (!need || !can()) return;
-    if (at === 'profile' ? PF : PAY) return;
+    const at = pg, top = PAR[at] || at, need = top === 'profile' ? 'profile' : top === 'pay' ? 'payme' : ''; if (!need || !can()) return;
+    if (top === 'profile' ? PF : PAY) return;
     try {
       const r = await gc(need);
       if (need === 'profile') PF = r.profile; else { if (!r.pay) throw new Error('หลังบ้านยังเป็นรุ่นเก่า'); PAY = r.pay; BKN = r.banks; paySnap(); }
-      if (pg === at && dlg.open && !D) uiPaint(dlg, true);
+      if (pg === at && dlg.open && !D && dlg.querySelector('.sx-sv').disabled) uiPaint(dlg, true);
     } catch (e) { if (pg === at) { sxErr = true; sxMsg = 'โหลดไม่สำเร็จ: ' + e.message; uiPaint(dlg, true); } }
   }
   const paySnap = () => { if (window.hubSnap) window.hubSnap.set('pay', { pp: PAY.pp ? 1 : 0, qr: !!PAY.qr, qrImg: !!PAY.qrImg, bank: PAY.bank ? 1 : 0 }); };   // เก็บแค่ว่าตั้งแล้วหรือยัง ไม่เก็บเลขบัญชี
   const val = id => { const e = document.getElementById(id); return e ? e.value.trim().replace(/\s+/g, ' ') : ''; };
   async function uiSave(dlg, k, btn) {
     const say = (t, bad) => { sxMsg = t; sxErr = !!bad; const m = dlg.querySelector('.sx-msg'); if (m) { m.textContent = t; m.classList.toggle('bad', !!bad); m.scrollIntoView({ block: 'nearest' }); } };
-    if (btn.disabled) return; const txt = btn.textContent;
+    if (btn.disabled) return; const txt = btn.textContent, from = pg, digits = t => t.replace(/\D/g, '');
+    const done = () => { if (dlg.open && pg === from) uiGo(dlg, PAR[from] || 'home', true); };
     try {
-      if (k === 'profile') {
-        const d = +val('sxBd'), m = +val('sxBm'); D.nick = val('sxNick'); D.d = d; D.m = m;
-        if (!!d !== !!m || d > [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]) return say(!!d !== !!m ? 'เลือกวันเกิดให้ครบทั้งวันที่และเดือน' : 'เดือนนี้ไม่มีวันที่ ' + d, true);
-        btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
-        const r = await gc('profile', { nick: D.nick, av: D.av, avc: D.avc }); PF = r.profile;
-        try { if (d) localStorage.setItem('m:bday', String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0')); else localStorage.removeItem('m:bday'); localStorage.setItem('m:nick', PF.nick || ''); } catch (x) {}
+      if (k === 'bday') {
+        const d = +val('sxBd'), m = +val('sxBm');
+        if (!!d !== !!m) return say('เลือกให้ครบทั้งวันที่และเดือน', true);
+        if (d > [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]) return say('เดือนนี้ไม่มีวันที่ ' + d, true);
+        try { if (d) localStorage.setItem('m:bday', String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0')); else localStorage.removeItem('m:bday'); } catch (x) {}
+        return done();
+      }
+      const busyOn = () => { btn.disabled = true; btn.textContent = 'กำลังบันทึก'; };
+      if (k === 'name' || k === 'avatar') {
+        const set = k === 'name' ? { nick: val('sxNick') } : { av: D.av, avc: D.avc }; busyOn();
+        PF = (await gc('profile', set)).profile;
+        try { localStorage.setItem('m:nick', PF.nick || ''); } catch (x) {}
         if (window.hubSnap) { const s = window.hubSnap.get('me'); window.hubSnap.set('me', Object.assign({}, s && s.v, { p: { profile: PF } })); }
-        document.dispatchEvent(new CustomEvent('mk:profile', { detail: PF }));
-        if (dlg.open && pg === 'profile') uiGo(dlg, 'home'); return;
+        document.dispatchEvent(new CustomEvent('mk:profile', { detail: PF })); return done();
       }
-      const m = PAY, p = {}, dg = t => t.replace(/\D/g, '');
-      let ppNew = null;
+      const m = PAY, b = m.bank, ho = val('sxHold'); let p = {}, ppNew = null, after = null;
       if (k === 'clrpp') { if (!(await window.askOk('ลบพร้อมเพย์ / QR ที่ใช้รับเงิน?', { ok: 'ลบ', danger: true }))) return; p.clearPay = true; ppNew = ''; }
-      else {
-        const pp = dg(val('sxPp')), ac = dg(val('sxAcct')), bk = val('sxBank'), ho = val('sxHold'), b = m.bank;
-        if (pp) { if (!/^(0\d{9}|\d{13}|\d{15})$/.test(pp)) return say('พร้อมเพย์ต้องเป็นเบอร์ 10 หลัก หรือเลข 13 หลัก', true); p.pp = ppNew = pp; }
-        if (ac) { if (!bk) return say('เลือกธนาคารก่อน', true); if (!/^\d{10,15}$/.test(ac)) return say('เลขบัญชีต้องเป็นตัวเลข 10 ถึง 15 หลัก', true); if (!b || b.acct !== ac || b.code !== bk || (m.holder || '') !== ho) Object.assign(p, { acct: ac, bank: bk, acctName: ho }); }
-        else { if (b) p.acct = ''; if (ho !== (m.holder || '') || b) p.holder = ho; }
-        const s = { thF: val('sxThF'), thL: val('sxThL'), enF: val('sxEnF'), enL: val('sxEnL') }, j = (a, c) => [a, c].filter(Boolean).join(' ');
-        if (j(s.thF, s.thL) + '|' + j(s.enF, s.enL) !== ((m.snd || [])[0] || '') + '|' + ((m.snd || [])[1] || '')) p.snd = s;
-        if (!Object.keys(p).length) return say('ไม่มีอะไรเปลี่ยน');
+      if (k === 'clrbank') { if (!(await window.askOk('ลบบัญชีธนาคารที่ใช้รับเงิน?', { ok: 'ลบ', danger: true }))) return; p.acct = ''; if (m.holder && (m.pp || m.qr || m.qrImg)) after = { holder: m.holder }; }
+      if (k === 'pp') {
+        const pp = digits(val('sxPp')); if (!pp && !m.pp && !m.qr && !m.qrImg) return say('ใส่หมายเลขพร้อมเพย์ก่อน', true);
+        if (pp && !/^(0\d{9}|\d{13}|\d{15})$/.test(pp)) return say('ต้องเป็นเบอร์ 10 หลัก หรือเลข 13 หลัก', true);
+        if (pp) p.pp = ppNew = pp; if (ho !== (m.holder || '')) p.holder = ho;
       }
-      btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
-      const holdOnly = p.acct === '' && p.holder !== undefined ? p.holder : null; if (holdOnly !== null) delete p.holder;
-      let r = await gc('payme', { set: p }); if (!r.pay) throw new Error('หลังบ้านยังเป็นรุ่นเก่า');
-      if (holdOnly) r = await gc('payme', { set: { holder: holdOnly } });
+      if (k === 'bank') {
+        const ac = digits(val('sxAcct')), bk = val('sxBank'); if (!bk) return say('เลือกธนาคารก่อน', true); if (!/^\d{10,15}$/.test(ac)) return say('เลขบัญชีต้องเป็นตัวเลข 10 ถึง 15 หลัก', true);
+        if (!ho) return say('ใส่ชื่อบัญชีด้วย เพื่อนใช้เช็กก่อนโอน', true); if (!b || b.acct !== ac || b.code !== bk || (m.holder || '') !== ho) p = { acct: ac, bank: bk, acctName: ho };
+      }
+      if (k === 'snd') { const s = { thF: val('sxThF'), thL: val('sxThL'), enF: val('sxEnF'), enL: val('sxEnL') }; p.snd = s; if ((s.thF && !s.thL) || (s.enF && !s.enL)) return say('ใส่นามสกุลด้วย แมวจะได้แยกคนชื่อซ้ำได้', true); }
+      if (!Object.keys(p).length) return done();
+      busyOn();
+      let r = await gc('payme', { set: p }); if (!r.pay) throw new Error('หลังบ้านยังเป็นรุ่นเก่า'); if (after) r = await gc('payme', { set: after });
       PAY = r.pay; BKN = r.banks; paySnap();
       if (ppNew !== null) { put('ppId', ppNew); try { await window.api('money_cfg_set', { pp: ppNew }); } catch (e) {} document.dispatchEvent(new Event('mk:pp')); }   // QR ทวงเงินในแอปใช้เบอร์เดียวกัน
-      sxErr = false; sxMsg = 'บันทึกแล้ว' + (r.okN ? ' · แมวตรวจสลิปที่ค้างผ่านให้ ' + r.okN + ' บิล' : ''); if (dlg.open && pg === 'pay') uiPaint(dlg, true);
+      done(); if (r.okN && pg === 'pay') { sxErr = false; sxMsg = 'แมวตรวจสลิปที่ค้างผ่านให้ ' + r.okN + ' บิล'; uiPaint(dlg, true); }
     } catch (e) { btn.disabled = false; btn.textContent = txt; say('บันทึกไม่สำเร็จ: ' + e.message, true); }
   }
   function uiOpen(to) {
@@ -460,18 +481,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.id = 'uiDlg'; dlg.className = 'ui-dlg sx';
-      dlg.innerHTML = `<div class="ui-head"><button type="button" class="sx-back" aria-label="กลับ" hidden>${ICO.back}</button><h2 tabindex="-1" autofocus>ตั้งค่า</h2><button type="button" class="icon-btn ui-x" aria-label="ปิด">✕</button></div><div id="uiBody"></div>`;
+      dlg.innerHTML = `<div class="ui-head"><button type="button" class="sx-back" aria-label="กลับ" hidden>${ICO.back}</button><h2 tabindex="-1" autofocus>ตั้งค่า</h2><button type="button" class="icon-btn ui-x" aria-label="ปิด">✕</button><button type="button" class="sx-sv" hidden>บันทึก</button></div><div id="uiBody"></div>`;
       document.body.appendChild(dlg);
+      const chg = e => { if (e.target.closest('.sx-in')) dlg.querySelector('.sx-sv').disabled = false; }; dlg.addEventListener('input', chg); dlg.addEventListener('change', chg);
+      dlg.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.sx-in input')) { e.preventDefault(); dlg.querySelector('.sx-sv').click(); } });
       dlg.querySelector('.ui-x').onclick = () => dlg.close();
       dlg.addEventListener('click', async e => {
         if (e.target === dlg) return dlg.close();
         const q = s => e.target.closest(s); let b;
-        if (q('.sx-back')) return uiGo(dlg, 'home');
+        if (q('.sx-back')) return pg === ent ? dlg.close() : uiGo(dlg, PAR[pg] || 'home', true);
         if ((b = q('[data-pg]'))) return uiGo(dlg, b.dataset.pg);
         b = q('[data-v]'); const box = b && b.parentElement;
         if (b && box && box.dataset.k) {
           const v = b.dataset.v, k = box.dataset.k;
-          if (k === 'avt' && D) { D.tab = v; D.nick = val('sxNick'); D.d = +val('sxBd'); D.m = +val('sxBm'); }
+          if (k === 'avt' && D) D.tab = v;
           if (k === 'theme' && window.hubTheme) hubTheme.set(v);
           if (k === 'scale') hubScale.set(Number(v));
           if (k === 'preset') { put('uiPreset', v); applyPreset(); }
@@ -487,9 +510,9 @@ document.addEventListener('DOMContentLoaded', () => {
           if (b.dataset.sw === 'man') { if (b.disabled) return; b.disabled = true; b.setAttribute('aria-checked', on); try { const r = await gc('payme', { set: { man: !on } }); PAY = r.pay; const f = b.closest('.sx-g').nextElementSibling; if (f) f.textContent = on ? 'สลิปผ่านการตรวจ = ติ๊กจ่ายแล้วให้เลย กดยกเลิกได้' : 'ปิดอยู่ · คุณต้องกดยืนยันเองทุกใบ'; } catch (x) { b.setAttribute('aria-checked', !on); const m = dlg.querySelector('.sx-msg'); if (m) { m.textContent = 'เปลี่ยนไม่สำเร็จ: ' + x.message; m.classList.add('bad'); } } b.disabled = false; return; }   // ไม่วาดใหม่ทั้งหน้า (กันช่องที่พิมพ์ค้างหาย)
         }
         if ((b = q('[data-av],[data-avc]')) && D) {
-          if (b.dataset.av != null) D.av = b.dataset.av; else D.avc = +b.dataset.avc;
+          if (b.dataset.av != null) D.av = b.dataset.av; else D.avc = +b.dataset.avc; D.chg = true; dlg.querySelector('.sx-sv').disabled = false;
           b.parentElement.querySelectorAll('[role=radio]').forEach(x => x.setAttribute('aria-checked', x === b));
-          const x = dlg.querySelector('.sx-av.xl'), P = PF || snapMe() || {}; x.style.background = AVC[D.avc]; dlg.querySelector('.sx-avs').style.setProperty('--av', AVC[D.avc]); x.innerHTML = avIn(D.av, val('sxNick') || P.name); return;
+          const x = dlg.querySelector('.sx-av.xl'), P = PF || snapMe() || {}; x.style.background = AVC[D.avc]; dlg.querySelector('.sx-avs').style.setProperty('--av', AVC[D.avc]); x.innerHTML = avIn(D.av, P.nick || P.name); return;
         }
         if ((b = q('[data-save]'))) return uiSave(dlg, b.dataset.save, b);
         if ((b = q('[data-acct]')) && window.acctAct) { window.acctAct(b.dataset.acct, dlg); return; }
@@ -500,7 +523,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (q('[data-go="fb"]')) { dlg.close(); hubFeedback(); }
       });
     }
-    pg = typeof to === 'string' && PAGES[to] && (can() || !/^(profile|pay|noti)$/.test(to)) ? to : 'home'; D = null; sxMsg = ''; sxErr = false; wpMsg = ''; PF = null; PAY = null;
+    pg = typeof to === 'string' && PAGES[to] && (can() || !/^(profile|pay|noti|name|bday|avatar|pp|bank|snd)$/.test(to)) ? to : 'home'; ent = pg; D = null; sxMsg = ''; sxErr = false; wpMsg = ''; PF = null; PAY = null;
     if (!dlg.open) dlg.showModal(); uiPaint(dlg); uiLoad(dlg);
   }
   window.hubSettings = uiOpen;

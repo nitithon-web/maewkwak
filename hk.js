@@ -2617,7 +2617,7 @@ function frPayDlg(title, max, id) {
     <div class="chips" id="fpVia"><button type="button" class="chip" data-v="transfer" aria-pressed="true">🏦 โอน</button><button type="button" class="chip" data-v="cash" aria-pressed="false">💵 เงินสด</button></div>
     <div id="fpTo">${id ? '<div class="lbl">กำลังหาบัญชีของเพื่อน…</div>' : ''}</div>
     <div id="fpSlipRow"><button class="btn" type="button" id="fpSlip" style="width:100%">📎 แนบสลิป</button><div class="lbl" id="fpSlipT" style="text-align:center;margin-top:4px">แนบสลิปแล้วแมวตรวจให้ ถ้าตรงปิดยอดให้ทันที</div></div>
-    <div class="row2"><button class="btn" type="button" id="faX">ยกเลิก</button><button class="btn ink" type="button" id="faOk">แจ้งคืน</button></div>`, d => {
+    <div class="row2"><button class="btn" type="button" id="faX">ยกเลิก</button><button class="btn ink" type="button" id="faOk">แจ้งว่าคืนแล้ว</button></div>`, d => {
     document.querySelectorAll('#fpVia [data-v]').forEach(b => b.onclick = () => { via = b.dataset.v; document.querySelectorAll('#fpVia [data-v]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('#fpSlipRow').hidden = $('#fpTo').hidden = via === 'cash'; });
     if (id) frPayTo(id);
     $('#fpSlip').onclick = async () => { const f = await pickFile(); if (!f) return; try { slip = await shrink(f, 1600, 0.82); $('#fpSlip').textContent = '📎 เปลี่ยนรูป'; $('#fpSlipT').textContent = '✓ แนบสลิปแล้ว'; } catch (e) { toast('อ่านรูปไม่ได้ ลองรูปอื่น'); } };
@@ -2636,7 +2636,7 @@ function frAmt(title, max) {
 async function frAct(k, x, btn) {
   try {
     if (k === 'ok' || k === 'no') { if (k === 'no' && !(await askOk('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + baht(x.toldS) + '?'))) return; await frCall('ok', { id: x.id, no: k === 'no' }, btn); }
-    else if (k === 'pay') { const r = await frPayDlg('แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - x.toldS, x.id); if (!r) return; await frCall('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn); }
+    else if (k === 'pay') { const r = await frPayDlg('คืนเงิน ' + x.with.name, x.leftS - x.toldS, x.id); if (!r) return; await frCall('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn); }
     else if (k === 'slip') await frSlip(x, btn);
     else if (k === 'got') { const s = await frAmt('ได้รับเงินคืนจาก ' + x.with.name, x.leftS); if (!s) return; await frCall('pay', { id: x.id, amtS: s }, btn); }
     else if (k === 'more') {

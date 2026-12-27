@@ -1434,13 +1434,13 @@ async function frPayTo(d, id) {
 }
 function frPayDlg(title, max, id) {
   let via = 'transfer', slip = null;
-  return new Promise(res => frDlg(`<h2>${esc(title)}</h2><label>จำนวนเงิน (เหลือ ${bahtS(max)}) <input name="a" inputmode="decimal" value="${fromS(max)}"></label>
+  return new Promise(res => frDlg(`<h2 tabindex="-1" autofocus>${esc(title)}</h2><label>จำนวนเงิน (เหลือ ${bahtS(max)}) <input name="a" inputmode="decimal" value="${fromS(max)}"></label>
     <div class="lbl" style="margin-top:6px">คืนแบบไหน</div>
-    <div class="chips" id="fpVia"><button type="button" class="chip on" data-v="transfer">🏦 โอน</button><button type="button" class="chip" data-v="cash">💵 เงินสด</button></div>
+    <div class="chips" id="fpVia" style="margin:0;padding:2px 0 4px"><button type="button" class="chip on" data-v="transfer">🏦 โอน</button><button type="button" class="chip" data-v="cash">💵 เงินสด</button></div>
     <div id="fpTo" class="fp-to" role="status"><small>กำลังหาบัญชีของเพื่อน…</small></div>
     <div id="fpSlipRow" style="display:flex;gap:8px;align-items:center;margin-top:8px"><button type="button" class="mini pri" id="fpSlip">📎 แนบสลิป</button><span class="meta" id="fpSlipT">แนบสลิปแล้วแมวตรวจให้ ถ้าตรงปิดยอดให้ทันที</span></div>
     <input type="file" accept="image/*" id="fpFile" hidden>
-    <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" data-x>ยกเลิก</button><button type="button" class="primary" data-ok>แจ้งคืน</button></div>`, d => {
+    <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" data-x>ยกเลิก</button><button type="button" class="primary" data-ok>แจ้งว่าคืนแล้ว</button></div>`, d => {
     if (id) frPayTo(d, id); else d.querySelector('#fpTo').remove();
     const row = d.querySelector('#fpSlipRow'), fi = d.querySelector('#fpFile');
     d.querySelectorAll('#fpVia [data-v]').forEach(b => b.onclick = () => { via = b.dataset.v; d.querySelectorAll('#fpVia [data-v]').forEach(x => x.classList.toggle('on', x === b)); row.style.display = via === 'cash' ? 'none' : 'flex'; const to = d.querySelector('#fpTo'); if (to) to.style.display = via === 'cash' ? 'none' : ''; });
@@ -1464,7 +1464,7 @@ async function frAct(k, x, btn) {
     else if (k === 'rej') { if ((await askOk('แจ้ง ' + x.with.name + ' ว่ารายการ ' + bahtS(x.amtS) + ' ไม่ใช่ของคุณ?'))) await frOp('reject', { id: x.id }, btn); }
     else if (k === 'ok') await frOp('ok', { id: x.id }, btn);
     else if (k === 'no') { if ((await askOk('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + bahtS(x.toldS) + '?'))) await frOp('ok', { id: x.id, no: true }, btn); }
-    else if (k === 'pay') { const r = await frPayDlg('แจ้ง ' + x.with.name + ' ว่าคืนแล้ว', x.leftS - x.toldS, x.id); if (r) await frOp('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn, r.slip ? { say: 'แมวกำลังตรวจสลิป… รอสักครู่', done: '✓ ส่งแล้ว' } : { say: 'กำลังแจ้ง ' + x.with.name + '…', done: '✓ แจ้งคืนแล้ว · รอ ' + x.with.name + ' ยืนยัน' }); }
+    else if (k === 'pay') { const r = await frPayDlg('คืนเงิน ' + x.with.name, x.leftS - x.toldS, x.id); if (r) await frOp('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn, r.slip ? { say: 'แมวกำลังตรวจสลิป… รอสักครู่', done: '✓ ส่งแล้ว' } : { say: 'กำลังแจ้ง ' + x.with.name + '…', done: '✓ แจ้งคืนแล้ว · รอ ' + x.with.name + ' ยืนยัน' }); }
     else if (k === 'got') { const s = await frAmt('ได้รับเงินคืนจาก ' + x.with.name, x.leftS); if (s) await frOp('pay', { id: x.id, amtS: s }, btn); }
     else if (k === 'more') {
       const del = x.byMe ? ['reject', 'ลบรายการนี้ (จดผิด)'] : x.dir === 'me' && !x.paidS ? ['reject', 'ไม่ใช่ของเรา (แจ้งเพื่อน)'] : null;

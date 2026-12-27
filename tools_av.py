@@ -15,7 +15,11 @@ for n in P:
     S = {y: span(y) for y in range(top, min(q.height, top + 330))}; wd = lambda y: S[y][1] - S[y][0]; k = FIX.get(n, 0)
     ym = max((y for y in S if top + k < y < top + 210 + k), key=wd); neck = min((y for y in S if ym + 20 < y < ym + 120), key=wd)
     if n in FIX: neck = max(neck, top + 262)
-    L = min(S[y][0] for y in S if y <= neck); R = max(S[y][1] for y in S if y <= neck); bot = neck + 10
-    s = int(max(bot - top, R - L) * 1.08); y0 = bot - s if bot - top < s else top - 4
-    o = Image.new('RGBA', (s, s)); o.paste(q, (s // 2 - (L + R) // 2, -y0)); o.resize((224, 224), Image.LANCZOS).save(f'av/{n:03d}.webp', quality=84)
+    fl, fr = S[ym]; bot = neck + 6; px = q.load()
+    for y in range(ym, q.height):   # ลบหางที่โผล่ข้างไหล่ (ส่วนที่ไม่ติดกับแกนกลาง)
+        if y < neck - 46: continue
+        l, r = S.get(y, (0, w))
+        for x in list(range(0, max(0, l - 1))) + list(range(min(w, r + 1), w)): px[x, y] = (0, 0, 0, 0)
+    s = int(max((fr - fl) * 1.2, (bot - top) * 1.03)); cxh = (fl + fr) // 2   # หน้ากว้างเท่ากันทุกตัว · หมวก/ผมสูง = ย่อให้พอดี
+    o = Image.new('RGBA', (s, s)); o.paste(q, (s // 2 - cxh, s // 2 - (top + bot) // 2 + int(s * .01))); o.resize((224, 224), Image.LANCZOS).save(f'av/{n:03d}.webp', quality=84)
 print(len(P), 'ตัว', sum(os.path.getsize(f) for f in glob.glob('av/*')), 'ไบต์')

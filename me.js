@@ -7,7 +7,7 @@
   function paint(p, f) {
     const P = (p && p.profile) || {}, F = (f && f.friends) || {}, me = F.me || {};
     set('#meName', P.nick || P.name || 'ฉัน');
-    set('#meSub', (me.title ? 'ฉายา ' + me.title + ' · ' : '') + 'แตะเพื่อแก้โปรไฟล์');
+    set('#meSub', me.title || 'แก้โปรไฟล์');
     if (!P.nick) {   // 🙋 v219 ยังไม่ตั้งชื่อเล่น = ชวนตั้ง (ปุ่มเด่น)
       set('#meSub', 'แตะเพื่อตั้งชื่อและรูป ให้เพื่อนจำคุณได้');
     }
@@ -15,7 +15,7 @@
     const n = (F.list || []).length, rq = (F.reqIn || []).length;
     set('#meFr', (rq ? `มีคำขอเป็นเพื่อน ${rq} คน · ` : '') + (n ? `เพื่อน ${n} คน` : 'ยังไม่มีเพื่อน · ส่งลิงก์ชวนได้'));
     { const o = document.querySelector('.me-list .me-dot'); if (o) o.remove(); }
-    if (rq) { const a = document.querySelector('.me-list a[href="activity.html#friends"] b'); if (a) a.insertAdjacentHTML('beforeend', ` <i class="me-dot">${rq}</i>`); }
+    if (rq) { const a = document.querySelector('.me-list a[href="friends.html"] b'); if (a) a.insertAdjacentHTML('beforeend', ` <i class="me-dot">${rq}</i>`); }
     if (me.total) set('#meAlb', `สะสมแล้ว ${me.have}/${me.total} ใบ`);
     if (me.title) set('#meTtl', 'ใช้อยู่: ' + me.title);
   }

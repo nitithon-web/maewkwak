@@ -2783,23 +2783,14 @@ button.sx-r:active, a.sx-r:active { background: var(--sunken); }
 .sx-me b { font-size: calc(18px * var(--fs, 1)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sx-av { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; font-weight: 700; color: #6b3d00; }
 .sx-av.xl { width: 104px; height: 104px; font-size: 54px; }
-.sx-hero { display: grid; justify-items: center; padding: 10px 0 18px; }
+.sx-hero, .sx-pv { display: grid; justify-items: center; padding: 6px 0 20px; }
+.sx-hero button { border: 0; background: none; font: inherit; font-weight: 600; font-size: calc(15px * var(--fs, 1)); color: var(--ink-money); display: grid; justify-items: center; gap: 10px; cursor: pointer; }
 #uiBody .sx-in { display: flex; min-height: 54px; color: var(--text); font-size: calc(16px * var(--fs, 1)); }
 .sx-in > span { flex: none; width: 34%; }
 #uiBody .sx-in input, #uiBody .sx-in select { flex: 1; min-width: 0; width: auto; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; color: var(--text); font: inherit; font-size: max(16px, calc(16px * var(--fs, 1))); text-align: right; text-align-last: right; }
 .sx-in input::placeholder { color: var(--faint); }
 .sx-in input[readonly] { color: var(--muted) !important; }
 .sx-in:focus-within { box-shadow: inset 0 0 0 2px var(--ink-money); border-radius: 14px; }
-.sx-avs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding: 14px; justify-items: center; }
-.sx-avs button { width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--av, var(--sunken)); color: #6b3d00; font: inherit; font-size: 25px; font-weight: 700; line-height: 1; cursor: pointer; }
-.sx-cols { display: grid; grid-template-columns: repeat(8, 1fr); justify-items: center; padding: 4px 14px 16px; }
-.sx-cols button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--c); cursor: pointer; position: relative; }
-.sx-cols button::after { content: ''; position: absolute; inset: -5px; }
-.sx-avs [aria-checked="true"], .sx-cols [aria-checked="true"] { box-shadow: 0 0 0 3px var(--card), 0 0 0 6px var(--ink-money); }
-#uiBody .sx-bd select { flex: 1; min-width: 0; min-height: 44px; border: 0; border-radius: 10px; background: var(--sunken); color: var(--text); font: inherit; font-size: max(16px, calc(16px * var(--fs, 1))); padding: 0 12px; }
-.sx-save { position: sticky; bottom: calc(-28px - env(safe-area-inset-bottom)); margin: 14px -16px calc(-28px - env(safe-area-inset-bottom)); padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 26%); }
-.sx-btn { width: 100%; min-height: 52px; border: 0; border-radius: 16px; background: var(--ink, var(--text)); color: var(--on-ink, var(--card)); font: inherit; font-weight: 700; font-size: calc(16px * var(--fs, 1)); cursor: pointer; }
-.sx-btn:disabled { opacity: .6; }
 .sx-msg { margin: 14px 14px 0; text-align: center; color: var(--ok); font-size: calc(14px * var(--fs, 1)); }
 .sx-msg:empty { display: none; }
 .sx-msg.bad { color: var(--danger); }
@@ -2807,15 +2798,6 @@ button.sx-r:active, a.sx-r:active { background: var(--sunken); }
 .sx-ver { text-align: center; color: var(--muted); font-size: calc(13px * var(--fs, 1)); margin: 20px 0 0; }
 .sx-pre { padding: 18px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: calc(18px * var(--fs, 1)); margin-bottom: 22px; }
 .sx-pre small { color: var(--muted); font-size: calc(13.5px * var(--fs, 1)); }
-.sx-card { border-radius: 20px; padding: 16px 18px; background: linear-gradient(135deg, #1f3b4d, #14532d); color: #fff; display: grid; gap: 12px; }
-.sx-card.none { background: var(--card); color: var(--text); border: 1.5px dashed var(--line-strong); }
-.sx-card small { font-size: calc(13px * var(--fs, 1)); opacity: .85; }
-.sx-card > div { display: flex; gap: 12px; align-items: center; }
-.sx-card > div > span:last-child { display: grid; min-width: 0; line-height: 1.35; }
-.sx-card b { font-size: calc(18px * var(--fs, 1)); font-variant-numeric: tabular-nums; letter-spacing: .02em; overflow-wrap: anywhere; }
-.sx-card i { font-style: normal; font-size: calc(12.5px * var(--fs, 1)); opacity: .85; }
-.sx-card p { margin: 0; font-size: calc(14.5px * var(--fs, 1)); }
-.sx-bk { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
 .sx .ui-preset { grid-template-columns: repeat(3, 1fr); }
 .sx .ui-preset button { font-size: calc(12.5px * var(--fs, 1)); }
 @media (prefers-reduced-motion: no-preference) {
@@ -2835,12 +2817,7 @@ button.me-pf > span:nth-child(2) { display: grid; min-width: 0; }
 @media (max-height: 900px) { body:not(.me) .mk-empty svg { max-height: 130px; } }
 img.mk-avi { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; pointer-events: none; }
 .sx-av, .mkf-av, .me-av { overflow: hidden; }
-.sx-tab { padding: 12px 14px 0; }
-.sx-avs button { display: grid; place-items: center; padding: 0; }
-.sx-tab .ui-seg button { min-height: 44px; }
-.sx-avs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; }
-.sx-avs button { width: 100%; max-width: 54px; height: auto; aspect-ratio: 1; }
-.fp-to { display: grid; gap: 4px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--sunken); }
+.fp-to { display: grid; gap: 4px; padding: 10px 14px; border-radius: 14px; background: var(--sunken); }
 .fp-to small { color: var(--muted); font-size: calc(12.5px * var(--fs, 1)); }
 .fp-ln { display: flex; align-items: center; gap: 10px; min-height: 48px; }
 .fp-ln span { flex: 1; min-width: 0; display: grid; }
@@ -2848,3 +2825,26 @@ img.mk-avi { width: 100%; height: 100%; display: block; border-radius: 50%; obje
 .fp-qr { width: 180px; height: 180px; justify-self: center; border-radius: 12px; background: #fff; }
 .fp-qr[hidden] { display: none; }
 .fp-c { text-align: center; }
+.ui-dlg.sx.sx-l2 .ui-head { display: grid; grid-template-columns: 1fr auto 1fr; padding-left: 14px; }
+.sx.sx-l2 .ui-head h2 { font-size: calc(17.5px * var(--fs, 1)); text-align: center; grid-column: 2; }
+.sx.sx-l2 .sx-back { grid-column: 1; margin-left: -8px; }
+.sx-sv { grid-column: 3; justify-self: end; min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--ink-money); font: inherit; font-weight: 700; font-size: calc(16px * var(--fs, 1)); cursor: pointer; }
+.sx-sv[hidden], .sx .ui-x[hidden] { display: none; }
+.sx-sv:disabled { color: var(--faint); cursor: default; }
+.sx-v { line-height: 1.35; }
+.sx-v em { font-style: normal; color: var(--ink-money); font-weight: 600; }
+.sx-end { text-align: center; margin-top: 26px; }
+#uiBody .sx-in input, #uiBody .sx-in select { margin: 0; }
+#uiBody .sx-in > input:first-child { text-align: left; text-align-last: left; }
+.sx-avs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 18px 4px 4px; }
+.sx-avs button { width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; overflow: visible; background: var(--av, var(--sunken)); color: #6b3d00; font: inherit; font-size: 34px; font-weight: 700; line-height: 1; cursor: pointer; }
+.sx-avs.emo { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.sx-cols { display: grid; grid-template-columns: repeat(8, 1fr); justify-items: center; padding: 14px 10px; }
+.sx-cols button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--c); cursor: pointer; position: relative; }
+.sx-cols button::after { content: ''; position: absolute; inset: -6px; }
+.sx-avs [aria-checked="true"], .sx-cols [aria-checked="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--ink-money); }
+.me-list .ic[style] { width: 34px; height: 34px; border-radius: 10px; background: var(--c); color: #fff; justify-self: center; }
+.me-list .ic[style] svg { width: 21px; height: 21px; }
+#frBox .mkx { padding: 0; background: none; }
+.sx-f + .sx-g { margin-top: 22px; }
+#uiBody > h3.sx-h:first-child { margin-top: 6px; }
