@@ -1,17 +1,33 @@
-// 💳 op payme (แอป → ตั้งค่า → การรับ-จ่ายเงิน): อ่าน/แก้ชุดเดียวกับเว็บกลุ่ม · แก้ได้เฉพาะของตัวเอง · ช่องอื่นไม่หลุดเข้าไป
-const fs = require('fs'), path = require('path');
-const src = fs.readFileSync(path.join(__dirname, '../apps-script/Gacha.gs'), 'utf8');
-const i = src.indexOf("  if (op === 'payme') {"), j = src.indexOf("  if (op === 'alias') {", i);
-let n = 0, bad = 0; const ok = (t, c) => { n++; if (!c) { bad++; console.log('❌', t); } };
-let got = null, DB = { U1: { name: 'เอ', nick: 'A', acct: '1' }, U2: { name: 'บี', acct: '2' } };
-const f = new Function('uid', 'op', 'body', 'hkUser_', 'hkMeView_', 'hkMeSet_', 'HK_BANKS', src.slice(i, j));
-const run = (uid, body) => f(uid, 'payme', body, u => DB[u], me => ({ uid: me.uid, acct: DB[me.uid].acct }), (me, p, g) => { got = { me, p, g }; Object.assign(DB[me.uid], p); return { rechk: [{ ok: true }, { ok: false }] }; }, { kbank: 'ก' });
-let r = run('U1', {}); ok('อ่านอย่างเดียว ไม่เขียน', r.pay.acct === '1' && got === null && r.banks.kbank);
-r = run('U1', { uid: 'U2', set: { acct: '99', bank: 'kbank', uid: 'U2', nick: 'ปลอม', qrImg: 'x', inChat: true } });
-ok('แก้ของตัวเองเท่านั้น', got.me.uid === 'U1' && DB.U2.acct === '2' && r.pay.uid === 'U1');
-ok('รับเฉพาะช่องเรื่องเงิน', Object.keys(got.p).sort().join() === 'acct,bank');
-ok('ไม่ผูกกลุ่ม', got.g === null); ok('บอกจำนวนสลิปที่ผ่านอย่างเดียว', r.okN === 1 && !r.rechk);
-const num = (f, k) => fs.readFileSync(path.join(__dirname, f), 'utf8').match(new RegExp('const ' + k + ' = \\[([\\d, ]+)\\]'))[1];
-const A = num('../mkcat.js', 'AVF'), av = A.split(',').map(x => x.trim().padStart(3, '0') + '.webp').sort().join();
+// 💳 การรับ-จ่ายเงินในแอป (op payme): หลายบัญชี เลือกใช้ทีละอัน · เชื่อมกับเว็บกลุ่ม · แก้ได้เฉพาะของตัวเอง + 🙋 รูปแทนตัวตรงกันสองฝั่ง
+const fs = require('fs'), path = require('path'), R = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
+const ga = R('../apps-script/Gacha.gs'), gr = R('../apps-script/Group.gs'), cut = (s, a, b) => { const i = s.indexOf(a); return s.slice(i, s.indexOf(b, i)); };
+let n = 0, bad = 0; const ok = (t, c) => { n++; if (!c) { bad++; console.log('❌', t); } }, err = f => { try { f(); return ''; } catch (e) { return e.message; } };
+const N = x => '0' + String(x).padStart(9, '0');   // เบอร์สมมติ
+const DB = {}, trash = [], cfg = { pp: '' }, set = { last: null };
+const U = u => Object.assign({ uid: u, name: '', nick: '', pp: '', qr: '', qrFile: '', bank: '', acct: '', acctName: '', hide: '', pays: '', snd: {} }, DB[u]);
+const lib = new Function('hkUser_', 'hkUserSave_', 'props', 'moneyCfg_', 'grpMask_', 'DriveApp', 'hkSndRecheck_', 'hkMeView_', 'hkMeSet_', 'HK_BANKS',
+  cut(gr, 'const HK_PAYS_MAX', 'function hkCrcOk_(') + ';const P=(uid,op,body)=>{' + cut(ga, "  if (op === 'payme') {", "  if (op === 'alias') {") + '};return P;')(
+  U, (u, p) => { DB[u] = Object.assign(U(u), p); }, { getProperty: () => 'OWN' }, () => cfg, v => v.slice(0, 3) + '-xxx-' + v.slice(-4), { getFileById: id => ({ setTrashed: () => trash.push(id) }) }, () => [{ ok: true }],
+  me => ({ uid: me.uid, pp: U(me.uid).pp }), (me, p) => { set.last = { me, p }; return { rechk: [] }; }, { kbank: 'กสิกรไทย', scb: 'ไทยพาณิชย์' });
+const go = (u, a) => lib(u, 'payme', a ? { acct: a } : {}), L = u => go(u).pay.accts;
+ok('ว่าง', L('A').length === 0);
+go('A', { op: 'add', t: 'bank', v: '123-4-56789-0', b: 'kbank', n: 'สมชาย ใจดี' }); ok('อันแรก = ใช้เลย', L('A')[0].on && DB.A.acct === '1234567890' && DB.A.bank === 'kbank' && DB.A.acctName === 'สมชาย ใจดี');
+let r = go('A', { op: 'add', t: 'pp', v: N(812345678), n: 'สมชาย ใจดี' }); ok('อันที่สอง = เก็บไว้ ยังไม่ใช้', L('A').length === 2 && !L('A')[1].on && DB.A.pp === '' && r.ppUse === undefined);
+ok('พร้อมเพย์ปิดเลข', L('A')[1].v === '081-xxx-5678');
+r = go('A', { op: 'use', id: L('A')[1].id }); ok('เลือกใช้ = เหลืออันเดียว', DB.A.pp === N(812345678) && DB.A.acct === '' && L('A').filter(x => x.on).length === 1 && L('A').length === 2 && r.ppUse === N(812345678));
+const oldId = L('A')[1].id; go('A', { op: 'edit', id: oldId, v: '', n: 'ชื่อใหม่' }); ok('แก้ชื่อโดยไม่พิมพ์เลขใหม่', DB.A.pp === N(812345678) && DB.A.acctName === 'ชื่อใหม่' && L('A')[1].id === oldId);
+ok('ซ้ำ', /อยู่แล้ว/.test(err(() => go('A', { op: 'add', t: 'pp', v: N(812345678), n: 'x' })))); ok('เลขผิด', !!err(() => go('A', { op: 'add', t: 'bank', v: '12', b: 'kbank', n: 'x' }))); ok('ธนาคารผิด', !!err(() => go('A', { op: 'add', t: 'bank', v: '1234567899', b: 'zz', n: 'x' }))); ok('ไม่มีชื่อ', !!err(() => go('A', { op: 'add', t: 'pp', v: N(899999999), n: ' ' })));
+ok('id คนอื่น/มั่ว', !!err(() => go('B', { op: 'use', id: oldId })) && !!err(() => go('A', { op: 'del', id: 'zz' })) && !!err(() => go('A', { op: 'zap', id: oldId })));
+r = go('A', { op: 'del', id: oldId }); ok('ลบอันที่ใช้ = อันถัดไปแทน + ล้างเบอร์ในแอป', DB.A.pp === '' && DB.A.acct === '1234567890' && L('A').length === 1 && r.ppUse === '');
+go('A', { op: 'del', id: L('A')[0].id }); ok('ลบหมด', L('A').length === 0 && DB.A.acct === '');
+DB.W = { pp: N(800000001), acct: '9999999999', bank: 'scb', acctName: 'เว็บ' }; ok('ตั้งจากเว็บสองช่องทาง = เห็นครบ ✓ สองอัน', L('W').length === 2 && L('W').every(x => x.on && x.n === 'เว็บ'));
+go('W', { op: 'use', id: L('W')[1].id }); ok('เลือกในแอป = เหลืออันเดียว อีกอันยังเก็บ', DB.W.pp === '' && DB.W.acct === '9999999999' && L('W').length === 2);
+DB.W.pp = N(800000002); ok('เว็บตั้งเบอร์ใหม่ทีหลัง = เข้ารายการเอง', L('W').length === 3);
+DB.Q = { qrFile: 'F1', acctName: 'q' }; go('Q', { op: 'del', id: L('Q')[0].id }); ok('ลบรูป QR = ทิ้งไฟล์', trash.join() === 'F1' && DB.Q.qrFile === '');
+cfg.pp = N(877777777); ok('เบอร์เดิมในแอปของเจ้าของ = เข้ารายการ', L('OWN').length === 1 && L('OWN')[0].on && L('A').length === 0);
+for (let i = 0; i < 6; i++) go('M', { op: 'add', t: 'pp', v: N(810000000 + i), n: 'ม' }); ok('ไม่เกิน 6', /ไม่เกิน/.test(err(() => go('M', { op: 'add', t: 'pp', v: N(810000009), n: 'ม' })))); ok('รายการยังอยู่ครบ', L('M').length === 6 && L('M').filter(x => x.on).length === 1);
+ok('ชื่ออันตรายถูกตัด', (go('X', { op: 'add', t: 'pp', v: N(811111111), n: '<b>ก"' }), DB.X.acctName === 'bก' || DB.X.acctName === 'b>ก' || !/[<>"]/.test(DB.X.acctName)));
+lib('A', 'payme', { set: { man: true, snd: {}, nick: 'ปลอม', pp: '1', uid: 'B', inChat: 1 } }); ok('set รับแค่ชื่อในสลิปกับวิธีตรวจ ของตัวเอง', set.last.me.uid === 'A' && Object.keys(set.last.p).sort().join() === 'man,snd');
+const num = (f, k) => R(f).match(new RegExp('const ' + k + ' = \\[([\\d, ]+)\\]'))[1], A = num('../mkcat.js', 'AVF'), av = A.split(',').map(x => x.trim().padStart(3, '0') + '.webp').sort().join();
 ok('ตัวละครหน้าเว็บ = หลังบ้าน', A === num('../apps-script/Gacha.gs', 'GACHA_AVF')); ok('มีไฟล์ภาพครบพอดี', av === fs.readdirSync(path.join(__dirname, '../av')).sort().join());
 console.log(bad ? `ไม่ผ่าน ${bad}/${n}` : `ผ่าน ${n} ข้อ`); process.exit(bad ? 1 : 0);

@@ -22,7 +22,7 @@
 const GRP_SHEET = 'Group';
 const GRP_HEADERS = ['id', 'gid', 'token', 'data', 'updated'];
 const HKU_SHEET = 'HkUsers';
-const HKU_HEADERS = ['uid', 'name', 'nick', 'pp', 'qr', 'qrFile', 'updated', 'bank', 'acct', 'acctName', 'ttl', 'man', 'snd', 'hide'];   // hide = ช่องทางรับเงินที่ไม่ให้เพื่อนเห็น ('qr' / 'bank' · คั่นด้วย ,)   // snd = ชื่อบัญชีที่ใช้โอน (JSON ≤6 ชื่อ · เจ้าตัวใส่เอง หรือคนรับเงินยืนยันสลิปแล้วแมวจำ) · ttl = ฉายาที่ติดไว้ (Gacha.gs) · man = '1' ยืนยันสลิปเองทุกใบ (ไม่ให้แมวติ๊กให้)
+const HKU_HEADERS = ['uid', 'name', 'nick', 'pp', 'qr', 'qrFile', 'updated', 'bank', 'acct', 'acctName', 'ttl', 'man', 'snd', 'hide', 'pays'];   // hide = ช่องทางรับเงินที่ไม่ให้เพื่อนเห็น ('qr' / 'bank' · คั่นด้วย ,)   // snd = ชื่อบัญชีที่ใช้โอน (JSON ≤6 ชื่อ · เจ้าตัวใส่เอง หรือคนรับเงินยืนยันสลิปแล้วแมวจำ) · ttl = ฉายาที่ติดไว้ (Gacha.gs) · man = '1' ยืนยันสลิปเองทุกใบ (ไม่ให้แมวติ๊กให้)
 /** ธนาคารที่เลือกได้ (รหัสสั้น → ชื่อ) ต้องตรงกับ BANKS ใน hk.js */
 const HK_BANKS = { kbank: 'กสิกรไทย', scb: 'ไทยพาณิชย์', bbl: 'กรุงเทพ', ktb: 'กรุงไทย', bay: 'กรุงศรีอยุธยา', ttb: 'ทหารไทยธนชาต', gsb: 'ออมสิน', baac: 'ธ.ก.ส.', ghb: 'อาคารสงเคราะห์', uob: 'ยูโอบี', cimb: 'ซีไอเอ็มบี', kkp: 'เกียรตินาคินภัทร', lhb: 'แลนด์ แอนด์ เฮ้าส์', tisco: 'ทิสโก้', icbc: 'ไอซีบีซี', other: 'อื่นๆ' };
 const HK_WEB = 'https://nitithon-web.github.io/maewkwak/';   // แอปเล็ก + รูปมาสคอต อยู่รีโปแมวกวัก
@@ -194,11 +194,11 @@ function hkUsers_() {
   const out = {};
   if (!HKU_MEMO) { const sh = hkuSheet_(), last = sh.getLastRow(); HKU_MEMO = last < 2 ? [] : sh.getRange(2, 1, last - 1, HKU_HEADERS.length).getDisplayValues(); }
   HKU_MEMO.forEach((r, i) => {
-    if (r[0]) out[r[0]] = { uid: r[0], name: r[1], nick: r[2], pp: r[3], qr: r[4], qrFile: r[5], bank: r[7] || '', acct: r[8] || '', acctName: r[9] || '', ttl: r[10] || '', man: r[11] || '', snd: hkSndParse_(r[12]), hide: r[13] || '', _row: i + 2 };
+    if (r[0]) out[r[0]] = { uid: r[0], name: r[1], nick: r[2], pp: r[3], qr: r[4], qrFile: r[5], bank: r[7] || '', acct: r[8] || '', acctName: r[9] || '', ttl: r[10] || '', man: r[11] || '', snd: hkSndParse_(r[12]), hide: r[13] || '', pays: r[14] || '', _row: i + 2 };
   });
   return out;
 }
-function hkUser_(uid) { return hkUsers_()[uid] || { uid: uid, name: '', nick: '', pp: '', qr: '', qrFile: '', bank: '', acct: '', acctName: '', ttl: '', man: '', snd: hkSndParse_(''), hide: '' }; }
+function hkUser_(uid) { return hkUsers_()[uid] || { uid: uid, name: '', nick: '', pp: '', qr: '', qrFile: '', bank: '', acct: '', acctName: '', ttl: '', man: '', snd: hkSndParse_(''), hide: '', pays: '' }; }
 /* 🧾 ชื่อบัญชีที่ใช้โอน (เจ้าของตัดสิน 11 ธ.ค. 2569):
    s = ชื่อที่เจ้าตัวใส่เอง (เปลี่ยนได้ทุก 30 วัน `at` · ห้ามซ้ำชื่อที่คนอื่นใช้) · by[gid] = ชื่อที่คนรับเงินในกลุ่มนั้นกด ✓ ยืนยันแล้ว (ยืนยันครั้งเดียว ใช้ได้ทั้งกลุ่ม · เจ้าของตัดสิน)
    ชื่อใน by ใช้ได้เฉพาะกลุ่มนั้น (กันสมคบกันในกลุ่มหนึ่งแล้วเอาไปใช้กลุ่มอื่น) */
@@ -231,10 +231,10 @@ function hkSameName_(a, b) {
 /** ✋ คนจ่ายก่อนเลือกยืนยันสลิปเองทุกใบ (แมวยังอ่านสลิปให้ แต่ไม่ติ๊กแทน) */
 function hkManual_(uid) { return !!(uid && hkUser_(uid).man); }
 function hkUserSave_(uid, patch) {
-  const sh = hkuSheet_(), all = hkUsers_(), cur = Object.assign({ uid: uid, name: '', nick: '', pp: '', qr: '', qrFile: '', bank: '', acct: '', acctName: '', ttl: '', man: '', snd: hkSndParse_(''), hide: '' }, all[uid] || {}, patch);
+  const sh = hkuSheet_(), all = hkUsers_(), cur = Object.assign({ uid: uid, name: '', nick: '', pp: '', qr: '', qrFile: '', bank: '', acct: '', acctName: '', ttl: '', man: '', snd: hkSndParse_(''), hide: '', pays: '' }, all[uid] || {}, patch);
   const row = (all[uid] && all[uid]._row) || sh.getLastRow() + 1;
   HKU_MEMO = null;   // เขียนแล้ว = ครั้งต่อไปอ่านใหม่
-  sh.getRange(row, 1, 1, HKU_HEADERS.length).setNumberFormat('@').setValues([[uid, cur.name, cur.nick, cur.pp, cur.qr, cur.qrFile, stamp_(), cur.bank, cur.acct, cur.acctName, cur.ttl, cur.man ? '1' : '', JSON.stringify(cur.snd || {}), cur.hide || '']]);
+  sh.getRange(row, 1, 1, HKU_HEADERS.length).setNumberFormat('@').setValues([[uid, cur.name, cur.nick, cur.pp, cur.qr, cur.qrFile, stamp_(), cur.bank, cur.acct, cur.acctName, cur.ttl, cur.man ? '1' : '', JSON.stringify(cur.snd || {}), cur.hide || '', cur.pays || '']]);
   CacheService.getScriptCache().remove('gn:' + uid);
   return cur;
 }
@@ -1750,7 +1750,7 @@ function hkMeSet_(me, p, grp) {
     if (bytes.length > 1.5 * 1024 * 1024) throw new Error('รูปใหญ่เกินไป');
     const old = hkUser_(me.uid).qrFile;
     const f = hkFolder_('QR รับเงิน').createFile(Utilities.newBlob(bytes, 'image/jpeg', 'qr_' + me.uid.slice(-8) + '.jpg'));
-    if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} }
+    if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} patch.pays = JSON.stringify(hkPaysParse_(hkUser_(me.uid).pays).filter(x => x.v !== old)); }
     patch.qrFile = f.getId(); patch.qr = ''; patch.pp = '';
   }
   if (p.snd != null) {   // 🧾 ชื่อบัญชีที่ใช้โอน (ชื่อจริงตามสลิป) = ชื่อ+สกุล ไทย 1 ชุด + อังกฤษ 1 ชุด (เจ้าของตัดสิน 11 ธ.ค. 2569) · s = [ไทย, อังกฤษ]
@@ -1785,6 +1785,53 @@ function hkMeSet_(me, p, grp) {
   if (grp && patch.nick) claim = hkClaim_(grp.gid, me.uid, '', '');   // ตั้งชื่อเล่นเอง = ไม่ผูกแถวของคนอื่นอัตโนมัติ (ใช้ ✋ นี่คือฉัน แทน)
   const rechk = (reSnd || patch.acctName) ? hkSndRecheck_(me, p) : null;   // 🧾 ใส่ชื่อจริงแล้ว = ตรวจสลิปที่ค้างเพราะชื่อไม่ตรงอีกรอบ
   return Object.assign(hkMeView_(me, grp), { claimed: claim.replace(/^\n/, ''), rechk: rechk });
+}
+/* ---------- 💳 บัญชีรับเงินหลายบัญชี เลือกใช้ทีละอัน (v258 · แอป → การรับ-จ่ายเงิน) ----------
+ * คอลัมน์ pays = [{t: pp|qr|img|bank, v, b: รหัสธนาคาร, n: ชื่อบัญชี}] รายการที่เก็บไว้ · อันที่ใช้อยู่ = คอลัมน์เดิม pp/qr/qrFile/bank/acct/acctName (โค้ดอื่นและเว็บกลุ่มไม่ต้องเปลี่ยน)
+ * แก้จากเว็บกลุ่ม = คอลัมน์เดิมเปลี่ยน → hkAccts_ เติมเข้ารายการให้เอง (เว็บเปิดได้ทั้ง QR และธนาคารพร้อมกัน = ✓ สองอันจนกว่าจะเลือกในแอป) */
+const HK_PAYS_MAX = 6;
+function hkPaysParse_(v) { let L; try { L = JSON.parse(v || '[]'); } catch (e) { L = []; } return (Array.isArray(L) ? L : []).filter(x => x && /^(pp|qr|img|bank)$/.test(x.t) && x.v).map(x => ({ t: x.t, v: String(x.v), b: String(x.b || ''), n: String(x.n || '') })); }
+function hkPayId_(x) { let h = 7; const s = x.t + '|' + x.b + '|' + x.v; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return x.t + h.toString(36); }
+function hkAccts_(uid) {
+  const u = hkUser_(uid), L = hkPaysParse_(u.pays); let pp = u.pp;
+  if (!pp && !u.qr && !u.qrFile && !u.acct && !L.length && uid === props.getProperty('LINE_USER_ID')) { try { pp = moneyCfg_().pp || ''; } catch (e) {} }
+  const now = [];
+  if (pp) now.push({ t: 'pp', v: pp, b: '' }); else if (u.qr) now.push({ t: 'qr', v: u.qr, b: '' }); else if (u.qrFile) now.push({ t: 'img', v: u.qrFile, b: '' });
+  if (u.acct) now.push({ t: 'bank', v: u.acct, b: u.bank || 'other' });
+  now.forEach(c => { let x = L.find(y => y.t === c.t && y.v === c.v); if (!x) { x = Object.assign({ n: '' }, c); L.push(x); } x.b = c.b; x.on = true; if (u.acctName) x.n = u.acctName; });
+  L.forEach(x => { x.id = hkPayId_(x); });
+  return L;
+}
+function hkAcctView_(L) { return L.map(x => ({ id: x.id, t: x.t, on: !!x.on, n: x.n, b: x.b, bn: x.t === 'bank' ? HK_BANKS[x.b] || 'ธนาคาร' : '', v: x.t === 'bank' ? x.v : x.t === 'pp' ? grpMask_(x.v) : '' })); }
+/** op: add {t, v, b, n} · edit {id, v, b, n} · use {id} · del {id} (เรียกในล็อก) */
+function hkAcctSet_(uid, op, a) {
+  let L = hkAccts_(uid); a = a || {};
+  const clean = t => String(t || '').replace(/[<>"'`\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60), had = L.filter(x => x.on).some(x => x.t === 'pp');
+  const make = (t, v, b, n) => {
+    v = String(v || '').replace(/\D/g, ''); n = clean(n);
+    if (t === 'pp') { if (!/^(0\d{9}|\d{13}|\d{15})$/.test(v)) throw new Error('พร้อมเพย์ต้องเป็นเบอร์ 10 หลัก หรือเลข 13 หลัก'); b = ''; }
+    else if (t === 'bank') { if (!HK_BANKS[String(b || '')]) throw new Error('เลือกธนาคารก่อน'); if (!/^\d{10,15}$/.test(v)) throw new Error('เลขบัญชีต้องเป็นตัวเลข 10–15 หลัก'); }
+    else throw new Error('ไม่รู้จักบัญชีแบบนี้');
+    if (!n) throw new Error('ใส่ชื่อบัญชีด้วย เพื่อนใช้เช็กก่อนโอน');
+    const x = { t: t, v: v, b: String(b || ''), n: n }; x.id = hkPayId_(x); return x;
+  };
+  const at = L.findIndex(x => x.id === String(a.id || ''));
+  if (op !== 'add' && at < 0) throw new Error('ไม่พบบัญชีนี้ ลองเปิดหน้าใหม่');
+  if (op === 'add') {
+    if (L.length >= HK_PAYS_MAX) throw new Error('เก็บได้ไม่เกิน ' + HK_PAYS_MAX + ' บัญชี ลบอันที่ไม่ใช้ก่อน');
+    const x = make(String(a.t || ''), a.v, a.b, a.n); if (L.some(y => y.id === x.id)) throw new Error('มีบัญชีนี้อยู่แล้ว');
+    x.on = !L.some(y => y.on); L.push(x);
+  } else if (op === 'edit') {
+    const o = L[at], x = o.t === 'qr' || o.t === 'img' ? Object.assign({}, o, { n: clean(a.n) }) : make(o.t, a.v || o.v, o.t === 'bank' ? a.b || o.b : '', a.n);
+    if (L.some((y, i) => i !== at && y.id === x.id)) throw new Error('มีบัญชีนี้อยู่แล้ว'); x.on = o.on; L[at] = x;
+  } else if (op === 'use') L.forEach((x, i) => { x.on = i === at; });
+  else if (op === 'del') { const o = L[at]; L.splice(at, 1); if (o.t === 'img') { try { DriveApp.getFileById(o.v).setTrashed(true); } catch (e) {} } if (o.on && L.length && !L.some(x => x.on)) L[0].on = true; }
+  else throw new Error('ไม่มีคำสั่งนี้');
+  const q = L.find(x => x.on && x.t !== 'bank'), k = L.find(x => x.on && x.t === 'bank'), nm = (k || q || {}).n || '', was = hkUser_(uid).acctName || '';
+  hkUserSave_(uid, { pp: q && q.t === 'pp' ? q.v : '', qr: q && q.t === 'qr' ? q.v : '', qrFile: q && q.t === 'img' ? q.v : '', acct: k ? k.v : '', bank: k ? k.b : '', acctName: nm, hide: '', pays: JSON.stringify(L.map(x => ({ t: x.t, v: x.v, b: x.b, n: x.n }))) });
+  const out = { okN: nm && nm !== was ? hkSndRecheck_({ uid: uid }, {}).filter(x => x.ok).length : 0 };
+  if (q && q.t === 'pp') out.ppUse = q.v; else if (had && !L.some(x => x.t === 'pp')) out.ppUse = '';   // ให้ QR ทวงเงินในแอปใช้เบอร์เดียวกัน · ลบพร้อมเพย์อันสุดท้าย = ล้างด้วย
+  return out;
 }
 function hkCrcOk_(s) {
   const body = s.slice(0, -4), want = s.slice(-4).toUpperCase();
@@ -2870,7 +2917,7 @@ function hkSlipRead_(bytes) {
 /** ชื่อที่ควรเป็นผู้รับเงินของคนจ่ายก่อน (ชื่อบัญชี / ชื่อ LINE / ชื่อเล่น) */
 function hkPayeeOf_(b) {
   const u = hkUser_(b.payer.uid) || {};
-  const real = [u.acctName].concat((u.snd || {}).s || [], ((u.snd || {}).by || {})[b.gid || ''] || [], ((u.snd || {}).by || {})['*'] || []).map(x => String(x || '').trim()).filter(x => x.length >= 2);
+  const real = [u.acctName].concat(hkPaysParse_(u.pays).map(x => x.n), (u.snd || {}).s || [], ((u.snd || {}).by || {})[b.gid || ''] || [], ((u.snd || {}).by || {})['*'] || []).map(x => String(x || '').trim()).filter(x => x.length >= 2);
   const names = real.concat([u.name, u.nick, b.payer.name]).map(x => String(x || '').trim()).filter(x => x.length >= 2);
   return { names: [...new Set(names)], label: b.payer.name, real: real.length > 0 };   // real = รู้ชื่อจริงตามบัญชี (ไม่ใช่แค่ชื่อ LINE)
 }

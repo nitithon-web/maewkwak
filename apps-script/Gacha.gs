@@ -112,10 +112,12 @@ function gachaApi_(uid, op, body) {
   }
   if (op === 'payme') {   // 💳 การรับ-จ่ายเงินของฉัน (แอป → ตั้งค่า) · ข้อมูลชุดเดียวกับ "ชื่อและช่องทางรับเงิน" ในเว็บกลุ่ม · ไม่ส่ง set = แค่อ่าน
     const u = hkUser_(uid), me = { uid: uid, name: u.name || '', disp: u.nick || u.name || 'เพื่อน' };
-    if (!body.set) return { pay: hkMeView_(me, null), banks: HK_BANKS };
-    const p = {}; ['pp', 'acct', 'bank', 'acctName', 'holder', 'snd', 'man', 'hide', 'clearPay'].forEach(k => { if (body.set[k] !== undefined) p[k] = body.set[k]; });
+    const view = x => Object.assign({ pay: Object.assign(hkMeView_(me, null), { accts: hkAcctView_(hkAccts_(uid)) }), banks: HK_BANKS }, x || {});
+    if (body.acct) return view(hkAcctSet_(uid, String(body.acct.op || ''), body.acct));
+    if (!body.set) return view();
+    const p = {}; ['snd', 'man'].forEach(k => { if (body.set[k] !== undefined) p[k] = body.set[k]; });
     const v = hkMeSet_(me, p, null), rc = v.rechk || [];
-    return { pay: hkMeView_(me, null), banks: HK_BANKS, okN: rc.filter(x => x.ok).length };
+    return view({ okN: rc.filter(x => x.ok).length });
   }
   if (op === 'alias') {   // 🏷 ชื่อเรียกเพื่อน (เราเห็นคนเดียว · ว่าง = ใช้ชื่อที่เพื่อนตั้ง)
     const o = String(body.uid || ''), rows = lnkRows_();

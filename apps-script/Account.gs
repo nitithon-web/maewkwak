@@ -47,6 +47,7 @@ function appDelete_(me, body) {
   const uid = me.uid;
   if (uid === props.getProperty('LINE_USER_ID')) throw new Error('บัญชีเจ้าของลบจากแอปไม่ได้');
   const u = hkUsers_()[uid];
+  if (u) hkPaysParse_(u.pays).filter(x => x.t === 'img' && x.v !== u.qrFile).forEach(x => { try { DriveApp.getFileById(x.v).setTrashed(true); } catch (e) {} });
   if (u && u.qrFile) { try { DriveApp.getFileById(u.qrFile).setTrashed(true); } catch (e) {} }
   if (u && u._row) { hkuSheet_().deleteRow(u._row); HKU_MEMO = null; }
   const sh = lnkSheet_(), mine = ['sess', 'gacha', 'code', 'fr', 'freq'];
