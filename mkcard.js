@@ -997,7 +997,7 @@ function activity(el, o) {
     const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(td.getFullYear(), td.getMonth(), td.getDate() - td.getDay() + i), t0 = ymd(d) === ymd(td), ok = days.has(ymd(d)) || (t0 && A.daily); return `<i class="${ok ? 'ok' : ''}${t0 ? ' td' : ''}"></i>`; }).join('');
     const row = (k, val, hot) => `<button type="button" class="mkh-r c-${k}" data-go="${k}"><span class="mkh-ic">${HI[k]}</span><b>${SUB[k]}</b><span class="mkh-v${hot ? ' hot' : ''}">${val}</span><span class="mkh-cv" aria-hidden="true">${cv}</span></button>`;
     return `<nav class="mkh-grid" aria-label="เมนูกิจกรรม">
-        <button type="button" class="mkh-g" data-go="gacha"><span class="mkh-gi" aria-hidden="true">${HI.gacha}</span><span class="mkh-gt"><b>กาชาปอง</b><small>${t ? `มีตั๋ว ${t} ใบ` : 'ยังไม่มีตั๋ว · จ่ายบิลหรือเช็กอินเพื่อรับ'}</small></span><span class="mkh-gb">${t ? 'หมุนเลย' : 'ดูตู้'}</span></button>
+        <button type="button" class="mkh-g" data-go="gacha"><span class="mkh-gi" aria-hidden="true">${HI.gacha}</span><span class="mkh-gt"><b>กาชาปอง</b><small>${t ? `มีตั๋ว ${t} ใบ${A.pity && A.pity.e ? `<br>${A.pity.e === 1 ? 'ครั้งหน้าได้ Epic แน่' : `อีก ${A.pity.e} ครั้งได้ Epic`}` : ''}` : 'ยังไม่มีตั๋ว · จ่ายบิลหรือเช็กอินเพื่อรับ'}</small></span><span class="mkh-gb">${t ? 'หมุนเลย' : 'ดูตู้'}</span></button>
         <button type="button" class="mkh-p wide" data-go="album"><span class="mkh-ph"><b>สมุดสะสม</b><span>${have}/${tot} ใบ</span><span class="mkh-cv" aria-hidden="true">${cv}</span></span>
           <span class="mkh-cds" aria-hidden="true">${show.map(id => card(id, { size: 's', owned: cnt(id) > 0 })).join('')}</span><span class="mkh-bar" aria-hidden="true"><i style="width:${Math.min(100, have / tot * 100).toFixed(0)}%"></i></span></button>
         <button type="button" class="mkh-p" data-go="game"><span class="mkh-ph"><b>ตู้เกม</b><span class="mkh-cv" aria-hidden="true">${cv}</span></span><span class="mkh-pi" aria-hidden="true">${HI.game}</span><small>${coin ? `มี ${coin} เหรียญ เล่นได้เลย` : 'เหรียญหมด พรุ่งนี้ได้ใหม่'}</small></button>
@@ -1110,10 +1110,10 @@ function activity(el, o) {
     const hist = (A.hist || []).map(h => typeof h === 'string' ? h : h && h.id).filter(id => parse(id)).slice(0, 10);
     const guar = Object.keys(INV).filter(k => +inv[k] > 0);
     return sec('', `<div class="mkx-mach">${machineSVG()}</div>
-      <div class="mkx-pull"><button type="button" class="mk-btn ink big" data-pull="1"${t >= 1 ? '' : ' disabled'}>หมุน ×1<small>ใช้ตั๋ว 1</small></button><button type="button" class="mk-btn ink big" data-pull="10"${t >= 10 ? '' : ' disabled'}>หมุน ×10<small>ใช้ตั๋ว 10</small></button></div>
+      <div class="mkx-pull"><button type="button" class="mk-btn ink big" data-pull="1"${t >= 1 ? '' : ' disabled'}>หมุน ×1<small>ใช้ตั๋ว 1</small></button><button type="button" class="mk-btn ink big" data-pull="10"${t >= 10 ? '' : ' disabled'}>หมุน ×10<small>การันตี Epic ขึ้นไป</small></button></div>
       ${t < 1 ? `<p class="mkx-note c">ยังไม่มีตั๋ว · ได้ตั๋วจากการจ่ายบิล เช็กอิน ภารกิจ หรือแลกแต้มในร้าน</p>` : ''}
       ${guar.length ? `<div class="mkx-guar">${guar.map(k => `<button type="button" class="mkx-gbtn g-${k}" data-use="${k}"><span>${INV[k][1]}</span><b>ใช้ตั๋ว${INV[k][0]}</b><small>มี ${inv[k]} ใบ · หมุน 1 ครั้ง</small></button>`).join('')}</div>` : ''}
-      ${pity.e != null || pity.l != null ? `<div class="mkx-pity">${pity.e != null ? `<div><span>การันตี Epic ขึ้นไป</span><b>อีก ${pity.e} ครั้ง</b></div>` : ''}${pity.l != null ? `<div><span>การันตี Legend ขึ้นไป</span><b>อีก ${pity.l} ครั้ง</b></div>` : ''}</div>` : ''}`, 'mkx-gacha')
+      ${pity.e != null || pity.l != null ? `<div class="mkx-pity"><h4>การันตี</h4>${[['e', 10, 'Epic'], ['l', 80, 'Legend']].filter(x => pity[x[0]] != null).map(([k, n, T]) => { const L = Math.max(1, Math.min(n, +pity[k] || n)); return `<div><span><b>${T} ขึ้นไป</b> แน่นอนภายใน ${n} ครั้ง</span><em>${L === 1 ? 'ครั้งหน้าได้แน่' : `อีก ${L} ครั้ง`}</em><i aria-hidden="true"><u style="width:${((n - L) / n * 100).toFixed(0)}%;background:${TIERS.find(t => t.k === k).color}"></u></i></div>`; }).join('')}</div>` : ''}`, 'mkx-gacha')
       + (hist.length ? sec('ได้ล่าสุด', `<div class="mkx-hist">${hist.map(id => `<button type="button" class="mkx-hc" data-zoom="${id}" aria-label="${esc(info(id).name)} ${info(id).tierEn}">${card(id, { size: 's' })}</button>`).join('')}</div>`) : '')
       + sec('อัตราการออก', `<table class="mkx-rate">${rates.map(r => { const T = TIERS[TI[r.k]] || TIERS[0]; return `<tr><td><span class="mka-dot c-${T.k}"></span>${esc(r.name || T.en)} <small>${esc(r.th || T.th)}</small></td><td class="num">${r.p}%</td></tr>`; }).join('')}</table><p class="mkx-note">การ์ดละท่ามี 5 ระดับ · ระดับสุ่มจากระบบหลังบ้านทุกครั้ง</p>`);
   }
@@ -1735,8 +1735,8 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkx-gbtn{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;min-height:52px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--x-line);cursor:pointer}
 .mkx-gbtn span{grid-row:1/3;font-size:24px}.mkx-gbtn b{font:700 15px Anuphan,sans-serif}.mkx-gbtn small{font-size:12px;color:var(--x-mute)}
 .mkx-gbtn.g-g_e{border-color:#a46bff}.mkx-gbtn.g-g_l{border-color:#e0a52a}.mkx-gbtn.g-g_m{border-image:linear-gradient(90deg,#ff5fa2,#ffc94a,#5ee38a,#4fb4ff,#b06bff) 1;border-radius:0}
-.mkx-pity{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:12px}
-.mkx-pity div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--x-bg)}.mkx-pity span{font-size:12px;color:var(--x-mute)}.mkx-pity b{font:700 16px Anuphan,sans-serif}
+.mkx-pity{display:grid;gap:14px;width:100%;margin-top:16px;text-align:left}.mkx-pity h4{margin:0}
+.mkx-pity div{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:baseline;font-size:calc(14px * var(--fs,1));line-height:1.5;color:var(--x-mute)}.mkx-pity b{color:var(--x-ink)}.mkx-pity em{font-style:normal;font-weight:700;color:var(--x-ink)}.mkx-pity i{grid-column:1/-1;height:6px;border-radius:6px;background:var(--x-soft);overflow:hidden}.mkx-pity u{display:block;height:100%;border-radius:6px}
 .mkx-hist{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .mkx-hc,.mka-sc2{all:unset;box-sizing:border-box;display:block;cursor:pointer;border-radius:8px}.mka-sc2{width:64px;flex:none}
 .mkx-rate{width:100%;border-collapse:collapse;font-size:14px}.mkx-rate td{padding:8px 0;border-top:1px solid var(--x-line)}.mkx-rate tr:first-child td{border-top:0}.mkx-rate td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}.mkx-rate small{color:var(--x-mute)}.mkx-rate .mka-dot{margin-right:8px;vertical-align:-1px}
@@ -1803,7 +1803,7 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkx-drow:has(>:only-child){grid-template-columns:1fr}
 .mkx-lmsg{font:600 16px/1.5 Anuphan,sans-serif!important;color:inherit!important}.mkx-lrw{font-weight:700;color:#2f9447!important}
 .mka.embed{padding:0;max-width:none;margin:0;width:100%}.mka-pg.e{margin:0}.mka.embed .mka-chips{margin:0 -14px;padding:2px 14px}
-@media (max-width:360px){.mkx{padding:10px 10px 96px}.mkx-tab{font-size:11.5px}.mkx-st{padding:8px 9px}.mkx-st span{font-size:17px}.mkx-daily{flex-wrap:wrap}.mkx-daily .mk-btn{width:100%}.mkx-pity{grid-template-columns:1fr}}
+@media (max-width:360px){.mkx{padding:10px 10px 96px}.mkx-tab{font-size:11.5px}.mkx-st{padding:8px 9px}.mkx-st span{font-size:17px}.mkx-daily{flex-wrap:wrap}.mkx-daily .mk-btn{width:100%}}
 @media (prefers-color-scheme: dark){.mka-sc.full{color:#3a2200}.mkt:not(.ov) .mkt-tk{background:#3a2e10;color:#ffe08a}}
 @media (prefers-reduced-motion: reduce){.mkcard *,.mkcard .mkc-fr,.mkt *,.mkg *,.mka *,.mkx *,.mkx-dlg *{animation:none!important;transition:none!important}.mkcard .mkc-foil,.mkcard .mkc-pt{display:none}}
 /* 🏠 โฮมกิจกรรม */
