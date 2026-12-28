@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """🙋 รูปแทนตัวจากตัวละครเด่นในเกม: ตัดเฉพาะหัวจาก folk/bNNN.webp (สีหน้าแรก) → av/NNN.webp (224px · NNNxmas = ชุดเทศกาล)
-ไม่ใส่ชื่อหรือเรื่องของตัวละคร (รีโปเปิดสาธารณะ) · เพิ่ม/ลดตัว: แก้ P แล้วรัน แล้วแก้ AVF ใน mkcat.js กับ GACHA_AVF ใน Gacha.gs ให้ตรงกัน"""
+ไม่ใส่ชื่อหรือเรื่องของตัวละคร (รีโปเปิดสาธารณะ) · เพิ่ม/ลดตัว: แก้ P แล้วรัน แล้วแก้ AVF ใน mkcat.js กับ GACHA_AVF ใน Gacha.gs ให้ตรงกัน
+201-208 = เทพ, 301-308 = มาร (วาดแยก สคริปต์นี้ไม่แตะ)"""
 import os, glob
 from PIL import Image
 P = '001 002 003 004 005 006 037 038 039 040 086 094 142 082 083 080 081 084 085 143 132 096 131 121 130 139 034 012 013 065 008 009 036 116 020 138 031 023 021 027 047 060 019 059 033 032 016 061 025 053 140 141 098 102 110 123 007 010 011 029 030 043 044 136 118 109 046 048 050 055 149 056 077 090 097 104 041 045 122 147 119 146 074 073 108 068 103 066 114 087 067 070 069 091 071 072 001ny 003ny 005ny 040ny 001cny 006cny 003cny 040cny 003song 004song 005song 040song 003hallo 005hallo 039hallo 040hallo 003loy 004loy 006loy 040loy 003xmas 086xmas 002xmas 040xmas'.split()
 FIX = {21: 60, 27: 60}   # ผมทรงสูง: เลื่อนกรอบลง
 os.makedirs('av', exist_ok=True)
-for f in glob.glob('av/*'): os.remove(f)
+for f in glob.glob('av/*'):
+    if not os.path.basename(f).startswith(('2', '3')): os.remove(f)   # 201-208 เทพ · 301-308 มาร วาดแยก ไม่ได้มาจาก folk/
 for v in P:
     n = int(v[:3])
     m = Image.open(f'folk/b{v}.webp').convert('RGBA'); q = m.crop((0, 0, m.width // 4, m.height)); cx = q.width // 2
