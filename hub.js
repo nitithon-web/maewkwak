@@ -1220,7 +1220,7 @@ if (window.JK_APP === 'money') (() => {
     try {
       const r = await window.api('money_gacha', { op: 'daily' });
       localStorage.setItem('mk:checkin', today());
-      const dy = r && r.daily; if (dy) { const m = [dy.got ? 'ลุ้นได้ตั๋ว 1 ใบ' : '', dy.special ? dy.special.name + ' +' + dy.special.t + ' ตั๋ว' : '', dy.monthly ? 'ประทับครบ ' + dy.monthly.n + ' วันเดือนนี้ ' + (dy.monthly.rw.g ? '+ใบการันตี Epic' : '+' + dy.monthly.rw.t + ' ตั๋ว') : ''].filter(Boolean); if (m.length) note('📅 เช็กอินวันนี้ · ' + m.join(' · ') + ' 🎟'); }
+      const dy = r && r.daily; if (dy) { const m = [dy.got ? 'ลุ้นได้ตั๋ว 1 ใบ' : '', dy.special ? dy.special.name + ' +' + dy.special.t + ' ตั๋ว' : '', dy.monthly ? 'ประทับครบ ' + dy.monthly.n + ' วันเดือนนี้ ' + (dy.monthly.rw.g ? '+ใบการันตี Epic' : '+' + dy.monthly.rw.t + ' ตั๋ว') : '', dy.gt ? 'ตั๋วพิเศษ +' + dy.gt : ''].filter(Boolean); if (dy.bless && window.MKCat && MKCat.bless) MKCat.bless(dy.bless); if (m.length) note('📅 เช็กอินวันนี้ · ' + m.join(' · ') + ' 🎟'); }
     } catch (e) {}
   }, 2500);
   document.addEventListener('mk:lucky', async () => {

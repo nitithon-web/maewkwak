@@ -21,6 +21,7 @@ const GACHA_AV = ['🐱', '😺', '😸', '😻', '😼', '🐈', '🐈‍⬛', 
 const GACHA_AVC = ['#ffe7c2', '#d8f2e2', '#dbeafe', '#fde2e4', '#ede4ff', '#fff4b8', '#e2e8f0', '#ffd8c2'];
 const GACHA_SHOP = [   // 🛒 ร้านแลกแต้ม · g = ใบการันตี (สุ่ม 1 ครั้งได้ระดับนั้นขึ้นไปแน่นอน)
   { id: 'ticket', name: 'ตั๋วสุ่ม 1 ใบ', cost: 3 },
+  { id: 'gticket', name: 'ตั๋วพิเศษ 1 ใบ', cost: 10 },   // ⚡ ตู้เทพและมาร
   { id: 'g_e', name: 'ใบการันตี Epic ขึ้นไป', cost: 20, g: 'e' },
   { id: 'g_l', name: 'ใบการันตี Legend ขึ้นไป', cost: 80, g: 'l' },
   { id: 'g_m', name: 'ใบการันตี Mythic', cost: 400, g: 'm' }
@@ -95,7 +96,7 @@ function gachaView_(r, extra) {
     rates: GACHA_TIERS.map(x => ({ k: x.k, name: x.name, th: x.th, p: x.p })),
     hist: (d.h || []).slice(0, 12), got: (d.g || []).slice(0, 8).map(x => ({ why: GACHA_WHY[x.w] || x.w, n: x.n, at: x.at })),
     daily: (d.day || {}).daily === todayStr_(), dStreak: (d.s || {}).dLast === todayStr_() || daysBetween_((d.s || {}).dLast || '2000-01-01', todayStr_()) === 1 ? (d.s || {}).dCur || 0 : 0,
-    cal: gachaCal_(r), ach: gachaAchList_(r, extra || gachaExtra_(r.a)), titles: gachaTitles_(r), title: d.ttl || '', gc: gameView_(r) };
+    cal: gachaCal_(r), ach: gachaAchList_(r, extra || gachaExtra_(r.a)), titles: gachaTitles_(r), title: d.ttl || '', gc: gameView_(r), god: godView_(r) };
 }
 
 /** op: album | pull {n} | daily | swap (เรียกในล็อก) */
@@ -152,9 +153,10 @@ function gachaApi_(uid, op, body) {
   }
   if (op === 'daily') {
     const r0 = gachaRow_(uid), ck = gachaCheckin_(r0);
+    const bl = ck ? godBless_(r0) : null;   // ✨ วันละครั้ง
     if (ck) lnkSave_(r0);
     const got = gachaChance_(uid, 'daily') || { got: 0 };
-    if (ck) { got.special = ck.special; got.monthly = ck.monthly; }
+    if (ck) { got.special = ck.special; got.monthly = ck.monthly; if (ck.gt) got.gt = ck.gt; if (bl) got.bless = bl; }
     return { album: gachaView_(gachaRow_(uid)), daily: got };
   }
   const r = gachaRow_(uid);
@@ -168,6 +170,7 @@ function gachaApi_(uid, op, body) {
     try { hkUserSave_(uid, { ttl: t }); } catch (e) { console.warn('ttl: ' + e); }
     return { album: gachaView_(r) };
   }
+  if (op === 'gpull' || op === 'gswap' || op === 'gopen') return godApi_(uid, r, op, body);   // ⚡ ตู้เทพและมาร
   if (op === 'album' || !op) return { album: gachaView_(r) };
   if (op === 'pull') {   // use = ใบการันตี (g_e/g_l/g_m) สุ่ม 1 ใบ · ไม่ส่ง = ใช้ตั๋ว n ใบ (ไม่เกิน 10)
     const use = String(body.use || ''), item = GACHA_SHOP.find(x => x.id === use && x.g);
@@ -195,6 +198,7 @@ function gachaApi_(uid, op, body) {
     if ((r.d.pt || 0) < cost) throw new Error('แต้มไม่พอ ต้องใช้ ' + cost + ' แต้ม (มี ' + (r.d.pt || 0) + ')');
     r.d.pt -= cost;
     if (item.id === 'ticket') { gachaGrant_(uid, n, 'shop', r); }
+    else if (item.id === 'gticket') { godGive_(r, n, 'shop'); lnkSave_(r); }
     else { r.d.inv = Object.assign({}, r.d.inv); r.d.inv[item.id] = (r.d.inv[item.id] || 0) + n; lnkSave_(r); }
     return { album: gachaView_(r), bought: { item: item.id, name: item.name, n: n, cost: cost } };
   }
@@ -360,6 +364,7 @@ function gachaCheckin_(r) {
   if (sp) { t += sp.t; out.special = { name: sp.name, t: sp.t }; }
   const inMonth = r.d.dl.filter(x => x.slice(0, 7) === today.slice(0, 7)).length, m = GACHA_MONTHLY.find(x => x.n === inMonth);
   if (m) { t += m.rw.t || 0; if (m.rw.g) r.d.inv[m.rw.g] = (r.d.inv[m.rw.g] || 0) + 1; out.monthly = { n: m.n, rw: m.rw }; }
+  const gt = (sp ? 1 : 0) + (m ? 1 : 0); if (gt) { godGive_(r, gt, 'cal'); out.gt = gt; }   // ⚡ ตั๋วพิเศษ
   if (t) { r.d.t = Math.min(999, (r.d.t || 0) + t); r.d.g = [{ w: 'cal', n: t, at: stamp_() }].concat(r.d.g || []).slice(0, 30); }
   return out;
 }
@@ -401,6 +406,7 @@ function gachaPayEvent_(b, list) {
     if (ms >= 0 && ms < day) { s.streak = (s.streak || 0) + 1; s.streakMax = Math.max(s.streakMax || 0, s.streak); } else s.streak = 0;
     if (ms >= 3 * day) s.late3 = (s.late3 || 0) + 1;
     if (ms >= 7 * day) s.late7 = (s.late7 || 0) + 1;
+    if (ms >= 0 && ms < day) godGive_(r, 1, 'fast');   // ⚡ ตั๋วพิเศษ (≤2/สัปดาห์)
     gameEarn_(r, 'pay');   // 🪙 +1 เหรียญตู้ (ครั้งเดียว/วัน)
     gachaGrant_(uid, 1, 'pay', r);
     got.push(uid);
@@ -827,7 +833,7 @@ function pairEnd_(uid, r, g, run, body) {
   }
   const medal = PAIR_MEDAL[res.medal] || '', out = Object.assign({}, res, { game: 'pair', theme: run.th, x2: !!run.x2, x: x, medal: medal, pt: medal ? GAME_MEDAL_PT[medal] * x * mul : 0, record: false, ticket: 0 });
   if (out.pt) r.d.pt = (r.d.pt || 0) + out.pt;
-  { const w = gameWeekStar_(r, uid, medal); if (w) out.week = w; }
+  { const w = gameWeekStar_(r, uid, medal); if (w) out.week = w; if (medal && godGive_(r, 1, 'game')) out.gt = 1; }
   g.best = Object.assign({}, g.best); g.wk = Object.assign({}, g.wk);
   if (res.score > (+g.best.pair || 0)) {
     out.record = !!g.best.pair; out.prev = +g.best.pair || 0; g.best.pair = res.score;
@@ -874,7 +880,7 @@ function gameApi_(uid, op, body) {
   const x = Math.max(1, Math.min(3, +run.x || 1));
   const out = Object.assign(res, { medal: m, kind: kind, fairX: fairX, x: x, pt: m ? GAME_MEDAL_PT[m] * x * fairX : 0, record: false, ticket: 0 });
   if (out.pt) r.d.pt = (r.d.pt || 0) + out.pt;
-  { const w = gameWeekStar_(r, uid, m); if (w) out.week = w; }
+  { const w = gameWeekStar_(r, uid, m); if (w) out.week = w; if (m && godGive_(r, 1, 'game')) out.gt = 1; }
   g.best = Object.assign({}, g.best); g.bc = Object.assign({}, g.bc); g.wk = Object.assign({}, g.wk);
   if (res.score > (+g.best.chg || 0)) {
     out.record = !!g.best.chg; out.prev = +g.best.chg || 0; g.best.chg = res.score;
@@ -888,4 +894,98 @@ function gameApi_(uid, op, body) {
   r.d.s = Object.assign({}, r.d.s); r.d.s.gbest = Math.max(r.d.s.gbest || 0, res.ok);
   if (out.ticket) gachaGrant_(uid, 1, 'game', r); else lnkSave_(r);
   return fin({ result: out, album: gachaView_(r) });
+}
+
+/* ───────── ⚡ ตู้เทพและมาร (BACKEND 118 · 28 ธ.ค. 2569 · เจ้าของสั่ง) ─────────
+ * แยกจากตู้แมว: ตั๋วพิเศษ (r.d.gd.t) · แต้มกระเป๋าเดียวกัน (r.d.pt) · การ์ด 47 ใบ รหัส 'g' + เลข 2 หลัก + ระดับ
+ * 01-21 มารเล็ก 7 ตัว × N R E · 22-45 เทพ 8 องค์ × E L M · 46-47 มารใหญ่ L M · ภาพ gc/NN.webp
+ * ชื่อ/เรื่องไม่อยู่ในรีโป: หลังบ้านอ่านจาก gods.json ในไดรฟ์เจ้าของ (คลังตัวละคร ช่อง cards) ส่งเฉพาะใบที่คนนั้นมี */
+const GOD_P = { n: 45, r: 30, e: 18, l: 6, m: 1 };       // เรต (%)
+const GOD_PT = { n: 3, r: 5, e: 12, l: 30, m: 100 };     // แต้มใบซ้ำ · จำลองแล้วคืนเฉลี่ย ~8.5 แต้ม/ครั้ง < ราคาตั๋ว 10 (ห้ามเพิ่มโดยไม่จำลองใหม่)
+const GOD_PITY = 10, GOD_GIFT = 10, GOD_COST = 10;       // ครบ 10 ครั้งได้เทพแน่ · เปิดตู้ครั้งแรกแจก 10 ใบ
+const GOD_WK = { game: 2, fast: 2 };                     // เพดานต่อสัปดาห์: เหรียญรางวัลในตู้เกม · จ่ายบิลใน 24 ชม.
+const GOD_WHY = { gift: 'ของขวัญเปิดตู้', game: 'ได้เหรียญรางวัลในตู้เกม', fast: 'จ่ายบิลภายใน 24 ชั่วโมง', cal: 'ปฏิทินเช็กอิน', shop: 'แลกแต้มในร้าน', bless: 'เทพประทานพร' };
+const GOD_CARDS = (() => { const o = []; for (let i = 0; i < 7; i++) 'nre'.split('').forEach((k, j) => o.push({ no: i * 3 + j + 1, k: k, w: 'd' + i })); for (let i = 0; i < 8; i++) 'elm'.split('').forEach((k, j) => o.push({ no: 22 + i * 3 + j, k: k, w: 'g' + i })); o.push({ no: 46, k: 'l', w: 'f' }, { no: 47, k: 'm', w: 'f' }); return o.map(c => Object.assign(c, { id: 'g' + ('0' + c.no).slice(-2) + c.k })); })();
+function godD_(r) {
+  if (!r.d.gd) r.d.gd = { t: GOD_GIFT, c: {}, n: 0, p: 0, h: [], g: [{ w: 'gift', n: GOD_GIFT, at: stamp_() }], isNew: 1 };
+  return r.d.gd;
+}
+/** ให้ตั๋วพิเศษ (ผู้เรียกเป็นคนเซฟแถว) · key ใน GOD_WK = มีเพดานต่อสัปดาห์ และวันละครั้ง */
+function godGive_(r, n, why) {
+  const g = godD_(r), cap = GOD_WK[why];
+  if (cap) {
+    const wk = gameWeek_(), today = todayStr_(); if (!g.w || g.w.k !== wk) g.w = { k: wk };
+    if ((g.w[why] || 0) >= cap || (g.dd || {})[why] === today) return 0;
+    g.w[why] = (g.w[why] || 0) + 1; g.dd = Object.assign({}, g.dd, { [why]: today });
+  }
+  g.t = Math.min(999, (g.t || 0) + n); g.g = [{ w: why, n: n, at: stamp_() }].concat(g.g || []).slice(0, 20);
+  return n;
+}
+function godRoll_(g, rnd) {
+  rnd = rnd || Math.random;
+  const sure = (g.p || 0) + 1 >= GOD_PITY; let L = sure ? GOD_CARDS.filter(c => c.w[0] === 'g') : GOD_CARDS;
+  const ks = 'nrelm'.split('').filter(k => L.some(c => c.k === k)), sum = ks.reduce((a, k) => a + GOD_P[k], 0);
+  let x = rnd() * sum, tier = ks[0]; for (const k of ks) { tier = k; if (x < GOD_P[k]) break; x -= GOD_P[k]; }
+  L = L.filter(c => c.k === tier); const c = L[Math.min(L.length - 1, Math.floor(rnd() * L.length))];
+  g.n = (g.n || 0) + 1; g.p = c.w[0] === 'g' ? 0 : (g.p || 0) + 1;
+  const isNew = !g.c[c.id]; g.c[c.id] = (g.c[c.id] || 0) + 1;
+  return { id: c.id, tier: c.k, isNew: isNew, pity: sure ? 'g' : '' };
+}
+/** ข้อความการ์ด {เลข: [ชื่อ, ชื่อใบ, คำ]} จากไดรฟ์เจ้าของ (แคช 6 ชม.) · ยังไม่นำเข้า = {} */
+function godText_() {
+  const cc = CacheService.getScriptCache(); try { const s = cc.get('godtx1'); if (s) return JSON.parse(s); } catch (e) {}
+  let o = {}; try { if (PropertiesService.getScriptProperties().getProperty('GOD_TX')) o = charRead_('gods.json') || {}; } catch (e) { console.warn('god: ' + e); }
+  try { cc.put('godtx1', JSON.stringify(o), 21600); } catch (e) {}
+  return o;
+}
+/** เรียกตอนเจ้าของบันทึกตัวละคร (Admin.gs) · c.cards = ['เลข|ชื่อใบ|คำ', '0||ตอนจบ'] */
+function godTextSave_(list) {
+  const L = list.filter(c => c && Array.isArray(c.cards) && c.cards.length); if (!L.length) return;
+  const o = charRead_('gods.json') || {};
+  L.forEach(c => c.cards.forEach(x => { const a = String(x).split('|'), n = Math.floor(Number(a[0])); if (n >= 0 && n <= 47) o[n] = [c.name, a[1] || '', a[2] || '']; }));
+  charWrite_('gods.json', o); PropertiesService.getScriptProperties().setProperty('GOD_TX', '1');
+  try { CacheService.getScriptCache().remove('godtx1'); } catch (e) {}
+}
+function godView_(r) {
+  const g = r.d.gd || { t: GOD_GIFT, c: {}, isNew: 1 }, T = godText_(), tx = {}, own = {};
+  let sp = 0, spt = 0;
+  Object.keys(g.c || {}).forEach(id => { const n = +id.slice(1, 3), k = id.slice(-1), q = g.c[id]; if (T[n]) tx[n] = T[n]; if (n > 21 && n < 46) own[Math.floor((n - 22) / 3)] = 1; if (q > 1) { sp += q - 1; spt += (q - 1) * GOD_PT[k]; } });
+  const gods = Object.keys(own).length, wk = gameWeek_(), w = g.w && g.w.k === wk ? g.w : {};
+  return { t: g.t || 0, c: g.c || {}, total: GOD_CARDS.length, n: g.n || 0, pity: GOD_PITY - (g.p || 0), gods: gods, tx: tx, end: gods >= 8 && T[0] ? T[0][2] : '', first: g.isNew ? GOD_GIFT : 0, spare: sp, sparePt: spt, ptOf: GOD_PT, cost: GOD_COST,
+    rates: 'mlern'.split('').map(k => ({ k: k, p: GOD_P[k] })), hist: (g.h || []).slice(0, 10), got: (g.g || []).slice(0, 6).map(x => ({ why: GOD_WHY[x.w] || x.w, n: x.n, at: x.at })),
+    week: { game: [w.game || 0, GOD_WK.game], fast: [w.fast || 0, GOD_WK.fast] } };
+}
+/** ✨ เทพประทานพร: หลังบ้านสุ่มวันละครั้งตอนเช็กอิน (เครื่องปลอมไม่ได้) · ของรางวัลเฉพาะคนที่จ่ายบิลจริงใน 7 วัน (เกณฑ์เดียวกับดวงดี) */
+const GOD_BLESS = { g: 0.03, d: 0.03, f: 0.005 };
+const GOD_BLESS_RW = [{ pt: 5 }, { gt: 1 }, { gt: 1 }, { t: 2 }, { coin: 1 }, { gt: 1 }, { gt: 1 }, { gt: 1 }];   // ตามลำดับเทพ
+function godBless_(r, rnd) {
+  const x = (rnd || Math.random)(), y = (rnd || Math.random)(), B = GOD_BLESS, today = todayStr_();
+  const w = x < B.f ? 'f' : x < B.f + B.g ? 'g' : x < B.f + B.g + B.d ? 'd' : ''; if (!w) return null;
+  const i = w === 'f' ? 0 : Math.floor(y * (w === 'g' ? 8 : 7)), no = w === 'f' ? 46 : w === 'g' ? 22 + i * 3 : 1 + i * 3;
+  const real = r.d.lp && daysBetween_(r.d.lp, today) < 7, rw = w === 'd' || !real ? null : w === 'f' ? { gt: 3 } : GOD_BLESS_RW[i];
+  if (rw) {
+    if (rw.gt) godGive_(r, rw.gt, 'bless');
+    if (rw.t) { r.d.t = Math.min(999, (r.d.t || 0) + rw.t); r.d.g = [{ w: 'lucky', n: rw.t, at: stamp_() }].concat(r.d.g || []).slice(0, 30); }
+    if (rw.pt) r.d.pt = (r.d.pt || 0) + rw.pt;
+    if (rw.coin) { const g = r.d.gc = r.d.gc || {}; g.sc = Math.min(999, (+g.sc || 0) + rw.coin); }
+  }
+  const T = godText_()[no];
+  return { w: w, no: no, name: T ? T[0] : '', say: T ? T[2] : '', rw: rw };
+}
+/** op: gpull {n 1|10} · gswap (แลกใบซ้ำทั้งหมด เหลือใบละ 1) */
+function godApi_(uid, r, op, body) {
+  const g = godD_(r); delete g.isNew;
+  if (op === 'gopen') { lnkSave_(r); return { album: gachaView_(r) }; }
+  if (op === 'gpull') {
+    const n = +body.n === 10 ? 10 : 1;
+    if ((g.t || 0) < n) throw new Error(g.t ? 'ตั๋วพิเศษไม่พอ มี ' + g.t + ' ใบ' : 'ยังไม่มีตั๋วพิเศษ');
+    g.t -= n; const res = []; for (let i = 0; i < n; i++) res.push(godRoll_(g));
+    g.h = res.map(x => x.id).reverse().concat(g.h || []).slice(0, 20);
+    lnkSave_(r); return { pulls: res, album: gachaView_(r) };
+  }
+  let pts = 0, used = 0;
+  Object.keys(g.c).forEach(id => { const k = g.c[id] - 1; if (k > 0) { used += k; pts += k * GOD_PT[id.slice(-1)]; g.c[id] = 1; } });
+  if (!used) throw new Error('ยังไม่มีการ์ดซ้ำให้แลก');
+  r.d.pt = (r.d.pt || 0) + pts; lnkSave_(r);
+  return { album: gachaView_(r), swapped: { cards: used, pts: pts } };
 }

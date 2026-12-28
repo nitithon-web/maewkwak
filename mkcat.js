@@ -1710,6 +1710,10 @@ ${[0, 1, 2, 3, 4, 5, 6].map(i => `.p-detective .ln${i}{animation-delay:${(i * 0.
 .mkc.p-newyear .tail{animation:dTail .5s ease-in-out infinite}
 .mkc.p-newyear.ny-hype .kit{animation-duration:.5s}.mkc.p-newyear.ny-hype .arm{animation-name:nyA;animation-duration:.25s}
 /* 🚓 แมวตำรวจ: โน้มตัวมาข้างหน้า · กระบองง้างขึ้นแล้วฟาดลงฝ่ามือ (เร่งตอนลง เด้งนิดหลังกระทบ) · ฝ่ามือ+แขนซ้ายยุบรับแรง · คิ้วเลิกกระตุก · ไฟไซเรนสลับแดงน้ำเงิน */
+.mk-bless{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;overflow:hidden;background:radial-gradient(circle at 50% 38%,#8f63f0,#2a1760 70%);color:#fff;font-family:Anuphan,sans-serif;text-align:center;animation:mkbIn .35s ease both}.mk-bless.w-f{background:radial-gradient(circle at 50% 38%,#77708f,#1d1a2c 70%)}.mk-bless.w-d{background:radial-gradient(circle at 50% 38%,#e98a5a,#5a2333 70%)}
+.mkb-ray{position:absolute;left:50%;top:38%;width:200vmax;height:200vmax;margin:-100vmax;background:repeating-conic-gradient(rgba(255,230,150,.2) 0 7deg,transparent 7deg 18deg);animation:mkbSpin 40s linear infinite}
+.mkb-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(330px,100%)}.mkb-in small{font-size:16px;font-weight:600;color:#ffe9a8}.mkb-in img{width:190px;height:190px;border-radius:50%;border:5px solid #ffe08a;box-shadow:0 0 44px rgba(255,220,120,.7);background:#fff}.mkb-in h3{margin:6px 0 0;font-size:30px;line-height:1.35}.mkb-in p{margin:0;font-size:17px;line-height:1.7}.mkb-in .mkb-no{font-size:14px;opacity:.9}.mkb-rw{padding:8px 18px;border-radius:99px;background:#ffd447;color:#2a1b5e;font-size:17px}.mkb-in button{margin-top:14px;min-width:200px;min-height:50px;padding:10px 24px;border-radius:99px;border:2px solid #1c1f1c;background:#fff;color:#1c1f1c;font:700 17px Anuphan,sans-serif;cursor:pointer}
+@keyframes mkbIn{from{opacity:0}}@keyframes mkbSpin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.mk-bless,.mkb-ray{animation:none}}
 .mkc.p-police .kit{transform-origin:50% 100%;transform:translateY(4px) scale(1.035)}
 .mkc.p-police .head{animation:polHead 1.8s ease-in-out infinite}
 @keyframes polHead{0%,100%{transform:rotate(-3deg) translateY(4px)}50%{transform:rotate(-1.5deg) translateY(3px)}}
@@ -1925,6 +1929,17 @@ const AVG = [   // เด็ก ≤13 · วัยรุ่น 14–22 · วั
 const AVF = AVG.map(g => g[2]).join(' ').split(' ');
 const avId = n => 'f' + n;
 const avImg = id => AVF.some(n => avId(n) === id) ? `<img class="mk-avi" alt="" draggable="false" loading="lazy" src="av/${id.slice(1)}.webp">` : '';
-window.MKCat = { av: avImg, avs: AVF.map(avId), avg: AVG.map(g => [g[0], g[1], g[2].split(' ').map(avId)]), html: (p, o) => html(pick(p, o), o), raw: html, festCat, transform, finish, mood, tier, piggyBank, party: nyParty, police, loot: { draw, lootSVG, DRAW, LOOT, RATE, dance, beat, DANCE }, pick, ding, rain, overlay, saving, season, soundOn, catSVG,
+/* ✨ เทพประทานพร / มารแวะมาป่วน: หลังบ้านสุ่มวันละครั้งตอนเช็กอิน (Gacha.gs godBless_) · ชื่อและคำพูดมาจากหลังบ้าน */
+function bless(b) {
+  if (!b || !b.no || document.querySelector('.mk-bless')) return;
+  const f = b.w === 'f', g = b.w === 'g', n = f ? 308 : g ? 201 + (b.no - 22) / 3 : 301 + (b.no - 1) / 3, r = b.rw || {};
+  const rw = r.gt ? `ตั๋วพิเศษ ${r.gt} ใบ` : r.t ? `ตั๋วกาชา ${r.t} ใบ` : r.pt ? `${r.pt} แต้ม` : r.coin ? `เหรียญเกม ${r.coin} เหรียญ` : '';
+  const d = document.createElement('div'); d.className = 'mk-bless w-' + b.w; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', g ? 'เทพประทานพร' : 'มารแวะมา');
+  d.innerHTML = `<i class="mkb-ray" aria-hidden="true"></i><div class="mkb-in"><small>${g ? 'เทพประทานพร' : f ? 'หมอกมาเยือน' : 'ข้ออ้างแวะมาป่วน'}</small><img alt="" src="av/${n}.webp"><h3>${escA(b.name || (g ? 'เทพองค์หนึ่ง' : 'ใครบางคน'))}</h3>${b.say ? `<p>“${escA(b.say)}”</p>` : ''}${rw ? `<b class="mkb-rw">ได้ ${rw}</b>` : `<p class="mkb-no">${g ? 'วันนี้ได้คำอวยพร · จ่ายบิลภายใน 7 วันก่อนเทพมา จะได้ของรางวัลด้วย' : 'ไม่มีอะไร แค่แวะมากวน'}</p>`}<button type="button" class="mk-enter">${g ? 'รับพร' : 'ปิด'}</button></div>`;
+  document.body.appendChild(d); const prev = document.activeElement, x = () => { d.remove(); try { prev && prev.focus({ preventScroll: true }); } catch (e) {} };
+  d.querySelector('button').addEventListener('click', x); d.addEventListener('keydown', e => { if (e.key === 'Escape') x(); if (e.key === 'Tab') { e.preventDefault(); d.querySelector('button').focus(); } });
+  setTimeout(() => d.querySelector('button').focus({ preventScroll: true }), 60); ding(g || f);
+}
+window.MKCat = { bless, av: avImg, avs: AVF.map(avId), avg: AVG.map(g => [g[0], g[1], g[2].split(' ').map(avId)]), html: (p, o) => html(pick(p, o), o), raw: html, festCat, transform, finish, mood, tier, piggyBank, party: nyParty, police, loot: { draw, lootSVG, DRAW, LOOT, RATE, dance, beat, DANCE }, pick, ding, rain, overlay, saving, season, soundOn, catSVG,
   shop: (p, o) => { let q = pick(p, o); if (q === 'astro' || !SAY[q]) q = p; return shop(q, o); } };
 })();

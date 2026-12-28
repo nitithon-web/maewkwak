@@ -1,0 +1,19 @@
+// ⚡ ตู้เทพและมาร (BACKEND 118): เรต · การันตี · ของขวัญครั้งเดียว · เพดานตั๋ว · แลกซ้ำ · พร
+const fs=require('fs'),vm=require('vm'),src=fs.readFileSync(process.argv[2],'utf8');
+const store={},cache={},ctx={console,PropertiesService:{getScriptProperties:()=>({getProperty:k=>store[k]??null,setProperty:(k,v)=>store[k]=v,deleteProperty:k=>delete store[k],getProperties:()=>({...store})})},CacheService:{getScriptCache:()=>({get:k=>cache[k]??null,put:(k,v)=>cache[k]=v,remove:k=>delete cache[k]})},Utilities:{formatDate:(d,t,f)=>'2026-12-28'},LockService:{},SpreadsheetApp:{},DriveApp:{},UrlFetchApp:{},ContentService:{},ScriptApp:{},Session:{},Logger:{log(){}}};
+vm.createContext(ctx);vm.runInContext(src,ctx);const run=s=>vm.runInContext(s,ctx);ctx.L=[];ctx.F={};
+run("grpCfg_=()=>({});grpRows_=()=>[];hkUsers_=()=>({});oweAll_=()=>[];moneyAll_=()=>[];lnkRows_=()=>L.map((r,i)=>Object.assign(JSON.parse(JSON.stringify(r)),{_row:i+2}));lnkSave_=x=>{if(!x.id)x.id='L'+L.length;const i=L.findIndex(r=>r.id===x.id),c=JSON.parse(JSON.stringify(x));delete c._row;i>-1?L[i]=c:L.push(c);return x;};var TD='2026-12-28';gameWeek_=()=>TD<'2027'?'w1':'w2';todayStr_=()=>TD;stamp_=()=>TD+' 10:00';charRead_=n=>F[n]?JSON.parse(F[n]):null;charWrite_=(n,o)=>{F[n]=JSON.stringify(o);};");
+let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log((c?'✅':'❌')+' '+m);};const ga=(op,b)=>run('gachaApi_')('Ugod',op,b||{}),row=()=>ctx.L.find(r=>r.d&&r.d.gd);
+let a=ga('album').album;ok(a.god.t===10&&a.god.first===10&&a.god.total===47,'ก่อนเข้าตู้: เห็นว่าแจก 10 ใบ');
+a=ga('gopen').album;ok(a.god.t===10&&!a.god.first&&ga('gopen').album.god.t===10,'เปิดตู้ซ้ำไม่ได้ของขวัญเพิ่ม');
+let r=ga('gpull',{n:10});ok(r.pulls.length===10&&r.album.god.t===0&&r.pulls.some(p=>{const n=+p.id.slice(1,3);return n>21&&n<46;}),'10 ครั้งแรกได้เทพแน่ ตั๋วหมด');
+let e='';try{ga('gpull',{n:1});}catch(x){e=x.message;}ok(/ตั๋วพิเศษ/.test(e)&&/[ก-๙]/.test(e),'ตั๋วหมดหมุนไม่ได้');
+{const g={t:0,c:{},n:0,p:0},N=200000,k={};let dry=0,mx=0;for(let i=0;i<N;i++){const x=run('godRoll_')(g);k[x.tier]=(k[x.tier]||0)+1;const n=+x.id.slice(1,3);if(n>21&&n<46)dry=0;else mx=Math.max(mx,++dry);}
+ ok(mx===9,'ไม่ได้เทพติดกันเกิน 9 ครั้งไม่มี ('+mx+')');ok(Object.keys(g.c).length===47,'ออกได้ครบ 47 ใบ');ok(k.m/N>.009&&k.m/N<.02&&k.n/N>.38,'เรตใกล้ที่ประกาศ '+JSON.stringify(k));
+ let back=0;for(const id in g.c)back+=(g.c[id]-1)*run('GOD_PT')[id.slice(-1)];ok(back/N<10,'แลกซ้ำคืน '+(back/N).toFixed(2)+' แต้ม/ครั้ง < 10 (วนไม่รู้จบไม่ได้)');}
+{const w=row();w.d.gd.c={g01n:3,g24m:2,g22e:1};w.d.pt=0;const s=ga('gswap');ok(s.swapped.pts===106&&s.swapped.cards===3&&s.album.pt===106&&s.album.god.c.g01n===1,'แลกซ้ำ เหลืออย่างละ 1');e='';try{ga('gswap');}catch(x){e=x.message;}ok(/ซ้ำ/.test(e),'ไม่มีซ้ำแลกไม่ได้');
+ const b=ga('buy',{item:'gticket',n:2});ok(b.album.pt===86&&b.album.god.t===2,'แลก 10 แต้มต่อตั๋วพิเศษ');}
+{const t={d:{}};const G=run('godGive_');G(t,1,'game');G(t,1,'game');ok(t.d.gd.t===11,'เหรียญรางวัลวันละครั้ง');run("TD='2026-12-29'");G(t,1,'game');run("TD='2026-12-30'");ok(G(t,1,'game')===0&&t.d.gd.t===12,'ไม่เกิน 2 ต่อสัปดาห์');run("TD='2027-01-05'");ok(G(t,1,'game')===1,'สัปดาห์ใหม่ได้อีก');run("TD='2026-12-28'");}
+{const B=run('godBless_');let q=[0.01,0.99];const f=()=>q.shift();let t={d:{lp:'2026-12-27',pt:0}};let x=B(t,f);ok(x.w==='g'&&x.no===43&&x.rw.gt===1&&t.d.gd.t===11,'เทพประทานตั๋ว');q=[0.01,0];t={d:{pt:0}};x=B(t,f);ok(x.w==='g'&&!x.rw&&!t.d.pt,'ไม่จ่ายบิลจริงใน 7 วัน = ได้แค่คำพร');q=[0.001,0];ok(B({d:{}},f).no===46,'หมอกมา');q=[0.5,0];ok(B({d:{}},f)===null,'ปกติไม่มีอะไร');}
+{run('godTextSave_')([{name:'ก',cards:['24|ชื่อใบ|คำ','0||จบ','99|x|y']}]);a=ga('album').album;ok(a.god.tx[24]&&a.god.tx[24][1]==='ชื่อใบ'&&!a.god.tx[0]&&!a.god.end,'ส่งข้อความเฉพาะใบที่มี');const w=row();for(let i=0;i<8;i++)w.d.gd.c['g'+(22+i*3)+'e']=1;ok(ga('album').album.god.end==='จบ','ครบ 8 องค์ปลดตอนจบ');}
+console.log(bad?'ไม่ผ่าน '+bad:'ผ่านครบ');process.exit(bad?1:0);

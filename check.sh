@@ -45,6 +45,7 @@ if [ -f tests/push.test.js ]; then if node tests/push.test.js > /tmp/chk.pu 2>&1
 if [ -f tests/payme.test.js ]; then if node tests/payme.test.js > /tmp/chk.pm 2>&1; then ok "การรับ-จ่ายเงินในแอป $(tail -1 /tmp/chk.pm)"; else bad "การรับ-จ่ายเงินในแอป ไม่ผ่าน: $(tail -3 /tmp/chk.pm)"; fi; fi
 if [ -f tests/speed.test.js ]; then if node tests/speed.test.js > /tmp/chk.sp 2>&1; then ok "อ่านชีตไม่ซ้ำต่อคำขอ $(tail -1 /tmp/chk.sp)"; else bad "อ่านชีตซ้ำ/ช้า: $(grep "❌" /tmp/chk.sp | head -2)"; fi; fi
 if [ -f tests/chars.test.js ]; then if node tests/chars.test.js "$tmp" > /tmp/chk.ch 2>&1; then ok "คลังตัวละคร เจ้าของเท่านั้น $(tail -1 /tmp/chk.ch)"; else bad "คลังตัวละคร ไม่ผ่าน: $(grep '❌' /tmp/chk.ch | head -2)$(tail -1 /tmp/chk.ch)"; fi; fi
+if [ -f tests/god.test.js ]; then if node tests/god.test.js "$tmp" > /tmp/chk.gd 2>&1; then ok "ตู้เทพและมาร $(tail -1 /tmp/chk.gd) $(grep -c '✅' /tmp/chk.gd) ข้อ"; else bad "ตู้เทพและมาร: $(grep "❌\|Error" /tmp/chk.gd | head -3)"; fi; fi
 if [ -f tests/backend2.test.js ]; then   # ชุดทดสอบแยก harness สด (ประหยัดโควตา LINE · error เว็บ · จดรับคืนในแอป · คนนอกบิล)
   if node tests/backend2.test.js "$tmp" > /tmp/chk.t2 2>&1; then ok "ทดสอบหลังบ้านชุด 2 ผ่าน $(grep -c '✅' /tmp/chk.t2) ข้อ"; else bad "ทดสอบหลังบ้านชุด 2 ไม่ผ่าน: $(grep '❌' /tmp/chk.t2 | head -3 | tr '\n' ' ')$(tail -2 /tmp/chk.t2 | tr '\n' ' ')"; fi
 fi

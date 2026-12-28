@@ -428,7 +428,7 @@ function fbList_() {
 /* ===================== 🎭 คลังตัวละคร (เฉพาะเจ้าของ · เรียกได้ด้วย key เท่านั้น ผู้ใช้ทั่วไปเรียกไม่ได้) =====================
  * เก็บในไดรฟ์ของเจ้าของ โฟลเดอร์ "แมวกวัก - ตัวละคร": <id>.json = ข้อมูล + ภาพ SVG ทุกมุม · index.json = ข้อมูลย่อ + ภาพหน้าตรง
  * ภาพและเรื่องราวไม่อยู่ในรีโป (รีโปเปิดสาธารณะ) */
-const CHAR_TXT = ['name', 'en', 'role', 'quote', 'age', 'job', 'study', 'mean', 'weak', 'note', 'bio', 'fam', 'sex', 'born', 'zod', 'nak', 'mbti', 'wt', 'blood', 'group'], CHAR_LIST = ['trait', 'like', 'dislike', 'pay', 'rel', 'edu', 'hob', 'side', 'home'], CHAR_ID = /^[a-z0-9-]{2,24}$/, CHAR_RES = ['index', 'meta'], CHAR_CAP = { note: 3000, bio: 1500, fam: 300 };
+const CHAR_TXT = ['name', 'en', 'role', 'quote', 'age', 'job', 'study', 'mean', 'weak', 'note', 'bio', 'fam', 'sex', 'born', 'zod', 'nak', 'mbti', 'wt', 'blood', 'group'], CHAR_LIST = ['trait', 'like', 'dislike', 'pay', 'rel', 'edu', 'hob', 'side', 'home', 'cards'], CHAR_ID = /^[a-z0-9-]{2,24}$/, CHAR_RES = ['index', 'meta', 'gods'], CHAR_CAP = { note: 3000, bio: 1500, fam: 300 };
 function charFolder_() {
   const id = props.getProperty('CHAR_FOLDER_ID');
   if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
@@ -440,7 +440,7 @@ function charFile_(name) { const it = charFolder_().getFilesByName(name); return
 function charRead_(name) { const f = charFile_(name); if (!f) return null; try { return JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) { throw new Error('ไฟล์ตัวละครเสีย: ' + name + ' (กู้รุ่นก่อนได้ในไดรฟ์)'); } }
 function charWrite_(name, o) { const t = JSON.stringify(o), f = charFile_(name); if (f) f.setContent(t); else charFolder_().createFile(name, t, 'application/json'); }
 function charSvg_(s) { s = String(s || ''); return /^<svg[\s>]/.test(s) && !/<script|<foreignObject|\son\w+\s*=|javascript:/i.test(s) ? s : ''; }
-function charMeta_(c) { const o = Object.assign({}, c), v = (c.art && c.art.views) || []; ['art', 'bio', 'links', 'rel'].forEach(k => { delete o[k]; }); o.front = v[0] ? v[0][1] : ''; return o; }
+function charMeta_(c) { const o = Object.assign({}, c), v = (c.art && c.art.views) || []; ['art', 'bio', 'links', 'rel', 'cards'].forEach(k => { delete o[k]; }); o.front = v[0] ? v[0][1] : ''; return o; }
 /** รับเฉพาะช่องที่รู้จัก · ส่งมาไม่ครบ = ช่องที่ไม่ส่งใช้ของเดิม (แก้ข้อความอย่างเดียวไม่ต้องส่งภาพ) */
 function charClean_(p, old) {
   const o = Object.assign({}, old || {}), col = x => /^#[0-9a-f]{6}$/i.test(String(x || ''));
@@ -470,10 +470,10 @@ function charApi_(p) {
     const a = Array.isArray(p.chars) ? p.chars : [];
     if (!a.length || a.length > 30 || JSON.stringify(a).length > 3000000) throw new Error('ชุดนำเข้าใหญ่เกินไป');
     if (a.some(c => !c || !CHAR_ID.test(String(c.id)) || CHAR_RES.indexOf(String(c.id)) >= 0)) throw new Error('รหัสตัวละครไม่ถูกต้อง');
-    const jx = idx(), at = stamp_(), done = {};
-    a.forEach(x => { const c = charClean_(x, charRead_(x.id + '.json')); c.updated = at; if (c.no == null) c.no = jx.list.length + 1; charWrite_(c.id + '.json', c); done[c.id] = charMeta_(c); });
+    const jx = idx(), at = stamp_(), done = {}, gods = [];
+    a.forEach(x => { const c = charClean_(x, charRead_(x.id + '.json')); c.updated = at; if (c.no == null) c.no = jx.list.length + 1; charWrite_(c.id + '.json', c); done[c.id] = charMeta_(c); if (x.cards) gods.push(c); });
     jx.list = jx.list.filter(x => !done[x.id]).concat(Object.keys(done).map(k => done[k])).sort((x, y) => (x.no || 0) - (y.no || 0));
-    charWrite_('index.json', jx);
+    charWrite_('index.json', jx); godTextSave_(gods);   // ⚡ ข้อความการ์ดเทพ
     return { saved: Object.keys(done).length };
   }
   const id = String((p.char && p.char.id) || p.id || '');
@@ -482,7 +482,7 @@ function charApi_(p) {
   const ix = idx();
   if (op === 'save') {
     if (JSON.stringify(p.char).length > 1500000) throw new Error('ไฟล์ตัวละครใหญ่เกินไป');
-    const c = charClean_(p.char, charRead_(id + '.json')); c.updated = stamp_();
+    const c = charClean_(p.char, charRead_(id + '.json')); c.updated = stamp_(); if (p.char.cards) godTextSave_([c]);
     if (c.no == null) c.no = ix.list.length + 1;
     charWrite_(id + '.json', c);
     ix.list = ix.list.filter(x => x.id !== id).concat(charMeta_(c)).sort((a, b) => (a.no || 0) - (b.no || 0));
