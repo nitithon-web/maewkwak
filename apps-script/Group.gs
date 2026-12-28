@@ -343,7 +343,7 @@ const HK_INK = '#1c1f1c', HK_MUTE = '#5f645e';
 function grpCatMsg_(mood, title, sub) {
   return { type: 'flex', altText: cut_(title + (sub ? ' · ' + sub : ''), 380),
     contents: { type: 'bubble', size: 'kilo', body: { type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', paddingAll: '12px', contents: [
-      { type: 'image', url: HK_WEB + (mood ? 'jod-' + mood : 'jod') + '.png?v=3', size: '56px', aspectRatio: '1:1', flex: 0 },
+      { type: 'image', url: HK_WEB + (mood ? 'jod-' + mood : 'jod') + '.png?v=261', size: '56px', aspectRatio: '1:1', flex: 0 },
       { type: 'box', layout: 'vertical', contents: [
         { type: 'text', text: cut_(title, 80), weight: 'bold', size: 'sm', color: HK_INK, wrap: true },
         ...(sub ? [{ type: 'text', text: cut_(sub, 300), size: 'xs', color: HK_MUTE, wrap: true }] : [])] }] } } };
@@ -376,7 +376,7 @@ function grpOkBtn_(ev, gid, uid, name, data) {
   } finally { PODIUM_DEFER = false; PODIUM_OUT = null; }
 }
 /** มาสคอตแมวกวักกล้ามใหญ่: wave = ปกติ, flex = ตอนทวง, cheer = จ่ายครบ */
-function hkMascot_(size, mood) { return { type: 'image', url: HK_WEB + (mood ? 'jod-' + mood : 'jod') + '.png?v=3', size: size || '40px', aspectRatio: '1:1', flex: 0 }; }
+function hkMascot_(size, mood) { return { type: 'image', url: HK_WEB + (mood ? 'jod-' + mood : 'jod') + '.png?v=261', size: size || '40px', aspectRatio: '1:1', flex: 0 }; }
 
 /** การ์ดเรียกใช้ (ตอบเมื่อพิมพ์ หาร / แท็กบอท) · #23 สัญญาณไฟแมวบนฟ้า */
 function hkSummonFlex_(gid, mood) {
@@ -860,7 +860,7 @@ function grpBadge_(p) {
 /** ⚡🐢 ระดับความไวตามเวลาจ่ายเฉลี่ย (อย่างน้อย 2 บิล) · ช้าเกิน = ยศล้อเลียน · รูปแมวของระดับ (ถ้ามี) */
 const GRP_TIERS = [[36e5, '⚡', 'แมวสายฟ้า', 'flash'], [216e5, '💨', 'แมวสปีด', 'flash'], [864e5, '🐆', 'แมวทันใจ', ''], [2592e5, '🐱', 'แมวชิล', ''],
   [4320e5, '🐢', 'แมวเต่า', 'turtle'], [6048e5, '🐌', 'แมวหอยทาก', 'snail'], [Infinity, '💤', 'แมวจำศีล', 'sloth']];   // เจ้าของกำหนด: 3 วัน เต่า · 5 วัน หอยทาก · 7 วัน จำศีล
-const GRP_IMG_V = '?v=3';   // เปลี่ยนเลขเมื่อวาดรูปแมวใหม่ (LINE จำรูปตามลิงก์)
+const GRP_IMG_V = '?v=261';   // เปลี่ยนเลขเมื่อวาดรูปแมวใหม่ (LINE จำรูปตามลิงก์)
 function grpTier_(p) {
   if (!p || p.n < 2) return null;
   const t = GRP_TIERS.find(x => p.avg < x[0]);
