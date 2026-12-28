@@ -961,16 +961,19 @@ function godView_(r) {
 }
 /** ✨ เทพประทานพร: หลังบ้านสุ่มวันละครั้งตอนเช็กอิน (เครื่องปลอมไม่ได้) · ของรางวัลเฉพาะคนที่จ่ายบิลจริงใน 7 วัน (เกณฑ์เดียวกับดวงดี) */
 const GOD_BLESS = { g: 0.03, d: 0.03, f: 0.005 };
-const GOD_BLESS_RW = [{ pt: 5 }, { gt: 1 }, { gt: 1 }, { t: 2 }, { coin: 1 }, { gt: 1 }, { gt: 1 }, { gt: 1 }];   // ตามลำดับเทพ
+const GOD_BLESS_RW = [   // ของขวัญประจำองค์ ไม่ซ้ำกัน (เจ้าของสั่ง 28 ธ.ค. 2569) · ค่าราว 10-20 แต้ม · pity = ย่นการันตีเทพ · inv = ใบการันตีตู้แมว
+  { pt: 15 }, { t: 2, pt: 6 }, { pity: 4 }, { t: 4 }, { coin: 3 }, { gt: 1, t: 1 }, { gt: 2 }, { inv: 'g_e' }], GOD_BLESS_FOG = { inv: 'g_l' };
 function godBless_(r, rnd) {
   const x = (rnd || Math.random)(), y = (rnd || Math.random)(), B = GOD_BLESS, today = todayStr_();
   const w = x < B.f ? 'f' : x < B.f + B.g ? 'g' : x < B.f + B.g + B.d ? 'd' : ''; if (!w) return null;
   const i = w === 'f' ? 0 : Math.floor(y * (w === 'g' ? 8 : 7)), no = w === 'f' ? 46 : w === 'g' ? 22 + i * 3 : 1 + i * 3;
-  const real = r.d.lp && daysBetween_(r.d.lp, today) < 7, rw = w === 'd' || !real ? null : w === 'f' ? { gt: 3 } : GOD_BLESS_RW[i];
+  const real = r.d.lp && daysBetween_(r.d.lp, today) < 7, rw = w === 'd' || !real ? null : w === 'f' ? GOD_BLESS_FOG : GOD_BLESS_RW[i];
   if (rw) {
     if (rw.gt) godGive_(r, rw.gt, 'bless');
     if (rw.t) { r.d.t = Math.min(999, (r.d.t || 0) + rw.t); r.d.g = [{ w: 'lucky', n: rw.t, at: stamp_() }].concat(r.d.g || []).slice(0, 30); }
     if (rw.pt) r.d.pt = (r.d.pt || 0) + rw.pt;
+    if (rw.pity) { const g = godD_(r); g.p = Math.min(GOD_PITY - 1, (g.p || 0) + rw.pity); }
+    if (rw.inv) { r.d.inv = Object.assign({}, r.d.inv); r.d.inv[rw.inv] = (r.d.inv[rw.inv] || 0) + 1; }
     if (rw.coin) { const g = r.d.gc = r.d.gc || {}; g.sc = Math.min(999, (+g.sc || 0) + rw.coin); }
   }
   const T = godText_()[no];
