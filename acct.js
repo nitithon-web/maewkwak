@@ -31,7 +31,7 @@ window.hubLogin = () => {
   const d = document.createElement('dialog');
   d.id = 'acLogin'; d.className = 'ac-login';
   d.innerHTML = `<form method="dialog">
-    <img src="jod.png?v=2" alt="" width="96" height="96">
+    <img src="jod.png?v=261" alt="" width="96" height="96">
     <h2>เข้าสู่ระบบแมวกวัก</h2>
     <p>จดรายรับรายจ่าย ออมเงิน หารบิล และยืม-คืนกับเพื่อน ข้อมูลส่วนตัวเก็บในไดรฟ์ของคุณเอง</p>
     <a class="ac-line" href="${loginUrl()}">เข้าสู่ระบบด้วย LINE</a>
@@ -404,9 +404,9 @@ function banner() {
 
 /* 👋 หน้าแนะนำผู้ใช้ใหม่ (ครั้งแรกหลังเข้าสู่ระบบ) 3 แผ่น แล้วพาไปเชื่อมไดรฟ์ */
 const INTRO = [
-  ['jod.png?v=2', 'จดเงินง่ายๆ', 'พิมพ์ "120 ข้าวมันไก่" หรือถ่ายสลิป แมวกวักอ่านยอดให้เอง ดูสรุปรายเดือน ตั้งงบ และออมเงินเป็นเป้า'],
-  ['jod-cheer.png?v=100', 'หารบิลกับเพื่อน', 'หารค่าข้าว ค่าตีแบด ค่าทริปในกลุ่ม LINE ใครจ่ายแล้ว ใครยังไม่จ่าย แมวกวักจำและทวงให้'],
-  ['jod-gold.png?v=1', 'ยืม-คืนเห็นทั้งสองฝั่ง', 'จดยืมกับเพื่อนในแมวกวัก ยอดขึ้นทั้งสองฝั่ง แจ้งคืนและยืนยันได้เอง ไม่ต้องจำ'],
+  ['jod.png?v=261', 'จดเงินง่ายๆ', 'พิมพ์ "120 ข้าวมันไก่" หรือถ่ายสลิป แมวกวักอ่านยอดให้เอง ดูสรุปรายเดือน ตั้งงบ และออมเงินเป็นเป้า'],
+  ['jod-cheer.png?v=261', 'หารบิลกับเพื่อน', 'หารค่าข้าว ค่าตีแบด ค่าทริปในกลุ่ม LINE ใครจ่ายแล้ว ใครยังไม่จ่าย แมวกวักจำและทวงให้'],
+  ['jod-gold.png?v=261', 'ยืม-คืนเห็นทั้งสองฝั่ง', 'จดยืมกับเพื่อนในแมวกวัก ยอดขึ้นทั้งสองฝั่ง แจ้งคืนและยืนยันได้เอง ไม่ต้องจำ'],
 ];
 function intro() {
   if (document.getElementById('acIntro')) return;
@@ -418,7 +418,7 @@ function intro() {
   const paint = () => {
     const last = i === INTRO.length;
     d.innerHTML = last
-      ? `<div class="ai-in"><img src="jod.png?v=2" alt="" width="132" height="132"><h2>เก็บข้อมูลไว้ที่ไหน?</h2><p>ข้อมูลเงินของคุณเก็บในไดรฟ์ Google ของคุณเอง แมวกวักเห็นเฉพาะไฟล์ที่สร้างให้ ไม่เห็นไฟล์อื่น</p>
+      ? `<div class="ai-in"><img src="jod.png?v=261" alt="" width="132" height="132"><h2>เก็บข้อมูลไว้ที่ไหน?</h2><p>ข้อมูลเงินของคุณเก็บในไดรฟ์ Google ของคุณเอง แมวกวักเห็นเฉพาะไฟล์ที่สร้างให้ ไม่เห็นไฟล์อื่น</p>
         <button type="button" class="ai-go" data-k="drive">เชื่อมไดรฟ์ แล้วเริ่มจด</button><button type="button" class="ai-skip" data-k="later">จดในเครื่องก่อน ค่อยเชื่อมทีหลัง</button>
         <div class="ai-dots">${INTRO.concat([0]).map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div></div>`
       : `<div class="ai-in"><img src="${INTRO[i][0]}" alt="" width="132" height="132"><h2>${i === 0 && u.name ? 'สวัสดี ' + esc(u.name) + ' · ' : ''}${INTRO[i][1]}</h2><p>${INTRO[i][2]}</p>

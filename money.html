@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet" media="print" data-font="1"><noscript><link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="style.css?v=260">
+  <link rel="stylesheet" href="style.css?v=261">
 </head>
 <body class="money">
   <header class="top">
@@ -106,19 +106,19 @@
       <div id="mSuggest" class="b-suggest" hidden></div>
       <div class="seg mo-type" id="fType"><button type="button" data-v="out">💸 รายจ่าย</button><button type="button" data-v="in">💰 รายรับ</button></div>
       <input type="hidden" name="type">
-      <div class="row">
-        <label>วันที่ <input name="date" type="date" required></label>
-        <label>จำนวนเงิน (บาท) <input name="amount" inputmode="decimal" required></label>
-      </div>
+      <label class="mo-amt">จำนวนเงิน (บาท) <input name="amount" inputmode="decimal" required></label>
       <label>รายละเอียด <input name="note" placeholder="เช่น ข้าวมันไก่"></label>
       <div id="fNotePick"></div>
       <div class="field">
         <label>หมวด <input name="cat" placeholder="แตะเลือก หรือพิมพ์ชื่อหมวดเองได้"></label>
         <div id="fCats"></div>
       </div>
+      <details class="mo-more" id="fMore"><summary><span id="fMoreT">วันที่และช่องทาง</span><u>แก้</u></summary>
+      <label>วันที่ <input name="date" type="date" required></label>
       <label>จ่าย/รับทาง
         <select name="pay"><option value="">-</option><option>เงินสด</option><option>โอน</option><option>บัตรเครดิต</option><option>QR/พร้อมเพย์</option><option>บัตรเดบิต</option></select>
       </label>
+      </details>
       <div id="fFile" class="field" hidden></div>
       <div class="dlg-actions">
         <button type="button" id="btnDel" class="danger">ลบ</button>
@@ -227,14 +227,14 @@
     <a href="me.html"><span aria-hidden="true">🙋</span>ฉัน</a>
   </nav>
 
-  <script src="mkcat.js?v=260" defer></script>
-  <script src="hub.js?v=260" defer></script>
-  <script src="acct.js?v=260" defer></script>
-  <script src="mkscene.js?v=260" defer></script>
-  <script src="mcore.js?v=260" defer></script>
-  <script src="money.js?v=260" defer></script>
-  <script src="mextra.js?v=260" defer></script>
-  <script src="qrcode.js?v=260" defer></script>
-  <script src="owe.js?v=260" defer></script>
+  <script src="mkcat.js?v=261" defer></script>
+  <script src="hub.js?v=261" defer></script>
+  <script src="acct.js?v=261" defer></script>
+  <script src="mkscene.js?v=261" defer></script>
+  <script src="mcore.js?v=261" defer></script>
+  <script src="money.js?v=261" defer></script>
+  <script src="mextra.js?v=261" defer></script>
+  <script src="qrcode.js?v=261" defer></script>
+  <script src="owe.js?v=261" defer></script>
 </body>
 </html>

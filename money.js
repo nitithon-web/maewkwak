@@ -301,7 +301,7 @@ function renderList(mm, only) {
     const E = window.MKScene;
     if (only) box.innerHTML = '<p class="empty">ไม่มีรายการวันนี้</p>';
     else if (mq) box.innerHTML = E ? E.empty('search', 'ไม่พบรายการที่ค้นหา', 'ลองพิมพ์ชื่อ หมวด หรือยอดเงินอื่นดู') : '<p class="empty">ไม่พบรายการที่ค้นหา</p>';
-    else box.innerHTML = E ? E.empty('money', 'ยังไม่มีรายการเดือนนี้', 'แตะปุ่ม ＋จด ตรงกลางแถบล่าง แล้วพิมพ์ เช่น ข้าว 60', '<a class="btn primary" href="#jod" data-jod="1">＋ จดรายการแรก</a>') : '<p class="empty">ยังไม่มีรายการเดือนนี้ แตะ ＋จด ตรงกลางแถบล่าง</p>';
+    else box.innerHTML = E ? E.empty('money', 'ยังไม่มีรายการเดือนนี้', 'พิมพ์สั้นๆ เช่น ข้าว 60', '<a class="btn primary" href="#jod" data-jod="1">＋ จดรายการแรก</a>') : '<p class="empty">ยังไม่มีรายการเดือนนี้ แตะ ＋จด ตรงกลางแถบล่าง</p>';
     const j = box.querySelector('[data-jod]'); if (j) j.onclick = e => { e.preventDefault(); typeof openJod === 'function' ? openJod() : (location.hash = 'jod'); };
     return;
   }
@@ -997,10 +997,17 @@ function openDlg(x) {
   ff.hidden = !x.file;
   const fl = !x.file ? [] : Array.isArray(x.file) ? x.file : [x.file];
   ff.innerHTML = fl.length ? `<span class="field-label">สลิป / ใบเสร็จ${fl.length > 1 ? ' (' + fl.length + ' ไฟล์)' : ''}</span>` + fl.map((f, i) => `<a class="mo-file" href="${esc(f.url)}" target="_blank" rel="noopener">${f.thumb ? `<img src="${f.thumb}" alt="">` : `<span class="ficon">${f.mime === 'application/pdf' ? 'PDF' : '🖼'}</span>`}<span>${fl.length > 1 ? 'ไฟล์ ' + (i + 1) + (f.amount ? ' · ' + baht(Number(f.amount)) : '') : 'เปิดดูไฟล์'}</span></a>`).join('') : '';
-  paintType(); renderFCats(); paintNotePick();
+  paintType(); renderFCats(); paintNotePick(); $('#fMore').open = false; paintMore();
   if (!dlg.open) dlg.showModal();
   if (!Number(x.amount)) setTimeout(() => f.amount.focus(), 50);
 }
+/** วันที่ + ช่องทาง พับไว้ บอกค่าปัจจุบันบนหัว (v261) */
+function paintMore() {
+  const f = form.elements, d = f.date.value, t = today(), dt = new Date(d + 'T00:00:00');
+  $('#fMoreT').textContent = (!d ? 'ยังไม่เลือกวันที่' : d === t ? 'วันนี้' : dt.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })) + ' · ' + (f.pay.value || 'ไม่ระบุช่องทาง');
+}
+$('#fMore').addEventListener('input', paintMore); $('#fMore').addEventListener('change', paintMore);
+form.elements.date.addEventListener('invalid', () => { $('#fMore').open = true; });
 function paintType() { const v = form.elements.type.value || 'out'; $('#fType').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
 /** หมวด: ⭐ ใช้บ่อย / 🕘 ล่าสุด จากที่เคยจด (แยกรายจ่าย/รายรับ) ที่เหลือใน ＋ ดูเพิ่มเติม ตามลำดับเดิม · หมวดที่เลือกอยู่ขึ้นแถวบนเสมอ */
 function renderFCats() {
@@ -1348,7 +1355,7 @@ async function monthCardCanvas(mm, hide) {
     g.fillStyle = COL[i]; g.fillRect(80, y + 54, Math.max(8, (W - 160) * pct), 18);
   });
   if (!top.length) { g.fillStyle = '#5a665f'; g.font = F(500, 38); g.fillText('ยังไม่มีรายจ่ายเดือนนี้', 80, 680); }
-  try { const img = new Image(); img.src = 'jod.png?v=2'; await img.decode(); g.drawImage(img, W - 300, H - 300, 220, 220); } catch (e) {}
+  try { const img = new Image(); img.src = 'jod.png?v=261'; await img.decode(); g.drawImage(img, W - 300, H - 300, 220, 220); } catch (e) {}
   g.fillStyle = '#1c1f1c'; g.font = F(700, 44); g.fillText('แมวกวัก', 80, H - 120);
   g.fillStyle = '#5a665f'; g.font = F(500, 30); g.fillText('จดเงิน หารบิล ยืม-คืนกับเพื่อน', 80, H - 72);
   return c;

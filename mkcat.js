@@ -70,7 +70,7 @@ function pick(pose, opt) {
   return pose;
 }
 
-const K = '#1c1f1c', W = '#fffdf8', SH = '#ebe4d6';
+const K = '#3b1d12', W = '#fffaf0', SH = '#efcfac';   // เส้น ขน เงา ชุดเดียวกับไอคอนแอป (v261)
 const coin = (x, y, r, cls) => `<g class="${cls || ''}"><g transform="translate(${x} ${y})"><circle r="${r}" fill="#e9b544" stroke="${K}" stroke-width="2.2"/><circle r="${r * .62}" fill="none" stroke="#b9821f" stroke-width="1.4"/><text y="${r * .38}" text-anchor="middle" font-size="${r * 1.05}" font-weight="700" fill="${K}" font-family="Anuphan,sans-serif">฿</text></g></g>`;
 
 /* 🎲 ของสุ่ม (วาดกึ่งกลางที่ 0,0 ขนาดราว r) · ใช้กับ ตกปลา / หมวกมายากล / หยอดกระปุก / เหรียญตก · สุ่มแบบถุงจับ ไม่ซ้ำจนกว่าจะครบรอบ */
@@ -308,7 +308,7 @@ function catSVG(o) {
       <g class="aF">${flexIn}</g>`;
   const openPaw = `${fur('M12 48 C10 28 22 20 38 20 C56 20 64 30 64 48 C64 58 60 64 57 70 L18 70 C15 64 12 58 12 48Z')}
         <path class="fur-s" d="M20 70 H55" stroke="${W}" stroke-width="8"/>
-        ${ln('M24 38 v12 M34 34 v14 M44 38 v12', 5)}`;
+        <g fill="#f59a8b"><path d="M38 46 C46 46 52 53 50 59 C48 64 43 62 38 62 C33 62 28 64 26 59 C24 53 30 46 38 46Z"/><ellipse cx="22.5" cy="43" rx="4" ry="5.2" transform="rotate(-22 22.5 43)"/><ellipse cx="32" cy="34.5" rx="4" ry="5.4" transform="rotate(-8 32 34.5)"/><ellipse cx="44" cy="34.5" rx="4" ry="5.4" transform="rotate(8 44 34.5)"/><ellipse cx="53.5" cy="43" rx="4" ry="5.2" transform="rotate(22 53.5 43)"/></g>`;
   /* อุ้งมือกำ: นิ้ว 3 นิ้วซ้อนกันด้านซ้ายพาดหน้าของ (ของที่ถือผ่านใต้นิ้วที่ x−12) · f = กลับด้าน */
   const hand = (x, y, k, f) => `<g transform="translate(${x} ${y}) scale(${f ? -k : k} ${k})"><ellipse class="fur" cx="3" cy="0" rx="17" ry="18.5" fill="${W}" stroke="${K}" stroke-width="${(6.5 / k).toFixed(2)}"/>
         <path d="M18 -7 C21 6 15 17 3 19 C13 11 17 2 18 -7Z" ${S1}/>${[[-12, -11.5], [-14.5, 0], [-12, 11.5]].map(([a, b]) => `<ellipse class="fur" cx="${a}" cy="${b}" rx="8.2" ry="6.8" fill="${W}" stroke="${K}" stroke-width="${(5 / k).toFixed(2)}"/>`).join('')}</g>`;
@@ -341,25 +341,22 @@ function catSVG(o) {
       <path class="fur-s" d="${o.uni ? 'M150 240 C222 252 248 212 232 184' : 'M196 238 C232 238 246 206 232 184'}" fill="none" stroke="${W}" stroke-width="11" stroke-linecap="round"/>
       <path d="M236 196 C236 190 234 186 232 184" fill="none" stroke="#e7a83e" stroke-width="11" stroke-linecap="round"/></g>
     ${o.uni ? POL_LEGS + '<g class="body">' + POL_BODY + '</g>' : `<g class="body">
-      <path class="fur" d="M60 250 L60 212 C60 182 72 160 92 146 L166 146 C186 158 198 184 198 212 L198 250Z" fill="${W}" stroke="${K}" stroke-width="7" stroke-linejoin="round"/>
-      <path d="M60 250 V212 C60 190 66 174 78 162 C76 182 80 200 88 216 C92 228 94 240 94 250Z M198 250 V212 C198 196 194 182 186 170 C188 190 182 206 174 220 C170 230 168 240 168 250Z" ${S1}/>
+      <path class="fur" d="M68 250 C72 234 73 224 67 210 C58 188 62 160 92 146 L166 146 C196 160 198 188 189 210 C183 224 184 234 188 250Z" fill="${W}" stroke="${K}" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M68 250 C72 234 73 224 67 210 C60 194 62 176 72 164 C72 184 78 200 84 214 C88 228 88 240 86 250Z M188 250 C184 234 183 224 189 210 C194 196 194 180 186 168 C186 188 180 202 174 216 C169 228 169 240 170 250Z" ${S1}/>
       <g class="pec"><path d="M100 178 C106 188 116 191 125 186 L125 192 C114 196 104 190 100 182Z M156 178 C150 188 140 191 131 186 L131 192 C142 196 152 190 156 182Z M110 166 C114 174 116 180 116 188 C112 182 110 174 108 168Z" ${S1}/>
         <path d="M128 166 V188" stroke="#785a28" stroke-opacity=".3" stroke-width="3" stroke-linecap="round"/>
         <path d="M104 172 C108 166 116 166 120 170 C114 169 109 171 106 176Z M152 172 C148 166 140 166 136 170 C142 169 147 171 150 176Z" ${HL}/>
         ${ln('M100 178 C106 188 116 191 125 186 M156 178 C150 188 140 191 131 186', 4.2)}</g>
-      <g class="abs"><path d="M110 194 C104 212 106 232 113 248 C110 230 110 212 115 194Z M146 194 C152 212 150 232 143 248 C146 230 146 212 141 194Z M113 193 C120 191 136 191 143 193 C147 210 146 232 141 248 H115 C110 232 109 210 113 193Z" ${S1}/>
-        ${[[195, 15, 13], [211, 14, 13], [227, 13, 12]].map(([y, w, h]) => { const L = (x0, d) => { const xi = 128 + d * 1.6, xo = 128 + d * (1.6 + w); return `<path class="fur" d="M${xi} ${y + 2} C${xi} ${y} ${xi - d * 2} ${y} ${xi - d * 3} ${y} L${xo - d * 4} ${y} C${xo - d * 1} ${y} ${xo} ${y + 3} ${xo + d * 0.5} ${y + 6} C${xo + d} ${y + h - 2} ${xo - d * 3} ${y + h} ${xo - d * 7} ${y + h} L${xi - d * 2} ${y + h + 0.5} C${xi} ${y + h + 0.5} ${xi} ${y + h - 1} ${xi} ${y + h - 3}Z" fill="${W}"/>
-        <path d="M${xo - d * 0.5} ${y + h - 2.5} C${xo - d * 2} ${y + h} ${xo - d * 5} ${y + h + 0.5} ${xo - d * 9} ${y + h + 0.5}" fill="none" stroke="${K}" stroke-width="3.2" stroke-linecap="round"/>`; }; return L(0, -1) + L(0, 1); }).join('')}
-        <path d="M117 198 C120 196 123 196 125 198 M131 198 C133 196 136 196 139 198" fill="none" stroke="#fff8d6" stroke-width="2.4" stroke-linecap="round" class="hl"/></g>
+      <g class="abs" fill="#c58a55" fill-opacity=".62">${[[205, 17, 4], [221, 16, 3.8], [236, 14, 3.4]].map(([y, w, t]) => [-1, 1].map(d => `<path d="M${128 + d * 1.5} ${y} C${128 + d * w * .4} ${y + 3} ${128 + d * w * .82} ${y + 2} ${128 + d * (w + 1)} ${y - 6} C${128 + d * w * .76} ${y - 1.5} ${128 + d * w * .4} ${y - t + 1.5} ${128 + d * 1.5} ${y - t}Z"/>`).join('')).join('')}<path d="M128 193 Q130 212 128.4 249 Q126 212 128 193Z"/><path d="M106 196 C102 212 104 230 113 246 C106 230 104 212 106 196Z M150 196 C154 212 152 230 143 246 C150 230 152 212 150 196Z" stroke="#c58a55" stroke-opacity=".62" stroke-width="1.6"/></g>
     </g>`}
     <g class="tuft"><path class="fur" d="M90 60 L94 22 L110 44 L120 4 L132 40 L148 12 L156 58Z" fill="${W}" stroke="${K}" stroke-width="6.5" stroke-linejoin="round"/></g>
     ${left}
     ${right}
     <g class="head">
       <g class="earL"><path class="fur" d="M72 82 L72 32 L110 54Z" fill="${W}" stroke="${K}" stroke-width="7" stroke-linejoin="round"/>${earFl('M72 82 L72 32 L110 54Z')}<path d="M80 66 L80 46 L98 56Z" fill="#f2a58e"/></g>
-      <g class="earR"><path class="fur" d="M146 54 L184 32 L184 82Z" fill="${W}" stroke="${K}" stroke-width="7" stroke-linejoin="round"/>${earFl('M146 54 L184 32 L184 82Z')}<path d="M158 56 L176 46 L176 66Z" fill="#f2a58e"/></g>
+      <g class="earR"><path d="M146 54 L184 32 L184 82Z" fill="#f2a93b" stroke="${K}" stroke-width="7" stroke-linejoin="round"/>${earFl('M146 54 L184 32 L184 82Z')}<path d="M158 56 L176 46 L176 66Z" fill="#f2a58e"/></g>
       <ellipse class="fur" cx="128" cy="94" rx="58" ry="44" fill="${W}"/>${FX && FX.tint ? `<ellipse cx="128" cy="94" rx="58" ry="44" fill="${FX.tint}"/>` : ''}${rise}
-      <path d="M142 54 Q156 52 166 58 L168 76 Q152 70 142 54Z" fill="#e5a93b"/>
+      <path d="M140 51 C160 50 180 64 186 86 C164 90 145 74 140 51Z" fill="#f2a93b"/><path d="M104 54 C102 66 107 71 116 71 C125 68 125 58 121 50Z" fill="#8a4a26"/>
       <ellipse cx="128" cy="94" rx="58" ry="44" fill="none" stroke="${K}" stroke-width="7"/>
       <path d="M80 110 q10 20 34 26" fill="none" stroke="${SH}" stroke-width="6" stroke-linecap="round"/>
 ${FX ? `      <g class="eyes"><g class="eyeC">${FX.eyes}</g></g>
@@ -379,7 +376,7 @@ ${FX ? `      <g class="eyes"><g class="eyeC">${FX.eyes}</g></g>
 `}      <g class="whisk"><path d="M76 100 h20 M78 108 l18 -2 M160 100 h20 M160 106 l18 2" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/></g>
       ${o.hat || ''}${steam}
     </g>
-    <g class="collar"><path d="M86 134 Q128 150 170 134" fill="none" stroke="#c94a3a" stroke-width="13" stroke-linecap="round"/>${o.uni ? POL_NECK : ''}
+    <g class="collar"><path d="M86 134 Q128 150 170 134" fill="none" stroke="${K}" stroke-width="19" stroke-linecap="round"/><path d="M86 134 Q128 150 170 134" fill="none" stroke="#d9402f" stroke-width="10" stroke-linecap="round"/>${o.uni ? POL_NECK : ''}
       <g class="bell"><circle cx="128" cy="152" r="13" fill="#e5a93b" stroke="${K}" stroke-width="5"/><path d="M121 152 h14" stroke="${K}" stroke-width="4" stroke-linecap="round"/></g></g>
     ${hold}
   </g>`;

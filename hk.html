@@ -39,7 +39,7 @@
     .pill.warn { background: var(--warn-bg); color: var(--warn); }
     .btn { all: unset; box-sizing: border-box; display: block; text-align: center; font: 600 15px Anuphan, sans-serif; border-radius: 12px; padding: 12px 14px; cursor: pointer; background: var(--card); border: 1px solid var(--line); }
     .btn.ink { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-    .btn.sm { font-size: 13px; padding: 8px 12px; border-radius: 10px; }
+    .btn.sm { font-size: 13.5px; padding: 11px 12px; min-height: 44px; border-radius: 10px; }
     .btn[disabled] { opacity: .4; pointer-events: none; }
     .row2 { display: flex; gap: 8px; }
     .row2 > * { flex: 1; }
@@ -72,7 +72,7 @@
     .step span { min-width: 46px; text-align: center; font: 600 13px Anuphan, sans-serif; }
     .amt-in { width: 84px; text-align: right; border: 1px solid var(--line); border-radius: 10px; padding: 8px; font: 600 14px Anuphan, sans-serif; background: var(--card); }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 12px; }
-    .chip { all: unset; box-sizing: border-box; cursor: pointer; font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); }
+    .chip { all: unset; box-sizing: border-box; cursor: pointer; font-size: 13px; min-height: 40px; padding: 9px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); }
     .chip[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
     .dim { opacity: .45; }
     .foot { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); z-index: 6; }
@@ -80,10 +80,18 @@
     .foot .sum { display: flex; justify-content: space-between; font-size: 13px; }
     .bar { height: 8px; border-radius: 4px; background: var(--line2); overflow: hidden; }
     .bar i { display: block; height: 100%; background: var(--ink); }
-    .qrbox { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 16px 16px; }
+    .qrbox { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 16px 14px; }
     .qrbox .due { font: 700 38px/1.15 Anuphan, sans-serif; font-variant-numeric: tabular-nums; }
     .qrbox img { width: min(220px, 64vw); height: auto; border-radius: 8px; image-rendering: pixelated; }
     .qrbox img.photo { image-rendering: auto; width: min(240px, 70vw); }
+    #dlgIn > input[type=text], #dlgIn div > input[type=text], #dlgIn form input[type=text] { box-sizing: border-box; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--fill, transparent); color: var(--ink); font: 600 16px Anuphan, sans-serif; }
+    #crPayer { min-height: 44px; } #cHide, #cRep { width: 26px; height: 26px; }
+    .me-h { display: flex; align-items: center; gap: 4px; margin: -6px -8px 0; } .me-h h1 { flex: 1; padding-left: 8px; } .me-h .ib { font-size: 18px; } .me-h #mBack { font-size: 28px; line-height: 1; } .me-h #mBack:not([hidden]) + h1 { padding-left: 0; }
+    .me-g { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); }
+    .me-r { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 8px 12px; cursor: pointer; } .me-r + .me-r { border-top: 1px solid var(--line2); }
+    .me-r span { width: 24px; text-align: center; } .me-r b { flex: 1 0 auto; font: 600 15px Anuphan, sans-serif; } .me-r i { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-size: 13.5px; color: var(--mute); } .me-r i.w { color: var(--warn); font-weight: 600; } .me-r u { text-decoration: none; color: var(--mute); }
+    .me-r:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+    #dlgIn [data-mp]:not([hidden]) { display: flex; flex-direction: column; gap: 12px; } #dlgIn [hidden] { display: none; }
     .how3 { align-self: stretch; list-style: none; margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line2); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 12.5px; line-height: 1.4; color: var(--mut); text-align: center; }
     .how3 b { display: grid; place-items: center; width: 24px; height: 24px; margin: 0 auto 4px; border-radius: 50%; background: var(--line2); color: var(--ink); font-size: 13px; }
     .brk { align-self: stretch; border-top: 1px solid var(--line2); margin-top: 8px; padding-top: 6px; }
@@ -647,22 +655,22 @@
     .eat-star{min-width:44px;border:1.5px solid var(--line);border-radius:0 999px 999px 0;background:var(--card);color:var(--mute,#8a8378);font-size:19px;line-height:1;cursor:pointer}
     .eat-star[aria-pressed=true]{color:var(--gold,#d99a1c)}
   </style>
-  <script src="hkhead.js?v=260"></script>
+  <script src="hkhead.js?v=261"></script>
 </head>
 <body>
   <header class="top">
     <button class="ib hide" id="back" type="button" aria-label="ย้อนกลับ"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="t"><img src="jod.png?v=3" alt=""><span id="ttl">หารกัน</span></div>
+    <div class="t"><img src="jod.png?v=261" alt=""><span id="ttl">หารกัน</span></div>
     <button class="ib" id="meBtn" type="button" aria-label="ชื่อและช่องทางรับเงินของฉัน"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </header>
-  <main id="app"><div class="ld a" role="status" data-k="a" data-t0=""><div class="cat"><img src="jod.png?v=3" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>แมวกวักกำลังนับเหรียญ…</span></div></div></main>
-  <script src="mkcat.js?v=260"></script>
-  <script src="hkld.js?v=260"></script>
+  <main id="app"><div class="ld a" role="status" data-k="a" data-t0=""><div class="cat"><img src="jod.png?v=261" alt=""><span class="co">฿</span><span class="co">฿</span><span class="co">฿</span><span class="sh"></span></div><div class="say"><span>แมวกวักกำลังนับเหรียญ…</span></div></div></main>
+  <script src="mkcat.js?v=261"></script>
+  <script src="hkld.js?v=261"></script>
   <div class="foot hide" id="foot"><div id="footIn"></div></div>
   <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
   <input type="file" id="file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="qrcode.js?v=260"></script>
-  <script src="hk.js?v=260"></script>
+  <script src="qrcode.js?v=261"></script>
+  <script src="hk.js?v=261"></script>
 </body>
 </html>

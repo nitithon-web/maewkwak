@@ -2910,3 +2910,14 @@ body.vault .top h1 { line-height: 1.4; }   /* สระอูไม่ชนค�
 .sx-pv .pop { animation: sxPop .28s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes sxPop { from { transform: scale(.82); } }
 @media (prefers-reduced-motion: reduce) { .sx-pv .pop { animation: none; } }
+
+/* v261: ฟอร์มจดเงินย่อ · หน้าว่างไม่ให้ปุ่มโดนแถบล่างบัง · ปุ่มเล็ก/สีจาง */
+#mDlg .mo-amt input { font-size: calc(24px * var(--fs, 1)); font-weight: 700; }
+.mo-more { border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
+.mo-more summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; list-style: none; font-size: calc(15px * var(--fs, 1)); }
+.mo-more summary::-webkit-details-marker { display: none; }
+.mo-more summary span { flex: 1; } .mo-more summary u { text-decoration: none; color: var(--accent); font-weight: 600; }
+.mo-more[open] summary u { visibility: hidden; } .mo-more[open] { padding-bottom: 14px; }
+.mo-more label + label { margin-top: 12px; }
+body.money #vList .mk-empty { padding-top: 8px; } body.money #vList .mk-empty svg { max-height: 104px; }
+.warn-box { color: color-mix(in srgb, var(--warn) 86%, var(--text)); }

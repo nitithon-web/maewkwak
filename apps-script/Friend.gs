@@ -543,7 +543,7 @@ function oaStepsFlex_(alt, title, sub, steps, note, buttons, hero) {
   return { type: 'flex', altText: alt, contents: { type: 'bubble', size: 'mega', hero: oaHero_(hero),
     body: { type: 'box', layout: 'vertical', spacing: 'md', paddingAll: '20px', contents: [
       { type: 'box', layout: 'horizontal', alignItems: 'center', spacing: 'md', contents: [
-        ...(hero ? [] : [{ type: 'image', url: HK_WEB + 'jod.png?v=3', size: '52px', aspectRatio: '1:1', flex: 0 }]),
+        ...(hero ? [] : [{ type: 'image', url: HK_WEB + 'jod.png?v=261', size: '52px', aspectRatio: '1:1', flex: 0 }]),
         { type: 'box', layout: 'vertical', contents: [oaT_(title, { weight: 'bold', size: 'xl' }), ...(sub ? [oaT_(sub, { size: 'xs', color: OA_C.mute })] : [])] }] },
       { type: 'separator', color: OA_C.line },
       ...steps.map((t, i) => ({ type: 'box', layout: 'horizontal', spacing: 'md', contents: [

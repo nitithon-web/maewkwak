@@ -167,7 +167,7 @@ const LD_SAY = { a: ['แมวกวักกำลังนับเหรี�
 function loader(k, small) {
   if (window.MKCat) { const p = k === 'f' ? 'friends' : k === 'b' ? 'piggy' : k === 'c' ? 'calc' : 'wave';   // 🏮 ร้านแมวกวัก (mkcat.js MKCat.shop · CSS .p-shop ใน hk.html) · small = มุมเคาน์เตอร์
     return `<div class="mkc-wrap shopw${small ? ' sm' : ''}">${MKCat.shop ? MKCat.shop(p, { small, k }) : MKCat.html(p, { small })}</div>`; }
-  const img = { a: 'jod.png?v=3', b: 'jod-flex.png?v=3', c: 'jod-cheer.png?v=3' }[k];
+  const img = { a: 'jod.png?v=261', b: 'jod-flex.png?v=261', c: 'jod-cheer.png?v=261' }[k];
   const extra = k === 'a' ? '<span class="co">฿</span><span class="co">฿</span><span class="co">฿</span>' : k === 'b' ? '<span class="sw"></span><span class="sw"></span>' : '<div class="stk"><i></i><i></i><i></i><i></i><i></i></div>';
   return `<div class="ld ${k}${small ? ' sm' : ''}" role="status" data-k="${k}" data-t0="${Date.now()}"><div class="cat"><img src="${img}" alt="">${extra}<span class="sh"></span></div><div class="say"><span>${LD_SAY[k][0]}</span></div></div>`;
 }
@@ -557,7 +557,7 @@ function drawHome() {
     ${(home.over || []).length ? `<div class="sec list"><div class="sec-h">🪙 เงินที่โอนเกิน</div>${home.over.map(x => `<button class="row-btn item" type="button" data-bill="${esc(x.id)}"><div class="mid"><div class="nm">${esc(overLine(x))}</div><div class="lbl">${esc(x.title)}</div></div><div class="amt">${baht(x.st === 'keep' ? x.creditS : x.s)}</div></button>`).join('')}</div>` : ''}
     ${netBlock()}
     ${quickTiles()}
-    ${home.badge && home.badge.n ? `<div class="sec" style="padding:12px 14px;display:flex;gap:12px;align-items:center">${tierPic(home.badge.tier, 64) || `<img src="${home.badge.tier && home.badge.tier.img ? home.badge.tier.img : home.badge.first ? 'jod-gold.png?v=3' : 'jod.png?v=3'}" alt="" width="56" height="56">`}<div class="mid"><div class="nm" style="font-weight:600">🏅 เหรียญของฉันในกลุ่มนี้ ${home.badge.s ? esc(home.badge.s) : ''}</div>${home.badge.tier ? `<div class="nm" style="font-size:14px">${esc(home.badge.tier.e + ' ' + home.badge.tier.name)}</div>` : ''}<div class="lbl">ที่ 1 × ${home.badge.first} · จ่ายเฉลี่ย ${fmtDur(home.badge.avg)} · จ่ายไวติดกัน ${home.badge.streak} บิล</div><div class="lbl" style="font-size:11.5px">${esc(home.badgeHelp || '')}</div></div></div>` : ''}
+    ${home.badge && home.badge.n ? `<div class="sec" style="padding:12px 14px;display:flex;gap:12px;align-items:center">${tierPic(home.badge.tier, 64) || `<img src="${home.badge.tier && home.badge.tier.img ? home.badge.tier.img : home.badge.first ? 'jod-gold.png?v=261' : 'jod.png?v=261'}" alt="" width="56" height="56">`}<div class="mid"><div class="nm" style="font-weight:600">🏅 เหรียญของฉันในกลุ่มนี้ ${home.badge.s ? esc(home.badge.s) : ''}</div>${home.badge.tier ? `<div class="nm" style="font-size:14px">${esc(home.badge.tier.e + ' ' + home.badge.tier.name)}</div>` : ''}<div class="lbl">ที่ 1 × ${home.badge.first} · จ่ายเฉลี่ย ${fmtDur(home.badge.avg)} · จ่ายไวติดกัน ${home.badge.streak} บิล</div><div class="lbl" style="font-size:11.5px">${esc(home.badgeHelp || '')}</div></div></div>` : ''}
     ${(home.recs || []).length ? `<div class="sec list"><div class="sec-h">🔁 บิลประจำเดือนในกลุ่มนี้</div>${home.recs.map(x => { const c = catOf(x.cat); return `<div class="item"><span class="pl-ic" aria-hidden="true">${c ? c[1] : '🔁'}</span><div class="mid"><div class="nm">${esc(x.title)}${x.on ? '' : ' <span class="pill soft">หยุดไว้</span>'}</div><div class="lbl">ทุกวันที่ ${x.day} · ${x.totalS == null ? 'ซ่อนยอดรวม' : baht(x.totalS)} · ${x.n} คน · ${esc(x.payer)}จ่ายก่อน</div></div>${x.mine ? `<button type="button" class="btn sm" data-rec="${esc(x.id)}">จัดการ</button>` : ''}</div>`; }).join('')}</div>` : ''}
     ${home.group ? `<div class="sec list"><div class="sec-h">🏦 กองกลางในกลุ่มนี้</div>${(home.pools || []).map(x => `<button class="row-btn item" type="button" data-pool="${esc(x.id)}"><div class="mid"><div class="nm">${esc(x.name)}${x.status === 'closed' ? ' <span class="pill soft">ปิดแล้ว</span>' : ''}</div><div class="lbl">${esc(x.holder)}ถือกอง${x.myBalS ? ' · ของฉัน' + (x.myBalS > 0 ? 'เหลือ ' : 'ใช้เกิน ') + baht(Math.abs(x.myBalS)) : ''}</div></div><div class="amt">${baht(x.leftS)}</div></button>`).join('') || '<div class="empty">ยังไม่มีกองกลาง</div>'}<button class="row-btn item" type="button" id="newPool"><span class="lnk" style="padding:0">+ สร้างกองกลาง (ทุกคนลงเงินก่อน แล้วจ่ายจากกอง)</span></button></div>` : ''}
     ${home.me.ppSet || home.me.qr || home.me.qrImg || home.me.bank ? '' : `<button class="row-btn sec item" type="button" id="setPay"><div class="mid"><div class="nm">ตั้งช่องทางรับเงิน</div><div class="lbl">อัปรูป QR ใส่พร้อมเพย์ หรือเลขบัญชีธนาคาร เพื่อนจะได้จ่ายง่าย</div></div><span class="lnk">ตั้งเลย</span></button>`}`;
@@ -692,8 +692,8 @@ function drawGsum() {
   const H = view.hall;
   if (H && (H.top.length || H.sleepy || H.fast)) $('#app').insertAdjacentHTML('beforeend', `<div class="sec list"><div class="sec-h">🏆 ทำเนียบแมวกวักของกลุ่ม</div>
     ${H.top.map((p, i) => `<div class="item"><span class="pl-ic" aria-hidden="true">${['👑', '🥈', '🥉'][i]}</span><div class="mid"><div class="nm">${esc(p.name)} ${p.badge ? `<span class="lbl">${esc(p.badge)}</span>` : ''}</div><div class="lbl">แมวทองคำ ${p.first} ครั้ง · จ่ายเฉลี่ย ${fmtDur(p.avg)}${p.tier ? ' · ' + esc(p.tier.e + ' ' + p.tier.name) : ''}</div></div></div>`).join('')}
-    ${H.fast ? `<div class="item" style="background:color-mix(in srgb, #f7c948 18%, var(--card))">${tierPic(H.fast.tier, 52) || `<img src="${H.fast.tier && H.fast.tier.img || 'jod-flash.png?v=3'}" alt="" width="48" height="48">`}<div class="mid"><div class="nm">${esc(H.fast.tier ? H.fast.tier.e + ' ' + H.fast.tier.name : '⚡ แมวไว')}ประจำกลุ่ม · ${esc(H.fast.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.fast.avg)} (${H.fast.n} บิล)</div></div></div>` : ''}
-    ${H.sleepy ? `<div class="item" style="background:color-mix(in srgb,#5aa9e6 16%,var(--card))">${tierPic(H.sleepy.tier, 52) || `<img src="${H.sleepy.tier && H.sleepy.tier.img || 'jod-sleep.png?v=3'}" alt="" width="48" height="48">`}<div class="mid"><div class="nm">${esc(H.sleepy.tier ? H.sleepy.tier.e + ' ' + H.sleepy.tier.name : '😴 แมวหลับ')}ประจำกลุ่ม · ${esc(H.sleepy.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.sleepy.avg)} (${H.sleepy.n} บิล)</div></div></div>` : ''}
+    ${H.fast ? `<div class="item" style="background:color-mix(in srgb, #f7c948 18%, var(--card))">${tierPic(H.fast.tier, 52) || `<img src="${H.fast.tier && H.fast.tier.img || 'jod-flash.png?v=261'}" alt="" width="48" height="48">`}<div class="mid"><div class="nm">${esc(H.fast.tier ? H.fast.tier.e + ' ' + H.fast.tier.name : '⚡ แมวไว')}ประจำกลุ่ม · ${esc(H.fast.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.fast.avg)} (${H.fast.n} บิล)</div></div></div>` : ''}
+    ${H.sleepy ? `<div class="item" style="background:color-mix(in srgb,#5aa9e6 16%,var(--card))">${tierPic(H.sleepy.tier, 52) || `<img src="${H.sleepy.tier && H.sleepy.tier.img || 'jod-sleep.png?v=261'}" alt="" width="48" height="48">`}<div class="mid"><div class="nm">${esc(H.sleepy.tier ? H.sleepy.tier.e + ' ' + H.sleepy.tier.name : '😴 แมวหลับ')}ประจำกลุ่ม · ${esc(H.sleepy.name)}</div><div class="lbl">จ่ายเฉลี่ย ${fmtDur(H.sleepy.avg)} (${H.sleepy.n} บิล)</div></div></div>` : ''}
     <div class="lbl" style="padding:6px 14px 10px">${esc(H.help)}</div></div>`);
   if (view.set) {   // ⚙ แอดมินกลุ่ม: เวลาทวง + ทำเนียบ (เดิมพิมพ์ในแชท)
     const S = view.set, now0 = S.nag ? S.nagH : 0, tb = (h, t) => `<button type="button" class="gs-b" data-nagh="${h}" aria-pressed="${now0 === h}">${t}</button>`;
@@ -769,8 +769,8 @@ function drawJoin() {
   const [t, d] = j.req ? ['รอ ' + P + ' ยืนยัน', 'ส่งไปแล้วว่าคุณคือ "' + esc(j.req) + '" พอ ' + P + ' ยืนยัน เปิดการ์ดบิลนี้อีกครั้งจะเห็นยอดและ QR']
     : rows.length ? ['ชื่อไหนคือคุณ', P + ' พิมพ์ชื่อไว้เอง แตะชื่อของคุณ แล้วรอ ' + P + ' ยืนยัน'] : [j.open ? 'บิลนี้ไม่มีชื่อคุณ' : 'บิลนี้ปิดแล้ว', j.open ? 'คุณไม่ต้องจ่ายบิลนี้ ถ้าคิดว่าควรมี บอก ' + P + ' ให้เพิ่มชื่อได้เลย' : 'ไม่มียอดที่คุณต้องจ่าย'];
   $('#app').innerHTML = `<div class="lbl">${esc(j.title)} · ${P} จ่ายก่อน</div>
-    <div class="sec" style="padding:18px 16px;text-align:center"><img src="${j.req || rows.length ? 'jod.png?v=3' : 'jod-cheer.png?v=3'}" alt="" width="88" height="88"><h1 style="font-size:20px;margin:6px 0 4px">${t}</h1><div class="lbl">${d}</div></div>
-    ${!j.req && rows.length ? `<div class="sec list">${rows.map(r => `<button class="row-btn item" type="button" data-jn="${esc(r.k)}">${avatar(r.name)}<div class="mid"><div class="nm">${esc(r.name)}</div></div>${r.amtS ? `<div class="amt">${baht(r.amtS)}</div>` : ''}</button>`).join('')}</div>` : ''}
+    <div class="sec" style="padding:18px 16px;text-align:center"><img src="${j.req || rows.length ? 'jod.png?v=261' : 'jod-cheer.png?v=261'}" alt="" width="88" height="88"><h1 style="font-size:20px;margin:6px 0 4px">${t}</h1><div class="lbl">${d}</div></div>
+    ${!j.req && rows.length ? `<div class="sec list">${rows.map(r => `<button class="row-btn item" style="align-items:center" type="button" data-jn="${esc(r.k)}">${avatar(r.name)}<div class="mid"><div class="nm">${esc(r.name)}</div></div>${r.amtS ? `<div class="amt">${baht(r.amtS)}</div>` : ''}</button>`).join('')}</div>` : ''}
     <button class="btn" type="button" id="jnHome">${!j.req && rows.length ? 'ไม่มีชื่อฉัน · ไปหน้าแรก' : 'ไปหน้าแรก'}</button>`;
   $('#jnHome').onclick = () => { stack = []; view = { name: 'home' }; draw(); };
   $('#app').querySelectorAll('[data-jn]').forEach(x => x.onclick = async () => {
@@ -865,7 +865,7 @@ const fxS = v => Math.round(toS(v) * fxRate());
 const fxTxt = (f, origS) => { const x = fxOf(f.code) || [f.code, f.code]; return (origS != null ? x[1] + (origS / 100).toLocaleString('th-TH', { maximumFractionDigits: 2 }) + ' · ' : '') + '1 ' + f.code + ' = ' + f.rate + ' บาท'; };
 function fxLast(code, rate) { try { const o = JSON.parse(localStorage.getItem('hk:fx') || '{}'); if (rate) { o[code] = rate; localStorage.setItem('hk:fx', JSON.stringify(o)); } return o[code]; } catch (e) { return null; } }
 function fxBlock() {
-  if (!cs.fx) return `<button type="button" class="lnk" id="fxOn" style="align-self:flex-start;padding:0">💱 จ่ายเป็นเงินต่างประเทศ (ทริปต่างประเทศ)</button>`;
+  if (!cs.fx) return `<button type="button" class="lnk tap" id="fxOn" style="align-self:flex-start;padding:0">💱 จ่ายเป็นเงินต่างประเทศ (ทริปต่างประเทศ)</button>`;
   return `<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
     <label class="field" style="flex:1.3;min-width:120px"><span class="lbl">สกุลเงิน</span><select id="fxCode" style="border:0;border-bottom:1px solid var(--line);background:transparent;font:inherit;color:inherit;padding:6px 0">${FX.map(x => `<option value="${x[0]}" ${cs.fx.code === x[0] ? 'selected' : ''}>${x[1]} ${x[2]}</option>`).join('')}</select></label>
     <label class="field" style="flex:1;min-width:90px"><span class="lbl">1 ${esc(cs.fx.code)} = กี่บาท</span><input id="fxRate" class="num" type="text" inputmode="decimal" value="${esc(String(cs.fx.rate))}"></label>
@@ -1004,7 +1004,7 @@ function drawCreate() {
         <span style="padding-bottom:8px" aria-hidden="true">×</span>
         <label class="field" style="flex:1;min-width:80px"><span class="lbl">ใช้ไปกี่${esc(cs.unit)}</span><input id="cQty" class="num" type="text" inputmode="decimal" placeholder="${cs.mode === 'hours' ? String(calcQty() || 0) : '0'}" value="${esc(cs.qty)}"></label>
         <button type="button" class="lnk" id="calcOff" style="padding:0 0 8px">ใส่ยอดเอง</button>
-      </div>${cs.mode === 'hours' ? '<div class="lbl">ไม่ใส่จำนวน = ใช้เวลาของคนที่อยู่นานสุด แล้วหารตามชั่วโมงของแต่ละคน</div>' : ''}` : `<button type="button" class="lnk" id="calcOn" style="align-self:flex-start;padding:0">🧮 คิดจากราคาต่อหน่วย (เช่น ลูกละ 80 × 4 ลูก)</button>`}
+      </div>${cs.mode === 'hours' ? '<div class="lbl">ไม่ใส่จำนวน = ใช้เวลาของคนที่อยู่นานสุด แล้วหารตามชั่วโมงของแต่ละคน</div>' : ''}` : `<button type="button" class="lnk tap" id="calcOn" style="align-self:flex-start;padding:0">🧮 คิดจากราคาต่อหน่วย (เช่น ลูกละ 80 × 4 ลูก)</button>`}
       ${cs.pool && cs.fx ? '' : (cs.calc || cs.fx) ? fxBlock() : ''}
     </div>
     ${cs.edit ? '' : histBlock()}
@@ -1480,7 +1480,7 @@ function paintEat() {
       <h1 class="eat-t">${esc(e.title)}${open && e.mine ? ' <button type="button" class="eat-te" id="eTitleE" aria-label="แก้หัวข้อ">✎</button>' : ''}</h1>
       <div class="eat-meta">${SP ? '' : `<span>🗳 ${e.voters} คนโหวตแล้ว</span>`}<span>${e.opts.length}${open ? '/' + (e.max || EAT_MAX) : ''} ตัวเลือก</span>${open && e.end ? `<span class="eat-clock" aria-live="polite">⏳ <b>${mmss(left)}</b></span>` : open ? '<span>ไม่จำกัดเวลา</span>' : '<span>ได้ผลแล้ว</span>'}</div>
     </div>
-    ${W ? `<div class="eat-win" role="status"><img src="jod-cheer.png?v=3" alt="" width="84" height="84"><div class="eat-wk">${e.how === 'spin' ? '🎲 แมวสุ่มได้' : e.how === 'tie' ? '⚖️ คะแนนเสมอ แมวสุ่มชี้ขาด' : '🗳 ชนะโหวต'}</div>
+    ${W ? `<div class="eat-win" role="status"><img src="jod-cheer.png?v=261" alt="" width="84" height="84"><div class="eat-wk">${e.how === 'spin' ? '🎲 แมวสุ่มได้' : e.how === 'tie' ? '⚖️ คะแนนเสมอ แมวสุ่มชี้ขาด' : '🗳 ชนะโหวต'}</div>
       <div class="eat-wn"><span aria-hidden="true">${eatEmo(W.n, e.kind)}</span> ${esc(W.n)}</div>${SP ? '' : `<div class="eat-wv">${W.c} เสียง${W.who.length ? ' · ' + esc(W.who.join(', ')) : ''}</div>`}
       <button class="btn ink" type="button" id="eNext">${e.kind === 'type' ? '🏪 เลือกร้าน' + esc(W.n) + 'ต่อ' : e.kind === 'go' ? '🧾 เสร็จแล้ว หารบิลนี้' : '🧾 กินเสร็จแล้ว หารร้านนี้'}</button>${e.kind === 'shop' ? '\n      <button class="btn" type="button" id="eGoNext">🧭 กินเสร็จ ไปไหนต่อดี</button>' : ''}
       <button class="lnk" type="button" id="eAgain">🔄 เอาใหม่ ใช้ตัวเลือกเดิม</button>
@@ -1926,12 +1926,12 @@ function whyBox(b, st) {
 function madBanner(b, st) {
   if (st !== 'wait' || !b.date) return '';
   const df = (b.mine || []).map(m => m.defer || '').filter(d => d >= todayTH()).sort()[0];
-  if (df) return `<div class="mad" style="background:color-mix(in srgb,#5aa9e6 16%,var(--card));color:var(--ink)" role="status"><img src="jod-sleep.png?v=3" alt=""><div><b>🙏 ขอเลื่อนไว้ถึง ${esc(thDate(df))}</b><span>แมวกวักจะไม่ทวง และไม่นับว่าจ่ายช้าจนถึงวันนั้น</span></div></div>`;
+  if (df) return `<div class="mad" style="background:color-mix(in srgb,#5aa9e6 16%,var(--card));color:var(--ink)" role="status"><img src="jod-sleep.png?v=261" alt=""><div><b>🙏 ขอเลื่อนไว้ถึง ${esc(thDate(df))}</b><span>แมวกวักจะไม่ทวง และไม่นับว่าจ่ายช้าจนถึงวันนั้น</span></div></div>`;
   const days = Math.round((Date.parse(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) - Date.parse(b.date)) / 864e5);
   if (days < 3) return '';
   const lv3 = days >= 5;
   const live = window.MKCat && MKCat.mood ? MKCat.mood(lv3 ? 'mad2' : 'mad1', { w: 46 }) : '';   // 🐱 แมวขยับได้ (mkcat.js)
-  return `<div class="mad${lv3 ? ' lv3' : ''}${live ? ' live' : ''}" role="status">${live || (lv3 ? '<span class="mcat"><img src="jod-mad.png?v=3" alt=""><span class="st l"><i></i><i></i><i></i></span><span class="st r"><i></i><i></i><i></i></span></span>' : '<img src="jod-flex.png?v=3" alt="">')}<div><b>${lv3 ? '💢 แมวกวักโกรธแล้ว!' : '😾 ผ่านมา ' + days + ' วันแล้วนะ'}</b><span>ค้าง ${esc(b.payer)} มา ${days} วัน${lv3 ? ' จ่ายด่วนเลย' : ' จ่ายหน่อยนะ'}</span></div></div>`;
+  return `<div class="mad${lv3 ? ' lv3' : ''}${live ? ' live' : ''}" role="status">${live || (lv3 ? '<span class="mcat"><img src="jod-mad.png?v=261" alt=""><span class="st l"><i></i><i></i><i></i></span><span class="st r"><i></i><i></i><i></i></span></span>' : '<img src="jod-flex.png?v=261" alt="">')}<div><b>${lv3 ? '💢 แมวกวักโกรธแล้ว!' : '😾 ผ่านมา ' + days + ' วันแล้วนะ'}</b><span>ค้าง ${esc(b.payer)} มา ${days} วัน${lv3 ? ' จ่ายด่วนเลย' : ' จ่ายหน่อยนะ'}</span></div></div>`;
 }
 /** 🔎 ยอดรวมบิล (ตัวเลข) + ดูเพิ่มเติม = ที่มาของยอด + ยอดของทุกคน · คนในบิลเท่านั้น (หลังบ้านส่ง b.full มาให้) */
 function fullView(b) {
@@ -2236,7 +2236,7 @@ function drawPay() {
     noWay = !text && !pay.qrImg && !pay.bank;
   }
   // 🔰 คนที่ยังไม่เคยจ่ายในเว็บนี้ = บอก 3 ขั้น (อยู่ในเครื่องเดียวกัน สแกนจอตัวเองไม่ได้)
-  try { if (st === 'wait' && !cash && (qr || pay.bank) && !localStorage.getItem('hk:paidOnce')) how = `<ol class="how3" aria-label="วิธีจ่าย">${(qr ? ['บันทึกรูป QR', 'เปิดแอปธนาคาร สแกน แล้วเลือกรูปนี้', 'กลับมาแนบสลิป'] : ['คัดลอกเลขบัญชี', 'โอนในแอปธนาคาร', 'กลับมาแนบสลิป']).map((x, i) => `<li><b>${i + 1}</b>${x}</li>`).join('')}</ol>`; } catch (e) {}
+  try { if (st === 'wait' && !cash && (qr || pay.bank) && !localStorage.getItem('hk:paidOnce')) how = `<ol class="how3" aria-label="วิธีจ่าย">${(qr ? ['บันทึกรูป QR', 'เลือกรูปนี้ในแอปธนาคาร', 'กลับมาแนบสลิป'] : ['คัดลอกเลขบัญชี', 'โอนในแอปธนาคาร', 'กลับมาแนบสลิป']).map((x, i) => `<li><b>${i + 1}</b>${x}</li>`).join('')}</ol>`; } catch (e) {}
   // 🏦 บัญชีแบบแถวเดียว (v213 · หน้าจ่ายจบในจอเดียว)
   const bankCard = st === 'wait' && !cash && pay.bank ? `<div class="sec bankrow">
       <div class="lbl">${qr ? 'หรือโอนเข้าบัญชี' : 'โอนเข้าบัญชี'}</div>
@@ -2246,21 +2246,21 @@ function drawPay() {
     </div>` : '';
   const others = (b.others || []).map(o => `<div class="item" style="padding:8px 14px"><div class="mid">${esc(o.name)}</div><span class="pill ${o.st === 'wait' ? 'warn' : 'ok'}">${o.st === 'wait' ? 'ยังไม่จ่าย' : o.st === 'ok' ? 'ได้รับแล้ว' : 'จ่ายแล้ว'}</span></div>`).join('');
   $('#app').innerHTML = `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="lbl">${esc([b.title, b.group].filter(Boolean).join(' · '))}${b.full ? '' : ' · เห็นเฉพาะยอดของคุณ'}</div><span class="pill soft">คนที่ต้องจ่าย</span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="lbl">${esc([b.title, b.group].filter(Boolean).join(' · '))}${b.full ? '' : ' · เห็นเฉพาะยอดของคุณ'}</div></div>
     ${st === 'wait' && (b.mine || []).some(r => r.rej) ? `<div class="err" role="status">↩ ${esc(b.payer)} แจ้งว่า${esc(REJ_TXT[(b.mine.find(r => r.rej) || {}).rej] || 'การจ่ายไม่ผ่าน')} · ลองเช็กการโอนอีกครั้ง แล้วแจ้งจ่ายใหม่ (ถ้าโอนแล้วจริง แนบสลิปตัวจริงหรือคุยกับ ${esc(b.payer)})</div>` : ''}
     ${madBanner(b, st)}
     ${st === 'told' && (b.mine || b.rows || []).some(r => r.nameMiss) ? `<div class="sec item" role="note" style="gap:10px;flex-wrap:wrap"><div class="mid" style="flex:1 1 200px"><div class="nm">🧾 แมวยังไม่ติ๊กให้ เพราะชื่อผู้โอนในสลิปไม่ตรงกับชื่อของคุณ</div><div class="lbl">แมวอ่านชื่อในสลิปได้ว่า <b>${esc(((b.mine || b.rows || []).find(r => r.myFrom) || {}).myFrom || '')}</b> · ใส่ชื่อจริงตามบัญชีของคุณ แล้วกดตรวจใหม่ (หรือรอ ${esc(b.payer)} กดยืนยันเอง)</div></div><div class="row2" style="flex:1 1 100%"><button type="button" class="btn sm" id="goSnd" style="min-height:44px">ใส่/แก้ชื่อจริง</button><button type="button" class="btn sm ink" id="reChk" style="min-height:44px">🔄 ให้แมวตรวจใหม่</button></div></div>` : ''}
     ${whyBox(b, st)}
     ${st === 'wait' && b.net ? `<div class="sec item" role="note" style="gap:10px"><div class="mid"><div class="nm">🔁 มีบิลที่ ${esc(b.payer)} ค้างคุณ ${baht(b.net.theyOweS)}</div><div class="lbl">${b.net.netS > 0 ? 'หักกันแล้วโอนแค่ ' + baht(b.net.netS) + ' ได้ (ปิดทุกบิลกับ ' + esc(b.payer) + ' พร้อมกัน)' : b.net.netS < 0 ? 'หักกันแล้วคุณไม่ต้องโอน · ' + esc(b.payer) + ' โอนให้คุณ ' + baht(-b.net.netS) : 'หักกันแล้วพอดี ไม่ต้องโอนสักบาท'}</div></div><button type="button" class="btn sm ink" id="goNet" style="min-height:44px">ไปหน้ารวมยอด</button></div>` : ''}
     <div class="sec qrbox">
-      ${st !== 'wait' ? '<img src="jod-cheer.png?v=3" alt="" style="width:88px;height:88px;image-rendering:auto">' : ''}
+      ${st !== 'wait' ? '<img src="jod-cheer.png?v=261" alt="" style="width:88px;height:88px;image-rendering:auto">' : ''}
       ${st === 'wait' ? `<div class="tabs" role="group" aria-label="ช่องทางจ่าย" style="align-self:stretch;margin-bottom:10px"><button type="button" class="tab" data-m="transfer" aria-pressed="${!cash}">โอน / สแกน QR</button><button type="button" class="tab" data-m="cash" aria-pressed="${cash}">เงินสด</button></div>` : ''}
       <div class="lbl pay-to">${st === 'wait' ? 'ต้องจ่ายให้ ' + avatar(b.payer) + '<b>' + esc(b.payer) + '</b>' : st === 'told' ? (b.mine.some(m => m.via === 'cash') ? 'แจ้งจ่ายเงินสดแล้ว' : 'แจ้งจ่ายแล้ว') + ' รอ ' + esc(b.payer) + ' ยืนยัน' : esc(b.payer) + ' ได้รับเงินแล้ว'}</div>
       <div class="due">${baht(st === 'wait' ? due : b.sumS)}</div>
-      <div class="brk">${brk}${st === 'wait' ? brkCov + partLn : ''}</div>${st === 'wait' && b.partS ? '<div class="lbl" style="text-align:center">ยังขาดอีก ' + baht(due) + ' · โอนส่วนที่ขาดแล้วแนบสลิปได้เลย</div>' : ''}${ovLn}
+      ${st === 'wait' && !own && !brkCov && !partLn && b.mine.length === 1 && !b.mine[0].byMe && !b.mine[0].units && !(b.mine[0].items || []).length ? '' : `<div class="brk">${brk}${st === 'wait' ? brkCov + partLn : ''}</div>`}${st === 'wait' && b.partS ? '<div class="lbl" style="text-align:center">ยังขาดอีก ' + baht(due) + ' · โอนส่วนที่ขาดแล้วแนบสลิปได้เลย</div>' : ''}${ovLn}
       ${uNote}
       ${qr ? `<div style="margin-top:10px">${qr}</div>${payCanvas ? `<button class="btn sm" type="button" id="saveQr" style="align-self:center;margin-top:8px">${ICO(IC.qr, 16)}บันทึกรูป QR</button>` : ''}${!payCanvas && pay.qrImg ? `<button class="btn sm ink" type="button" id="cpAmt2" style="align-self:center;margin-top:8px">คัดลอกยอด ${baht(due)} ไว้ใส่ตอนโอน</button>` : ''}` : ''}
-      ${qrNote ? `<div class="lbl" style="text-align:center">${qrNote}</div>` : ''}
+      ${qrNote && !(how && payCanvas) ? `<div class="lbl" style="text-align:center">${qrNote}</div>` : ''}
       ${noWay ? `<button class="btn ink" type="button" id="askWay" style="margin-top:10px">ขอช่องทางโอนจาก ${esc(b.payer)}</button>` : ''}
       ${how}
     </div>
@@ -2299,7 +2299,7 @@ function drawPay() {
   if (st === 'wait') {
     // 📎 โอนเสร็จ = แนบสลิปปุ่มเดียว ส่งให้แมวตรวจทันที (ไม่ต้องกดซ้ำ) · ไม่มีสลิปค่อยกดว่าจ่ายแล้ว
     foot(cash ? `<button class="btn ink" type="button" id="paid">ฉันจ่ายเงินสดแล้ว</button>`
-      : `<button class="btn ink" type="button" id="slip">${ICO(IC.slip, 18)}โอนแล้ว · แนบสลิป</button><button class="lnk" type="button" id="paid" style="display:block;margin:4px auto 0;min-height:36px">ไม่มีสลิป? กดว่าจ่ายแล้ว</button>`);
+      : `<button class="btn ink" type="button" id="slip">${ICO(IC.slip, 18)}โอนแล้ว · แนบสลิป</button><button class="lnk" type="button" id="paid" style="display:grid;place-items:center;margin:0 auto -6px;padding:0 12px;min-height:44px">ไม่มีสลิป? กดว่าจ่ายแล้ว</button>`);
     $('#paid').onclick = async () => { if ((await askOk('แจ้ง ' + (b.payer || 'คนจ่ายก่อน') + ' ว่าจ่าย ' + baht(due) + (cash ? ' เป็นเงินสด' : '') + ' แล้ว?' + (cash || slipData ? '' : '\n(แนบสลิปด้วยได้ ระบบตรวจให้อัตโนมัติ)')))) markPaid(); };
     $('#app').querySelectorAll('[data-m]').forEach(t => t.onclick = () => { view.method = t.dataset.m; drawPay(); });
     const gn = $('#goNet'); if (gn) gn.onclick = async () => {   // 🔁 ไปหน้ารวมยอดกับคนจ่ายก่อน (ดึงหน้าแรกใหม่ถ้ายังไม่มีข้อมูล)
@@ -2422,43 +2422,58 @@ function gachaBoot() {
 
 document.addEventListener('click', e => { if (e.target && e.target.id === 'needAcct') nameForm(); });
 /* ===================== ชื่อ + ช่องทางรับเงิน ===================== */
-function openMe() {
+/* 👤 ชื่อและการรับเงิน (v261): เมนูหัวข้อ → แตะเข้าไปแก้ทีละเรื่อง (เดิมแผ่นยาวแผ่นเดียว) · ทุกหัวข้ออยู่ในแผ่นเดียวกัน ซ่อน/โชว์ด้วย data-mp · กลับ = วาดใหม่ ทิ้งที่ยังไม่บันทึก */
+function openMe(at) {
   if (!home) { toast('รอโหลดข้อมูลก่อนนะ'); return; }
   const m = home.me;
   const cur = m.qr ? 'QR รับเงิน (ใส่ยอดให้เพื่อนได้)' : m.qrImg ? 'รูป QR (เพื่อนต้องพิมพ์ยอดเอง)' : m.ppSet ? 'พร้อมเพย์ ' + m.pp : 'ยังไม่ได้ตั้ง';
   let pick = m.bank ? m.bank.code : '';
-  dlg(`<h1 style="font-size:18px">ชื่อและช่องทางรับเงิน</h1>
-    <label class="field"><span class="lbl">ชื่อที่เพื่อนเห็น (ชื่อ LINE: ${esc(m.name || '-')})</span><input id="mNick" type="text" maxlength="30" value="${esc(m.nick)}" placeholder="${esc(m.name || 'ชื่อเล่น')}"></label>
+  const mi = (k, ic, t, v, warn) => `<button type="button" class="me-r" data-go="${k}"><span aria-hidden="true">${ic}</span><b>${t}</b><i${warn ? ' class="w"' : ''}>${esc(v)}</i><u aria-hidden="true">›</u></button>`;
+  const noPay = !m.qr && !m.qrImg && !m.ppSet && !m.bank, both = (m.qr || m.ppSet || m.qrImg) && m.bank;
+  dlg(`<div class="me-h"><button type="button" class="ib" id="mBack" aria-label="กลับ" hidden>‹</button><h1 style="font-size:18px" id="mTtl">ฉัน</h1><button type="button" class="ib" id="mX" aria-label="ปิด">✕</button></div>
+    <nav id="mMenu">
+      <div class="me-g">${mi('name', '🙂', 'ชื่อที่เพื่อนเห็น', m.nick || m.name || 'ยังไม่ได้ตั้ง')}</div>
+      <div class="sec-h" style="padding:12px 4px 4px">รับเงิน</div>
+      <div class="me-g">${mi('qr', '🔳', 'QR หรือพร้อมเพย์', m.qr || m.qrImg ? 'มี QR แล้ว' : m.ppSet ? m.pp : 'เพิ่ม', noPay)}${mi('bank', '🏦', 'บัญชีธนาคาร', m.bank ? m.bank.name : 'เพิ่ม', noPay)}${both ? mi('show', '👁', 'ให้เพื่อนเห็นช่องทางไหน', (m.hide || [])[0] === 'bank' ? 'QR' : (m.hide || [])[0] === 'qr' ? 'บัญชี' : 'ทั้งสองแบบ') : ''}</div>
+      <div class="sec-h" style="padding:12px 4px 4px">สลิป</div>
+      <div class="me-g">${mi('snd', '🧾', 'ชื่อจริงในสลิปของฉัน', (m.snd || []).filter(Boolean)[0] || 'เพิ่ม')}${mi('man', '✅', 'เมื่อเพื่อนส่งสลิปมา', m.man ? 'ฉันยืนยันเอง' : 'แมวตรวจให้')}${m.ai === 'own' ? '' : mi('ai', '✨', 'ให้ AI อ่านรูปที่ฉันส่ง', m.ai === '1' ? 'อนุญาต' : 'ปิด')}</div>
+      <div class="sec-h" style="padding:12px 4px 4px">ทั่วไป</div>
+      <div class="me-g">${mi('theme', '🌓', 'หน้าตาเว็บ', { auto: 'ตามเครื่อง', light: 'สว่าง', dark: 'มืด' }[hkTheme()] || 'ตามเครื่อง')}</div>
+    </nav>
+    <section data-mp="name" hidden>    <label class="field"><span class="lbl">ชื่อที่เพื่อนเห็น (ชื่อ LINE: ${esc(m.name || '-')})</span><input id="mNick" type="text" maxlength="30" value="${esc(m.nick)}" placeholder="${esc(m.name || 'ชื่อเล่น')}"></label>
     <div class="lbl">ถ้าเพื่อนเคยใส่ชื่อนี้เป็น "คนนอกกลุ่ม" ไว้ ยอดนั้นจะย้ายมาเป็นของบัญชีนี้</div>
-    <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">1. QR หรือพร้อมเพย์ <span class="lbl" style="font-weight:400">ตอนนี้: ${esc(cur)}</span></div>
+    </section><section data-mp="qr" hidden><div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)"><span class="lbl" style="font-weight:400">ตอนนี้: ${esc(cur)}</span></div>
     <button class="btn" type="button" id="mQr">อัปรูป QR รับเงิน (จากแอปธนาคาร)</button>
     <label class="field"><span class="lbl">หรือใส่พร้อมเพย์ (เบอร์ 10 หลัก / เลข 13 หลัก)</span><input id="mPp" type="text" inputmode="numeric" placeholder="08xxxxxxxx"></label>
-    <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">2. บัญชีธนาคาร <span class="lbl" style="font-weight:400">(มีพร้อมกับ QR ได้)</span></div>
+    </section><section data-mp="bank" hidden><div class="lbl">มีพร้อมกับ QR ได้ เพื่อนเลือกจ่ายทางที่สะดวก</div>
     <div role="group" aria-label="เลือกธนาคาร" id="mBanks" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${BANKS.map((b, i) => `<button type="button" class="chip" data-bank="${b[0]}" aria-pressed="${pick === b[0]}" data-more="${i >= 7 ? 1 : ''}" style="display:${i >= 7 && BANKS.findIndex(x => x[0] === pick) < 7 ? 'none' : 'flex'};flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:12px;text-align:center">${bankBadge(b[0], 30)}<span style="font-size:11px;line-height:1.2;overflow-wrap:anywhere">${esc(b[1])}</span></button>`).join('')}${BANKS.findIndex(x => x[0] === pick) < 7 ? `<button type="button" class="chip" id="mBankMore" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 2px;border-radius:12px;font-size:12px">⋯<span style="font-size:11px">ธนาคารอื่น</span></button>` : ''}</div>
     <label class="field"><span class="lbl">เลขบัญชี</span><input id="mAcct" class="num" type="text" inputmode="numeric" placeholder="xxx-x-xxxxx-x" value="${esc(m.bank ? fmtAcct(m.bank.acct) : '')}"></label>
     <label class="field"><span class="lbl">ชื่อบัญชีที่รับเงิน (ให้เพื่อนเช็กก่อนโอน + แมวกวักใช้ตรวจสลิป)</span><input id="mHolder" type="text" maxlength="60" placeholder="เช่น นาย ก. ใจดี" value="${esc(m.holder || (m.bank ? m.bank.holder : ''))}"></label>
     ${m.bank ? '<button class="lnk" type="button" id="mNoBank" style="align-self:flex-start">ลบบัญชีธนาคาร</button>' : ''}
-    ${(() => { const sp = t => { const i = String(t || '').indexOf(' '); return i < 0 ? [t || '', ''] : [t.slice(0, i), t.slice(i + 1)]; }, th = sp((m.snd || [])[0]), en = sp((m.snd || [])[1]), ro = m.sndNext ? 'readonly' : '';
+    </section><section data-mp="snd" hidden>${(() => { const sp = t => { const i = String(t || '').indexOf(' '); return i < 0 ? [t || '', ''] : [t.slice(0, i), t.slice(i + 1)]; }, th = sp((m.snd || [])[0]), en = sp((m.snd || [])[1]), ro = m.sndNext ? 'readonly' : '';
       const f = (id, lab, v, ph, im) => `<label class="field" style="flex:1;min-width:0"><span class="lbl">${lab}</span><input id="${id}" type="text" maxlength="30" ${im} placeholder="${ph}" value="${esc(v)}" ${ro}></label>`;
-      return `<div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">ชื่อบัญชีที่ฉันใช้โอน</div><div class="lbl" style="margin-top:-4px">ชื่อจริงตามสลิป ให้แมวติ๊กสลิปของฉันได้เอง · เปลี่ยนได้ 3 ครั้งใน 30 วัน</div>
+      return `<div class="lbl">ชื่อจริงตามสลิป ให้แมวติ๊กสลิปของฉันได้เอง · เปลี่ยนได้ 3 ครั้งใน 30 วัน</div>
       <div style="display:flex;gap:8px">${f('mThF', 'ชื่อ (ไทย)', th[0], 'ติณณภพ', 'lang="th"')}${f('mThL', 'นามสกุล (ไทย)', th[1], 'ใจดี', 'lang="th"')}</div>
       <div style="display:flex;gap:8px">${f('mEnF', 'ชื่อ (อังกฤษ)', en[0], 'Tinnapop', 'lang="en" autocapitalize="words"')}${f('mEnL', 'นามสกุล (อังกฤษ)', en[1], 'Jaidee', 'lang="en" autocapitalize="words"')}</div>
       ${m.sndNext ? `<div class="lbl">เปลี่ยนได้อีกครั้ง ${esc(m.sndNext)}</div>` : ''}
       ${(m.sndG || []).length ? sndLine({ uid: m.uid || '', sndG: m.sndG }, 'ฉัน (ในกลุ่มนี้)') : ''}`; })()}
-    ${(m.qr || m.ppSet || m.qrImg) && m.bank ? `<div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">ให้เพื่อนเห็นช่องทางไหน</div>
-    <div role="radiogroup" aria-label="ช่องทางที่ให้เพื่อนเห็น" id="mShow" class="tabs">${[['', 'ทั้งสองแบบ'], ['bank', 'QR อย่างเดียว'], ['qr', 'บัญชีอย่างเดียว']].map(([k, l]) => `<button type="button" class="tab" role="radio" data-hide="${k}" aria-checked="${((m.hide || [])[0] || '') === k}" aria-pressed="${((m.hide || [])[0] || '') === k}">${l}</button>`).join('')}</div>
+    </section><section data-mp="show" hidden>${both ? `    <div role="radiogroup" aria-label="ช่องทางที่ให้เพื่อนเห็น" id="mShow" class="tabs">${[['', 'ทั้งสองแบบ'], ['bank', 'QR อย่างเดียว'], ['qr', 'บัญชีอย่างเดียว']].map(([k, l]) => `<button type="button" class="tab" role="radio" data-hide="${k}" aria-checked="${((m.hide || [])[0] || '') === k}" aria-pressed="${((m.hide || [])[0] || '') === k}">${l}</button>`).join('')}</div>
     <div class="lbl">ซ่อนแค่ในหน้าจ่ายของเพื่อน ข้อมูลยังเก็บไว้ · ต้องเหลืออย่างน้อย 1 ช่องทาง</div>` : ''}
-    <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">3. ตอนเพื่อนส่งสลิปมา</div>
+    </section><section data-mp="man" hidden>
     <div role="radiogroup" aria-label="วิธียืนยันสลิป" id="mMan" style="display:grid;gap:6px">
       <button type="button" class="chip" role="radio" data-man="0" aria-checked="${!m.man}" aria-pressed="${!m.man}" style="text-align:left;padding:10px 12px;border-radius:12px">🤖 <b>ให้แมวตรวจให้</b><br><span class="lbl" style="color:inherit;opacity:.8">สลิปผ่านการตรวจละเอียด = ติ๊กจ่ายแล้วให้เลย (กด ✓ ยกเลิกได้)</span></button>
       <button type="button" class="chip" role="radio" data-man="1" aria-checked="${!!m.man}" aria-pressed="${!!m.man}" style="text-align:left;padding:10px 12px;border-radius:12px">✋ <b>ยืนยันเองทุกใบ</b><br><span class="lbl" style="color:inherit;opacity:.8">แมวยังอ่านสลิปให้ดูประกอบ แต่รอฉันกด ✓ ทุกครั้ง</span></button>
     </div>
-    ${m.ai === 'own' ? '' : `<div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">ให้ AI อ่านรูปที่คุณส่ง</div>
-    <div class="tabs" role="radiogroup" aria-label="ให้ AI อ่านรูป" id="mAi">${[['1', 'อนุญาต'], ['0', 'ไม่ใช้ AI']].map(([k, l]) => `<button type="button" class="tab" role="radio" data-ai="${k}" aria-checked="${(m.ai === '1') === (k === '1')}" aria-pressed="${(m.ai === '1') === (k === '1')}">${l}</button>`).join('')}</div>
-    <div class="lbl">รูปสลิปและใบเสร็จจะถูกส่งไปที่ Google Gemini เพื่ออ่านยอด วันที่ และชื่อ · <a href="privacy.html" style="color:inherit">นโยบายความเป็นส่วนตัว</a></div>`}
-    <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">4. หน้าตาเว็บ <span class="lbl" style="font-weight:400">(จำไว้ในเครื่องนี้)</span></div>
+    </section><section data-mp="ai" hidden>${m.ai === 'own' ? '' : `    <div class="tabs" role="radiogroup" aria-label="ให้ AI อ่านรูป" id="mAi">${[['1', 'อนุญาต'], ['0', 'ไม่ใช้ AI']].map(([k, l]) => `<button type="button" class="tab" role="radio" data-ai="${k}" aria-checked="${(m.ai === '1') === (k === '1')}" aria-pressed="${(m.ai === '1') === (k === '1')}">${l}</button>`).join('')}</div>
+    <div class="lbl">รูปสลิปและใบเสร็จจะถูกส่งไปที่ Google Gemini เพื่ออ่านยอด วันที่ และชื่อ · <a href="privacy.html" style="color:inherit;display:inline-block;padding:12px 0">นโยบายความเป็นส่วนตัว</a></div>`}
+    </section><section data-mp="theme" hidden><div class="lbl">จำไว้ในเครื่องนี้ เปลี่ยนแล้วใช้ได้ทันที</div>
     <div class="tabs" role="radiogroup" aria-label="หน้าตาเว็บ" id="mTheme">${[['auto', 'ตามเครื่อง'], ['light', '☀️ สว่าง'], ['dark', '🌙 มืด']].map(([k, l]) => `<button type="button" class="tab" role="radio" data-theme="${k}" aria-checked="${hkTheme() === k}" aria-pressed="${hkTheme() === k}">${l}</button>`).join('')}</div>
-    <div class="row2"><button class="btn" type="button" id="mX">ปิด</button><button class="btn ink" type="button" id="mOk">บันทึก</button></div>`, d => {
+    </section><button class="btn ink" type="button" id="mOk" hidden>บันทึก</button>`, d => {
+    const TT = { name: 'ชื่อที่เพื่อนเห็น', qr: 'QR หรือพร้อมเพย์', bank: 'บัญชีธนาคาร', show: 'ให้เพื่อนเห็นช่องทางไหน', snd: 'ชื่อจริงในสลิปของฉัน', man: 'เมื่อเพื่อนส่งสลิปมา', ai: 'ให้ AI อ่านรูปที่ฉันส่ง', theme: 'หน้าตาเว็บ' };
+    const go = k => { $('#mMenu').hidden = true; $('#mTtl').textContent = TT[k]; $('#mBack').hidden = false; document.querySelectorAll('#dlgIn [data-mp]').forEach(x => { x.hidden = x.dataset.mp !== k; }); $('#mOk').hidden = k === 'theme'; d.scrollTop = 0; };
+    document.querySelectorAll('#mMenu [data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+    $('#mBack').onclick = () => openMe();
+    if (at && TT[at]) go(at);
     document.querySelectorAll('#mTheme [data-theme]').forEach(b => b.onclick = () => { hkTheme(b.dataset.theme); document.querySelectorAll('#mTheme [data-theme]').forEach(x => { const on = x.dataset.theme === b.dataset.theme; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });
     $('#mX').onclick = () => d.close();
     let ai = null; document.querySelectorAll('#mAi [data-ai]').forEach(b => b.onclick = () => { ai = b.dataset.ai; document.querySelectorAll('#mAi [data-ai]').forEach(x => { const on = x === b; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });

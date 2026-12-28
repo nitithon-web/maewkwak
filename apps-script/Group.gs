@@ -508,7 +508,7 @@ function grpBillKey_(b) {
 }
 
 /* ===================== webhook ในกลุ่ม ===================== */
-const HK_SENDER = { name: 'แมวกวัก', iconUrl: HK_WEB + 'jod.png?v=3' };
+const HK_SENDER = { name: 'แมวกวัก', iconUrl: HK_WEB + 'jod.png?v=261' };
 /** #20 ทักกลุ่มใหม่ (ทุกคนยกมือ ✋) */
 function grpJoinFlex_() {
   return oaCard_({ theme: 'peach', hero: '20', alt: 'สวัสดีทุกคน แมวกวักมาแล้ว ช่วยหารบิลในกลุ่มนี้', kicker: 'สวัสดีทุกคน', title: 'สวัสดีทุกคน แมวกวักมาแล้ว 🐱', sub: 'ช่วยหารบิลในกลุ่มนี้ ไม่ต้องโหลดแอป',
@@ -3461,10 +3461,10 @@ function grpYearFlex0_(gid, y, gname, showHall) {
   if (S.spender) rows.push(line('💳 สายเปย์ (ออกก่อนบ่อยสุด)', S.spender.name + ' ' + S.spender.n + ' ครั้ง'));
   const awards = [];
   if (showHall && S.gold) awards.push({ type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', paddingAll: '8px', cornerRadius: '10px', backgroundColor: '#fff6e2', contents: [
-    { type: 'image', url: HK_WEB + 'jod-gold.png?v=3', size: '48px', aspectRatio: '1:1', flex: 0 },
+    { type: 'image', url: HK_WEB + 'jod-gold.png?v=261', size: '48px', aspectRatio: '1:1', flex: 0 },
     { type: 'box', layout: 'vertical', contents: [{ type: 'text', text: '🥇 แมวทองคำแห่งปี', size: 'xs', weight: 'bold', color: '#8a6a2a' }, { type: 'text', text: S.gold.name + ' · ที่ 1 ' + S.gold.first + ' ครั้ง' + (S.gold.badge ? ' · ' + S.gold.badge : ''), size: 'xxs', color: HK_INK, wrap: true }] }] });
   if (showHall && S.sleepy) awards.push({ type: 'box', layout: 'horizontal', spacing: 'md', alignItems: 'center', paddingAll: '8px', cornerRadius: '10px', backgroundColor: '#eaf2fb', contents: [
-    { type: 'image', url: HK_WEB + 'jod-sleep.png?v=3', size: '48px', aspectRatio: '1:1', flex: 0 },
+    { type: 'image', url: HK_WEB + 'jod-sleep.png?v=261', size: '48px', aspectRatio: '1:1', flex: 0 },
     { type: 'box', layout: 'vertical', contents: [{ type: 'text', text: '😴 แมวหลับแห่งปี', size: 'xs', weight: 'bold', color: '#2b4f7a' }, { type: 'text', text: S.sleepy.name + ' · จ่ายเฉลี่ย ' + grpDur_(S.sleepy.avg), size: 'xxs', color: '#2b4f7a', wrap: true }] }] });
   return { type: 'flex', altText: '🎊 สรุปปี ' + (y + 543) + ' ของ ' + (gname || 'กลุ่ม') + ': หารกัน ' + S.n + ' บิล',
     contents: { type: 'bubble', size: 'kilo',

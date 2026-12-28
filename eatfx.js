@@ -388,7 +388,7 @@
     let skipped = false, lab = ''; const sk = root.querySelector('.rf-skip'); sk.onclick = () => { skipped = true; };
     if (!RM()) { let t = 0; try { await Promise.race([SCENES[key](st, items, w, say, o.seed).then(x => { lab = x || ''; }), new Promise(r => { t = setInterval(() => { if (skipped) r(); }, 80); })]); } catch (e) { console.warn(e); } clearInterval(t); }
     removeEventListener('resize', size); sk.remove();
-    inn.innerHTML = `<div class="rf-ray" aria-hidden="true"></div><div class="rf-rv"><img class="rf-cat" src="jod-cheer.png?v=3" alt=""><div class="rf-card" role="status"><div class="k">${o.how === 'tie' ? 'เสมอกัน แมวชี้ให้' : 'ได้แล้ว!'}${lab ? ' · ' + esc(lab.replace('!', '')) : ''}</div>${win.e}<div class="n">${esc(win.n)}</div></div><button type="button" class="rf-ok">เยี่ยม!</button></div>`;
+    inn.innerHTML = `<div class="rf-ray" aria-hidden="true"></div><div class="rf-rv"><img class="rf-cat" src="jod-cheer.png?v=261" alt=""><div class="rf-card" role="status"><div class="k">${o.how === 'tie' ? 'เสมอกัน แมวชี้ให้' : 'ได้แล้ว!'}${lab ? ' · ' + esc(lab.replace('!', '')) : ''}</div>${win.e}<div class="n">${esc(win.n)}</div></div><button type="button" class="rf-ok">เยี่ยม!</button></div>`;
     if (!RM()) confetti(root);
     await new Promise(ok => { const done = () => { clearTimeout(t); root.remove(); ok(); }; const t = setTimeout(done, 9000), b = root.querySelector('.rf-ok'); b.onclick = done; b.focus({ preventScroll: true }); });
   }
