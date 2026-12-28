@@ -274,7 +274,7 @@ function fdPay_(me, p) {
   const pay = { id: grpTok_().slice(0, 8), amtS: amtS, at: todayStr_(), by: me.uid, st: lender ? 'ok' : 'told', via: p.via === 'cash' ? 'cash' : p.via === 'transfer' || p.slip ? 'transfer' : '' };
   let v = null;
   if (p.__bytes && !lender && pay.via !== 'cash') {   // 🧾 แนบสลิป + 🔍 แมวตรวจแบบเดียวกับหารในกลุ่ม (BACKEND 90 · เจ้าของสั่ง 22 ธ.ค. 2569) · อ่าน AI นอกล็อกแล้วใน fdPrep_
-    v = p.__slip ? fdVerdict_(r, me, amtS, p) : { ok: false, why: 'วันนี้แมวตรวจสลิปครบแล้ว' };
+    v = p.__slip ? fdVerdict_(r, me, amtS, p) : { ok: false, why: p.__noai ? 'ไม่ได้ให้ AI ตรวจสลิป' : 'วันนี้แมวตรวจสลิปครบแล้ว' };
     pay.slip = hkFolder_('สลิปคืนเพื่อน').createFile(Utilities.newBlob(p.__bytes, 'image/jpeg', todayStr_() + '_' + String(r.d.title || 'คืน').slice(0, 20) + '_' + pay.id + '.jpg')).getId();
     pay.h = p.__hash || ''; pay.r = String((p.__slip && p.__slip.ref) || '').replace(/\s/g, '');
     if (v.ok) pay.chk = 1; else { pay.why = String(v.why || '').slice(0, 120); if (v.from) pay.fr = v.from; if (v.to) pay.to = v.to; }
@@ -296,6 +296,7 @@ function fdPrep_(me, p) {
   p.__bytes = Utilities.base64Decode(String(p.slip).replace(/^data:[^,]*,/, ''));
   if (p.__bytes.length > 4 * 1024 * 1024) throw new Error('รูปสลิปใหญ่เกินไป');
   p.__hash = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, p.__bytes).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('').slice(0, 32);
+  if (!aiOk_(me.uid)) { p.__noai = 1; return; }
   if (adminOff_(me.uid)) return;
   if (me.uid !== props.getProperty('LINE_USER_ID')) { try { aiReserveOk_(); } catch (e) { return; } }
   if (aiTake_('hks:' + me.uid.slice(-16) + todayStr_(), 20)) p.__slip = hkSlipRead_(p.__bytes) || { kind: '' };

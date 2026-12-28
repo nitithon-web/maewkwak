@@ -28,6 +28,7 @@ f = lambda n: set(re.findall(r'(?:^|[}\n])\s*\.(mkg-[a-z]+)\s*\{', open(n, encod
 x = f('mkgame.js') & f('mkcard.js'); print('  ซ้ำ:', x) if x else None; sys.exit(1 if x else 0)
 PY
 if [ -f tests/parse.test.js ]; then if node tests/parse.test.js > /tmp/chk.ps 2>&1; then ok "อ่านยอดเงินจากข้อความ แอป = แชท $(tail -1 /tmp/chk.ps)"; else bad "อ่านยอดเงินจากข้อความ"; cat /tmp/chk.ps; fi; fi
+if [ -f tests/ai_consent.test.js ]; then if node tests/ai_consent.test.js > /tmp/chk.ac 2>&1; then ok "ขออนุญาตก่อนส่งให้ AI $(tail -1 /tmp/chk.ac)"; else bad "ขออนุญาตก่อนส่งให้ AI ไม่ผ่าน: $(grep "❌" /tmp/chk.ac | head -2)"; fi; fi
 if [ -f tests/cats.test.js ]; then if node tests/cats.test.js > /tmp/chk.ct 2>&1; then ok "หมวดเดาจากคำ แอป = หลังบ้าน"; else bad "หมวดเดาจากคำไม่ตรง (mcore.js KW vs Money.gs MONEY_CATS)"; fi; fi
 if [ -f tests/friend_slip.test.js ]; then if node tests/friend_slip.test.js > /tmp/chk.fs 2>&1; then ok "สลิปแจ้งคืนเพื่อน + ร้านประจำ $(tail -1 /tmp/chk.fs)"; else bad "สลิปแจ้งคืนเพื่อนไม่ผ่าน: $(grep "❌" /tmp/chk.fs | head -2)"; fi; fi
 if [ -f tests/bill_hero.test.js ]; then if node tests/bill_hero.test.js > /tmp/chk.bh 2>&1 && grep -q "ผิด 0" /tmp/chk.bh; then ok "ภาพการ์ดเปิดบิลตามชื่อ $(tail -1 /tmp/chk.bh)"; else bad "ภาพการ์ดเปิดบิล: $(tail -2 /tmp/chk.bh)"; fi; fi

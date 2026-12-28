@@ -889,6 +889,7 @@ async function onReceiptFile(e) {
   const file = e.target.files[0]; e.target.value = '';
   const b = readTarget;
   if (!file || !b) return;
+  try { if (!(await aiGate(true))) return; } catch (e) { uiAlert(e.message); return; }
   let p;
   try { p = await prepare(file); } catch (err) { uiAlert(err.message); return; }
   busyStart(p.thumb);
@@ -1492,7 +1493,7 @@ async function frAct(k, x, btn) {
     else if (k === 'rej') { if ((await askOk('แจ้ง ' + x.with.name + ' ว่ารายการ ' + bahtS(x.amtS) + ' ไม่ใช่ของคุณ?'))) await frOp('reject', { id: x.id }, btn); }
     else if (k === 'ok') await frOp('ok', { id: x.id }, btn);
     else if (k === 'no') { if ((await askOk('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + bahtS(x.toldS) + '?'))) await frOp('ok', { id: x.id, no: true }, btn); }
-    else if (k === 'pay') { const r = await frPayDlg('คืนเงิน ' + x.with.name, x.leftS - x.toldS, x.id); if (r) await frOp('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn, r.slip ? { say: 'แมวกำลังตรวจสลิป… รอสักครู่', done: '✓ ส่งแล้ว' } : { say: 'กำลังแจ้ง ' + x.with.name + '…', done: '✓ แจ้งคืนแล้ว · รอ ' + x.with.name + ' ยืนยัน' }); }
+    else if (k === 'pay') { const r = await frPayDlg('คืนเงิน ' + x.with.name, x.leftS - x.toldS, x.id); if (r && r.slip) await aiGate(); if (r) await frOp('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn, r.slip ? { say: 'แมวกำลังตรวจสลิป… รอสักครู่', done: '✓ ส่งแล้ว' } : { say: 'กำลังแจ้ง ' + x.with.name + '…', done: '✓ แจ้งคืนแล้ว · รอ ' + x.with.name + ' ยืนยัน' }); }
     else if (k === 'got') { const s = await frAmt('ได้รับเงินคืนจาก ' + x.with.name, x.leftS); if (s) await frOp('pay', { id: x.id, amtS: s }, btn); }
     else if (k === 'more') {
       const del = x.byMe ? ['reject', 'ลบรายการนี้ (จดผิด)'] : x.dir === 'me' && !x.paidS ? ['reject', 'ไม่ใช่ของเรา (แจ้งเพื่อน)'] : null;

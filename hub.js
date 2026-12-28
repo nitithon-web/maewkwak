@@ -51,7 +51,7 @@ if (window.JK_APP === 'money') {
     ensure();
     const d = document.createElement('dialog'); d.className = 'ask-d'; d.setAttribute('aria-label', String(msg).slice(0, 80));
     const danger = o.danger != null ? o.danger : /ลบ|ทิ้ง|ออกจาก/.test(String(msg)) && !o.alert;
-    d.innerHTML = `<form method="dialog"><p>${E(msg)}</p>${o.text ? `<input type="text" value="${E(o.def || '')}" enterkeyhint="done">` : ''}
+    d.innerHTML = `<form method="dialog"><p>${/^[^\n]+\n\n/.test(msg) ? '<b>' + E(msg).replace('\n\n', '</b>\n\n') : E(msg)}</p>${o.text ? `<input type="text" value="${E(o.def || '')}" enterkeyhint="done">` : ''}
       <div class="ask-b">${o.alert ? '' : `<button type="button" class="no">${E(o.cancel || 'ยกเลิก')}</button>`}<button type="submit" class="ok${danger ? ' danger' : ''}">${E(o.ok || (o.alert ? 'ตกลง' : danger ? 'ยืนยัน' : 'ตกลง'))}</button></div></form>`;
     let val = o.alert ? true : o.text ? null : false;
     const inp = d.querySelector('input');
@@ -64,6 +64,18 @@ if (window.JK_APP === 'money') {
   window.askOk = (msg, o) => open(msg, o || {});
   window.uiAlert = msg => open(msg, { alert: true });
   window.askText = (msg, def) => open(msg, { text: true, def: def });
+  /* 🤝 ขออนุญาตก่อนส่งรูป/เสียงให้ AI (ผู้ใช้ทั่วไป ครั้งเดียว · หลังบ้านกันอีกชั้น aiNeed_ ใน Account.gs) · m:aiok = '1' | '0' จำไว้ในเครื่อง ของจริงอยู่หลังบ้าน
+   * force = งานที่ต้องใช้ AI ถามใหม่แม้เคยไม่อนุญาต · ไม่ force (แนบสลิปคืนเพื่อน) = เคยไม่อนุญาตแล้วไม่ถามซ้ำ · คืน true/false */
+  window.aiSave = async on => { const r = await window.api('money_gacha', { op: 'payme', set: { ai: on ? 1 : 0 } }); if (!r.pay || r.pay.ai == null) throw new Error('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง'); try { localStorage.setItem('m:aiok', r.pay.ai); } catch (e) {} return r; };
+  window.aiGate = async force => {
+    if (window.JK_ROLE !== 'user') return true;
+    let v = ''; try { v = localStorage.getItem('m:aiok') || ''; } catch (e) {}
+    if (v === '1') return true;
+    if (v === '0' && !force) return false;
+    const yes = await open('ให้ AI ช่วยอ่านให้ไหม\n\nรูปสลิป ใบเสร็จ หรือเสียงที่คุณเลือกจะถูกส่งไปที่ Google Gemini เพื่ออ่านยอด วันที่ และชื่อ\n\nไม่อนุญาตก็ใช้แอปได้ครบ แค่ใส่เอง เปลี่ยนใจได้ในตั้งค่า', { ok: 'อนุญาต', cancel: 'ไม่ใช้ AI', danger: false });
+    try { await window.aiSave(yes); } catch (e) { if (yes) throw e; }
+    return yes;
+  };
 })();
 
 /* 🪙 จดเงินสำเร็จ = เหรียญบินโค้งลงปุ่มเงินกลางแถบล่าง แล้วปุ่มเด้ง (บอกว่าบันทึกแล้วโดยไม่บังจอ) */
@@ -377,6 +389,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const AVC = ['#ffe7c2', '#d8f2e2', '#dbeafe', '#fde2e4', '#ede4ff', '#fff4b8', '#e2e8f0', '#ffd8c2'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const BKC = { kbank: ['KB', '#1b8a3a'], scb: ['SCB', '#4e2a84'], bbl: ['BBL', '#1e4598'], ktb: ['KTB', '#0b7fb3'], bay: ['BAY', '#8a6500'], ttb: ['ttb', '#1450e0'], gsb: ['GSB', '#c4126d'], baac: ['ธกส', '#33752f'], ghb: ['GHB', '#b85f00'], uob: ['UOB', '#0b3979'], cimb: ['CIMB', '#7b1f2b'], kkp: ['KKP', '#5b4f96'], lhb: ['LH', '#5f6368'], tisco: ['TISCO', '#12549f'], icbc: ['ICBC', '#c40d1e'], other: ['฿', '#5f645e'] };
   const can = () => typeof window.api === 'function' && /^(owner|user)$/.test(window.JK_ROLE || '');
+  const aiLs = () => { try { return localStorage.getItem('m:aiok') || ''; } catch (e) { return ''; } };
   const gc = (op, b) => window.api('money_gacha', Object.assign({ op }, b || {}));
   const snapMe = () => { const s = window.hubSnap && window.hubSnap.get('me'); return (s && s.v && s.v.p && s.v.p.profile) || null; };
   let pg = 'home', ent = 'home', PF = null, PAY = null, BKN = null, D = null, sxMsg = '', sxErr = false;
@@ -394,7 +407,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return ['ตั้งค่า', (A && A.role === 'none' ? grp('', `<a class="sx-r act" href="${e2(A.login)}">เข้าสู่ระบบด้วย LINE</a>`, 'เข้าสู่ระบบแล้วใช้ได้ครบทุกอย่าง') : '') +
         (can() ? `<div class="sx-g"><button type="button" class="sx-r sx-me" data-pg="profile">${avt(p, 'm')}<span class="sx-t"><b>${e2(p.nick || p.name || 'โปรไฟล์ของฉัน')}</b><small>แก้ชื่อ รูป และวันเกิด</small></span>${NX}</button></div>` : '') +
         (can() ? grp('เงินและบัญชี', row('data-pg="pay"', 'card', '#1f9d63', 'การรับ-จ่ายเงิน', payVal(), 'บัญชีรับเงิน และชื่อในสลิป') + (A && A.role === 'user' ? row('data-pg="data"', 'cloud', '#3b82d6', 'ข้อมูลและบัญชี', A.drive ? 'เชื่อมไดรฟ์แล้ว' : 'ยังไม่เชื่อมไดรฟ์') : '')) : '') +
-        grp('ทั่วไป', (owner && can() ? row('data-pg="noti"', 'bell', '#e5484d', 'แจ้งเตือน', wpOn() ? 'เปิด' : 'ปิด') : '') + row('data-pg="look"', 'palette', '#8b5cf6', 'หน้าตาแอป', th) + row('data-pg="text"', 'text', '#3b82d6', 'ขนาดตัวอักษร', fs >= 1.2 ? 'ใหญ่มาก' : fs >= 1.1 ? 'ใหญ่' : 'ปกติ') +
+        grp('ทั่วไป', (owner && can() ? row('data-pg="noti"', 'bell', '#e5484d', 'แจ้งเตือน', wpOn() ? 'เปิด' : 'ปิด') : '') + (can() && !owner ? row('data-pg="ai"', 'cam', '#2f7de1', 'AI ช่วยอ่านรูปและเสียง', aiLs() === '1' ? 'เปิด' : 'ปิด') : '') + row('data-pg="look"', 'palette', '#8b5cf6', 'หน้าตาแอป', th) + row('data-pg="text"', 'text', '#3b82d6', 'ขนาดตัวอักษร', fs >= 1.2 ? 'ใหญ่มาก' : fs >= 1.1 ? 'ใหญ่' : 'ปกติ') +
           (window.MKCat ? tgRow('data-sw="sound"', 'sound', '#e0713a', 'เสียงและการสั่น', MKCat.soundOn()) : '')) +
         grp('ช่วยเหลือ', row('data-go="fb"', 'chat', '#0d9488', 'แจ้งปัญหา / เสนอแนะ') + (document.getElementById('btnSettings') ? row('data-go="conn"', 'link', '#64748b', 'เชื่อมเครื่อง / ดึงข้อมูลใหม่') : '') + aRow('terms.html', 'doc', '#64748b', 'ข้อตกลงการใช้งาน') + aRow('privacy.html', 'shield', '#64748b', 'นโยบายความเป็นส่วนตัว')) +
         (owner ? grp('เห็นเฉพาะคุณ', row('data-pg="admin"', 'tool', '#475569', 'เครื่องมือผู้ดูแล')) : '') +
@@ -422,6 +435,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return ['เลือกรูป', `<div class="sx-pv">${avt({ av: D.av, avc: D.avc, nick: nm }, 'xl')}<button type="button" class="sx-rnd" data-rnd="1">${ICO.dice}สุ่มให้หน่อย</button></div>` + `<div class="sx-g sx-cols" role="radiogroup" aria-label="สีพื้น">${AVC.map((c, i) => `<button type="button" role="radio" aria-checked="${D.avc === i}" data-avc="${i}" style="--c:${c}" aria-label="สีพื้น ${i + 1}"></button>`).join('')}</div>` + `<div class="sx-tabs" data-k="avt" role="tablist" aria-label="หมวดรูป">${MKCat.avg.map(g => `<button type="button" role="tab" aria-selected="${D.tab === g[0]}" data-v="${g[0]}">${g[1]}</button>`).join('')}</div>` +
         `<div class="sx-avs" style="--av:${AVC[D.avc] || AVC[0]}" role="radiogroup" aria-label="${G[1]}">${G[2].map(cell).join('')}</div>` +
         '' + msgHtml(), 'avatar'];
+    },
+    ai: () => {
+      if (!PAY) return ['AI ช่วยอ่าน', sxErr ? msgHtml() : wait('กำลังโหลด…')];
+      return ['AI ช่วยอ่าน', grp('', tgRow('data-sw="ai"', '', '', 'ให้ AI อ่านรูปและเสียง', PAY.ai === '1'), 'เมื่อคุณเลือกรูปสลิป ใบเสร็จ หรืออัดเสียง ไฟล์นั้นจะถูกส่งไปที่ Google Gemini เพื่ออ่านยอด วันที่ และชื่อ แล้วให้คุณตรวจก่อนบันทึก') +
+        '<p class="sx-f">ปิดไว้ก็ใช้แอปได้ครบ แค่ใส่ยอดเอง และเพื่อนกดยืนยันสลิปแทน ใช้ค่าเดียวกันกับเว็บแมวกวักใน LINE</p>' + grp('', aRow('privacy.html', 'book', '#64748b', 'นโยบายความเป็นส่วนตัว')) + msgHtml()];
     },
     pay: () => {
       if (!PAY) return ['การรับ-จ่ายเงิน', wait(sxMsg || 'กำลังโหลด…')];
@@ -467,7 +485,7 @@ document.addEventListener('DOMContentLoaded', () => {
     dlg.querySelector('h2').focus({ preventScroll: true });
   }
   async function uiLoad(dlg) {   // ดึงเฉพาะหน้าที่ต้องใช้ · ออกจากหน้านั้นแล้ว = ไม่วาดทับ
-    const at = pg, top = PAR[at] || at, need = top === 'profile' ? 'profile' : top === 'pay' ? 'payme' : ''; if (!need || !can()) return;
+    const at = pg, top = PAR[at] || at, need = top === 'profile' ? 'profile' : top === 'pay' || top === 'ai' ? 'payme' : ''; if (!need || !can()) return;
     if (top === 'profile' ? PF : PAY) return;
     try {
       const r = await gc(need);
@@ -475,7 +493,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (pg === at && dlg.open && !D && dlg.querySelector('.sx-sv').disabled) uiPaint(dlg, true);
     } catch (e) { if (pg === at) { sxErr = true; sxMsg = 'โหลดไม่สำเร็จ: ' + e.message; uiPaint(dlg, true); } }
   }
-  const paySnap = () => { const a = (PAY.accts || []).find(x => x.on); if (window.hubSnap) window.hubSnap.set('pay', { l: a ? (a.t === 'bank' ? a.bn : a.t === 'pp' ? 'พร้อมเพย์' : 'QR ธนาคาร') : '' }); };   // เก็บแค่ชื่อธนาคาร ไม่เก็บเลขบัญชี
+  const paySnap = () => { try { if (PAY.ai != null) localStorage.setItem('m:aiok', PAY.ai); } catch (e) {} const a = (PAY.accts || []).find(x => x.on); if (window.hubSnap) window.hubSnap.set('pay', { l: a ? (a.t === 'bank' ? a.bn : a.t === 'pp' ? 'พร้อมเพย์' : 'QR ธนาคาร') : '' }); };   // เก็บแค่ชื่อธนาคาร ไม่เก็บเลขบัญชี
   const val = id => { const e = document.getElementById(id); return e ? e.value.trim().replace(/\s+/g, ' ') : ''; };
   const ppSync = async r => { const now = String(get('ppId', '') || ''); if (r.ppUse === undefined && now && now === get('ppSrv', '')) r.ppUse = ''; if (r.ppUse === undefined) return; put('ppSrv', r.ppUse); if (now === r.ppUse) return;   /* เบอร์ที่เคยมาจากรายการแล้วถูกลบในเว็บ = ล้างในเครื่องด้วย */ put('ppId', r.ppUse); try { await window.api('money_cfg_set', { pp: r.ppUse }); } catch (e) {} document.dispatchEvent(new Event('mk:pp')); };   // QR ทวงเงินในแอปใช้เบอร์เดียวกับที่ ✓
   async function acSend(a) {
@@ -569,6 +587,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const on = b.getAttribute('aria-checked') !== 'true';
           if (b.dataset.sw === 'sound') { try { localStorage.setItem('m:sound', on ? '1' : '0'); } catch (x) {} if (on && window.MKCat) MKCat.ding(); b.setAttribute('aria-checked', on); return; }
           if (b.dataset.sw === 'bds') { b.setAttribute('aria-checked', on); dlg.querySelector('.sx-sv').disabled = false; return; }
+          if (b.dataset.sw === 'ai') { if (b.disabled) return; b.disabled = true; b.setAttribute('aria-checked', on); try { PAY = (await window.aiSave(on)).pay; } catch (x) { b.setAttribute('aria-checked', !on); const m = dlg.querySelector('.sx-msg'); if (m) { m.textContent = 'เปลี่ยนไม่สำเร็จ: ' + x.message; m.classList.add('bad'); } } b.disabled = false; return; }
           if (b.dataset.sw === 'man') { if (b.disabled) return; b.disabled = true; b.setAttribute('aria-checked', on); try { const r = await gc('payme', { set: { man: !on } }); PAY = r.pay; const f = b.closest('.sx-g').nextElementSibling; if (f) f.textContent = on ? 'สลิปผ่านการตรวจ = ติ๊กจ่ายแล้วให้เลย กดยกเลิกได้' : 'ปิดอยู่ · คุณต้องกดยืนยันเองทุกใบ'; } catch (x) { b.setAttribute('aria-checked', !on); const m = dlg.querySelector('.sx-msg'); if (m) { m.textContent = 'เปลี่ยนไม่สำเร็จ: ' + x.message; m.classList.add('bad'); } } b.disabled = false; return; }   // ไม่วาดใหม่ทั้งหน้า (กันช่องที่พิมพ์ค้างหาย)
         }
         if (q('[data-rnd]') && D) {   // 🎲 สุ่มตัวละคร + สีพื้น (ไม่ซ้ำตัวเดิม · ยังไม่บันทึกจนกว่าจะกด)
@@ -668,6 +687,7 @@ document.addEventListener('DOMContentLoaded', () => {
     mic.onclick = async () => {
       if (rec && rec.state === 'recording') return stop();
       if (mic.classList.contains('busy')) return;
+      try { if (!(await window.aiGate(true))) return; } catch (e) { say('🎙 ' + e.message, 5000); return; }
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
       catch (e) { say('🎙 ใช้ไมค์ไม่ได้ ลองอนุญาตไมโครโฟนให้แอปในตั้งค่าของเครื่อง', 6000); return; }
       chunks = []; rec = new MediaRecorder(stream);

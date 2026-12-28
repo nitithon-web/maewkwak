@@ -1092,6 +1092,7 @@ $('#mFile').addEventListener('change', e => snapFiles([...e.target.files]));
 async function snapFiles(all) {
   const files = all.slice(0, 10);
   if (!files.length) return;
+  try { if (!(await aiGate(true))) { showStatus('ไม่ได้ใช้ AI · พิมพ์ยอดจดเองได้เลย'); return; } } catch (e) { showStatus(e.message); return; }
   const p = parseQuick($('#mInput').value);
   let preps;
   try { preps = await Promise.all(files.map(prepare)); } catch (err) { showStatus(err.message); return; }

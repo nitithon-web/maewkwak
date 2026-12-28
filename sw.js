@@ -1,18 +1,18 @@
-/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v259)
+/* แอปเงิน: ตัวเก็บไฟล์ในเครื่อง (v260)
  * เปิดจากเครื่องทันที (ไม่รอเน็ต) · ติดตั้งเวอร์ชันใหม่เบื้องหลัง: ดึงทุกไฟล์สด แล้วเช็กลายนิ้วมือ (SHA-1) ต้องตรงชุดทุกไฟล์ ไม่ตรง = ไม่ติดตั้ง (กันไฟล์เก่า/ใหม่ปนกัน)
  * ติดตั้งเสร็จแล้วรอ (หน้าแอปขึ้นแถบ "มีเวอร์ชันใหม่" → แตะ = ข้อความ skip) · hk.html/hk.js (แอปเล็กใน LINE) ใช้เน็ตก่อน ช้าเกิน 3 วิใช้ของในเครื่อง
  * ไฟล์นี้สร้างด้วย build_sw.py (อย่าแก้ HASH เอง) */
-const VER = '259';
+const VER = '260';
 const CACHE = 'ngoen-v' + VER;
 const HASH = {
  "bgpat.css": "07587d6af1c5",
- "privacy.html": "a01610cc061d",
+ "privacy.html": "bc1ad2aa47b6",
  "terms.html": "74246b585410",
- "money.html": "cb3a8735b953",
- "split.html": "62be76087313",
- "vault.html": "ab90537d0ebe",
- "hk.html": "a90858e6a832",
- "hk.js": "8cee41790f5a",
+ "money.html": "10e0769799eb",
+ "split.html": "ce6a3610985d",
+ "vault.html": "83e56938f2eb",
+ "hk.html": "7e2ae6ebc717",
+ "hk.js": "23c585d332b1",
  "hkhead.js": "6ca89cd3309a",
  "hkld.js": "0fe207cc1780",
  "jod.png": "71ef6400d87f",
@@ -28,18 +28,18 @@ const HASH = {
  "jod-turtle.png": "39b74050bb7b",
  "jod-snail.png": "86deaff59ef6",
  "jod-sloth.png": "b3ee213a8729",
- "manifest.json": "eac59d77adc9",
+ "manifest.json": "f6b70aa361a1",
  "style.css": "a08b3a06b622",
- "hub.js": "c665112c5dd3",
+ "hub.js": "e60807f1b957",
  "mcore.js": "92e62fe1dded",
- "money.js": "20779aa59536",
- "owe.js": "f94e86942faa",
+ "money.js": "deceb9f1e3c1",
+ "owe.js": "a4dabea24a23",
  "scat.js": "f61c250fcbd4",
  "qrcode.js": "e84be42f244b",
  "vault.js": "8ba059bd9587",
- "admin.html": "55ef1eb5d951",
+ "admin.html": "80bdeac6d14e",
  "admin.js": "e847cd39e82f",
- "chars.html": "56ade26b2e42",
+ "chars.html": "8d84eecd7853",
  "chars.js": "0e271aab8fc2",
  "acct.js": "94b0fc7bb127",
  "mkcat.js": "07f641a512e6",
@@ -48,20 +48,21 @@ const HASH = {
  "mkgame.js": "496abedd9204",
  "mkpair.js": "8274e01a9375",
  "eventbg.js": "289bdbc25d77",
- "activity.html": "b142a4446b69",
+ "activity.html": "baed664afdda",
  "activity.js": "301c15cce2f0",
- "me.html": "813c6d823d62",
+ "me.html": "39d02c242aaa",
  "me.js": "fc177c4eeee6",
- "friends.html": "9b6140df664f",
+ "friends.html": "862c770608a1",
  "friends.js": "fad0bb8da3a1",
  "mkscene.js": "abc379970ce4",
  "mextra.js": "d587eddf6477",
  "mkfb.js": "e6f87ed5c12e",
  "fbart.js": "3821194944e9",
  "eatfx.js": "122ab5aa1b87",
- "icon-192.png": "ff9b9b11a836",
- "icon-512.png": "9a24e3a2b937",
- "icon-180.png": "0992d0e67e43"
+ "icon-192.png": "159c8c8ef47c",
+ "icon-512.png": "80697632b880",
+ "icon-180.png": "750a64a50a71",
+ "icon-mask-512.png": "39dc4cbc667e"
 };
 const LOG = 'mk-swlog', LOG_URL = () => new URL('mk-swlog', self.registration.scope).href;   // แคชแยก ไม่ขึ้นต้น ngoen- = activate ไม่ลบ
 const NET_FIRST = /\/(hk\.html|hk\.js)$/;

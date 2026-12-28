@@ -200,7 +200,20 @@ async function call(action, payload, tries) {
     throw new Error(d ? 'ระบบกำลังยุ่ง ลองใหม่อีกครั้ง' : 'ระบบหลังบ้านไม่ตอบ ลองใหม่อีกครั้ง');
   }
   if (!d.ok) throw new Error(d.error || 'ทำรายการไม่สำเร็จ');
+  aiSee(d);
   return d;   // ⚡ ข้อมูลมา = เข้าหน้าเลย ไม่รอแมวโชว์จบ (v255)
+}
+/* 🤝 ขออนุญาตก่อนส่งรูปให้ AI (ครั้งเดียว · หลังบ้านกันซ้ำอีกชั้น aiOk_) · AIST: '' ยังไม่เคยตอบ · '0' ไม่อนุญาต · '1' อนุญาต · 'own' เจ้าของแอป
+ * force = งานที่ต้องใช้ AI (อ่านใบเสร็จ) ถามใหม่แม้เคยไม่อนุญาต · ไม่ force (แนบสลิป) = เคยไม่อนุญาตแล้วไม่ถามซ้ำ · คืน true/false */
+let AIST = null;
+const aiSee = d => { const x = d && (d.bill && d.bill.ai != null ? d.bill.ai : d.me && d.me.ai != null ? d.me.ai : null); if (x != null) AIST = x; };
+async function aiGate(force) {
+  const st = AIST != null ? AIST : (home && home.me && home.me.ai) || '';
+  if (/^(1|own)$/.test(st)) return true;
+  if (st === '0' && !force) return false;
+  const yes = await askOk('ให้ AI ช่วยอ่านรูปให้ไหม\n\nรูปสลิปหรือใบเสร็จที่คุณเลือกจะถูกส่งไปที่ Google Gemini เพื่ออ่านยอด วันที่ และชื่อ\n\nไม่อนุญาตก็ใช้ได้ครบ แค่ใส่ยอดเองและให้เพื่อนกดยืนยัน เปลี่ยนใจได้ที่รูปโปรไฟล์มุมขวาบน', { ok: 'อนุญาต', cancel: 'ไม่ใช้ AI', danger: false });
+  try { const r = await call('hk_me_set', { ai: yes ? 1 : 0 }, 1e-9); if (home) home.me = r.me; AIST = r.me.ai; } catch (e) { if (yes) throw e; AIST = '0'; }
+  return yes;
 }
 function toast(t, o) {
   if (o && o.low && document.querySelector('.toast')) return;   // ข้อความไม่สำคัญ (เช่นเช็กอิน) ไม่ทับข้อความที่ขึ้นอยู่
@@ -357,7 +370,7 @@ function show(v, root) {
     ensure();
     const d = document.createElement('dialog'); d.className = 'ask-d'; d.setAttribute('aria-label', String(msg).slice(0, 80));
     const danger = o.danger != null ? o.danger : /ลบ|ทิ้ง|ออกจาก/.test(String(msg)) && !o.alert;
-    d.innerHTML = `<form method="dialog"><p>${E(msg)}</p>${o.text ? `<input type="text" value="${E(o.def || '')}" enterkeyhint="done">` : ''}
+    d.innerHTML = `<form method="dialog"><p>${/^[^\n]+\n\n/.test(msg) ? '<b>' + E(msg).replace('\n\n', '</b>\n\n') : E(msg)}</p>${o.text ? `<input type="text" value="${E(o.def || '')}" enterkeyhint="done">` : ''}
       <div class="ask-b">${o.alert ? '' : `<button type="button" class="no">${E(o.cancel || 'ยกเลิก')}</button>`}<button type="submit" class="ok${danger ? ' danger' : ''}">${E(o.ok || (o.alert ? 'ตกลง' : danger ? 'ยืนยัน' : 'ตกลง'))}</button></div></form>`;
     let val = o.alert ? true : o.text ? null : false;
     const inp = d.querySelector('input');
@@ -399,7 +412,7 @@ function draw() {
   $('#foot').classList.add('hide');
   scrollTo(0, 0);
   const A = $('#app'); A.classList.remove('enter'); void A.offsetWidth; A.classList.add('enter'); clearTimeout(draw.t); draw.t = setTimeout(() => A.classList.remove('enter'), 600);
-  ({ eat: drawEat, pd: () => openPd(view.id), slipq: drawSlipQ, act: drawAct, friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool }[view.name] || drawHome)();
+  ({ eat: drawEat, pd: () => openPd(view.id), slipq: drawSlipQ, act: drawAct, friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool, join: drawJoin }[view.name] || drawHome)();
 }
 function foot(html) { $('#footIn').innerHTML = html; $('#foot').classList.remove('hide', 'fab', 'mini'); }
 /* ➕ หน้าแรก: ปุ่มสร้างบิลลอยมุมขวา เลื่อนลง = หดเป็นปุ่มกลม ＋ เลื่อนขึ้น = กางคืน (ไม่บังรายการ) */
@@ -744,8 +757,28 @@ async function openBill(id, root, early) {
   $('#app').innerHTML = loader('c', true);
   try {
     const d = await (early || call('hk_bill', { b: id }));
+    if (!d.bill && d.join) return show({ name: 'join', j: d.join }, root);
     show({ name: d.bill.isPayer ? 'track' : 'pay', bill: d.bill }, root);
   } catch (e) { if (root) errPage(e); else { toast(e.message); draw(); } }   // เปิดบิลไม่ได้ = บอกแล้วอยู่หน้าเดิม (เดิมขึ้นข้อความแล้วหายเองไม่มีปุ่ม)
+}
+
+/** ✋ เปิดการ์ดบิลที่ยังไม่มีบัญชีเรา: เลือกชื่อที่คนจ่ายก่อนพิมพ์ไว้ → รอเขายืนยัน (เดิมขึ้นแค่ "คุณไม่ได้อยู่ในบิลนี้" ไปต่อไม่ได้) */
+function drawJoin() {
+  const j = view.j, P = esc(j.payer), rows = j.rows || [];
+  $('#ttl').textContent = j.title; $('#foot').classList.add('hide');
+  const [t, d] = j.req ? ['รอ ' + P + ' ยืนยัน', 'ส่งไปแล้วว่าคุณคือ "' + esc(j.req) + '" พอ ' + P + ' ยืนยัน เปิดการ์ดบิลนี้อีกครั้งจะเห็นยอดและ QR']
+    : rows.length ? ['ชื่อไหนคือคุณ', P + ' พิมพ์ชื่อไว้เอง แตะชื่อของคุณ แล้วรอ ' + P + ' ยืนยัน'] : [j.open ? 'บิลนี้ไม่มีชื่อคุณ' : 'บิลนี้ปิดแล้ว', j.open ? 'คุณไม่ต้องจ่ายบิลนี้ ถ้าคิดว่าควรมี บอก ' + P + ' ให้เพิ่มชื่อได้เลย' : 'ไม่มียอดที่คุณต้องจ่าย'];
+  $('#app').innerHTML = `<div class="lbl">${esc(j.title)} · ${P} จ่ายก่อน</div>
+    <div class="sec" style="padding:18px 16px;text-align:center"><img src="${j.req || rows.length ? 'jod.png?v=3' : 'jod-cheer.png?v=3'}" alt="" width="88" height="88"><h1 style="font-size:20px;margin:6px 0 4px">${t}</h1><div class="lbl">${d}</div></div>
+    ${!j.req && rows.length ? `<div class="sec list">${rows.map(r => `<button class="row-btn item" type="button" data-jn="${esc(r.k)}">${avatar(r.name)}<div class="mid"><div class="nm">${esc(r.name)}</div></div>${r.amtS ? `<div class="amt">${baht(r.amtS)}</div>` : ''}</button>`).join('')}</div>` : ''}
+    <button class="btn" type="button" id="jnHome">${!j.req && rows.length ? 'ไม่มีชื่อฉัน · ไปหน้าแรก' : 'ไปหน้าแรก'}</button>`;
+  $('#jnHome').onclick = () => { stack = []; view = { name: 'home' }; draw(); };
+  $('#app').querySelectorAll('[data-jn]').forEach(x => x.onclick = async () => {
+    const r = rows.find(q => q.k === x.dataset.jn);
+    if (!r || !(await askOk(`คุณคือ "${r.name}" ใช่ไหม\n${j.payer} จะได้รับแจ้งให้ยืนยัน`, { ok: 'ใช่ ฉันเอง' }))) return;
+    x.disabled = true;
+    try { const q = await call('hk_claim', { b: j.id, k: r.k }); if (q.home) home = q.home; j.req = r.name; drawJoin(); toast('ส่งให้ ' + j.payer + ' ยืนยันแล้ว'); } catch (e) { x.disabled = false; toast(e.message); }
+  });
 }
 
 /* ===================== โหมดคนจ่ายก่อน: สร้าง / แก้บิล ===================== */
@@ -1250,6 +1283,7 @@ function pickFile() {
   return new Promise(ok => { const f = $('#file'); f.value = ''; f.onchange = () => ok(f.files[0] || null); f.click(); });
 }
 async function readReceipt(b) {
+  try { if (!(await aiGate(true))) return toast('ใส่ยอดเองได้เลย'); } catch (e) { return toast(e.message); }
   const file = await pickFile();
   if (!file) return;
   if (b) { b.textContent = 'กำลังอ่าน…'; b.disabled = true; }
@@ -1884,6 +1918,7 @@ function whyBox(b, st) {
     : /เคยส่งมาแล้ว|เคยใช้/.test(w) ? ['สลิปนี้เคยใช้แล้ว', 'ถ้าโอนบิลนี้แยกอีกครั้ง ส่งสลิปของรอบนี้ · ถ้าส่งผิดรูป เลือกรูปใหม่', re]
     : /วันที่|เก่ากว่า/.test(w) ? ['วันที่ในสลิปไม่ตรงกับบิล', 'ถ้าส่งสลิปผิดใบ เลือกรูปใหม่ · ถ้าถูกแล้ว รอ ' + P + ' ยืนยันได้เลย', re]
     : /ยอด/.test(w) ? ['ยอดในสลิปไม่ตรงกับที่ต้องจ่าย', 'ถ้าส่งสลิปผิดใบ เลือกรูปใหม่ · ถ้าโอนไม่ครบ โอนเพิ่มแล้วส่งสลิปใบใหม่', re]
+    : /ไม่ได้ให้ AI/.test(w) ? ['ส่งสลิปให้ ' + P + ' แล้ว', P + ' เช็กเงินเข้าแล้วกดยืนยันให้ คุณไม่ต้องทำอะไรเพิ่ม', '']
     : /ครบแล้ว|วันละ/.test(w) ? ['วันนี้แมวตรวจสลิปครบโควตาแล้ว', P + ' เช็กเงินเข้าแล้วกดยืนยันเองได้', '']
     : ['แมวยังติ๊กให้ไม่ได้', P + ' เช็กเงินเข้าแล้วกดยืนยันเองได้ · หรือส่งสลิปใหม่', re];
   return `<div class="sec item" role="note" style="gap:10px;flex-wrap:wrap"><div class="mid" style="flex:1 1 200px"><div class="nm">🧭 ${t}</div><div class="lbl">เหตุผล: ${esc(w)} · ${d}</div></div>${btn}</div>`;
@@ -1977,7 +2012,7 @@ document.addEventListener('click', async e => {   // ✍️ คนจ่าย�
 document.addEventListener('click', async e => {   // 🧾 จำชื่อจากสลิปที่ส่งมาก่อน
   const t = e.target.closest && e.target.closest('[data-sndslip]'); if (!t || !view.bill) return;
   busy(t, true);
-  try { const d = await call('hk_snd_slip', { b: view.bill.id, k: t.dataset.sndslip }); toast('🧾 จำแล้ว: ' + d.name); view.bill = d.bill; drawTrack(); }
+  try { if (!(await aiGate(true))) return busy(t, false); const d = await call('hk_snd_slip', { b: view.bill.id, k: t.dataset.sndslip }); toast('🧾 จำแล้ว: ' + d.name); view.bill = d.bill; drawTrack(); }
   catch (er) { toast(er.message); busy(t, false); }
 });
 document.addEventListener('click', async e => {
@@ -2188,7 +2223,7 @@ function drawPay() {
     : ov.rst === 'told' ? `<div class="lbl">${esc(b.payer)} แจ้งว่าโอนคืน ${baht(ov.rs)} แล้ว เช็กบัญชีแล้วกดยืนยัน</div><button type="button" class="btn sm ink" data-ovp="got">ได้เงินคืนแล้ว</button>`
     : `<div class="lbl">💸 ขอคืนแล้ว รอ ${esc(b.payer)} โอนคืน ${baht(ov.rs)}</div>`}</div>` : '';
   const uNote = own ? `<div class="lbl" style="text-align:center">${view.uDraft !== own.units ? `<button class="btn sm ink" type="button" id="uSave">อัปเดตเป็น ${view.uDraft} ${esc(b.unit)}</button>` : `มาน้อยกว่านี้/นานกว่านี้? กด − + แก้ชั่วโมงของคุณได้ จนกว่าจะมีคนจ่าย`}</div>` : '';
-  let qr = '', qrNote = '';
+  let qr = '', qrNote = '', noWay = false, how = '';
   payCanvas = null; payQrImg = "";
   const cash = view.method === 'cash';
   if (st === 'wait' && cash) qrNote = 'ยื่นเงินสดให้ ' + esc(b.payer) + ' แล้วกด ฉันจ่ายแล้ว · ' + esc(b.payer) + ' จะกดยืนยันว่าได้รับ';
@@ -2197,8 +2232,11 @@ function drawPay() {
     if (text) {
       try { payCanvas = qrCanvas(text, 'จ่าย ' + baht(due), b.title); qr = `<img alt="QR จ่าย ${baht(due)} ให้ ${esc(b.payer)}" src="${payCanvas.toDataURL('image/png')}">`; qrNote = (pay.qr ? 'QR ของ ' : 'พร้อมเพย์ของ ') + esc(b.payer) + ' · ใส่ยอด ' + baht(due) + ' ให้แล้ว'; } catch (e) {}
     } else if (pay.qrImg) { qr = '<div id="qrImg"><div class="spin" role="status" aria-label="กำลังโหลด QR"></div></div>'; qrNote = 'QR ของ ' + esc(b.payer) + ' · ตอนโอนพิมพ์ยอด ' + baht(due) + ' เอง'; }
-    else if (!pay.bank) qrNote = esc(b.payer) + ' ยังไม่ได้ตั้ง QR พร้อมเพย์ หรือเลขบัญชี ถามช่องทางโอนจากเจ้าตัวได้เลย';
+    else if (!pay.bank) qrNote = esc(b.payer) + ' ยังไม่ได้ตั้ง QR พร้อมเพย์ หรือเลขบัญชี แตะขอได้เลย หรือถ้าโอนแล้วแนบสลิปได้';
+    noWay = !text && !pay.qrImg && !pay.bank;
   }
+  // 🔰 คนที่ยังไม่เคยจ่ายในเว็บนี้ = บอก 3 ขั้น (อยู่ในเครื่องเดียวกัน สแกนจอตัวเองไม่ได้)
+  try { if (st === 'wait' && !cash && (qr || pay.bank) && !localStorage.getItem('hk:paidOnce')) how = `<ol class="how3" aria-label="วิธีจ่าย">${(qr ? ['บันทึกรูป QR', 'เปิดแอปธนาคาร สแกน แล้วเลือกรูปนี้', 'กลับมาแนบสลิป'] : ['คัดลอกเลขบัญชี', 'โอนในแอปธนาคาร', 'กลับมาแนบสลิป']).map((x, i) => `<li><b>${i + 1}</b>${x}</li>`).join('')}</ol>`; } catch (e) {}
   // 🏦 บัญชีแบบแถวเดียว (v213 · หน้าจ่ายจบในจอเดียว)
   const bankCard = st === 'wait' && !cash && pay.bank ? `<div class="sec bankrow">
       <div class="lbl">${qr ? 'หรือโอนเข้าบัญชี' : 'โอนเข้าบัญชี'}</div>
@@ -2214,7 +2252,6 @@ function drawPay() {
     ${st === 'told' && (b.mine || b.rows || []).some(r => r.nameMiss) ? `<div class="sec item" role="note" style="gap:10px;flex-wrap:wrap"><div class="mid" style="flex:1 1 200px"><div class="nm">🧾 แมวยังไม่ติ๊กให้ เพราะชื่อผู้โอนในสลิปไม่ตรงกับชื่อของคุณ</div><div class="lbl">แมวอ่านชื่อในสลิปได้ว่า <b>${esc(((b.mine || b.rows || []).find(r => r.myFrom) || {}).myFrom || '')}</b> · ใส่ชื่อจริงตามบัญชีของคุณ แล้วกดตรวจใหม่ (หรือรอ ${esc(b.payer)} กดยืนยันเอง)</div></div><div class="row2" style="flex:1 1 100%"><button type="button" class="btn sm" id="goSnd" style="min-height:44px">ใส่/แก้ชื่อจริง</button><button type="button" class="btn sm ink" id="reChk" style="min-height:44px">🔄 ให้แมวตรวจใหม่</button></div></div>` : ''}
     ${whyBox(b, st)}
     ${st === 'wait' && b.net ? `<div class="sec item" role="note" style="gap:10px"><div class="mid"><div class="nm">🔁 มีบิลที่ ${esc(b.payer)} ค้างคุณ ${baht(b.net.theyOweS)}</div><div class="lbl">${b.net.netS > 0 ? 'หักกันแล้วโอนแค่ ' + baht(b.net.netS) + ' ได้ (ปิดทุกบิลกับ ' + esc(b.payer) + ' พร้อมกัน)' : b.net.netS < 0 ? 'หักกันแล้วคุณไม่ต้องโอน · ' + esc(b.payer) + ' โอนให้คุณ ' + baht(-b.net.netS) : 'หักกันแล้วพอดี ไม่ต้องโอนสักบาท'}</div></div><button type="button" class="btn sm ink" id="goNet" style="min-height:44px">ไปหน้ารวมยอด</button></div>` : ''}
-    ${st === 'wait' ? covBox : ''}
     <div class="sec qrbox">
       ${st !== 'wait' ? '<img src="jod-cheer.png?v=3" alt="" style="width:88px;height:88px;image-rendering:auto">' : ''}
       ${st === 'wait' ? `<div class="tabs" role="group" aria-label="ช่องทางจ่าย" style="align-self:stretch;margin-bottom:10px"><button type="button" class="tab" data-m="transfer" aria-pressed="${!cash}">โอน / สแกน QR</button><button type="button" class="tab" data-m="cash" aria-pressed="${cash}">เงินสด</button></div>` : ''}
@@ -2224,8 +2261,11 @@ function drawPay() {
       ${uNote}
       ${qr ? `<div style="margin-top:10px">${qr}</div>${payCanvas ? `<button class="btn sm" type="button" id="saveQr" style="align-self:center;margin-top:8px">${ICO(IC.qr, 16)}บันทึกรูป QR</button>` : ''}${!payCanvas && pay.qrImg ? `<button class="btn sm ink" type="button" id="cpAmt2" style="align-self:center;margin-top:8px">คัดลอกยอด ${baht(due)} ไว้ใส่ตอนโอน</button>` : ''}` : ''}
       ${qrNote ? `<div class="lbl" style="text-align:center">${qrNote}</div>` : ''}
+      ${noWay ? `<button class="btn ink" type="button" id="askWay" style="margin-top:10px">ขอช่องทางโอนจาก ${esc(b.payer)}</button>` : ''}
+      ${how}
     </div>
     ${bankCard}
+    ${st === 'wait' ? covBox : ''}
     ${st === 'told' && !b.mine.some(m => m.via === 'cash') ? `<button class="btn" type="button" id="slip2">ส่งสลิปให้แมวกวักตรวจ</button>` : ''}
     ${st === 'wait' && !(b.mine || []).some(m => m.defer && m.defer >= todayTH()) ? `<button type="button" class="btn ghost" id="defer">${ICO(IC.clock, 18)}ขอเลื่อนจ่าย</button>` : ''}
     ${st === 'told' ? '<button type="button" class="lnk" id="unpaid" style="align-self:center">ยังไม่ได้จ่าย? ยกเลิกการแจ้งจ่าย</button>' : ''}
@@ -2268,6 +2308,12 @@ function drawPay() {
       if (!x) { gn.disabled = true; try { await loadHome(); x = find(); } catch (e) { toast(e.message); } gn.disabled = false; }
       if (x) show({ name: 'net', x: x }); else toast('เปิดหน้ารวมยอดจากหน้าแรกของกลุ่มได้เลย');
     };
+    const aw = $('#askWay'); if (aw) aw.onclick = async () => {   // 💬 ขอเลขบัญชี: ส่งข้อความในนามตัวเองในกลุ่ม (ฟรี) · ไม่ได้อยู่ในแชท = คัดลอกให้
+      const text = b.payer + ' ช่วยใส่บัญชีหรือ QR รับเงินหน่อย จะโอนค่า ' + b.title + ' ให้\nhttps://liff.line.me/' + LIFF_ID + '?g=' + encodeURIComponent(G);
+      if (!inChat()) return copyText(text, 'คัดลอกข้อความแล้ว วางส่งให้ ' + b.payer + ' ได้เลย');
+      if (!(await askOk('ส่งข้อความนี้ในกลุ่ม?\n\n' + text.split('\n')[0], { ok: 'ส่ง' }))) return;
+      if (await postToChat({ type: 'text', text })) { aw.disabled = true; aw.textContent = '✓ ส่งแล้ว'; toast('ส่งแล้ว ' + b.payer + ' ใส่บัญชีเมื่อไหร่ เปิดการ์ดบิลนี้อีกครั้งได้เลย'); } else copyText(text, 'คัดลอกข้อความแล้ว วางส่งในกลุ่มได้เลย');
+    };
     const sl = $('#slip'); if (sl) sl.onclick = attachSlip;
     // 🧾 ยังไม่ได้ใส่ชื่อบัญชีที่ใช้โอน + ชื่อ LINE ดูไม่เหมือนชื่อจริง = ชวนใส่ (แมวจะติ๊กสลิปให้ได้เอง)
     if (!cash && home.me && !(home.me.snd || []).length && !(() => { try { return localStorage.getItem('hk:sndAsk'); } catch (e) { return 1; } })() && sl) {
@@ -2285,7 +2331,7 @@ function drawPay() {
   $('#app').querySelectorAll('[data-ovp]').forEach(x => x.onclick = () => overAct(b, 'r:me', x.dataset.ovp, drawPay));
   const sr = $('#seeRc'); if (sr) sr.onclick = () => showRcpt(b);
   const s2 = $('#slip2');
-  if (s2) s2.onclick = async () => { await attachSlip(); if (slipData) markPaid(s2); };
+  if (s2) s2.onclick = async () => { try { if (!(await aiGate(true))) return; } catch (e) { return toast(e.message); } await attachSlip(); if (slipData) markPaid(s2); };
   if (own) {
     $('#uDec').onclick = () => { view.uDraft = Math.max(0.5, view.uDraft - 0.5); drawPay(); };
     $('#uInc').onclick = () => { view.uDraft = Math.min(24, view.uDraft + 0.5); drawPay(); };
@@ -2332,8 +2378,9 @@ async function markPaid(b2) {
   const btn = b2 && b2.nodeType ? b2 : $('#paid'); busy(btn, true);
   try {
     const cash = view.method === 'cash';
+    if (!cash && slipData) await aiGate();   // 🤝 ไม่อนุญาต = ส่งสลิปให้คนจ่ายก่อนยืนยันเอง
     const d = await call('hk_paid', { b: view.bill.id, slip: cash ? '' : slipData || '', via: cash ? 'cash' : 'transfer', inChat: inChat(), for: (view.covBill === view.bill.id && view.cov) || [] });
-    view.cov = [];
+    view.cov = []; if (!cash) try { localStorage.setItem('hk:paidOnce', '1'); } catch (e) {}
     try { const kk = 'hk:why:' + view.bill.id; if (d.why && !d.auto && !d.part && !d.over) localStorage.setItem(kk, JSON.stringify({ w: String(d.why).slice(0, 200), at: Date.now() })); else localStorage.removeItem(kk); } catch (e) {}   // 🧭 เก็บเหตุผลที่สลิปไม่ผ่าน ไว้บอกว่าต้องทำอะไรต่อ
     slipData = '';
     if (window.MKCat) MKCat.ding(!!d.auto);
@@ -2341,7 +2388,7 @@ async function markPaid(b2) {
     view.bill = d.bill;
     if (d.msg || d.text) await postToChat(d.msg || { type: 'text', text: d.text });
     podiumOut(d, d.bill && d.bill.id);   // 🏆 ครบทุกคน = การ์ดโพเดียมส่งต่อท้าย
-    toast(d.part ? '💸 ' + d.why + ' · โอนส่วนที่ขาดแล้วแนบสลิปมาได้เลย' : d.over ? 'จ่ายครบแล้ว 🪙 โอนเกินมา ' + baht(d.over) + ' เลือกได้เลยว่าจะขอคืน เก็บไว้หักบิลหน้า หรือไม่ต้องคืน' : d.auto ? 'แมวกวักตรวจสลิปละเอียดแล้ว ติ๊กจ่ายให้เรียบร้อย' : d.why ? d.why + ' · แจ้ง ' + view.bill.payer + ' ให้ยืนยันแทน' : 'แจ้ง ' + view.bill.payer + ' แล้ว');
+    toast(d.part ? '💸 ' + d.why + ' · โอนส่วนที่ขาดแล้วแนบสลิปมาได้เลย' : d.over ? 'จ่ายครบแล้ว 🪙 โอนเกินมา ' + baht(d.over) + ' เลือกได้เลยว่าจะขอคืน เก็บไว้หักบิลหน้า หรือไม่ต้องคืน' : d.auto ? 'แมวกวักตรวจสลิปละเอียดแล้ว ติ๊กจ่ายให้เรียบร้อย' : /ไม่ได้ให้ AI/.test(d.why || '') ? 'ส่งสลิปให้ ' + view.bill.payer + ' แล้ว รอยืนยัน' : d.why ? d.why + ' · แจ้ง ' + view.bill.payer + ' ให้ยืนยันแทน' : 'แจ้ง ' + view.bill.payer + ' แล้ว');
     loadHome().catch(() => {});
     drawPay();
     if (d.ticket) setTimeout(() => toast('🎟 ได้ตั๋วสุ่มการ์ดแมว · ไปหมุนได้ในแอปแมวกวัก', { low: true }), 2800);   // 🎁 กิจกรรมย้ายไปอยู่ในแอป (10 ธ.ค. 2569) · เว็บได้ตั๋วเหมือนเดิม
@@ -2406,11 +2453,15 @@ function openMe() {
       <button type="button" class="chip" role="radio" data-man="0" aria-checked="${!m.man}" aria-pressed="${!m.man}" style="text-align:left;padding:10px 12px;border-radius:12px">🤖 <b>ให้แมวตรวจให้</b><br><span class="lbl" style="color:inherit;opacity:.8">สลิปผ่านการตรวจละเอียด = ติ๊กจ่ายแล้วให้เลย (กด ✓ ยกเลิกได้)</span></button>
       <button type="button" class="chip" role="radio" data-man="1" aria-checked="${!!m.man}" aria-pressed="${!!m.man}" style="text-align:left;padding:10px 12px;border-radius:12px">✋ <b>ยืนยันเองทุกใบ</b><br><span class="lbl" style="color:inherit;opacity:.8">แมวยังอ่านสลิปให้ดูประกอบ แต่รอฉันกด ✓ ทุกครั้ง</span></button>
     </div>
+    ${m.ai === 'own' ? '' : `<div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">ให้ AI อ่านรูปที่คุณส่ง</div>
+    <div class="tabs" role="radiogroup" aria-label="ให้ AI อ่านรูป" id="mAi">${[['1', 'อนุญาต'], ['0', 'ไม่ใช้ AI']].map(([k, l]) => `<button type="button" class="tab" role="radio" data-ai="${k}" aria-checked="${(m.ai === '1') === (k === '1')}" aria-pressed="${(m.ai === '1') === (k === '1')}">${l}</button>`).join('')}</div>
+    <div class="lbl">รูปสลิปและใบเสร็จจะถูกส่งไปที่ Google Gemini เพื่ออ่านยอด วันที่ และชื่อ · <a href="privacy.html" style="color:inherit">นโยบายความเป็นส่วนตัว</a></div>`}
     <div class="sec-h" style="padding:6px 0 0;font-weight:600;color:var(--ink)">4. หน้าตาเว็บ <span class="lbl" style="font-weight:400">(จำไว้ในเครื่องนี้)</span></div>
     <div class="tabs" role="radiogroup" aria-label="หน้าตาเว็บ" id="mTheme">${[['auto', 'ตามเครื่อง'], ['light', '☀️ สว่าง'], ['dark', '🌙 มืด']].map(([k, l]) => `<button type="button" class="tab" role="radio" data-theme="${k}" aria-checked="${hkTheme() === k}" aria-pressed="${hkTheme() === k}">${l}</button>`).join('')}</div>
     <div class="row2"><button class="btn" type="button" id="mX">ปิด</button><button class="btn ink" type="button" id="mOk">บันทึก</button></div>`, d => {
     document.querySelectorAll('#mTheme [data-theme]').forEach(b => b.onclick = () => { hkTheme(b.dataset.theme); document.querySelectorAll('#mTheme [data-theme]').forEach(x => { const on = x.dataset.theme === b.dataset.theme; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });
     $('#mX').onclick = () => d.close();
+    let ai = null; document.querySelectorAll('#mAi [data-ai]').forEach(b => b.onclick = () => { ai = b.dataset.ai; document.querySelectorAll('#mAi [data-ai]').forEach(x => { const on = x === b; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });
     let man = !!m.man, hide = (m.hide || [])[0] || '';
     document.querySelectorAll('#mShow [data-hide]').forEach(b => b.onclick = () => { hide = b.dataset.hide; document.querySelectorAll('#mShow [data-hide]').forEach(x => { const on = x.dataset.hide === hide; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });
     document.querySelectorAll('#mMan [data-man]').forEach(b => b.onclick = () => { man = b.dataset.man === '1'; document.querySelectorAll('#mMan [data-man]').forEach(x => { const on = (x.dataset.man === '1') === man; x.setAttribute('aria-checked', on); x.setAttribute('aria-pressed', on); }); });
@@ -2439,6 +2490,7 @@ function openMe() {
         Object.assign(p, { acct: acct, bank: pick, acctName: holder });
       } else if (!acct && holder !== (m.holder || '')) p.holder = holder;   // ใช้พร้อมเพย์/QR อย่างเดียวก็ใส่ชื่อบัญชีได้
       if (man !== !!m.man) p.man = man;
+      if (ai != null && ai !== m.ai) p.ai = +ai;
       if ($('#mShow') && hide !== ((m.hide || [])[0] || '')) p.hide = hide ? [hide] : [];
       const sv = id => $(id).value.trim().replace(/\s+/g, ' '), snd = { thF: sv('#mThF'), thL: sv('#mThL'), enF: sv('#mEnF'), enL: sv('#mEnL') };   // 🧾 ชื่อบัญชีที่ใช้โอน ไทย + อังกฤษ
       if ([[snd.thF, snd.thL].filter(Boolean).join(' '), [snd.enF, snd.enL].filter(Boolean).join(' ')].join('|') !== [(m.snd || [])[0] || '', (m.snd || [])[1] || ''].join('|')) p.snd = snd;
@@ -2647,7 +2699,7 @@ function frAmt(title, max) {
 async function frAct(k, x, btn) {
   try {
     if (k === 'ok' || k === 'no') { if (k === 'no' && !(await askOk('แจ้ง ' + x.with.name + ' ว่ายังไม่ได้รับเงิน ' + baht(x.toldS) + '?'))) return; await frCall('ok', { id: x.id, no: k === 'no' }, btn); }
-    else if (k === 'pay') { const r = await frPayDlg('คืนเงิน ' + x.with.name, x.leftS - x.toldS, x.id); if (!r) return; await frCall('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn); }
+    else if (k === 'pay') { const r = await frPayDlg('คืนเงิน ' + x.with.name, x.leftS - x.toldS, x.id); if (!r) return; if (r.slip) await aiGate(); await frCall('pay', Object.assign({ id: x.id, amtS: r.s, via: r.via }, r.slip ? { slip: r.slip } : {}), btn); }
     else if (k === 'slip') await frSlip(x, btn);
     else if (k === 'got') { const s = await frAmt('ได้รับเงินคืนจาก ' + x.with.name, x.leftS); if (!s) return; await frCall('pay', { id: x.id, amtS: s }, btn); }
     else if (k === 'more') {

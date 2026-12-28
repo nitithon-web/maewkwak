@@ -17,7 +17,7 @@ hkUsers_=()=>globalThis.__U; hkUser_=u=>globalThis.__U[u]||{uid:u,snd:hkSndParse
 globalThis.__CFG={G1:{seen:{Uag:'AG🦁',Ujo:'จอ',Uez:'EZP'},name:'แก๊ง',type:'group',admin:'Uag'}};
 grpCfg_=()=>globalThis.__CFG; grpCfgSave_=()=>{}; adminSeen_=()=>{}; grpLocked_=(t,f)=>f(); grpArcRows_=()=>[];
 grpSave_=b=>{__B[b.id]=JSON.parse(JSON.stringify(b));}; grpBill_=id=>__B[id]?JSON.parse(JSON.stringify(__B[id])):null; grpRows_=()=>Object.values(__B);
-todayStr_=()=>'2026-12-21'; stamp_=()=>'2026-12-21 10:00';
+aiSt_=()=>'1'; todayStr_=()=>'2026-12-21'; stamp_=()=>'2026-12-21 10:00';
 hkFolder_=()=>({createFile:()=>({getId:()=>'F'+Math.random().toString(36).slice(2,8)})});
 line_=()=>{}; pushFunOk_=()=>false; grpHistAdd_=()=>{}; grpPodiumPush_=()=>{}; gachaPodium_=()=>{}; gachaPayEvent_=()=>[]; gachaStat_=()=>{}; gachaChance_=()=>null; hkCardFlex_=()=>({});
 oweAll_=()=>[]; oweSave_=d=>d; oweDelete_=()=>{}; moneySave_=t=>t; moneyDelete_=()=>{}; moneyAll_=()=>[]; frNotify_=()=>{}; lnkRows_=()=>[]; lnkSave_=x=>x;

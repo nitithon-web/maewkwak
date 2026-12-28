@@ -132,7 +132,7 @@ function gachaApi_(uid, op, body) {
     const view = x => Object.assign({ pay: Object.assign(hkMeView_(me, null), { accts: hkAcctView_(hkAccts_(uid)) }), banks: HK_BANKS }, x || {});
     if (body.acct) return view(hkAcctSet_(uid, String(body.acct.op || ''), body.acct));
     if (!body.set) { const pu = hkPpUse_(hkAccts_(uid)); return view(pu ? { ppUse: pu } : {}); }   // ให้แอปแก้เบอร์ในเครื่องให้ตรงกับที่ ✓
-    const p = {}; ['snd', 'man'].forEach(k => { if (body.set[k] !== undefined) p[k] = body.set[k]; });
+    const p = {}; ['snd', 'man', 'ai'].forEach(k => { if (body.set[k] !== undefined) p[k] = body.set[k]; });
     const v = hkMeSet_(me, p, null), rc = v.rechk || [];
     return view({ okN: rc.filter(x => x.ok).length });
   }

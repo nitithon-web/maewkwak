@@ -77,8 +77,14 @@ function aiTake_(ck, lim) {
   try { const c = CacheService.getScriptCache(), n = Number(c.get(ck) || 0); if (n >= lim) return false; c.put(ck, String(n + 1), 86400); return true; }
   finally { l.releaseLock(); }
 }
+/** 🤝 ความยินยอมให้ AI อ่านรูป/เสียง (BACKEND 116) · HkUsers.ai = '1:วันที่' อนุญาต · '0:วันที่' ไม่อนุญาต · 'q:วันที่' ถามในกลุ่มแล้วยังไม่ตอบ · เจ้าของแอป = 'own' (ตั้งคีย์ AI เอง)
+ *  ⛔ ทุกทางที่ส่งรูป/เสียงของผู้ใช้ไป AI ต้องผ่าน aiOk_/aiNeed_ ก่อนเสมอ */
+function aiSt_(uid) { if (uid && uid === props.getProperty('LINE_USER_ID')) return 'own'; const c = String(hkUser_(uid).ai || '').charAt(0); return c === '1' || c === '0' ? c : ''; }
+function aiOk_(uid) { return /^(1|own)$/.test(aiSt_(uid)); }
+function aiNeed_(uid) { if (!aiOk_(uid)) throw new Error('ยังไม่ได้อนุญาตให้ AI อ่าน · เปิดได้ในตั้งค่า หรือใส่เองได้เลย'); }
 /** โควตา AI ต่อคนต่อวัน (ใช้ตัวนับเดียวกับเว็บ) */
 function aiQuota_(uid) {
+  aiNeed_(uid);
   const ck = 'hkr:' + uid.slice(-16) + todayStr_(), lim = adminAiDay_(uid);
   if (!lim) throw new Error('ตอนนี้ปิดอ่านด้วย AI ไว้ ใส่ยอดเองได้เลย');
   aiReserveOk_();

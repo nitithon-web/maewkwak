@@ -20,7 +20,7 @@ const reset = () => {
   bills = []; cards = []; aiN = 0; full = false;
   read = { kind: 'slip', amount: 40, date: today, ref: 'REF123456', bank: 'SCB', payer: 'นาย ติณณภพ อ', payee: 'นาย สมชาย ใ' };
 };
-Object.assign(ctx, { lnkRows_: () => rows, lnkSave_: r => r, grpAllRows_: () => bills, grpRows_: () => bills, grpArcRows_: () => [], hkUsers_: () => users, frName_: u => (users[u] || {}).name || u, hkFolder_: () => ({ createFile: () => ({ getId: () => 'F1' }) }),
+Object.assign(ctx, { lnkRows_: () => rows, lnkSave_: r => r, grpAllRows_: () => bills, grpRows_: () => bills, grpArcRows_: () => [], hkUsers_: () => users, frName_: u => (users[u] || {}).name || u, aiSt_: () => '1', hkFolder_: () => ({ createFile: () => ({ getId: () => 'F1' }) }),
   frNotifyCard_: (u, c) => cards.push([u, c]), fdCard_: (e, o) => ({ e, o }), gachaChance_: () => null, gachaStat_: () => {}, aiReserveOk_: () => { if (full) throw new Error('เต็ม'); }, aiTake_: () => true, hkSlipRead_: () => { aiN++; return read; },
   hkUserSave_: (u, p) => Object.assign(users[u], p), grpLocked_: (t, f) => f() });
 let n = 0; const pay = (o, me) => { const b = Object.assign({ op: 'pay', id: 'D1', amtS: 4000, via: 'transfer', slip: Buffer.from('img' + (o && o.img || ++n)).toString('base64') }, o); const m = { uid: me || 'UB' }; F('fdPrep_')(m, b); return F('fdPay_')(m, b); };
