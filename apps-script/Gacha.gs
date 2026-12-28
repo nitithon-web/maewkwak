@@ -897,8 +897,8 @@ function gameApi_(uid, op, body) {
 }
 
 /* ───────── ⚡ ตู้เทพและมาร (BACKEND 118 · 28 ธ.ค. 2569 · เจ้าของสั่ง) ─────────
- * แยกจากตู้แมว: ตั๋วพิเศษ (r.d.gd.t) · แต้มกระเป๋าเดียวกัน (r.d.pt) · การ์ด 47 ใบ รหัส 'g' + เลข 2 หลัก + ระดับ
- * 01-21 มารเล็ก 7 ตัว × N R E · 22-45 เทพ 8 องค์ × E L M · 46-47 มารใหญ่ L M · ภาพ gc/NN.webp
+ * แยกจากตู้แมว: ตั๋วพิเศษ (r.d.gd.t) · แต้มกระเป๋าเดียวกัน (r.d.pt) · การ์ด 48 ใบ รหัส 'g' + เลข 2 หลัก + ระดับ
+ * 01-21 มารเล็ก 7 ตัว × N R E · 22-45 เทพ 8 องค์ × E L M · 46-47 มารใหญ่ L M · 48 = SECRET ไม่อยู่ในกองสุ่ม ได้เองเมื่อมีเทพครบ 8 องค์ (godSecret_) · ภาพ gc/NN.webp
  * ชื่อ/เรื่องไม่อยู่ในรีโป: หลังบ้านอ่านจาก gods.json ในไดรฟ์เจ้าของ (คลังตัวละคร ช่อง cards) ส่งเฉพาะใบที่คนนั้นมี */
 const GOD_P = { n: 45, r: 30, e: 18, l: 6, m: 1 };       // เรต (%)
 const GOD_PT = { n: 3, r: 5, e: 12, l: 30, m: 100 };     // แต้มใบซ้ำ · จำลองแล้วคืนเฉลี่ย ~8.5 แต้ม/ครั้ง < ราคาตั๋ว 10 (ห้ามเพิ่มโดยไม่จำลองใหม่)
@@ -931,6 +931,10 @@ function godRoll_(g, rnd) {
   const isNew = !g.c[c.id]; g.c[c.id] = (g.c[c.id] || 0) + 1;
   return { id: c.id, tier: c.k, isNew: isNew, pity: sure ? 'g' : '' };
 }
+/** 🤫 การ์ดลับ No.48: มีเทพครบ 8 องค์ = ได้ทันที ครั้งเดียว */
+const GOD_SECRET = 'g48m';
+function godGods_(c) { const o = {}; Object.keys(c || {}).forEach(id => { const n = +id.slice(1, 3); if (n > 21 && n < 46 && c[id]) o[Math.floor((n - 22) / 3)] = 1; }); return Object.keys(o).length; }
+function godSecret_(g) { if (g.c[GOD_SECRET] || godGods_(g.c) < 8) return ''; g.c[GOD_SECRET] = 1; return GOD_SECRET; }
 /** ข้อความการ์ด {เลข: [ชื่อ, ชื่อใบ, คำ]} จากไดรฟ์เจ้าของ (แคช 6 ชม.) · ยังไม่นำเข้า = {} */
 function godText_() {
   const cc = CacheService.getScriptCache(); try { const s = cc.get('godtx1'); if (s) return JSON.parse(s); } catch (e) {}
@@ -942,16 +946,16 @@ function godText_() {
 function godTextSave_(list) {
   const L = list.filter(c => c && Array.isArray(c.cards) && c.cards.length); if (!L.length) return;
   const o = charRead_('gods.json') || {};
-  L.forEach(c => c.cards.forEach(x => { const a = String(x).split('|'), n = Math.floor(Number(a[0])); if (n >= 0 && n <= 47) o[n] = [c.name, a[1] || '', a[2] || '']; }));
+  L.forEach(c => c.cards.forEach(x => { const a = String(x).split('|'), n = Math.floor(Number(a[0])); if (n >= 0 && n <= 48) o[n] = [c.name, a[1] || '', a[2] || '']; }));
   charWrite_('gods.json', o); PropertiesService.getScriptProperties().setProperty('GOD_TX', '1');
   try { CacheService.getScriptCache().remove('godtx1'); } catch (e) {}
 }
 function godView_(r) {
-  const g = r.d.gd || { t: GOD_GIFT, c: {}, isNew: 1 }, T = godText_(), tx = {}, own = {};
+  const g = r.d.gd || { t: GOD_GIFT, c: {}, isNew: 1 }, T = godText_(), tx = {};
   let sp = 0, spt = 0;
-  Object.keys(g.c || {}).forEach(id => { const n = +id.slice(1, 3), k = id.slice(-1), q = g.c[id]; if (T[n]) tx[n] = T[n]; if (n > 21 && n < 46) own[Math.floor((n - 22) / 3)] = 1; if (q > 1) { sp += q - 1; spt += (q - 1) * GOD_PT[k]; } });
-  const gods = Object.keys(own).length, wk = gameWeek_(), w = g.w && g.w.k === wk ? g.w : {};
-  return { t: g.t || 0, c: g.c || {}, total: GOD_CARDS.length, n: g.n || 0, pity: GOD_PITY - (g.p || 0), gods: gods, tx: tx, end: gods >= 8 && T[0] ? T[0][2] : '', first: g.isNew ? GOD_GIFT : 0, spare: sp, sparePt: spt, ptOf: GOD_PT, cost: GOD_COST,
+  Object.keys(g.c || {}).forEach(id => { const n = +id.slice(1, 3), k = id.slice(-1), q = g.c[id]; if (T[n]) tx[n] = T[n]; if (q > 1) { sp += q - 1; spt += (q - 1) * GOD_PT[k]; } });
+  const gods = godGods_(g.c), wk = gameWeek_(), w = g.w && g.w.k === wk ? g.w : {};
+  return { t: g.t || 0, c: g.c || {}, total: GOD_CARDS.length + ((g.c || {})[GOD_SECRET] ? 1 : 0), n: g.n || 0, pity: GOD_PITY - (g.p || 0), gods: gods, tx: tx, end: gods >= 8 && T[0] ? T[0][2] : '', first: g.isNew ? GOD_GIFT : 0, spare: sp, sparePt: spt, ptOf: GOD_PT, cost: GOD_COST,
     rates: 'mlern'.split('').map(k => ({ k: k, p: GOD_P[k] })), hist: (g.h || []).slice(0, 10), got: (g.g || []).slice(0, 6).map(x => ({ why: GOD_WHY[x.w] || x.w, n: x.n, at: x.at })),
     week: { game: [w.game || 0, GOD_WK.game], fast: [w.fast || 0, GOD_WK.fast] } };
 }
@@ -980,8 +984,9 @@ function godApi_(uid, r, op, body) {
     const n = +body.n === 10 ? 10 : 1;
     if ((g.t || 0) < n) throw new Error(g.t ? 'ตั๋วพิเศษไม่พอ มี ' + g.t + ' ใบ' : 'ยังไม่มีตั๋วพิเศษ');
     g.t -= n; const res = []; for (let i = 0; i < n; i++) res.push(godRoll_(g));
+    const sec = godSecret_(g);
     g.h = res.map(x => x.id).reverse().concat(g.h || []).slice(0, 20);
-    lnkSave_(r); return { pulls: res, album: gachaView_(r) };
+    lnkSave_(r); return { pulls: res, secret: sec, album: gachaView_(r) };
   }
   let pts = 0, used = 0;
   Object.keys(g.c).forEach(id => { const k = g.c[id] - 1; if (k > 0) { used += k; pts += k * GOD_PT[id.slice(-1)]; g.c[id] = 1; } });
