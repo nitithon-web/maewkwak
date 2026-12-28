@@ -397,13 +397,13 @@ const GTK = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 15h40v7a4 4
 const GROUPS = (() => { const g = n => 'g' + String(n).padStart(2, '0'), o = []; for (let i = 0; i < 8; i++) o.push({ s: 'god', ids: [...'elm'].map((k, j) => g(22 + i * 3 + j) + k) }); o.push({ s: 'mara', ids: [g(46) + 'l', g(47) + 'm', g(48) + 'm'] }); for (let i = 0; i < 7; i++) o.push({ s: 'mara', ids: [...'nre'].map((k, j) => g(i * 3 + j + 1) + k) }); return o; })();
 const GIDS = GROUPS.reduce((a, g) => a.concat(g.ids), []);
 const gkind = n => n > 21 && n < 46 ? 'เทพ' : 'มาร';
-const ginfo = c => { const T = TIERS[c.t], x = GTX[c.g] || []; return { id: c.id, god: c.g, tier: c.k, no: 'No.' + String(c.g).padStart(2, '0'), sec: c.g === 48, name: x[0] || gkind(c.g) + 'ลึกลับ', short: x[0] || gkind(c.g), variant: x[1] || '', flavor: x[2] || '', tierEn: c.g === 48 ? 'Secret' : T.en, tierTh: T.th, stars: 0, color: T.color, pt: GPT[c.k] }; };
+const ginfo = c => { const T = TIERS[c.t], x = GTX[c.g] || []; return { id: c.id, god: c.g, tier: c.k, no: 'No.' + String(c.g).padStart(2, '0'), sec: c.g === 48, name: x[0] || gkind(c.g) + ' No.' + String(c.g).padStart(2, '0'), short: x[0] || gkind(c.g) + ' ' + c.g, variant: x[1] || '', flavor: x[2] || '', tierEn: c.g === 48 ? 'Secret' : T.en, tierTh: T.th, stars: 0, color: T.color, pt: GPT[c.k] }; };
 function gcard(c, o) {
   const size = /^(s|m|l)$/.test(o.size) ? o.size : 'm', I = ginfo(c), kd = gkind(c.g), cnt = +o.count || 0;
   if (o.owned === false) return `<div class="mkcard sz-${size} unk gd${I.sec ? ' sec' : ''}" data-id="${c.id}"><div class="mkc-fr"><div class="mkc-top"><span class="mkc-no">${I.sec ? 'No.??' : I.no}</span></div><div class="mkc-art"><i class="mkc-gl">${GTK}</i><b class="mkc-q">?</b></div>
     <div class="mkc-nm"><span class="l">???</span><span class="s">???</span></div><div class="mkc-tr"><b>${I.tierEn.toUpperCase()}</b></div><div class="mkc-fl">${I.sec ? 'การ์ดลับ' : 'เปิดตู้เทพและมารเพื่อสะสมใบนี้'}</div></div></div>`;
   return `<div class="mkcard sz-${size} t-${c.k} gd${I.sec ? ' sec' : ''}" data-id="${c.id}"><div class="mkc-fr"><div class="mkc-top"><span class="mkc-no">${I.no}</span><span class="mkc-no">${kd}</span></div><div class="mkc-art"><img class="mkc-gi" alt="" draggable="false" loading="${size === 's' ? 'lazy' : 'eager'}" decoding="async" src="${GBASE}gc/${String(c.g).padStart(2, '0')}.webp">${c.t >= 3 ? '<i class="mkc-foil"></i>' : ''}</div>
-    <div class="mkc-nm"><span class="l">${esc(I.name)}</span><span class="s">${esc(I.short)}</span></div><div class="mkc-tr"><b>${I.tierEn.toUpperCase()}</b><span>${esc(I.variant)}</span></div><div class="mkc-fl">${phr(I.flavor)}</div></div>${cnt > 1 ? `<span class="mkc-cnt">×${cnt}</span>` : ''}</div>`;
+    <div class="mkc-nm"><span class="l">${esc(I.name)}</span><span class="s">${esc(I.short)}</span></div><div class="mkc-tr"><b>${I.tierEn.toUpperCase()}</b><span>${esc(I.variant)}</span></div>${I.flavor ? `<div class="mkc-fl">${phr(I.flavor)}</div>` : ''}</div>${cnt > 1 ? `<span class="mkc-cnt">×${cnt}</span>` : ''}</div>`;
 }
 const tline = I => I.god ? `${I.tierEn.toUpperCase()}${I.variant ? ' · ' + esc(I.variant) : ''}` : `${'★'.repeat(I.stars)} ${I.tierEn.toUpperCase()} · ${I.tierTh}`;
 const ALL = []; for (let p = 0; p < 10; p++) for (const k of 'nrelm') ALL.push(`p${p}${k}`);   // รูปแบบเดียวกับหลังบ้าน (p0n) · รับ p0-n ได้ด้วย
@@ -522,7 +522,7 @@ function spin(el, result, opt) {
   const host = mount(el), list = (Array.isArray(result) ? result : [result]).filter(r => r && parse(r.id));
   if (!list.length) { host.insertAdjacentHTML('beforeend', '<div class="mkg-err">ไม่พบการ์ดใบนี้</div>'); return Promise.resolve('close'); }
   const multi = list.length > 1;
-  const best = list.reduce((a, r) => (parse(r.id).t > parse(a.id).t ? r : a), list[0]);
+  const rk = r => { const q = parse(r.id); return q.t + (q.g > 21 && q.g < 46 ? .5 : 0); }, best = list.reduce((a, r) => (rk(r) > rk(a) ? r : a), list[0]);   // ระดับเท่ากัน เทพมาก่อนมาร
   const c = parse(best.id), k = c.k, t = c.t, I = info(best.id), u = 'mkg' + (++UID), tk = Math.max(0, +opt.tickets || 0);
   const looks = capLooks(list);   // หน้าตาแคปซูล (สุ่มในเครื่อง ไม่เกี่ยวกับผลสุ่มการ์ด)
   if (opt.disg != null) looks.forEach((L, i) => { const d = Array.isArray(opt.disg) ? opt.disg[i] : opt.disg; if (parse(list[i].id).t >= 2 && !list[i].pity) { L.disg = !!d; L.gold = !L.disg; L.flaw = L.disg ? (typeof d === 'string' ? d : 'seam') : ''; } });   // ทดสอบ: true | 'seam'|'glint'|'paw' | [ต่อลูก]
@@ -532,8 +532,11 @@ function spin(el, result, opt) {
   const isNew = !!best.isNew, cnt = Math.max(1, +best.count || 1);
   const ov = isOv(host);
   const newN = list.filter(r => r.isNew).length;
+  /* 🎫 บอกให้ชัดว่าใบไหนมาจากการันตี · ตู้เทพ: ถ้าได้เทพเองก่อนครบรอบ การันตีไม่ถูกใช้ ต้องบอกด้วย ไม่งั้นดูเหมือนลืมติดป้าย */
+  const sures = list.map((r, i) => PITY_TXT[r.pity] ? `ใบที่ ${i + 1} ${PITY_TXT[r.pity]}` : '').filter(Boolean), luck = c.g ? list.map((r, i) => !r.pity && gkind(parse(r.id).g) === 'เทพ' ? i + 1 : 0).filter(Boolean) : [];
+  const sureTxt = !multi ? '' : sures.length ? '🎫 ' + sures.join(' · ') : luck.length ? `ได้เทพจากการสุ่มเอง ใบที่ ${luck.join(', ')} จึงไม่ได้ใช้การันตี` : '';
   const infoHtml = multi
-    ? `<div class="mkg-tier">ได้ ${list.length} ใบ · ใหม่ ${newN} · ซ้ำ ${list.length - newN}</div><div class="mkg-name">สูงสุด ${c.g ? '' : '★'.repeat(TIERS[t].stars) + ' '}${TIERS[t].en.toUpperCase()} <span>· ${esc(I.short)}</span></div><div class="mkg-sub">แตะการ์ดเพื่อดูใกล้ ๆ</div>`
+    ? `<div class="mkg-tier">ได้ ${list.length} ใบ · ใหม่ ${newN} · ซ้ำ ${list.length - newN}</div><div class="mkg-name">สูงสุด ${c.g ? '' : '★'.repeat(TIERS[t].stars) + ' '}${TIERS[t].en.toUpperCase()} <span>· ${esc(I.short)}</span></div>${sureTxt ? `<div class="mkg-sub mkg-sure">${sureTxt}</div>` : ''}<div class="mkg-sub">แตะการ์ดเพื่อดูใกล้ ๆ</div>`
     : `<span class="mkg-badge ${isNew ? 'new' : 'dup'}">${isNew ? 'ใหม่!' : `ซ้ำ ×${cnt}`}</span>
       <div class="mkg-tier">${c.g ? I.tierEn.toUpperCase() : `${'★'.repeat(TIERS[t].stars)} ${TIERS[t].en.toUpperCase()} · ${TIERS[t].th}`}</div>
       <div class="mkg-name">${esc(I.name)} ${I.variant ? `<span>· ${esc(I.variant)}</span>` : ''}</div>${!isNew ? `<div class="mkg-sub">ใบซ้ำแลกเป็นแต้มได้ ${I.pt} แต้ม</div>` : ''}`;
@@ -1019,7 +1022,7 @@ function activity(el, o) {
     const G = A.god || {}, t = +G.t || 0, c = G.c || {}, W = G.week || {}, own = GIDS.filter(id => c[id]), pt = +A.pt || 0, cost = +G.cost || 10;
     const wk = (k, l) => { const w = W[k] || [0, 0]; return `<li><span>${l}</span><b class="${w[0] >= w[1] ? 'ok' : ''}">${w[0]}/${w[1]} สัปดาห์นี้</b></li>`; };
     return sec('', `<div class="mkd-hero" aria-hidden="true">${[45, 24, 33].map((n, i) => `<img alt="" src="${GBASE}gc/${n}.webp" class="h${i}">`).join('')}</div>
-      <div class="mkd-st"><span class="mkd-tk">${GTK}</span><b class="num">${t}</b><small>ตั๋วพิเศษ</small><em>${G.pity <= 1 ? 'ครั้งหน้าได้เทพแน่' : `อีก ${G.pity} ครั้งได้เทพแน่`}</em></div>
+      <div class="mkd-st"><span class="mkd-tk">${GTK}</span><b class="num">${t}</b><small>ตั๋วพิเศษ</small><em>${G.pity <= 1 ? 'ครั้งหน้าได้เทพแน่' : `อีก ${G.pity} ครั้งได้เทพแน่`}</em></div><p class="mkx-note">ได้เทพเมื่อไร การันตีเริ่มนับ 10 ใหม่ · ใบที่มาจากการันตีมีป้ายทอง</p>
       <button type="button" class="mk-btn ink big mkd-10" data-gpull="10"${t >= 10 ? '' : ' disabled'}>เปิด 10 ครั้ง<small>${t >= 10 ? 'ได้เทพแน่อย่างน้อย 1 องค์' : `ขาดอีก ${10 - t} ใบ`}</small></button>
       <button type="button" class="mk-btn ghost mkd-1" data-gpull="1"${t >= 1 ? '' : ' disabled'}>เปิด 1 ครั้ง</button>`, 'mkx-gacha mkd')
       + (G.end ? sec('ตอนจบของหมอก', `<p class="mkd-end">${esc(G.end)}</p>`) : '')
@@ -1721,6 +1724,8 @@ html.mkcard-lock,html.mkcard-lock body{overflow:hidden}
 .mkg-pity{position:absolute;left:50%;top:-22px;transform:translateX(-50%);z-index:4;white-space:nowrap;font:700 10.5px/1 Anuphan,sans-serif;color:#3a2200;background:linear-gradient(180deg,#fff1b0,#f6c443);border:1.5px solid #8a5a00;border-radius:6px;padding:4px 6px 3px;box-shadow:0 2px 6px rgba(0,0,0,.4);pointer-events:none;opacity:0;animation:mkPtIn .35s var(--pd,0ms) cubic-bezier(.2,1.5,.4,1) forwards}
 .mkg-pity::after{content:'';position:absolute;left:50%;bottom:-6px;width:8px;height:8px;margin-left:-4px;background:#f6c443;border-right:1.5px solid #8a5a00;border-bottom:1.5px solid #8a5a00;transform:rotate(45deg)}
 @keyframes mkPtIn{from{opacity:0;transform:translate(-50%,6px) scale(.6)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.mkg-sure{font-weight:700;color:#ffe08a}
+.mkg.end .mkg-mc[data-pity] .mkg-front{outline:3px solid #f6c443;outline-offset:3px;border-radius:9px}
 .mkg.grid .mkg-mc[data-pity] .mkg-ballr{outline:2px dashed rgba(255,226,122,.9);outline-offset:4px;border-radius:50%}
 .mkg-mc.shown .mkg-pity,.mkg.end .mkg-pity{opacity:1;animation:none}
 .mkg-ptag{position:absolute;left:50%;top:calc(41% + 92px);transform:translateX(-50%);z-index:7;white-space:nowrap;font:700 15px/1 Anuphan,sans-serif;color:#3a2200;background:linear-gradient(180deg,#fff1b0,#f6c443);border:2px solid #8a5a00;border-radius:999px;padding:7px 14px 6px;box-shadow:0 0 18px rgba(255,200,60,.6);opacity:0;transition:opacity .3s;pointer-events:none}
