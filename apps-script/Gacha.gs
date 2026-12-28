@@ -28,9 +28,15 @@ const GACHA_SHOP = [   // 🛒 ร้านแลกแต้ม · g = ใบ�
 const GACHA_CHANCE = { create: 0.3, friend: 0.3, daily: 0.25 };   // โอกาสได้ตั๋ว (วันละครั้งต่อเรื่อง)
 const GACHA_WHY = { cal: 'ปฏิทินเช็กอิน', shop: 'แลกแต้มในร้าน', ach: 'รางวัลภารกิจ', lucky: 'ดวงดีตอนรอโหลด', pay: 'จ่ายบิลในกลุ่ม', create: 'สร้างบิลหาร', friend: 'คืนเงินเพื่อน', daily: 'เช็กอินรายวัน', swap: 'แลกการ์ดซ้ำ', gift: 'ของขวัญ', game: 'สถิติใหม่ในตู้เกม' };
 
+/** 🎟 แจกย้อนหลัง (เจ้าของสั่ง 28 ธ.ค. 2569): ก่อนรุ่น 115 ครบ 20 ดาวแล้วตั๋วไม่เข้า → เพิ่มให้ครั้งเดียว (ws.tk = ได้ตั๋วแล้ว) · บันทึกพร้อมการเซฟแถวครั้งถัดไป */
+function gameStarFix_(r) {
+  const ws = r.d.gc && r.d.gc.ws; if (!ws || ws.tk || !Array.isArray(ws.got)) return;
+  const x = GAME_WEEK.filter((y, i) => y.t && ws.got.indexOf(i) > -1)[0]; if (!x) return;
+  ws.tk = 1; r.d.t = Math.min(999, (r.d.t || 0) + x.t); r.d.g = [{ w: 'game', n: x.t, at: stamp_() }].concat(r.d.g || []).slice(0, 30);
+}
 function gachaRow_(uid, rows) {
   const r = (rows || lnkRows_()).find(x => x.kind === 'gacha' && x.a === uid);
-  if (r) { r.d = Object.assign({ t: 0, pt: 0, inv: {}, c: {}, n: 0, pe: 0, pl: 0, h: [], g: [], day: {} }, r.d); return r; }
+  if (r) { r.d = Object.assign({ t: 0, pt: 0, inv: {}, c: {}, n: 0, pe: 0, pl: 0, h: [], g: [], day: {} }, r.d); gameStarFix_(r); return r; }
   return { kind: 'gacha', a: uid, b: '', d: { t: 0, pt: 0, inv: {}, c: {}, n: 0, pe: 0, pl: 0, h: [], g: [], day: {} } };
 }
 
@@ -486,7 +492,7 @@ function gameWeekStar_(r, uid, medal) {
     if (g.ws.n < x.n || g.ws.got.indexOf(i) > -1) return;
     g.ws.got.push(i); won = x;
     if (x.pt) r.d.pt = (r.d.pt || 0) + x.pt;
-    if (x.t) { r.d.t = Math.min(999, (r.d.t || 0) + x.t); r.d.g = [{ w: 'game', n: x.t, at: stamp_() }].concat(r.d.g || []).slice(0, 30); }   // 🎟 ครบ 20 ดาว = ได้ตั๋วจริง (เดิมบอกว่าได้แต่ไม่เข้า) · คนเรียกบันทึกเอง
+    if (x.t) { g.ws.tk = 1; r.d.t = Math.min(999, (r.d.t || 0) + x.t); r.d.g = [{ w: 'game', n: x.t, at: stamp_() }].concat(r.d.g || []).slice(0, 30); }   // 🎟 ครบ 20 ดาว = ได้ตั๋วจริง (เดิมบอกว่าได้แต่ไม่เข้า) · คนเรียกบันทึกเอง
   });
   return won;
 }

@@ -170,6 +170,11 @@ ok(e16.result.void && e16.result.pt===0,'อ้างเวลาเกินเ
 { const p0=run('gachaRow_')('Ugame').d.pt, z=ga('gend',{id:st16b.run.id,ans:[]}); ok(z.result.void && run('gachaRow_')('Ugame').d.pt===p0,'ส่งผลรอบเดิมซ้ำ = ได้ผลเดิม ไม่บวกแต้มซ้ำ'); let e=''; try{ ga('gend',{id:'nope'}); }catch(x){ e=x.message; } ok(/จบไปแล้ว/.test(e),'รอบที่ไม่มีจริง = ไม่รับ'); }
 // 17) ×1–×3: ใช้เหรียญเท่าตัวคูณ แต้มคูณตาม
 { const r=run('gachaRow_')('Ugame'); r.d.gc.c=2; r.d.gc.sc=2; run('lnkSave_')(r); }
+{ const old=JSON.stringify(run('gachaRow_')('Ugame').d), r=run('gachaRow_')('Ugame'), t0=r.d.t||0, wk=run('gameWeek_')();
+  r.d.gc.ws={w:wk,n:21,got:[0,1,2]}; run('lnkSave_')(r);
+  ok(ga('album').album.t===t0+1,'ครบ 20 ดาวก่อนรุ่น 115 = ได้ตั๋วย้อนหลัง'); const q=run('gachaRow_')('Ugame'); run('lnkSave_')(q); ga('album'); ok((run('gachaRow_')('Ugame').d.t||0)===t0+1,'ตั๋วย้อนหลังได้ครั้งเดียว');
+  const w=run('gachaRow_')('Ugame'); w.d.gc.ws={w:wk,n:19,got:[0,1]}; run('gameWeekStar_')(w,'Ugame','gold'); run('lnkSave_')(w); ga('album'); ok((run('gachaRow_')('Ugame').d.t||0)===t0+2,'ครบ 20 ดาวรุ่นใหม่ = ได้ใบเดียว ไม่บวกซ้ำ');
+  const z=run('gachaRow_')('Ugame'); z.d=JSON.parse(old); run('lnkSave_')(z); }
 const pt17=ga('album').album.pt, st17=ga('gstart',{x:3});
 ok(st17.album.gc.c===0 && st17.album.gc.sc===1 && st17.run.x===3,'×3 = ใช้เหรียญธรรมดาก่อน 2 + พิเศษ 1');
 aged(8000); const e17=ga('gend',{id:st17.run.id,ans:st17.run.qs.slice(0,10).map((q,i)=>({g:giveOf(q.y-q.p),t:(i+1)*700}))});
