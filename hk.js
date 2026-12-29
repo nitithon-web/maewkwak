@@ -412,7 +412,7 @@ function draw() {
   $('#foot').classList.add('hide');
   scrollTo(0, 0);
   const A = $('#app'); A.classList.remove('enter'); void A.offsetWidth; A.classList.add('enter'); clearTimeout(draw.t); draw.t = setTimeout(() => A.classList.remove('enter'), 600);
-  ({ eat: drawEat, pd: () => openPd(view.id), slipq: drawSlipQ, act: drawAct, friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, poolNew: drawPoolNew, pool: drawPool, join: drawJoin }[view.name] || drawHome)();
+  ({ eat: drawEat, pd: () => openPd(view.id), slipq: drawSlipQ, act: drawAct, friends: drawFriends, gsum: drawGsum, net: drawNet, home: drawHome, create: drawCreate, track: drawTrack, pay: drawPay, peek: drawPeek, poolNew: drawPoolNew, pool: drawPool, join: drawJoin }[view.name] || drawHome)();
 }
 function foot(html) { $('#footIn').innerHTML = html; $('#foot').classList.remove('hide', 'fab', 'mini'); }
 /* ➕ หน้าแรก: ปุ่มสร้างบิลลอยมุมขวา เลื่อนลง = หดเป็นปุ่มกลม ＋ เลื่อนขึ้น = กางคืน (ไม่บังรายการ) */
@@ -753,7 +753,47 @@ function drawNet() {
     catch (e) { toast(e.message); busy(b, false); }
   };
 }
+/* ⚡ จำบิลที่เคยเปิดไว้ในเครื่อง (v265): เปิดซ้ำ = โชว์ชื่อบิล รายการ รายชื่อคนทันที แล้วรอยอดล่าสุดจากระบบ
+ * ไม่เก็บและไม่โชว์ ยอดเงิน QR เลขบัญชี สถานะจ่าย ปุ่มทุกปุ่ม จนกว่าจะได้ข้อมูลล่าสุด · แยกตามบัญชี LINE · ≤12 บิล ≤60 วัน */
+const billBox = () => (HKEY ? 'hk:bills:' + HKEY.split(':')[2] : '');
+function billMem() { try { const L = JSON.parse(localStorage.getItem(billBox()) || '[]'); return Array.isArray(L) ? L.filter(x => x && x.id && Date.now() - x.at < 60 * 864e5) : []; } catch (e) { return []; } }
+function billForget(id) { if (!billBox()) return; try { localStorage.setItem(billBox(), JSON.stringify(billMem().filter(x => x.id !== id))); } catch (e) {} }
+function billKeep(b) {
+  if (!billBox() || !b || !b.id) return;
+  const s = (t, n) => String(t == null ? '' : t).slice(0, n || 60), F = b.full;
+  const it = b.parts && b.parts.length ? b.parts.map(x => [x.cat, x.name]) : F && F.items && F.items.length ? F.items.map(x => ['', x.name]) : [];
+  const x = { id: b.id, at: Date.now(), title: s(b.title), group: s(b.group), date: b.date || '', payer: s(b.payer), own: !!b.isPayer, it: it.slice(0, 20).map(a => [s(a[0], 12), s(a[1])]),
+    ppl: (b.isPayer ? groupsOf(b).filter(g => g.k !== 'self') : F ? F.rows : b.others || []).slice(0, 30).map(r => s(r.name)) };
+  try { localStorage.setItem(billBox(), JSON.stringify([x].concat(billMem().filter(y => y.id !== b.id)).slice(0, 12))); } catch (e) {}
+}
+function drawPeek() {
+  const b = view.mem, bar = w => `<span class="sk" style="width:${w}"></span>`;
+  $('#ttl').textContent = b.title;
+  $('#app').innerHTML = `<div class="cr-head"><div style="min-width:0"><h1>${esc(b.title)}</h1><div class="sub">${esc([b.group, b.date ? thDate(b.date) : ''].filter(Boolean).join(' · '))}${b.own ? ' · คุณจ่ายก่อน' : ''}</div></div><span class="pill ${b.own ? 'ink' : 'soft'}">${b.own ? 'คนจ่ายก่อน' : 'คนที่ต้องจ่าย'}</span></div>
+    <div class="sec qrbox pk" role="status" aria-live="polite">${b.own ? '' : `<div class="lbl pay-to">บิลของ ${avatar(b.payer)}<b>${esc(b.payer)}</b></div>`}
+      ${view.err ? `<div style="text-align:center;padding:8px 0"><b>ดูยอดล่าสุดไม่ได้</b><div class="lbl">${esc(view.err)}</div></div><button type="button" class="btn ink" id="pkRe" style="min-height:44px">ลองใหม่</button>` : `${bar('150px')}${b.own ? '' : '<span class="sk qr"></span>'}<div class="lbl">กำลังดูยอดล่าสุด…</div>`}</div>
+    ${b.it.length ? `<div class="sec list"><div class="sec-h">รายการในบิลนี้</div>${b.it.map(([c, n]) => { const k = catOf(c); return `<div class="item"><span class="pl-ic" aria-hidden="true">${k ? k[1] : '🧾'}</span><div class="mid"><div class="nm">${esc(n)}</div></div></div>`; }).join('')}</div>` : ''}
+    ${b.ppl.length ? `<div class="sec list"><div class="sec-h">${b.own ? 'แต่ละคน' : 'คนในบิล'}</div>${b.ppl.map(n => `<div class="item">${avatar(n)}<div class="mid"><div class="nm">${esc(n)}</div></div>${view.err ? '' : bar('64px')}</div>`).join('')}</div>` : ''}`;
+  const r = $('#pkRe'); if (r) r.onclick = () => peekLoad(view);
+}
+/** ดึงบิลล่าสุดมาแทนหน้าเดิม · ผู้ใช้ออกไปหน้าอื่นแล้ว = ไม่ดึงกลับมา */
+async function peekLoad(v, first) {
+  if (v.err) { v.err = ''; if (view === v) drawPeek(); }
+  refreshing(true);
+  try {
+    const d = await (first || call('hk_bill', { b: v.mem.id }));
+    if (!d.bill) { billForget(v.mem.id); if (view === v) { view = { name: 'join', j: d.join }; draw(); } return; }   // ชื่อถูกเอาออกจากบิล = เลือกชื่อใหม่
+    billKeep(d.bill); if (view !== v) return;
+    const y = scrollY; view = { name: d.bill.isPayer ? 'track' : 'pay', bill: d.bill }; draw(); $('#app').classList.remove('enter'); scrollTo(0, y);
+  } catch (e) {
+    const gone = /ไม่พบบิล|ไม่ได้อยู่ในบิล/.test(e.message); if (gone) billForget(v.mem.id);
+    if (view !== v) return;
+    if (gone) { if (stack.length) { toast(e.message); back(); } else errPage(e); } else { v.err = e.message; drawPeek(); }
+  } finally { refreshing(false); }
+}
 async function openBill(id, root, early) {
+  const m = billMem().find(x => x.id === id);
+  if (m) { const v = { name: 'peek', mem: m }; show(v, root); return peekLoad(v, early); }
   $('#app').innerHTML = loader('c', true);
   try {
     const d = await (early || call('hk_bill', { b: id }));
@@ -1863,7 +1903,7 @@ function poolBillMenu(P, id) {
     $('#pbDel').onclick = async () => {
       if (!(await askOk('ลบบิลนี้ออกจากกอง? ยอดของทุกคนจะคิดใหม่'))) return;
       d.close();
-      try { const r = await call('hk_void', { b: id, inChat: inChat() }); if (r.msg) postToChat(r.msg).catch(() => {}); view.pool = r.pool; toast('ลบบิลแล้ว'); drawPool(); } catch (e) { toast(e.message); }
+      try { const r = await call('hk_void', { b: id, inChat: inChat() }); billForget(id); if (r.msg) postToChat(r.msg).catch(() => {}); view.pool = r.pool; toast('ลบบิลแล้ว'); drawPool(); } catch (e) { toast(e.message); }
     };
   });
 }
@@ -2049,7 +2089,7 @@ async function podiumFix(bid) {
   });
 }
 function drawTrack() {
-  const b = view.bill;
+  const b = view.bill; billKeep(b);
   $('#ttl').textContent = b.title;
   const gs = groupsOf(b).filter(x => x.k !== 'self');
   const total = gs.reduce((s, x) => s + x.sumS, 0), got = gs.reduce((s, x) => s + (x.st === 'ok' ? x.sumS : Math.min(x.sumS, (b.part || {})[x.k] || 0)), 0);   // 💸 จ่ายมาบางส่วนนับด้วย
@@ -2111,7 +2151,7 @@ function drawTrack() {
   $('#card').onclick = async () => { try { const d = await call('hk_card', { b: b.id }); const ok = await postToChat(d.msg); toast(ok ? 'ส่งแล้ว' : 'เปิดจากในกลุ่มก่อนจึงส่งได้'); } catch (e) { toast(e.message); } };
   $('#del').onclick = async () => {
     if (!(await askOk('ลบบิล ' + b.title + '?\nถ้ามีคนโอนมาแล้ว ต้องคืนเงินกันเอง'))) return;
-    try { const r0 = await call('hk_void', { b: b.id, inChat: inChat() }); if (r0.msg) await postToChat(r0.msg); await loadHome(); toast('ลบบิลแล้ว'); show('home', true); } catch (e) { toast(e.message); }
+    try { const r0 = await call('hk_void', { b: b.id, inChat: inChat() }); billForget(b.id); if (r0.msg) await postToChat(r0.msg); await loadHome(); toast('ลบบิลแล้ว'); show('home', true); } catch (e) { toast(e.message); }
   };
   const rs = $('#resend'); if (rs) rs.onclick = async () => { const ok = await postToChat(view.unsent); if (ok) { view.unsent = null; drawTrack(); } else toast('ส่งได้เมื่อเปิดจากในกลุ่ม'); };
 }
@@ -2192,7 +2232,7 @@ function qrCanvas(text, label, sub) {
 }
 let payCanvas = null;
 function drawPay() {
-  const b = view.bill, pay = b.pay || {};
+  const b = view.bill, pay = b.pay || {}; billKeep(b);
   // 🤝 จ่ายเผื่อเพื่อนในบิล: เลือกแล้วยอด/QR รวมของเพื่อน (ส่ง for ไปกับ hk_paid)
   if (view.covBill !== b.id) { view.covBill = b.id; view.cov = []; }
   const covAll = (b.cover || []), covOn = covAll.filter(c => view.cov.indexOf(c.k) > -1);
